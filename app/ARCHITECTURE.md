@@ -1,0 +1,564 @@
+# Arsitektur Sistem: Radar Saham AS
+
+Dokumen ini merencanakan arsitektur, tech stack, database, dan deployment untuk aplikasi di `plan.md`. Nomor bagian seperti "6.4" merujuk ke logika bisnis di `plan.md`.
+
+---
+
+## 1. Ringkasan keputusan
+
+| Aspek | Keputusan | Catatan |
+|---|---|---|
+| Arsitektur | **Modular monolith + event-driven**, berjalan sebagai 2 proses: `api` dan `worker` | Bukan microservices. Penjelasan di bagian 2. |
+| Frontend | **Flutter** (web + Android) | Satu kode untuk web (demo) dan APK (tester). |
+| Backend | **FastAPI** (Python) | Semua logika bisnis dan model ML ada di ekosistem Python. |
+| Spring Boot | **Tidak dipakai di versi 2 minggu** | Opsi B (bagian 11) kalau waktunya ada. |
+| Database | **PostgreSQL** | Sekaligus dipakai sebagai antrean job dan saluran event (`LISTEN/NOTIFY`). Tidak perlu Redis atau Kafka. |
+| Real-time | **WebSocket** di proses `api` | Untuk update berita baru dan progres simulasi selama aplikasi dibuka. Tidak ada fitur notifikasi. |
+| Container | **Docker** + Docker Compose | |
+| Deployment | **Backend di laptop + Cloudflare Tunnel**, Flutter web di **Vercel** | Detail dan risikonya di bagian 10. |
+
+---
+
+## 2. Memilih arsitektur
+
+| Pilihan | Artinya | Cocok untuk proyek ini? |
+|---|---|---|
+| Monolith biasa | Satu aplikasi, satu proses | Kurang. Pipeline harian, Chronos-2, dan simulasi bisa membuat API lambat merespons. |
+| Microservices | Banyak service terpisah, masing-masing di-deploy sendiri dan berkomunikasi lewat jaringan | Tidak. Untuk tim 3 orang dalam 2 minggu, overhead-nya jauh lebih besar dari manfaatnya. |
+| **Modular monolith** | Satu codebase dengan modul yang batasnya jelas, dijalankan sebagai beberapa proses | **Ya.** Sederhana seperti monolith, tapi pekerjaan berat dipisah ke proses `worker`. |
+
+### Event-driven tidak butuh microservices
+Event-driven artinya **komponen saling memberi tahu lewat event** ("berita baru masuk", "simulasi selesai"), bukan saling menunggu atau bertanya terus-menerus. Pola ini bisa dipakai di dalam monolith. PostgreSQL sudah cukup sebagai saluran event lewat fitur `LISTEN/NOTIFY`.
+
+### Event dan WebSocket yang dipakai
+WebSocket dipakai untuk **update real-time selama aplikasi sedang dibuka**, bukan untuk notifikasi.
+
+| Event | Dari | Ke | Efek di aplikasi |
+|---|---|---|---|
+| `news.updated` | worker (fetch berita) | api → WebSocket | Berita Hari Ini menampilkan "12 berita baru" dan memuat ulang tanpa refresh manual |
+| `forecast.updated` | worker (job harian) | api → WebSocket | Detail Saham memuat ulang rentang harga dan stop-loss |
+| `sim.progress` / `sim.done` | worker (simulasi) | api → WebSocket | Progress bar simulasi dan backtest, lalu hasil tampil otomatis |
+| `job.created` | api | worker | Worker langsung bangun saat ada simulasi baru |
+
+WebSocket hanya bekerja saat aplikasi dibuka. Kalau aplikasi ditutup, tidak ada yang dikirim ke user. Itu sesuai keputusan untuk tidak memakai notifikasi.
+
+---
+
+## 3. Gambaran sistem
+
+```
+        ┌────────────────────────────┐
+        │   Flutter web (Vercel)     │      APK Android (tester)
+        └─────────────┬──────────────┘               │
+                      │ HTTPS (REST) + WebSocket      │
+                      ▼                               ▼
+        ┌─────────────────────────────────────────────────┐
+        │  Cloudflare Tunnel  →  https://api.<domain>      │
+        └─────────────────────────┬───────────────────────┘
+                                  │
+   ═══════════════ Laptop (Docker Compose) ═════════════════
+                                  ▼
+   ┌───────────────────────────────────────────────────┐
+   │ api (FastAPI)                                      │
+   │  - REST: baca data, Cek Headline, stop-loss        │
+   │  - WebSocket hub: teruskan event ke client         │
+   │  - terima job simulasi                             │
+   │  - model sentimen untuk Cek Headline               │
+   │  - LISTEN 'events'                                 │
+   └───────────────┬───────────────────────▲───────────┘
+                   │ SQL                    │ NOTIFY 'events'
+                   ▼                        │
+   ┌───────────────────────────────────────────────────┐
+   │ PostgreSQL                                         │
+   │  - data: saham, headline, skor, harga, forecast    │
+   │  - sim_jobs (antrean job)  - events (log event)    │
+   └───────────────▲───────────────────────┬───────────┘
+                   │ SQL                    │ NOTIFY 'job_created'
+   ┌───────────────┴───────────────────────▼───────────┐
+   │ worker (Python, kode yang sama dengan api)         │
+   │  - scheduler: fetch berita, job harian             │
+   │  - model sentimen (batch) + Chronos-2              │
+   │  - menjalankan simulasi dan backtest               │
+   └───────────────┬───────────────────┬───────────────┘
+                   ▼                   ▼
+             Finnhub API           yfinance
+```
+
+**Pembagian tugas:**
+- **`api`** menjawab request user secepat mungkin. Pekerjaan yang lebih dari sekitar 1 detik tidak dikerjakan di sini.
+- **`worker`** mengerjakan semua yang berat atau terjadwal. Kalau worker sedang sibuk, API tetap responsif.
+
+Keduanya memakai codebase yang sama, jadi logika bisnis hanya ditulis sekali.
+
+---
+
+## 4. Alur data
+
+### 4.1 Fetch berita (worker, tiap 30 menit)
+1. Untuk setiap saham, ambil headline baru dari Finnhub sejak fetch terakhir. 50 saham = 50 request, masih di bawah batas sekitar 60 request per menit.
+2. Simpan headline, abaikan yang URL-nya sudah ada.
+3. Tentukan hari sentimen (6.1), relevansi dan dedup (6.2).
+4. Skor headline baru dengan semua model sentimen (6.3).
+5. Hitung ulang rangkuman harian S dan N untuk saham yang terdampak (6.4).
+6. Catat di `pipeline_runs`, termasuk waktu selesai. Waktu ini yang ditampilkan sebagai "Diperbarui ... lalu".
+7. Kalau ada headline baru, tulis event `news.updated` → api meneruskan ke client yang berlangganan.
+
+### 4.2 Job harian setelah bursa tutup (worker, 17:00 waktu New York = 05:00 WIB)
+1. Cek kalender bursa. Hari libur dilewati.
+2. Ambil harga harian semua saham dari yfinance.
+3. Hitung volatilitas historis (6.6).
+4. Jalankan Chronos-2 untuk semua saham, simpan forecast h = 1..21 (6.7).
+5. Tulis event `forecast.updated`.
+
+17:00 dipilih (bukan 16:00) supaya data harga harian sudah final di sumber data.
+
+### 4.3 Catch-up saat laptop baru menyala
+Karena backend berjalan di laptop, scheduler hanya bekerja saat laptop menyala. Setiap kali worker start:
+1. Cek `pipeline_runs` untuk waktu fetch berita terakhir, lalu ambil semua berita sejak saat itu.
+2. Cek hari bursa yang belum punya forecast, lalu jalankan job harian untuk hari-hari itu secara berurutan.
+
+Finnhub (riwayat sekitar 1 tahun) dan yfinance menyediakan data masa lalu, jadi data yang terlewat bisa diambil ulang. Semua job harus **idempotent**: dijalankan dua kali tidak menggandakan data.
+
+### 4.4 Cek Headline (api, sinkron)
+`POST /headline/check` → normalisasi teks → inference semua model sentimen → kembalikan hasil (6.11).
+
+### 4.5 Smart Stop-Loss (api, sinkron)
+Membaca forecast terbaru dari database dan menghitung harga stop (6.9). Peluang stop tersentuh memakai simulasi satu saham, yang cukup ringan untuk dijalankan langsung. Kalau ternyata lambat, pindahkan ke job seperti simulator.
+
+### 4.6 Simulator dan backtest (job + WebSocket)
+```
+Flutter ── POST /simulations ──▶ api
+                                  │ insert sim_jobs (status=queued)
+                                  │ NOTIFY job_created
+Flutter ◀── { job_id } ───────────┤
+Flutter subscribe "sim:{job_id}"  ▼
+                                  worker: ambil job (FOR UPDATE SKIP LOCKED)
+                                          jalankan simulasi
+                                          event sim.progress (25%, 50%, ...)
+                                          simpan hasil, status=done
+                                          event sim.done
+Flutter ◀── WebSocket ── api ◀────┘
+Flutter ── GET /simulations/{id} ──▶ hasil lengkap
+```
+**Cadangan:** kalau WebSocket putus (misalnya koneksi tunnel tersendat), Flutter beralih ke polling `GET /simulations/{id}` tiap 1 detik sampai tersambung lagi. Hasil simulasi selalu tersimpan di database, jadi tidak ada yang hilang.
+
+### 4.7 Forecast historis untuk backtest
+Mode backtest (6.10) butuh forecast Chronos-2 **seperti yang akan dibuat pada tanggal mulai di masa lalu**. Supaya backtest cepat:
+- Hitung **forecast walk-forward** untuk setiap hari bursa di masa lalu sekali saja (sekalian dengan eksperimen), lalu simpan di tabel `vol_forecasts` dengan `as_of_day` = tanggal forecast dibuat.
+- Backtest tinggal membaca forecast untuk tanggal mulai yang dipilih.
+- Data yang sama dipakai untuk menghitung coverage rentang harga di laporan.
+
+---
+
+## 5. Tech stack
+
+### Backend (Python)
+| Kebutuhan | Pilihan |
+|---|---|
+| Web framework + WebSocket | FastAPI, Uvicorn |
+| Validasi data | Pydantic |
+| Database | SQLAlchemy 2, Alembic (migrasi), psycopg 3 |
+| Data | pandas, numpy |
+| Model sentimen | Hugging Face Transformers (opsional diekspor ke ONNX, lihat bagian 9) |
+| Forecast | `chronos-forecasting` (Chronos-2) |
+| Sumber data | Finnhub (REST lewat `httpx`), yfinance |
+| Kalender bursa | `exchange_calendars` atau `pandas_market_calendars` (hari libur NYSE) |
+| Scheduler | APScheduler di proses worker, zona waktu `America/New_York` |
+| Testing | pytest |
+
+### Frontend (Flutter)
+| Kebutuhan | Pilihan (saran) |
+|---|---|
+| State management | Riverpod |
+| HTTP | dio |
+| WebSocket | web_socket_channel |
+| Grafik (harga, fan chart, sparkline) | fl_chart |
+| Routing | go_router |
+
+### Riset dan eksperimen
+Notebook Jupyter dan skrip training di folder `research/`. Output yang dipakai aplikasi: file model, tabel forecast walk-forward, dan metrik eksperimen.
+
+---
+
+## 6. Struktur folder (monorepo)
+
+```
+radar-saham/
+├── app/                      # Flutter
+│   └── lib/
+│       ├── features/         # news, stock_detail, simulator, headline_check, eval
+│       ├── data/             # API client, WebSocket client, model data
+│       └── widgets/          # komponen bersama (badge, chart, disclaimer)
+├── backend/
+│   ├── core/                 # logika bisnis murni, tanpa web/DB
+│   │   ├── sentiment_day.py  # 6.1
+│   │   ├── cleaning.py       # 6.2
+│   │   ├── aggregation.py    # 6.4, 6.5
+│   │   ├── volatility.py     # 6.6
+│   │   ├── price_range.py    # 6.8
+│   │   ├── stoploss.py       # 6.9
+│   │   └── simulator.py      # 6.10
+│   ├── ml/                   # loader model sentimen dan Chronos-2
+│   ├── db/                   # model SQLAlchemy, migrasi Alembic
+│   ├── api/                  # router FastAPI, WebSocket hub
+│   ├── worker/               # scheduler, job runner, catch-up
+│   └── tests/                # unit test core/ memakai contoh angka di plan.md
+├── research/                 # notebook, training, eksperimen
+├── models/                   # file model hasil training (tidak masuk git)
+├── docker-compose.yml
+└── .env.example
+```
+
+**Kenapa `core/` dipisah:** semua rumus di `plan.md` bisa diuji tanpa database atau server. Contoh angka di `plan.md` (misalnya stop-loss moderat NVDA $164,31) langsung bisa jadi unit test.
+
+---
+
+## 7. Database (PostgreSQL)
+
+### 7.1 Diagram relasi
+
+```
+stocks ──< headline_stocks >── headlines ──< headline_scores >── models
+  │                                │
+  │                                └──< label_feedback
+  ├──< sentiment_daily
+  ├──< prices_daily
+  ├──< vol_daily
+  └──< vol_forecasts
+
+sim_jobs        events        pipeline_runs
+eval_sessions ──< eval_responses
+```
+
+### 7.2 Tabel
+
+**`stocks`** — daftar saham yang dipantau
+| Kolom | Tipe | Keterangan |
+|---|---|---|
+| ticker | text PK | contoh `NVDA` |
+| name | text | |
+| sector | text | GICS sector |
+| industry | text | |
+| aliases | text[] | nama untuk filter relevansi (6.2), contoh `{Nvidia}` |
+| is_active | boolean | |
+
+**`headlines`** — satu baris per berita
+| Kolom | Tipe | Keterangan |
+|---|---|---|
+| id | bigserial PK | |
+| source_id | text unique | ID dari Finnhub |
+| url | text unique | dedup URL |
+| title | text | |
+| title_norm | text | judul ternormalisasi untuk dedup |
+| summary | text | |
+| source | text | nama media |
+| published_at | timestamptz | waktu terbit (UTC) |
+| sentiment_day | date | hasil aturan 6.1 |
+| is_duplicate | boolean | hasil dedup judul |
+| fetched_at | timestamptz | |
+
+Index: `(sentiment_day)`, `(title_norm, published_at)`.
+
+**`headline_stocks`** — hubungan berita ke saham (satu berita bisa untuk beberapa saham)
+| Kolom | Tipe | Keterangan |
+|---|---|---|
+| headline_id | bigint FK | |
+| ticker | text FK | |
+| is_relevant | boolean | hasil filter relevansi |
+| PK | (headline_id, ticker) | |
+
+**`models`** — daftar model sentimen
+| Kolom | Tipe | Keterangan |
+|---|---|---|
+| id | serial PK | |
+| name | text | contoh `deberta-v3-base-ft` |
+| version | text | |
+| is_primary | boolean | model utama untuk agregasi |
+| metrics | jsonb | macro-F1, dll. dari eksperimen |
+
+**`headline_scores`** — skor tiap headline dari tiap model
+| Kolom | Tipe | Keterangan |
+|---|---|---|
+| headline_id | bigint FK | |
+| model_id | int FK | |
+| p_neg, p_neu, p_pos | real | |
+| score | real | s = p_pos − p_neg |
+| label | text | negative / neutral / positive |
+| confidence | real | |
+| PK | (headline_id, model_id) | |
+
+**`sentiment_daily`** — rangkuman harian per saham (6.4), dari model utama
+| Kolom | Tipe | Keterangan |
+|---|---|---|
+| ticker | text FK | |
+| day | date | hari sentimen |
+| s | real | sentimen harian |
+| n | int | jumlah berita relevan |
+| PK | (ticker, day) | |
+
+Sentimen sektor (6.5) dihitung sebagai **view** dari tabel ini, tidak disimpan.
+
+**`prices_daily`**
+| Kolom | Tipe |
+|---|---|
+| ticker | text FK |
+| day | date |
+| open, high, low, close | numeric(12,4) |
+| volume | bigint |
+| PK | (ticker, day) |
+
+**`vol_daily`** — volatilitas historis (6.6)
+| Kolom | Tipe |
+|---|---|
+| ticker, day | PK |
+| sigma | real |
+
+**`vol_forecasts`** — forecast Chronos-2, termasuk walk-forward untuk backtest
+| Kolom | Tipe | Keterangan |
+|---|---|---|
+| ticker | text FK | |
+| as_of_day | date | tanggal forecast dibuat |
+| h | smallint | 1..21 |
+| q10, q50, q90 | real | kuantil volatilitas; q50 = σ̂(h) |
+| config | text | contoh `chronos2+s+n` |
+| PK | (ticker, as_of_day, h, config) | |
+
+**`sim_jobs`** — antrean simulasi dan backtest
+| Kolom | Tipe | Keterangan |
+|---|---|---|
+| id | uuid PK | |
+| client_id | text | ID perangkat (tanpa login) |
+| type | text | `forward` / `backtest` |
+| params | jsonb | portofolio, horizon, tanggal mulai, jumlah skenario |
+| status | text | `queued` / `running` / `done` / `failed` |
+| progress | smallint | 0–100 |
+| result | jsonb | fan chart, metrik |
+| error | text | |
+| created_at, started_at, finished_at | timestamptz | |
+
+Index: `(status, created_at)`.
+
+**`events`** — log event yang diteruskan ke WebSocket
+| Kolom | Tipe |
+|---|---|
+| id | bigserial PK |
+| type | text (`news.updated` / `forecast.updated` / `sim.progress` / `sim.done`) |
+| payload | jsonb |
+| created_at | timestamptz |
+
+Event lebih tua dari 7 hari bisa dihapus berkala.
+
+**`label_feedback`** — tombol "label salah?"
+| Kolom | Tipe |
+|---|---|
+| id | bigserial PK |
+| headline_id | bigint FK |
+| model_id | int FK |
+| model_label, user_label | text |
+| client_id | text |
+| created_at | timestamptz |
+
+**`eval_sessions`** dan **`eval_responses`** — halaman `/eval`
+| Tabel | Kolom utama |
+|---|---|
+| eval_sessions | id, tester_code, interview (jsonb), started_at, finished_at |
+| eval_responses | id, session_id, kind (`label` / `task` / `questionnaire`), item_ref, answer (jsonb), model_answer (jsonb), answered_at |
+
+**`pipeline_runs`** — catatan setiap job worker, juga dipakai untuk catch-up (4.3)
+| Kolom | Tipe |
+|---|---|
+| id | bigserial PK |
+| job | text (`fetch_news` / `daily_close`) |
+| target_day | date (untuk job harian) |
+| status | text |
+| stats | jsonb (jumlah headline, durasi, dll.) |
+| error | text |
+| started_at, finished_at | timestamptz |
+
+### 7.3 Tanpa login
+Versi ini **tidak memakai akun user**. Flutter membuat `client_id` (UUID) sekali dan menyimpannya di perangkat. ID ini dipakai untuk riwayat simulasi dan feedback label. Tester di `/eval` memakai kode tester.
+
+### 7.4 PostgreSQL sebagai antrean job dan saluran event
+
+**Event:** setiap insert ke tabel `events` diikuti `pg_notify('events', id)` dalam transaksi yang sama. Proses api mendengarkan saluran `events` (`LISTEN`), membaca event-nya, lalu meneruskannya ke client WebSocket yang berlangganan topik terkait. Karena event juga disimpan di tabel, client yang baru tersambung ulang bisa meminta event yang terlewat sejak `id` terakhir yang ia terima.
+
+**Antrean job:** api menulis job ke `sim_jobs` lalu memanggil `pg_notify('job_created', id)` supaya worker langsung bangun. Worker mengambil job dengan:
+```sql
+SELECT * FROM sim_jobs
+WHERE status = 'queued'
+ORDER BY created_at
+FOR UPDATE SKIP LOCKED
+LIMIT 1;
+```
+`SKIP LOCKED` memastikan dua worker tidak mengambil job yang sama, kalau nanti worker ditambah. Job yang statusnya `running` lebih dari 5 menit (misalnya karena laptop sempat mati) dikembalikan ke `queued` saat worker start.
+
+---
+
+## 8. API (REST)
+
+| Method | Endpoint | Fungsi | Bagian plan |
+|---|---|---|---|
+| GET | `/stocks` | Daftar saham dan sektornya | 4 |
+| GET | `/news/today?sector=&ticker=` | Headline sejak bursa tutup terakhir, dengan skor dan waktu update terakhir | 6.4 |
+| GET | `/sectors/today` | Sentimen per sektor, saham paling banyak diberitakan | 6.5 |
+| GET | `/stocks/{ticker}` | Ringkasan: harga terakhir, sentimen, meter volatilitas | 6.4, 6.7 |
+| GET | `/stocks/{ticker}/prices?from=&to=` | Harga harian | — |
+| GET | `/stocks/{ticker}/sentiment?days=30` | Deret S dan N | 6.4 |
+| GET | `/stocks/{ticker}/range?h=5&level=0.8` | Rentang harga | 6.8 |
+| POST | `/stoploss` | Harga stop per profil (+ peluang tersentuh) | 6.9 |
+| POST | `/headline/check` | Cek Headline | 6.11 |
+| POST | `/simulations` | Buat job simulasi atau backtest, kembalikan `job_id` | 6.10 |
+| GET | `/simulations/{id}` | Status, progress, dan hasil | 6.10 |
+| POST | `/feedback/label` | Tombol "label salah?" | 6.5 |
+| POST/GET | `/eval/...` | Sesi user testing | 7 |
+| GET | `/health` | Cek server, database, dan waktu update data terakhir | — |
+
+### WebSocket: `/ws`
+Client mengirim pesan berlangganan:
+```json
+{ "action": "subscribe", "topics": ["news", "forecast", "sim:6f1c..."], "last_event_id": 1203 }
+```
+`last_event_id` opsional. Kalau diisi, server mengirim dulu event yang terlewat sejak id itu.
+
+Server mengirim event:
+```json
+{ "id": 1204, "type": "news.updated", "data": { "count": 12, "tickers": ["NVDA", "AAPL"] } }
+{ "id": 1205, "type": "sim.progress", "data": { "job_id": "6f1c...", "progress": 50 } }
+{ "id": 1206, "type": "sim.done",     "data": { "job_id": "6f1c..." } }
+```
+
+**Menjaga koneksi:**
+- Server mengirim `ping` tiap 30 detik. Koneksi yang diam terlalu lama bisa diputus oleh proxy, termasuk tunnel.
+- Flutter otomatis menyambung ulang dengan jeda yang makin panjang (1, 2, 4, ... detik, maksimal 30 detik), lalu berlangganan ulang dengan `last_event_id`.
+
+---
+
+## 9. Model di produksi
+
+| Model | Dijalankan di | Perkiraan ukuran (float32) |
+|---|---|---|
+| Model sentimen utama | api + worker | ±0,4–0,7 GB |
+| Dua model sentimen lain (Cek Headline) | api + worker | ±0,4–0,7 GB masing-masing |
+| Chronos-2 | worker saja | ±0,5 GB (120 juta parameter) |
+
+Karena api dan worker sama-sama memuat model sentimen, totalnya bisa sekitar 3–4 GB RAM. Di laptop dengan RAM 16 GB biasanya masih aman, tapi di 8 GB bisa berat kalau browser dan IDE juga terbuka.
+
+**Kalau RAM terasa sempit:**
+1. Ekspor model sentimen ke **ONNX int8**. Ukurannya biasanya sekitar 4 kali lebih kecil dan inference di CPU lebih cepat. Penurunan akurasinya diukur dan dilaporkan, sekalian menjadi bahan bagian biaya komputasi di laporan.
+2. Api hanya memuat model utama. Dua model lain dimuat saat Cek Headline pertama kali dipanggil.
+3. Kalau laptop punya GPU, Chronos-2 dan batch scoring di worker bisa memakai GPU.
+
+---
+
+## 10. Deployment
+
+### Komponen
+| Komponen | Tempat |
+|---|---|
+| api, worker, PostgreSQL | Laptop, lewat Docker Compose |
+| Akses publik ke api (REST dan WebSocket) | Cloudflare Tunnel, yang mendukung koneksi WebSocket |
+| Flutter web | Vercel |
+| APK Android | Dibagikan langsung ke tester, dengan URL API dari tunnel |
+
+### Docker Compose
+```yaml
+services:
+  db:          # postgres:16, volume untuk data
+  api:         # build ./backend, perintah: uvicorn api.main:app
+  worker:      # build ./backend, perintah: python -m worker.main
+  cloudflared: # cloudflare/cloudflared, perintah: tunnel run (token dari .env)
+```
+api dan worker memakai image yang sama, hanya perintahnya yang berbeda. Dengan `cloudflared` di dalam Compose, satu perintah `docker compose up` menyalakan semuanya.
+
+### URL tunnel harus tetap
+Ada dua jenis Cloudflare Tunnel:
+
+| Jenis | URL | Cocok? |
+|---|---|---|
+| Quick tunnel (`trycloudflare.com`) | Acak dan berubah setiap kali dijalankan | ❌ Flutter web di Vercel dan APK tester akan menunjuk ke URL lama |
+| **Named tunnel** dengan domain sendiri | Tetap, misalnya `api.<domain>` | ✅ Disarankan |
+
+Named tunnel butuh domain yang DNS-nya dikelola Cloudflare (bisa domain murah yang sudah dimiliki, dengan nameserver dipindah ke Cloudflare).
+
+**Alternatif kalau tidak punya domain:** jalankan Flutter web juga dari laptop (disajikan oleh FastAPI atau container nginx) dan buka lewat quick tunnel yang sama. Dengan begitu, frontend dan backend selalu berada di URL yang sama, sehingga perubahan URL tidak merusak apa pun. Kekurangannya, URL harus dibagikan ulang ke tester setiap kali tunnel dijalankan ulang, dan APK harus memakai URL yang bisa diatur dari dalam aplikasi.
+
+### Risiko deploy di laptop
+| Risiko | Penanganan |
+|---|---|
+| Laptop mati atau sleep → aplikasi tidak bisa diakses | Matikan sleep otomatis selama demo dan user testing. Jadwalkan sesi user testing di waktu laptop pasti menyala. |
+| Scheduler tidak jalan saat laptop mati → data tertinggal | Logika catch-up (4.3). |
+| Internet rumah lambat atau putus | Uji kecepatan respons lewat tunnel sebelum user testing. Siapkan hotspot cadangan. |
+| Data hilang kalau container dihapus | PostgreSQL memakai Docker volume. Backup (`pg_dump`) sebelum demo dan user testing. |
+
+### Konfigurasi
+| Variabel | Isi |
+|---|---|
+| `DATABASE_URL` | koneksi PostgreSQL |
+| `FINNHUB_API_KEY` | **hanya di backend**, tidak pernah di aplikasi Flutter |
+| `MODEL_DIR` | lokasi file model |
+| `CORS_ORIGINS` | domain Vercel |
+| `CLOUDFLARE_TUNNEL_TOKEN` | token named tunnel |
+| `API_BASE_URL` | di Flutter, saat build |
+
+---
+
+## 11. Opsi B: dengan Spring Boot
+
+Kalau tim tetap mau memakai Spring Boot, pembagian yang masuk akal:
+
+```
+Flutter ──▶ Spring Boot (core API)    ──▶ PostgreSQL
+              - REST untuk semua data          ▲
+              - sim_jobs, eval, feedback       │
+              │ HTTP internal                  │
+              ▼                                │
+            FastAPI (ML service) ──────────────┘
+              - inference sentimen
+              - pipeline berita dan forecast (worker)
+              - simulator (numpy)
+```
+
+**Pertimbangan:**
+- Logika berbasis angka (simulator, rentang harga, stop-loss) paling mudah ditulis di Python dengan numpy, jadi tetap di FastAPI. Spring Boot akhirnya sebagian besar hanya meneruskan request.
+- Menambah satu bahasa, satu build, satu container, dan komunikasi antar service yang harus di-debug.
+- Rubrik tidak memberi nilai tambahan untuk jumlah framework. Bobot terbesar ada di eksperimen dan analisis model.
+
+**Saran:** mulai dengan FastAPI saja. Karena logika ada di `core/` dan batas modulnya jelas, memindahkan bagian non-ML ke Spring Boot nanti tetap memungkinkan.
+
+---
+
+## 12. Keamanan dan keandalan dasar
+
+- **Rate limit** untuk `POST /headline/check` dan `POST /simulations` per `client_id`. Ini penting karena backend berjalan di laptop dan bisa diakses publik lewat tunnel.
+- **Batas input:** headline maksimal 300 karakter, portofolio maksimal 10 saham, skenario maksimal 10.000, horizon maksimal 63 hari bursa.
+- **Halaman `/eval`** dilindungi kode akses sederhana supaya tidak diisi orang lain.
+- **Retry dengan jeda** saat Finnhub atau yfinance gagal, lalu catat di `pipeline_runs`. Kalau fetch gagal, aplikasi tetap menampilkan data terakhir beserta waktu update-nya.
+- **Idempotent:** menjalankan ulang job di hari yang sama tidak menggandakan data (memakai `INSERT ... ON CONFLICT DO UPDATE`).
+- **Port database tidak dibuka ke luar.** Hanya api yang diekspos lewat tunnel.
+
+---
+
+## 13. Pengujian
+
+| Jenis | Isi |
+|---|---|
+| Unit test `core/` | Semua contoh angka di `plan.md`: hari sentimen per jam terbit, S = +0,28, σ ≈ 3,1%, rentang NVDA $172,2–$198,7, stop moderat $164,31 |
+| Test pipeline | Data contoh kecil dari fetch sampai `sentiment_daily` terisi, termasuk catch-up setelah "laptop mati" 2 hari |
+| Test API | Endpoint utama mengembalikan format yang benar |
+| Test WebSocket | Event `sim.progress` dan `sim.done` sampai ke client. Setelah koneksi diputus paksa, client menyambung ulang dan menerima event yang terlewat. |
+| Uji lewat tunnel | Alur lengkap di Flutter web (Vercel) dan APK, dari jaringan lain (misalnya HP dengan data seluler), termasuk WebSocket |
+
+---
+
+## 14. Urutan pembangunan
+
+1. Docker Compose + skema database + migrasi.
+2. Modul `core/` beserta unit test.
+3. Worker: fetch berita → skor → `sentiment_daily`, termasuk catch-up.
+4. Worker: job harian harga → volatilitas → forecast.
+5. API baca data + Cek Headline.
+6. Flutter: Cek Headline → Berita Hari Ini → Detail Saham.
+7. Tabel `events` + `LISTEN/NOTIFY` + WebSocket hub, lalu job simulasi dan halaman Simulator.
+8. Forecast walk-forward + mode backtest.
+9. Halaman `/eval`.
+10. Cloudflare Tunnel + deploy Flutter web ke Vercel, uji end-to-end dari jaringan lain.

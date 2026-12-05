@@ -10,6 +10,7 @@ Sections 10–12 were added later:
 - **Section 13:** experiment log for the follow-up changes (label smoothing, agreement-aware smoothing, relabelling, regularisation), with results and decisions.
 - **Section 14:** overall conclusion: what worked and what did not to reduce overfitting and raise val F1.
 - **Section 15:** scenario E, training on PhraseBank + Twitter combined, for all 5 models, with every scenario tested on PB test, TW test and FiQA.
+- **Section 16:** experiment F, training only the top encoder layers of DeBERTa-v3-base on scenario E, to test whether partial freezing shrinks the train–val gap.
 
 ## Recommendation
 
@@ -801,6 +802,7 @@ All results from Section 10 onwards come from a single seed (45), so differences
 | LLRD 0.85 + dropout 0.15 + 10 epochs (PB) | 13.5 | +0.002 (0.877) | **0.087 → 0.075, with train F1 down** | **−0.018** | Slightly worse ECE, best NLL | ⚪ **Partly worked.** Best in-domain and smallest gap, but costs FiQA |
 | LLRD 0.85 + dropout 0.15 + 10 epochs (TW) | 13.5 | −0.008 | No change (0.113) | No change | — | ❌ **Did not work.** Rejected |
 | Training up to 10 epochs | 13.5 | — | — | — | — | ❌ **Not needed.** PB peaked at epoch 5; TW only needed the epochs because LLRD slowed learning |
+| Training only the top layers (scenario E) | 16 | −0.009 to −0.034 | Smaller only when val F1 also fell (0.101 → 0.090 / 0.058); larger with frozen embeddings (0.111) | +0.020 with frozen embeddings only; otherwise ±0.004 | — | ❌ **Did not work.** Full fine-tuning stays |
 
 ### 14.2 What Worked
 
@@ -816,6 +818,7 @@ All results from Section 10 onwards come from a single seed (45), so differences
 3. **More epochs.** No run benefited from going past 5 epochs except where LLRD had slowed learning.
 4. **Manual relabelling of Twitter.** Its in-domain effect flipped sign with LS (−0.008 / +0.004). It mainly moved predictions away from neutral. Many of the "corrections" follow a different labelling convention from the dataset's own, which treats analyst actions and price-target changes as neutral. That costs TW test F1 and helps FiQA only.
 5. **Label smoothing on Twitter.** No F1 benefit at 0.1 or 0.25, and worse calibration, because the smoothed models are underconfident.
+6. **Training only the top layers (Experiment F, Section 16).** Freezing the embeddings and the bottom 0, 4 or 8 encoder layers lost 0.009–0.034 val macro-F1 against full fine-tuning. The gap shrank only when the model got worse (0.101 → 0.058 at 8 frozen layers, with PB and TW test down about 0.04), and freezing the embeddings alone made the gap larger (0.111). The only gain was +0.020 FiQA with frozen embeddings, a single-seed lead that still needs confirming.
 
 ### 14.4 Why the Gap Cannot Close Fully
 
@@ -966,3 +969,65 @@ In-domain test scores (PB 0.870 vs TW 0.874–0.881) cannot answer this alone, b
   - **Single seed:** only the cross-dataset gaps (0.08–0.20) are clearly beyond noise. E vs a specialist on its own test set, and DeBERTa vs RoBERTa, are mostly ties.
   - **Val set:** E's val set is 56% Twitter, so its best-epoch choice leans towards Twitter.
   - **Next step:** confirm on seeds 42 and 43 before the final write-up.
+
+## 16. Experiment F: Training Only the Top Layers
+
+**Question:** does freezing the lower part of the encoder shrink the train–val gap without losing val macro-F1?
+
+**Source:** the "Experiment F : train certain layers only" cells at the end of `main.ipynb`.
+
+**Setup:** DeBERTa-v3-base on scenario E (PB + TW), with the scenario E recipe (class-weighted CE, LS 0.1, LR 2e-5, batch 32, 5 epochs, seed 45). Only the trainable layers change. Frozen parameters get `requires_grad=False` (`freeze_bottom` in the Training cell). For DeBERTa, the relative-position embeddings and their LayerNorm are frozen together with the embeddings.
+
+| Run | Frozen | Trained | Trainable params |
+|---|---|---|---|
+| F0 | nothing (scenario E run, Section 15) | everything | 184.4M |
+| F1 | embeddings | layers 0–11 + head | 85.6M |
+| F2 | embeddings + layers 0–3 | layers 4–11 + head | 57.3M |
+| F3 | embeddings + layers 0–7 | layers 8–11 + head | 28.9M |
+| F4 | whole encoder | head only (LR 1e-3) | 0.6M |
+
+The embeddings alone hold about 98M of DeBERTa-v3-base's 184M parameters (its 128k-token vocabulary), so F1 already halves the trainable parameters.
+
+**Decision rule (set before the runs):** adopt a run only if, against F0, val macro-F1 drops by no more than 0.005, the gap shrinks through lower train F1, and FiQA ±0.05 drops by no more than 0.012.
+
+**Saved outputs:** `models/deberta-v3-base_E_combined_seed45_cw_ls0.1_fz{0,4,8}` and `..._fzall_lr0.001`, plus the matching `preds/` files. The scenario E model is not overwritten.
+
+### 16.1 Results (Seed 45)
+
+| Run | Train F1* | Val F1* | Gap* | PB test | TW test | FiQA ±0.05 | FiQA 0 | FiQA ±0.10 | avg3 | Train time |
+|---|---|---|---|---|---|---|---|---|---|---|
+| F0 (full fine-tuning) | 0.975 | **0.874** | 0.101 | **0.871** | **0.875** | 0.563 | 0.518 | 0.605 | 0.770 | 842 s |
+| F1 (freeze embeddings) | 0.974 | 0.863 | 0.111 | 0.867 | 0.871 | **0.583** | **0.539** | **0.618** | **0.774** | 724 s |
+| F2 (+ layers 0–3) | 0.955 | 0.865 | 0.090 | 0.863 | 0.862 | 0.567 | 0.529 | 0.607 | 0.764 | 618 s |
+| F3 (+ layers 0–7) | 0.897 | 0.840 | 0.058 | 0.832 | 0.837 | 0.561 | 0.525 | 0.606 | 0.743 | 488 s |
+| F4 (head only) | 0.519 | 0.506 | 0.013 | 0.520 | 0.529 | 0.437 | 0.414 | 0.449 | 0.496 | 372 s |
+
+\* At the selected epoch (best val macro-F1), on the combined E val set. The best epoch was 5 for every run. F0's train F1 is val F1 + gap from Section 15.1, which reports those two values.
+
+Change against F0:
+
+| Run | Val F1 | Gap | Train F1 | PB test | TW test | FiQA ±0.05 | avg3 | Adopt? |
+|---|---|---|---|---|---|---|---|---|
+| F1 | −0.011 | +0.010 | −0.001 | −0.004 | −0.004 | **+0.020** | +0.004 | ❌ val drop, gap grew |
+| F2 | −0.009 | −0.011 | −0.020 | −0.008 | −0.013 | +0.004 | −0.006 | ❌ val drop |
+| F3 | −0.034 | −0.043 | −0.078 | −0.039 | −0.038 | −0.002 | −0.027 | ❌ val and test drop |
+| F4 | −0.368 | −0.088 | −0.456 | −0.351 | −0.346 | −0.126 | −0.274 | ❌ underfits |
+
+### 16.2 Findings
+
+1. **No run meets the decision rule.** Every run loses more than 0.005 val macro-F1, so full fine-tuning (F0) stays the default.
+2. **The gap shrinks only when the model gets worse.** F2 and F3 lower train F1 and the gap (0.101 → 0.090 → 0.058), but val F1 and both in-domain tests fall with it. F4's gap of 0.013 just means the head-only model fits neither set. This is the same pattern as uniform LS 0.25 (Section 13.4): a smaller gap is not an improvement when val F1 falls too.
+3. **Freezing the embeddings alone does not reduce overfitting.** F1 keeps train F1 at 0.974 and its gap grows (0.111). The fine-tuned embeddings matter for this data, which fits the round 2 result that slowing the lower layers (LLRD) cost FiQA and tweet performance (Section 13.5).
+4. **FiQA is the only place freezing helps, and only in F1.** FiQA ±0.05 rose by 0.020, and by 0.021 / 0.013 at the other thresholds, above the single-seed noise of about 0.012. Keeping the pretrained embeddings appears to transfer slightly better to unseen text, but it costs 0.004 on each in-domain test and 0.011 on val. avg3 rises by 0.004, which is within noise. This needs more seeds before it counts as a finding.
+5. **The gap's lower bound is set by the labels, not by capacity.** Restricting capacity (F2, F3) lowers train F1 faster than it changes val F1, which is what Section 14.4 predicts: the remaining gap comes from ambiguous labels the validation set shares.
+6. **Training was 14–56% faster** (724 s → 372 s vs 842 s). Freezing saves only the backward pass of frozen layers; the forward pass and the per-epoch train-set evaluation still run through all 12 layers.
+
+### 16.3 Caveats
+
+- **Single seed (45):** differences under about 0.005 in-domain and 0.012 on FiQA are ties.
+- **No paired bootstrap yet:** the comparison cell compares point estimates only.
+- **Fixed 5-epoch budget:** val F1 was still rising at epoch 5 for F2, F3 and F4. Frozen models learn more slowly, so a longer schedule could narrow their val gap to F0, at the cost of breaking the proposal's 5-epoch budget. F4 also used a different LR (1e-3), so it is a lower bound rather than a tuned head-only baseline.
+
+### 16.4 Conclusion
+
+Training only the top layers does not reach the goal of a smaller gap with stable val F1. Full fine-tuning stays the recommended configuration, and the scenario E model remains the app model. The F1 FiQA gain (+0.020) is the one lead worth confirming on seeds 42 and 43, as a possible trade-off for out-of-domain use.

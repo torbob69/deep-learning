@@ -9,10 +9,13 @@ Sections 10–12 were added later:
 - **Section 12:** planned follow-up experiments.
 - **Section 13:** experiment log for the follow-up changes (label smoothing, agreement-aware smoothing, relabelling, regularisation), with results and decisions.
 - **Section 14:** overall conclusion: what worked and what did not to reduce overfitting and raise val F1.
+- **Section 15:** scenario E, training on PhraseBank + Twitter combined, for all 5 models, with every scenario tested on PB test, TW test and FiQA.
 
 ## Recommendation
 
 **DeBERTa-v3-base with class-weighted cross-entropy** is the most robust model. It has the highest macro-F1 averaged over all test sets and the lowest seed variance among the strong models. It is also the configuration that the proposal's selection rule (best validation macro-F1) picks on both PhraseBank and Twitter, so the choice does not rely on test scores.
+
+**Update (Section 15):** training on PhraseBank and Twitter **combined** (scenario E) gives the most robust model. DeBERTa-v3-base weighted, trained on both, reaches 0.770 on the average of PB test, TW test and FiQA, against 0.742 when trained on Twitter alone. It loses nothing on either in-domain test, so it is the recommended model for the app.
 
 The seed-45 run with label smoothing 0.1 (Section 10) gives the same ranking, with DeBERTa-v3-base weighted again first. This confirms it as the model to use for the follow-up experiments in Section 12.
 
@@ -750,6 +753,8 @@ FiQA for the Relabel, LS 0.1 run at the other thresholds: 0.537 (threshold 0) an
 | New scenarios | `A_phrasebank_agreeLS` (PB train + soft targets), `B_twitter_relabel` (TW train with `relabel_train.csv` applied) |
 | Experiment section at the end | Setup cell (agreement levels, soft targets, relabelling), runs cell, comparison table (earlier results kept as reference rows), curves |
 
+**Note:** the experiment cells for rounds 1–3 (label noise, regularisation, relabel clean test) were removed from `main.ipynb` after commit `0f7e286` to shorten the notebook. That commit holds their code and outputs; the results are recorded above.
+
 **Saved outputs:**
 
 - **Round 1 models:** `models/deberta-v3-base_{A_phrasebank, A_phrasebank_agreeLS, B_twitter, B_twitter_relabel}_seed45_cw_ls0.25/`
@@ -838,6 +843,7 @@ All results from Section 10 onwards come from a single seed (45), so differences
 - **Twitter:** class-weighted CE, 5 epochs, original labels, no extra regularisation. Provisionally **no label smoothing**, pending the paired seed-45 check (Section 13.6.4, step 1). Relabelling is not used.
 - **Before retraining all models:** run the ablations and confirm the winners on seeds 42 and 43 (Section 13.5.3).
 - **Disclose in the write-up:** these choices were tuned on DeBERTa-v3-base only (Section 12.3).
+- **Superseded for the final model by Section 15:** one recipe for all scenarios (weighted CE, LS 0.1), trained on PhraseBank + Twitter combined.
 
 ### 14.7 DeBERTa-v3-base: Trained on PhraseBank or on Twitter?
 
@@ -877,3 +883,86 @@ In-domain test scores (PB 0.870 vs TW 0.874–0.881) cannot answer this alone, b
 **Implications:**
 
 - **For research questions 2–3,** if a single model has to score text from mixed sources, the Twitter-trained model is the safer choice.
+
+## 15. Scenario E: Training on PhraseBank + Twitter Combined
+
+**Source:** `main.ipynb` after the notebook clean-up. One fixed recipe for every model and every scenario, so A, B and E are directly comparable:
+
+- **Recipe:** class-weighted CE, LS 0.1, 5 epochs, seed 45, and all other hyperparameters from the proposal. No extra regularisation.
+- **Tests:** every scenario is tested on PB test, TW test and FiQA (3 thresholds). For A and B, the other dataset's test set is the cross-dataset score.
+- **Reruns:** the A and B runs reproduce Section 10. DeBERTa A gave 0.8701 / 0.5181, identical. DeBERTa B gave 0.8736 / 0.5657 vs 0.8742 / 0.5650, which is GPU nondeterminism.
+
+**Scenario E data:**
+
+- **Train:** PB train + TW train (11,832; 71% Twitter).
+- **Val:** PB val + TW val (1,664; 56% Twitter). The best epoch is chosen on this set.
+- **Test:** PB test, TW test and FiQA, reported separately, plus the combined `pbtw_test` (3,114; 77% Twitter).
+- **No re-splitting:** each split is only a concatenation, so no test sentence moves into training, and no text appears in more than one split.
+
+**avg3** = mean of PB test, TW test and FiQA ±0.05 macro-F1.
+
+### 15.1 Results (Seed 45)
+
+| Model | Trained on | Val F1* | Gap* | PB test | TW test | PB+TW test | FiQA ±0.05 | FiQA 0 | FiQA ±0.10 | **avg3** |
+|---|---|---|---|---|---|---|---|---|---|---|
+| BERT-base | A (PB) | 0.841 | 0.127 | 0.845 | 0.618 | — | 0.363 | 0.336 | 0.385 | 0.609 |
+| BERT-base | B (TW) | 0.823 | 0.154 | 0.696 | 0.839 | — | 0.516 | 0.476 | 0.554 | 0.684 |
+| BERT-base | **E (both)** | 0.829 | 0.146 | 0.829 | 0.833 | 0.832 | 0.523 | 0.484 | 0.557 | **0.728** |
+| FinBERT-pretrain | A (PB) | 0.822 | 0.155 | 0.851 | 0.674 | — | 0.391 | 0.361 | 0.421 | 0.638 |
+| FinBERT-pretrain | B (TW) | 0.833 | 0.152 | 0.719 | 0.819 | — | 0.519 | 0.484 | 0.554 | 0.685 |
+| FinBERT-pretrain | **E (both)** | 0.820 | 0.160 | 0.839 | 0.811 | 0.817 | 0.498 | 0.462 | 0.531 | **0.716** |
+| FinBERT-tone | A (PB) | 0.827 | 0.159 | 0.840 | 0.664 | — | 0.453 | 0.424 | 0.481 | 0.652 |
+| FinBERT-tone | B (TW) | 0.831 | 0.157 | 0.772 | 0.817 | — | 0.517 | 0.480 | 0.554 | 0.702 |
+| FinBERT-tone | **E (both)** | 0.824 | 0.102 | 0.841 | 0.811 | 0.818 | 0.493 | 0.460 | 0.526 | **0.715** |
+| RoBERTa-base | A (PB) | 0.866 | 0.099 | 0.870 | 0.700 | — | 0.510 | 0.478 | 0.545 | 0.693 |
+| RoBERTa-base | B (TW) | 0.854 | 0.116 | 0.761 | 0.877 | — | 0.544 | 0.501 | 0.584 | 0.727 |
+| RoBERTa-base | **E (both)** | 0.864 | 0.109 | **0.872** | 0.865 | 0.866 | 0.562 | 0.519 | 0.602 | **0.766** |
+| DeBERTa-v3-base | A (PB) | 0.869 | 0.092 | 0.870 | 0.726 | — | 0.518 | 0.480 | 0.547 | 0.705 |
+| DeBERTa-v3-base | B (TW) | 0.871 | 0.107 | 0.786 | 0.874 | — | **0.566** | **0.521** | **0.611** | 0.742 |
+| **DeBERTa-v3-base** | **E (both)** | 0.874 | 0.101 | 0.871 | **0.875** | **0.873** | 0.563 | 0.518 | 0.605 | **0.770** |
+
+\* Val F1 and the train–val gap are measured on each scenario's own val set. Compare them within a scenario only, not across A, B and E.
+
+**Paired bootstrap** (test macro-F1, 2,000 resamples):
+
+| Comparison | Δ [95% CI] | P(>0) |
+|---|---|---|
+| DeBERTa, PB test: E − A | +0.000 [−0.021, +0.022] | 0.52 |
+| DeBERTa, TW test: E − B | +0.001 [−0.009, +0.012] | 0.59 |
+| DeBERTa, FiQA: E − B | −0.003 [−0.015, +0.009] | 0.32 |
+| RoBERTa, PB test: E − A | +0.002 [−0.018, +0.022] | 0.56 |
+| RoBERTa, TW test: E − B | **−0.012 [−0.024, −0.001]** | 0.02 |
+| RoBERTa, FiQA: E − B | **+0.017 [+0.004, +0.031]** | 0.99 |
+| E: DeBERTa − RoBERTa, PB test | −0.001 [−0.021, +0.020] | 0.46 |
+| E: DeBERTa − RoBERTa, TW test | +0.010 [−0.003, +0.024] | 0.94 |
+| E: DeBERTa − RoBERTa, FiQA | +0.002 [−0.015, +0.020] | 0.56 |
+
+### 15.2 Findings
+
+1. **E has the highest avg3 for all 5 models:** +0.013 to +0.044 over B, and +0.06 to +0.12 over A.
+   - **Where the gain comes from:** avoiding the cross-dataset collapse, not better scores on any single test. A models fall to 0.62–0.73 on TW test and B models to 0.70–0.79 on PB test. E models score about 0.81–0.87 on both.
+2. **For the strong models, combining costs nothing in-domain.**
+   - **DeBERTa:** E matches the PhraseBank specialist on PB test (+0.000) and the Twitter specialist on TW test (+0.001). One model replaces both.
+   - **RoBERTa:** a trade-off: TW test −0.012, FiQA +0.017. Both differences are clear.
+   - **Weaker models (BERT-base, both FinBERTs):** lose about 0.006–0.016 on each in-domain test. Fitting both text styles at once is harder for them.
+3. **Combining did not improve FiQA overall.**
+   - **By model, E vs B:** DeBERTa −0.003 (tie), RoBERTa +0.017, BERT +0.007, FinBERT-pretrain −0.021, FinBERT-tone −0.025.
+   - **Why:** the FiQA gap is mainly label shift (about 4% neutral) and a format mismatch (about 58% microblog posts), not too little training data.
+   - **Supporting evidence:** this fits the zero-training check, where EM prior correction raised FiQA by +0.03–0.04 for the same kind of models.
+4. **Model ranking is unchanged:** DeBERTa-v3-base ≥ RoBERTa-base > BERT-base ≈ FinBERT variants.
+   - **In E:** DeBERTa and RoBERTa tie on PB test and FiQA. DeBERTa leads on TW test (+0.010, better in 94% of resamples).
+5. **Domain pretraining (research question 1) does not help.**
+   - **In E:** both FinBERT variants score below plain BERT-base on avg3 (0.716 / 0.715 vs 0.728).
+   - **In A and B:** they beat BERT-base only on the out-of-domain test sets.
+   - **General-domain models win in every scenario:** RoBERTa and DeBERTa beat both FinBERTs.
+6. **Overfitting:** for most models, E's train–val gap lies between A's and B's (DeBERTa 0.092 / 0.107 / 0.101). FinBERT-tone is the exception: its gap fell from about 0.158 to 0.102 in E.
+
+### 15.3 Conclusion
+
+- **Most robust configuration so far:** DeBERTa-v3-base, class-weighted CE, LS 0.1, trained on **PhraseBank + Twitter combined**.
+  - **Scores:** avg3 0.770, against 0.742 for the previous best (DeBERTa trained on Twitter), with no loss on either in-domain test.
+- **For the app:** `models/deberta-v3-base_E_combined_seed45_cw_ls0.1` is the recommended production model. It scores like the Twitter specialist on headline-style text (the closest match to Finnhub headlines) and also handles formal news sentences.
+- **Caveats:**
+  - **Single seed:** only the cross-dataset gaps (0.08–0.20) are clearly beyond noise. E vs a specialist on its own test set, and DeBERTa vs RoBERTa, are mostly ties.
+  - **Val set:** E's val set is 56% Twitter, so its best-epoch choice leans towards Twitter.
+  - **Next step:** confirm on seeds 42 and 43 before the final write-up.

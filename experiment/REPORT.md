@@ -7,6 +7,7 @@ Sections 10–12 were added later:
 - **Section 10:** the single-seed run with label smoothing 0.1 (commit `077b7d5`, 20 runs).
 - **Section 11:** dataset diagnostics.
 - **Section 12:** planned follow-up experiments.
+- **Section 13:** experiment log for the follow-up changes (label smoothing, agreement-aware smoothing, relabelling, regularisation), with results and decisions.
 
 ## Recommendation
 
@@ -413,6 +414,8 @@ Together these explain the weak transfer from PhraseBank to FiQA. This is a doma
 
 ### 12.1 Options
 
+**Status:** options 1, 4 and 7 have been run; results and decisions are in Section 13.
+
 | # | Option | Applies to | What it does | Effort | Matches proposal? | Decision |
 |---|---|---|---|---|---|---|
 | 1 | **Higher label smoothing** (0.2) | PB + TW | Stronger cap on confidence for every label. LS 0.1 alone did not lower train F1 (Section 10.2) | Done (`label_smoothing=`) | Addition | ✅ Test |
@@ -457,3 +460,225 @@ Together these explain the weak transfer from PhraseBank to FiQA. This is a doma
 - **Gap:** options 1–3 and 6 should noticeably shrink the train–val gap, mainly by lowering train F1 from about 0.98.
 - **Val F1:** expected to rise only modestly (about +0.005 to +0.02), because the official validation and test sets contain the same ambiguous labels as training.
 - **Interpretation:** a smaller gap with stable or slightly higher val F1 would be a valid and honest improvement. Larger gains would show up on the all-agree subset rather than on the official test set.
+
+## 13. Experiment Log: Improving DeBERTa-v3-base
+
+This section tracks every change made after Section 12 to reduce overfitting and raise validation macro-F1. Each round lists what changed, why, the results and the decision.
+
+**Fixed for all rounds unless stated otherwise:**
+
+- **Model and loss:** DeBERTa-v3-base, class-weighted cross-entropy.
+- **Seeds:** training seed 45, data split seed 42.
+- **Optimiser:** AdamW, LR 2e-5, batch 32, weight decay 0.01, 10% linear warmup with linear decay, max length 64.
+- **Model selection:** best epoch by validation macro-F1.
+- **Data:** validation and test sets are never modified.
+
+**Baseline for comparison:** the Section 10 run (LS 0.1, 5 epochs):
+
+| Dataset | Val F1 | Test F1 | FiQA ±0.05 | Train–val gap |
+|---|---|---|---|---|
+| PhraseBank | 0.869 | 0.870 | 0.518 | 0.092 |
+| Twitter | 0.870 | 0.874 | 0.565 | 0.107 |
+
+### 13.1 Change Log
+
+| Round | Date | Change | Data | Status | Outcome |
+|---|---|---|---|---|---|
+| 0 | — | LS 0.1 (Section 10) | PB + TW | Done | Baseline |
+| 1a | 2026-12-05 | Uniform LS 0.25 (option 1, raised from the planned 0.2) | PB + TW | Done | ❌ Worse on PB. Underconfident models. Reverted to 0.1 |
+| 1b | 2026-12-05 | Agreement-aware label smoothing (option 4) | PB | Done | ✅ Best PB result so far. Kept |
+| 1c | 2026-12-05 | Manual relabelling of flagged training tweets (option 7), with LS 0.25 | TW | Done | ⚪ Small gain over LS 0.25, ties the baseline. Kept and retested with LS 0.1 in round 2 |
+| 2 | 2026-12-05 | 1b / 1c with LS 0.1, plus layer-wise LR decay 0.85, dropout 0.15, up to 10 epochs | PB + TW | Done | ⚪ PB: best in-domain result and smaller gap, but FiQA fell 0.018. Below the adoption bar. ❌ TW: worse on val and test |
+
+Section 12.1 marked option 7 as "skip" in favour of automatic cleaning (option 6). It was run anyway as a one-off manual review, using the out-of-fold step from option 6 to find candidates (Section 13.2).
+
+### 13.2 Round 1: What Was Changed
+
+**1a. Uniform LS 0.25.** `label_smoothing=0.25` for both datasets. It tests whether a stronger cap on confidence lowers train F1 without lowering val F1.
+
+**1b. Agreement-aware LS (PhraseBank).** Each training sentence gets a soft target. Its smoothing ε depends on the strictest agreement file the sentence appears in:
+
+| Agreement | ε | Target on the given label | Share of PB train |
+|---|---|---|---|
+| 100% | 0.10 | 0.93 | 46.1% |
+| 75% | 0.25 | 0.83 | 25.2% |
+| 66% | 0.40 | 0.73 | 15.6% |
+| 50% | 0.50 | 0.67 | 13.1% |
+
+Mean ε is 0.237, close to 1a's 0.25. So 1a vs 1b compares *where* the smoothing goes, not *how much*.
+
+Each target is the given label with probability 1 − ε, plus ε spread equally over all three classes. The loss is cross-entropy against that distribution, weighted by the class weight of the given label.
+
+**1c. Manual relabelling (Twitter, training split only).**
+
+1. **Finding candidates:** 5-fold out-of-fold predictions on the Twitter training split, using DeBERTa-v3, 3 epochs, LS 0.1 and seed 45. Held-out fold macro-F1 was 0.849–0.886. Tweets whose label the held-out model contradicted with confidence ≥ 0.9 became candidates: 277 tweets (3.3% of training).
+2. **Review:** every candidate was read by hand. **129 were relabelled** (1.5% of the 8,447 training tweets). The rest kept their label because they were ambiguous or the model was wrong.
+
+   | From → to | Count |
+   |---|---|
+   | neutral → positive | 70 |
+   | neutral → negative | 49 |
+   | positive → neutral | 4 |
+   | negative → positive | 3 |
+   | positive → negative | 2 |
+   | negative → neutral | 1 |
+
+   125 of the new labels match the out-of-fold model. In 4 cases the new label differs from both the old label and the model. These were lowered guidance and price-target cuts, set to negative.
+3. **File:** `dataset/TwitterFinancialNews/relabel_train.csv` (text, old label, new label, model label, model confidence). It is applied in the notebook to a copy of the training split as the scenario `B_twitter_relabel`. Twitter validation and test are unchanged.
+
+### 13.3 Round 1: Results
+
+All runs use 5 epochs and dropout 0.1, with no LLRD.
+
+- **Bootstrap Δ** is the paired bootstrap difference in test macro-F1 (2,000 resamples) with its 95% interval.
+- **P(>0)** is the share of resamples where the run beats the comparison.
+- **ECE** is expected calibration error on the in-domain test set (10 bins).
+
+| Run | Val F1 | Test F1 | FiQA ±0.05 | FiQA 0 | FiQA ±0.10 | Train F1 (best epoch) | Gap | Best epoch | ECE | Test NLL |
+|---|---|---|---|---|---|---|---|---|---|---|
+| PB, LS 0.1 (baseline) | 0.869 | 0.870 | 0.518 | — | — | 0.960 | 0.092 | — | 0.075 | 0.435 |
+| PB, LS 0.25 | 0.862 | 0.857 | 0.494 | 0.465 | 0.522 | 0.942 | 0.081* | 3 | 0.218 | 0.593 |
+| **PB, agreement-aware LS** | **0.875** | **0.874** | 0.512 | 0.471 | 0.543 | 0.961 | 0.087 | 5 | **0.052** | **0.366** |
+| TW, LS 0.1 (baseline) | 0.870 | 0.874 | 0.565 | — | — | 0.978 | 0.107 | — | 0.123 | 0.459 |
+| TW, LS 0.25 | 0.866 | 0.870 | 0.575 | 0.529 | 0.615 | 0.974 | 0.108 | 4 | 0.231 | 0.592 |
+| TW, LS 0.25 + relabel | 0.869 | 0.875 | 0.574 | 0.526 | 0.614 | 0.985 | 0.116** | 4 | 0.230 | 0.587 |
+
+\* Lower only because the best epoch moved from 5 to 3. Earlier epochs always have a smaller gap.
+\*\* Train F1 is measured on the corrected labels, which are easier to fit. This gap cannot be compared with the other rows.
+
+**Paired comparisons (test macro-F1):**
+
+| Comparison | Bootstrap Δ [95% CI] | P(>0) | Predictions that differ |
+|---|---|---|---|
+| PB agreement-aware LS − PB LS 0.25 | +0.017 [−0.002, +0.037] | 0.96 | 5.6% |
+| PB agreement-aware LS − PB baseline | +0.004 [−0.012, +0.020] | 0.66 | 4.5% |
+| PB LS 0.25 − PB baseline | −0.013 [−0.030, +0.002] | 0.04 | 4.4% |
+| TW relabel − TW LS 0.25 | +0.004 [−0.004, +0.012] | 0.85 | 3.2% |
+| TW relabel − TW baseline | +0.000 [−0.008, +0.008] | 0.53 | 3.0% |
+| TW LS 0.25 − TW baseline | −0.004 [−0.012, +0.004] | 0.15 | 3.0% |
+
+**Paired comparisons (FiQA ±0.05 macro-F1):**
+
+| Comparison | Bootstrap Δ [95% CI] | P(>0) |
+|---|---|---|
+| PB agreement-aware LS − PB LS 0.25 | +0.018 [+0.002, +0.035] | 0.98 |
+| PB agreement-aware LS − PB baseline | −0.006 [−0.019, +0.008] | 0.19 |
+| TW LS 0.25 − TW baseline | +0.010 [−0.002, +0.021] | 0.95 |
+| TW relabel − TW LS 0.25 | −0.001 [−0.013, +0.011] | 0.47 |
+
+**PhraseBank test accuracy by annotator agreement** (test counts: 100% = 357, 75% = 167, 66% = 118, 50% = 84):
+
+| Run | 100% | 75% | 66% | 50% | Macro-F1 on all-agree |
+|---|---|---|---|---|---|
+| PB baseline (LS 0.1) | 0.975 | 0.928 | 0.703 | 0.595 | 0.964 |
+| PB LS 0.25 | 0.961 | 0.916 | 0.703 | 0.619 | 0.943 |
+| PB agreement-aware LS | 0.966 | 0.928 | 0.737 | 0.607 | 0.956 |
+
+### 13.4 Round 1: Conclusions
+
+1. **Uniform LS 0.25 is a step back.**
+   - **PhraseBank:** test F1 fell 0.013, worse in 96% of resamples. FiQA fell 0.024.
+   - **Twitter:** in-domain change was within noise; FiQA rose 0.010, a borderline gain.
+   - **Confidence:** average confidence fell to 0.66–0.69 while accuracy stayed at about 0.87–0.89, so calibration error tripled on PB and nearly doubled on TW.
+   - **Why:** it lowered train F1 only by also lowering val F1. It smooths the 46% of PhraseBank training sentences on which all annotators agreed, which removes clean signal rather than noise. **Decision:** go back to LS 0.1.
+2. **Agreement-aware LS is the best PhraseBank change so far.**
+   - **Same smoothing budget as uniform 0.25:** +0.017 test F1 and +0.018 FiQA.
+   - **Against the LS 0.1 baseline:** +0.004 test F1, a tie at one seed.
+   - **Calibration:** the best of any run (ECE 0.052, NLL 0.366).
+   - **Where it helps:** mainly the 66%-agreement sentences (+0.034 accuracy).
+   - **Gap:** train F1 did not fall (0.961). Val F1 rose by 0.006 and was still rising at epoch 5, the last epoch.
+   - **Decision:** keep it, and test it with more epochs (round 2).
+3. **Relabelling works, but the gain is small.**
+   - **Size of the gain:** +0.004 over the same run without relabelling. That fits the size of the change: 1.5% of labels changed and 3% of test predictions flipped.
+   - **Against the LS 0.1 baseline:** only a tie, because LS 0.25 cost about the same amount as relabelling gained.
+   - **Ceiling:** the Twitter test labels are also noisy (at least 1.1%, Section 11.3). That caps how much cleaner training labels can show on this test set.
+   - **Decision:** keep it, and retest it on top of LS 0.1.
+4. **Single-seed limit:** differences under about 0.005 in-domain and 0.012 on FiQA are ties (Section 10). Only "agreement-aware beats uniform 0.25" and "LS 0.25 is worse than LS 0.1 on PhraseBank" clear that bar.
+
+### 13.5 Round 2: Regularisation
+
+**Goal:** make the model less able to memorise noisy labels, while keeping the best label handling from round 1.
+
+| Run | Label handling | Regularisation |
+|---|---|---|
+| PB, agreement-aware LS + reg | Agreement-aware soft targets (1b) | LLRD 0.85, dropout 0.15, up to 10 epochs |
+| TW, LS 0.1 + relabel + reg | LS 0.1 + relabelled training tweets (1c) | LLRD 0.85, dropout 0.15, up to 10 epochs |
+
+- **Layer-wise LR decay (LLRD) 0.85:** the classifier and the top encoder layer train at 2e-5. Each lower layer trains 15% slower, down to about 2.8e-6 for the embeddings. The lower layers then keep more of their pretrained knowledge instead of fitting the small training sets.
+- **Dropout 0.15** (default 0.1), applied to the hidden layers, the attention and the classifier head.
+- **Up to 10 epochs:** the round 1 agreement-aware run was still improving at epoch 5. The 10% warmup and linear decay stretch over all 10 epochs, and the best epoch by val macro-F1 is still kept. **This is outside the proposal's 5-epoch budget and must be disclosed.**
+- **Confound:** the three changes are tested together. If the round improves, each one has to be removed in turn to find which change matters.
+
+**Decision rule:**
+
+- **Adopt:** if val macro-F1 rises by more than about 0.005 over round 1 (PB 0.875, TW 0.869), confirm with 2 more seeds (42, 43) before retraining all models and scenarios.
+- **No gain:** keep round 1's settings and try R-Drop or weight averaging (EMA/SWA) next.
+
+#### 13.5.1 Round 2: Results
+
+| Run | Val F1 | Test F1 | FiQA ±0.05 | FiQA 0 | FiQA ±0.10 | Train F1 (best epoch) | Gap | Best epoch | ECE | Test NLL |
+|---|---|---|---|---|---|---|---|---|---|---|
+| PB, LS 0.1 (baseline) | 0.869 | 0.870 | **0.518** | — | — | 0.960 | 0.092 | — | 0.075 | 0.435 |
+| PB, agreement-aware LS (round 1) | 0.875 | 0.874 | 0.512 | 0.471 | 0.543 | 0.961 | 0.087 | 5 / 5 | **0.052** | 0.366 |
+| **PB, agreement-aware LS + reg** | **0.877** | **0.880** | 0.495 | 0.459 | 0.529 | **0.952** | **0.075** | 5 / 10 | 0.070 | **0.341** |
+| TW, LS 0.1 (baseline) | **0.870** | 0.874 | 0.565 | — | — | 0.978 | 0.107 | — | 0.123 | 0.459 |
+| TW, LS 0.25 + relabel (round 1) | 0.869 | **0.875** | 0.574 | 0.526 | 0.614 | 0.985 | 0.116 | 4 / 5 | 0.230 | 0.587 |
+| TW, LS 0.1 + relabel + reg | 0.861 | 0.868 | 0.573 | 0.529 | 0.618 | 0.973 | 0.113 | 9 / 10 | 0.125 | 0.479 |
+
+**Paired bootstrap comparisons** (2,000 resamples):
+
+| Comparison | Test Δ [95% CI] | P(>0) | FiQA ±0.05 Δ [95% CI] | P(>0) |
+|---|---|---|---|---|
+| PB reg − PB agreement-aware LS (round 1) | +0.006 [−0.011, +0.024] | 0.76 | **−0.018 [−0.032, −0.004]** | 0.01 |
+| PB reg − PB baseline | +0.010 [−0.009, +0.029] | 0.84 | **−0.024 [−0.039, −0.009]** | 0.00 |
+| TW reg − TW relabel (round 1) | −0.007 [−0.016, +0.003] | 0.09 | −0.000 [−0.014, +0.013] | 0.48 |
+| TW reg − TW baseline | −0.006 [−0.016, +0.004] | 0.12 | +0.008 [−0.005, +0.022] | 0.88 |
+
+**PhraseBank test accuracy by agreement (reg run):** 100%: 0.980 · 75%: 0.928 · 66%: 0.737 · 50%: 0.607. Macro-F1 on all-agree: **0.973**, the highest of any run (baseline 0.964; Δ +0.009 [−0.010, +0.029]).
+
+#### 13.5.2 Round 2: Conclusions
+
+1. **PhraseBank: best in-domain result, but FiQA got worse.**
+   - **Your goal was met, but only by a small margin:** train F1 fell (0.961 → 0.952) while val F1 rose (0.875 → 0.877), so the gap shrank from 0.087 to 0.075. This is the first change that lowered train F1 without lowering val F1.
+   - **Test F1:** 0.880 is the best PhraseBank test score so far. All-agree F1 reached 0.973. Both gains are within single-seed noise.
+   - **Validation loss:** stayed flat (0.62–0.65 from epoch 2 to 10) instead of rising. That is the expected effect of dropout and LLRD: less memorisation.
+   - **FiQA:** fell by 0.018 against round 1 and 0.024 against the baseline. Both intervals exclude zero, and the drop is larger than the seed SD (0.012). Negative recall on FiQA fell from 0.65 to 0.58, as the model predicted neutral more often. The regularised model fits PhraseBank's style better and transfers less well.
+   - **10 epochs were not needed:** the best epoch was 5. The longer schedule still changed training, because with 10 epochs the LR at epoch 5 is higher.
+   - **Decision rule (13.5):** the val gain (+0.002) is below the 0.005 bar, so this is **not adopted yet**. Agreement-aware LS without regularisation stays the PhraseBank default until an ablation shows which change caused the in-domain gain and which caused the FiQA loss.
+2. **Twitter: regularisation hurt.**
+   - **Scores:** val F1 fell by 0.008–0.010, test F1 fell 0.006 (worse in about 90% of resamples), and FiQA did not change.
+   - **Learning was slower:** the best epoch was 9 of 10, and val F1 swung by ±0.01 between epochs. LLRD slows learning, and with 8,400 training tweets the model needed almost all 10 epochs.
+   - **The gap did not shrink** (0.113 vs 0.107). Train F1 at the best epoch was still 0.973. Twitter's gap comes from label noise and domain style, not from too much capacity.
+   - **Calibration** went back to baseline level (ECE 0.125), because LS dropped from 0.25 to 0.1.
+   - **Decision: rejected for Twitter.**
+3. **Open question (confound):** "LS 0.1 + relabel" without regularisation has never been run. So the effect of relabelling on top of LS 0.1 is still unknown.
+4. **Cost:** round 2 roughly doubled training time (PB 534 s vs 265 s; TW 927 s vs 459 s).
+
+#### 13.5.3 Next Steps
+
+| # | Run | Why | Time |
+|---|---|---|---|
+| 1 | TW, LS 0.1 + relabel, 5 epochs, no reg | Removes the confound in point 3 above. This is the clean test of relabelling | ~8 min |
+| 2 | PB, agreement-aware LS + LLRD 0.85 only, 5 epochs | Ablation: does LLRD cause the in-domain gain or the FiQA loss? | ~5 min |
+| 3 | PB, agreement-aware LS + dropout 0.15 only, 5 epochs | The same ablation for dropout | ~5 min |
+| 4 | Best PB and TW configuration, seeds 42 and 43 | Confirms that the winners beat single-seed noise before retraining all models | ~45 min |
+
+### 13.6 Code Changes in `main.ipynb`
+
+| Where | Change |
+|---|---|
+| `SentimentDataset` | Optional `soft=` targets, (n, 3) probability rows, for agreement-aware LS |
+| `make_loss` (replaces `weighted_ce`) | Handles hard labels (weighted CE + LS) and soft targets (CE against the target distribution, weighted by the given label's class weight) |
+| `load_model(name, dropout=None)` | Sets `hidden_dropout_prob` and `attention_probs_dropout_prob` |
+| `llrd_optimizer(model, lr, decay)` | AdamW with one LR per layer depth. No weight decay on biases and LayerNorm. The Trainer adds the warmup/decay schedule on top |
+| `run_experiment(..., llrd=None, dropout=None)` | New options. Output names carry `_llrd*`, `_do*` and `_ep*` (when not 5), so no earlier files are overwritten. The test set is chosen from the scenario's test sets, not from its name |
+| New scenarios | `A_phrasebank_agreeLS` (PB train + soft targets), `B_twitter_relabel` (TW train with `relabel_train.csv` applied) |
+| Experiment section at the end | Setup cell (agreement levels, soft targets, relabelling), runs cell, comparison table (earlier results kept as reference rows), curves |
+
+**Saved outputs:**
+
+- **Round 1 models:** `models/deberta-v3-base_{A_phrasebank, A_phrasebank_agreeLS, B_twitter, B_twitter_relabel}_seed45_cw_ls0.25/`
+- **Round 2 models:** `models/deberta-v3-base_{A_phrasebank_agreeLS, B_twitter_relabel}_seed45_cw_ls0.1_llrd0.85_do0.15_ep10/`
+- **Predictions:** the matching files in `preds/`
+
+Round 1's curves and full classification reports are not kept in the notebook once round 2 is run. The numbers above are the record, and the reference rows in the comparison cell keep them comparable.

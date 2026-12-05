@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Perbandingan FinBERT, RoBERTa, dan DeBERTa-v3 untuk Klasifikasi Sentimen Keuangan</title>
+<style>
+  :root { --ink:#1a1a1a; --mute:#595959; --line:#ddd; --accent:#1f3a5f; --good:#2e6b3f; --bad:#9b2c2c; --bar:#9aa9bb; --barA:#cfd6df; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html, body { background:#eceae6; font-family:"Helvetica Neue", Helvetica, Arial, sans-serif; color:var(--ink); }
+  .slide { width:1280px; height:720px; margin:24px auto; background:#fff; padding:56px 72px 48px; position:relative; display:flex; flex-direction:column; overflow:hidden; }
+  .slide::after { content:attr(data-n); position:absolute; right:40px; bottom:24px; font-size:13px; color:var(--mute); }
+  .kicker { font-size:15px; font-weight:600; color:var(--accent); margin-bottom:10px; }
+  h1 { font-size:52px; font-weight:600; line-height:1.15; max-width:1050px; }
+  h2 { font-size:36px; font-weight:600; line-height:1.2; margin-bottom:32px; max-width:1050px; }
+  p, li { font-size:22px; line-height:1.5; }
+  ul { padding-left:24px; } li { margin-bottom:12px; }
+  .mute { color:var(--mute); }
+  .small { font-size:16px; }
+  .cols { display:grid; grid-template-columns:1fr 1fr; gap:56px; }
+  .cols3 { display:grid; grid-template-columns:repeat(3,1fr); gap:40px; }
+  table { border-collapse:collapse; width:100%; font-size:18px; }
+  th, td { text-align:left; padding:9px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { font-weight:600; color:var(--mute); font-size:15px; }
+  .tight td, .tight th { padding:6px 8px; font-size:15px; }
+  .tight th { font-size:13px; }
+  td.n, th.n { text-align:right; font-variant-numeric:tabular-nums; }
+  tr.hl td { background:#f1f4f8; font-weight:600; }
+  .good { color:var(--good); font-weight:600; } .bad { color:var(--bad); font-weight:600; }
+  .stat b { display:block; font-size:64px; font-weight:600; line-height:1.1; font-variant-numeric:tabular-nums; }
+  .stat span { display:block; font-size:19px; color:var(--mute); margin-top:8px; line-height:1.4; }
+  .foot { margin-top:auto; font-size:15px; color:var(--mute); border-top:1px solid var(--line); padding-top:12px; }
+  .center { justify-content:center; }
+  .lead { font-size:28px; line-height:1.45; max-width:980px; }
+  .quote { font-size:44px; font-weight:600; margin:8px 0 24px; }
+  .flow { display:flex; align-items:stretch; margin:12px 0 32px; }
+  .flow div { flex:1; border:1px solid var(--line); padding:18px 14px; font-size:19px; line-height:1.35; text-align:center; display:flex; align-items:center; justify-content:center; }
+  .flow i { flex:0 0 36px; display:flex; align-items:center; justify-content:center; font-style:normal; font-size:24px; color:var(--mute); }
+  .flow.steps div { flex-direction:column; gap:8px; font-size:16px; color:var(--mute); }
+  .flow.steps div b { font-size:19px; color:var(--ink); }
+  .flow div.hl { background:#f1f4f8; font-weight:600; }
+  .bars { display:grid; grid-template-columns:110px 1fr 76px; gap:8px 14px; align-items:center; font-size:17px; }
+  .bars .track { background:#f3f3f3; height:22px; }
+  .bars .fill { background:var(--bar); height:100%; }
+  .bars .fill.acc { background:var(--accent); }
+  .bars .v { text-align:right; font-variant-numeric:tabular-nums; }
+  .gbar { display:grid; grid-template-columns:150px 1fr; gap:14px; align-items:center; font-size:16px; }
+  .gbar .row { display:grid; grid-template-columns:1fr 48px; gap:2px 8px; align-items:center; font-size:13px; font-variant-numeric:tabular-nums; }
+  .gbar .t { height:11px; background:#f3f3f3; } .gbar .t span { display:block; height:100%; }
+  .legend { font-size:15px; color:var(--mute); margin-top:14px; }
+  .legend i { display:inline-block; width:12px; height:12px; vertical-align:-1px; margin:0 6px 0 16px; }
+  .scen { list-style:none; padding:0; } .scen li { font-size:19px; margin-bottom:14px; font-family:Menlo, Consolas, monospace; } .scen li b { font-family:"Helvetica Neue", Helvetica, Arial, sans-serif; }
+  .ex { font-family:Menlo, Consolas, monospace; font-size:19px; border:1px solid var(--line); padding:14px 16px; line-height:1.45; }
+  .refs { padding-left:24px; } .refs li { font-size:14px; line-height:1.4; margin-bottom:7px; }
+  .tl { display:grid; grid-template-columns:repeat(6,1fr); gap:16px; position:relative; margin-top:24px; }
+  .tl::before { content:""; position:absolute; left:8px; right:8px; top:9px; height:2px; background:var(--line); }
+  .tl div { position:relative; padding-top:36px; }
+  .tl div::before { content:""; position:absolute; left:0; top:2px; width:16px; height:16px; border-radius:50%; background:#fff; border:2px solid var(--bar); }
+  .tl div.hl::before { background:var(--accent); border-color:var(--accent); }
+  .tl b { display:block; font-size:19px; margin-bottom:8px; }
+  .tl span { display:block; font-size:15px; color:var(--mute); line-height:1.4; margin-bottom:12px; }
+  .tl em { display:block; font-style:normal; font-size:16px; line-height:1.4; }
+  .appendix .kicker { color:var(--mute); }
+  a { color:var(--accent); }
+  code { font-family:Menlo, Consolas, monospace; font-size:.9em; }
+  @media screen {
+    body.deck { overflow:hidden; height:100vh; }
+    body.deck .slide { display:none; }
+    body.deck .slide.on { display:flex; position:absolute; top:50%; left:50%; margin:0; transform:translate(-50%,-50%) scale(var(--k,1)); }
+  }
+  @media print { html, body { background:#fff; } .slide { margin:0; page-break-after:always; } @page { size:1280px 720px; margin:0; } }
+</style>
+</head>
+<body class="deck">
+
+<section class="slide center">
+  <div class="kicker">Proyek Deep Learning · Desember 2026</div>
+  <h1>Perbandingan FinBERT, RoBERTa, dan DeBERTa-v3 untuk Klasifikasi Sentimen Keuangan pada Berita dan Tweet</h1>
+  <p class="mute" style="margin-top:32px">Kelly Setiawan · Graciana Marvella Allegra · Nicholas Wilson Andrean</p>
+</section>
+
+<section class="slide center">
+  <div class="kicker">Hasil utama</div>
+  <h1 style="margin-bottom:48px">Satu model membaca berita dan tweet keuangan seakurat dua model spesialis</h1>
+  <div class="cols3">
+    <div class="stat"><b>87,1%</b><span>macro-F1 pada berita</span></div>
+    <div class="stat"><b>87,5%</b><span>macro-F1 pada tweet</span></div>
+    <div class="stat"><b>1 model</b><span>DeBERTa-v3, dilatih pada keduanya</span></div>
+  </div>
+</section>
+
+<section class="slide center">
+  <div class="kicker">Masalah</div>
+  <h1>Model risiko baru bereaksi setelah harga bergerak</h1>
+  <p class="lead mute" style="margin-top:28px">GARCH dan HAR hanya memakai return masa lalu. Berita datang lebih dulu, tetapi analis dan investor tidak mungkin membaca semua headline.</p>
+</section>
+
+<section class="slide center">
+  <div class="kicker">Kenapa kamus kata gagal</div>
+  <p class="quote">"Loss narrowed"</p>
+  <table style="max-width:820px">
+    <tr><td>Kamus kata</td><td class="bad">Negatif: ada kata "loss"</td></tr>
+    <tr><td>Makna sebenarnya</td><td class="good">Positif: kerugian mengecil</td></tr>
+  </table>
+</section>
+
+<section class="slide center">
+  <div class="kicker">Solusi</div>
+  <h2>Transformer yang membaca kata dalam konteksnya</h2>
+  <div class="flow">
+    <div>Headline atau tweet</div><i>→</i>
+    <div class="hl">Transformer yang di-fine-tune</div><i>→</i>
+    <div>Probabilitas negatif / netral / positif</div><i>→</i>
+    <div>Sinyal sentimen harian</div><i>→</i>
+    <div>Aplikasi Streamlit</div>
+  </div>
+  <p><b>Presentasi ini menjawab RQ1:</b> model mana yang memberi macro-F1 tertinggi, in-domain dan pada data baru?</p>
+</section>
+
+<section class="slide">
+  <div class="kicker">Data</div>
+  <h2>Dua dataset untuk latih, satu dataset baru untuk uji</h2>
+  <table>
+    <tr><th>Dataset</th><th class="n">Ukuran</th><th>Neg / Neu / Pos</th><th>Peran</th></tr>
+    <tr><td><a href="https://huggingface.co/datasets/takala/financial_phrasebank" target="_blank">Financial PhraseBank</a></td><td class="n">4.846 kalimat</td><td>12 / 59 / 28%</td><td>Latih + uji</td></tr>
+    <tr><td><a href="https://huggingface.co/datasets/zeroshot/twitter-financial-news-sentiment" target="_blank">Twitter Financial News</a></td><td class="n">11.931 tweet</td><td>15 / 65 / 20%</td><td>Latih + uji</td></tr>
+    <tr><td><a href="https://huggingface.co/datasets/TheFinAI/en-fiqa-absa" target="_blank">FiQA</a></td><td class="n">1.173 post</td><td>33 / 4 / 63%</td><td>Hanya uji</td></tr>
+  </table>
+  <p style="margin-top:28px">Selalu menjawab Neutral sudah memberi ~60% akurasi, jadi kami memakai <b>macro-F1</b>.</p>
+</section>
+
+<section class="slide center">
+  <div class="kicker">Preprocessing</div>
+  <h2>Satu pipeline untuk semua dataset dan model</h2>
+  <div class="flow steps">
+    <div><b>Bersihkan</b>Hapus URL, ganti $ticker dan @user, emoji jadi teks</div><i>→</i>
+    <div><b>Deduplikasi</b>Buang duplikat dan label konflik</div><i>→</i>
+    <div><b>Cegah kebocoran</b>Buang teks latih yang ada di test</div><i>→</i>
+    <div><b>Split</b>Stratified, seed 42</div><i>→</i>
+    <div class="hl"><b>Tokenisasi</b>Tokenizer tiap model, maks. 64 token</div>
+  </div>
+  <div class="ex">$BYND - JPMorgan reels in expectations https://t.co/bd0x…  →  $ticker - JPMorgan reels in expectations</div>
+</section>
+
+<section class="slide">
+  <div class="kicker">Model</div>
+  <h2>Dua model khusus keuangan, tiga model umum</h2>
+  <table>
+    <tr><th>Model</th><th class="n">Parameter</th><th>Pretraining</th></tr>
+    <tr><td><b>BERT-base</b> (Baseline)</td><td class="n">110M</td><td>Buku dan Wikipedia</td></tr>
+    <tr><td><b>FinBERT</b> (E1)</td><td class="n">110M</td><td>4,9 miliar token laporan keuangan</td></tr>
+    <tr><td><b>FinBERT-tone</b> (E2)</td><td class="n">110M</td><td>FinBERT + label tone laporan analis</td></tr>
+    <tr><td><b>RoBERTa-base</b> (E3)</td><td class="n">125M</td><td>160 GB teks bahasa Inggris umum</td></tr>
+    <tr><td><b>DeBERTa-v3-base</b> (E4)</td><td class="n">184M</td><td>160 GB teks bahasa Inggris umum</td></tr>
+  </table>
+  <div class="foot">Resep sama untuk semua: full fine-tuning, AdamW, LR 2e-5, batch 32, hingga 5 epoch, weighted loss (E5) + label smoothing 0,1.</div>
+</section>
+
+<section class="slide">
+  <div class="kicker">Skenario evaluasi · <code>SCENARIOS</code> di main.ipynb</div>
+  <h2>Setiap model diuji pada berita, tweet, dan FiQA</h2>
+  <ul class="scen">
+    <li><b>A · PhraseBank</b><br>train : pb &nbsp;·&nbsp; val : pb &nbsp;·&nbsp; test : pb, tw, fiqa</li>
+    <li><b>B · Twitter</b><br>train : tw &nbsp;·&nbsp; val : tw &nbsp;·&nbsp; test : tw, pb, fiqa</li>
+    <li><b>AB · Gabungan</b><br>train : pb + tw &nbsp;·&nbsp; val : pb + tw &nbsp;·&nbsp; test : pb, tw, fiqa</li>
+    <li><b>D · Zero-shot</b><br>train : - &nbsp;·&nbsp; val : - &nbsp;·&nbsp; test : pb, tw, fiqa</li>
+  </ul>
+  <div class="foot"><b>avg3</b> = rata-rata macro-F1 di ketiga test set, ukuran ketangguhan kami.</div>
+</section>
+
+<section class="slide">
+  <div class="kicker">Hasil · Titik acuan</div>
+  <h2>Fine-tuning menambah 13–19 poin macro-F1</h2>
+  <table>
+    <tr><th>Model</th><th class="n">Berita</th><th class="n">Tweet</th><th class="n">FiQA</th></tr>
+    <tr><td>Selalu Neutral</td><td class="n">24,8%</td><td class="n">26,4%</td><td class="n">2,8%</td></tr>
+    <tr><td>FinBERT-tone, tanpa fine-tuning</td><td class="n">74,0%</td><td class="n">68,8%</td><td class="n">39,2%</td></tr>
+    <tr class="hl"><td>DeBERTa-v3, fine-tuned (AB)</td><td class="n">87,1%</td><td class="n">87,5%</td><td class="n">56,3%</td></tr>
+  </table>
+</section>
+
+<section class="slide">
+  <div class="kicker">Hasil · Peringkat model</div>
+  <h2>Model umum terbaru mengalahkan model khusus keuangan</h2>
+  <div class="cols" style="grid-template-columns:1.3fr 1fr">
+    <div>
+      <div class="gbar">
+        <span><b>DeBERTa-v3</b></span><div class="row"><div class="t"><span style="width:70.5%;background:var(--barA)"></span></div><span>70,5%</span><div class="t"><span style="width:74.2%;background:var(--bar)"></span></div><span>74,2%</span><div class="t"><span style="width:77.0%;background:var(--accent)"></span></div><span><b>77,0%</b></span></div>
+        <span><b>RoBERTa</b></span><div class="row"><div class="t"><span style="width:69.3%;background:var(--barA)"></span></div><span>69,3%</span><div class="t"><span style="width:72.7%;background:var(--bar)"></span></div><span>72,7%</span><div class="t"><span style="width:76.6%;background:var(--accent)"></span></div><span><b>76,6%</b></span></div>
+        <span>BERT</span><div class="row"><div class="t"><span style="width:60.9%;background:var(--barA)"></span></div><span>60,9%</span><div class="t"><span style="width:68.4%;background:var(--bar)"></span></div><span>68,4%</span><div class="t"><span style="width:72.8%;background:var(--accent)"></span></div><span><b>72,8%</b></span></div>
+        <span>FinBERT</span><div class="row"><div class="t"><span style="width:63.8%;background:var(--barA)"></span></div><span>63,8%</span><div class="t"><span style="width:68.5%;background:var(--bar)"></span></div><span>68,5%</span><div class="t"><span style="width:71.6%;background:var(--accent)"></span></div><span><b>71,6%</b></span></div>
+        <span>FinBERT-tone</span><div class="row"><div class="t"><span style="width:65.2%;background:var(--barA)"></span></div><span>65,2%</span><div class="t"><span style="width:70.2%;background:var(--bar)"></span></div><span>70,2%</span><div class="t"><span style="width:71.5%;background:var(--accent)"></span></div><span><b>71,5%</b></span></div>
+      </div>
+      <p class="legend"><i style="background:var(--barA);margin-left:0"></i>A · PhraseBank <i style="background:var(--bar)"></i>B · Twitter <i style="background:var(--accent)"></i>AB · Gabungan</p>
+    </div>
+    <div>
+      <p style="margin-bottom:16px">avg3, seed 45</p>
+      <ul>
+        <li><b>RQ1:</b> DeBERTa-v3 peringkat pertama.</li>
+        <li>FinBERT tidak lebih baik dari BERT biasa.</li>
+        <li>Peringkat sama di 80 run multi-seed.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot">Sejalan dengan Bansal et al. (2025). FinBERT: Huang et al. (2022).</div>
+</section>
+
+<section class="slide">
+  <div class="kicker">Hasil · Overfitting</div>
+  <h2>Kesalahan berasal dari label yang diperdebatkan anotator</h2>
+  <div class="cols">
+    <div>
+      <p class="small mute" style="margin-bottom:14px">Akurasi test berita menurut kesepakatan anotator</p>
+      <div class="bars">
+        <span>100%</span><div class="track"><div class="fill acc" style="width:97%"></div></div><span class="v">96–98%</span>
+        <span>75–99%</span><div class="track"><div class="fill" style="width:90%"></div></div><span class="v">89–91%</span>
+        <span>66–74%</span><div class="track"><div class="fill" style="width:72.5%"></div></div><span class="v">71–74%</span>
+        <span>&gt;50–65%</span><div class="track"><div class="fill" style="width:62%"></div></div><span class="v">61–63%</span>
+      </div>
+    </div>
+    <ul>
+      <li>Train macro-F1 mencapai ~98%; validasi berhenti di 81–87%.</li>
+      <li><b>69% kesalahan</b> ada di 28% kalimat dengan kesepakatan di bawah 75%.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="kicker">Hasil · Data baru</div>
+  <h2>Di FiQA, model terlalu sering menjawab Neutral</h2>
+  <div class="cols3">
+    <div class="stat"><b>30–50</b><span>poin hilang dari in-domain ke FiQA</span></div>
+    <div class="stat"><b>40–67%</b><span>prediksi Neutral, padahal aslinya 4,4%</span></div>
+    <div class="stat"><b>71–82%</b><span>macro-F1 jika hanya positif vs negatif</span></div>
+  </div>
+  <div class="foot">Model membaca polaritas dengan benar; penurunan berasal dari komposisi label FiQA yang berbeda.</div>
+</section>
+
+<section class="slide">
+  <div class="kicker">Hasil · Timeline eksperimen</div>
+  <h2>Enam tahap, dari 80 run sampai satu model gabungan</h2>
+  <div class="tl">
+    <div><b>Fase 1</b><span>5 model × 2 loss, 5 seed</span><em class="good">DeBERTa-v3 terbaik; weighted loss membantu</em></div>
+    <div><b>Label smoothing 0,1</b><span>Semua model</span><em>Akurasi sama; kalibrasi berita membaik</em></div>
+    <div><b>Ronde 1</b><span>Smoothing lebih kuat, smoothing sesuai kesepakatan, relabel</span><em class="good">Smoothing sesuai kesepakatan berhasil</em></div>
+    <div><b>Ronde 2</b><span>Regularisasi lebih kuat, 10 epoch</span><em class="bad">Membantu berita, merugikan FiQA dan tweet</em></div>
+    <div><b>Ronde 3</b><span>Relabel tweet, uji bersih</span><em class="bad">Tidak dipakai</em></div>
+    <div class="hl"><b>Skenario AB</b><span>5 model, berita + tweet</span><em class="good">avg3 terbaik: 77,0%</em></div>
+  </div>
+  <div class="foot">Ronde 1–3 hanya pada DeBERTa-v3. Angka lengkap ada di lampiran.</div>
+</section>
+
+<section class="slide">
+  <div class="kicker">Hasil · Eksperimen terbaru</div>
+  <h2>Model spesialis anjlok di dataset lain; model gabungan tidak</h2>
+  <table>
+    <tr><th>DeBERTa-v3 dilatih pada</th><th class="n">Berita</th><th class="n">Tweet</th><th class="n">FiQA</th><th class="n">avg3</th></tr>
+    <tr><td>A · Berita saja</td><td class="n">87,0%</td><td class="n bad">72,6%</td><td class="n">51,8%</td><td class="n">70,5%</td></tr>
+    <tr><td>B · Tweet saja</td><td class="n bad">78,6%</td><td class="n">87,4%</td><td class="n">56,6%</td><td class="n">74,2%</td></tr>
+    <tr class="hl"><td>AB · Keduanya</td><td class="n">87,1%</td><td class="n">87,5%</td><td class="n">56,3%</td><td class="n">77,0%</td></tr>
+  </table>
+</section>
+
+<section class="slide">
+  <div class="kicker">Kesimpulan dan langkah berikutnya</div>
+  <h2>Deploy DeBERTa-v3 yang dilatih pada berita dan tweet</h2>
+  <div class="cols">
+    <ul>
+      <li><b>RQ1:</b> DeBERTa-v3 unggul; pretraining keuangan tidak membantu.</li>
+      <li>Sisa kesalahan berasal dari label yang ambigu.</li>
+      <li>Batasan: eksperimen lanjutan baru satu seed.</li>
+    </ul>
+    <ul>
+      <li>Konfirmasi dengan seed 42 dan 43.</li>
+      <li>Deploy di Hugging Face + Streamlit; uji dengan 5 pengguna.</li>
+      <li>RQ2–3: tambahkan sentimen harian ke HAR.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="kicker">Referensi</div>
+  <ol class="refs" style="margin-top:12px">
+    <li>Bansal, S., Singh, B. K., &amp; Jain, M. K. (2025). An Analysis of Different Sentiment Analysis Models on Financial Text using Transformer. <i>Proceedings of MULTINOVA (ICAIEHS-2025)</i>, Advances in Intelligent Systems Research 198, 84–99. <a href="https://www.atlantis-press.com/proceedings/icaiehs-25/126016578" target="_blank">atlantis-press.com</a></li>
+    <li>Corsi, F., &amp; Reno, R. (2009). HAR volatility modelling with heterogeneous leverage and jumps. <i>Available at SSRN</i>, 1316953.</li>
+    <li>Ergun, Z. E., &amp; Sefer, E. (2025). FinSentiment: Predicting Financial Sentiment Through Transfer Learning. <i>Intelligent Systems in Accounting, Finance and Management</i>, 32. <a href="https://doi.org/10.1002/isaf.70015" target="_blank">doi.org/10.1002/isaf.70015</a></li>
+    <li>Huang, A., Wang, H., &amp; Yang, Y. (2022). FinBERT: A Large Language Model for Extracting Information from Financial Text. <i>Contemporary Accounting Research</i>. <a href="https://doi.org/10.1111/1911-3846.12832" target="_blank">doi.org/10.1111/1911-3846.12832</a></li>
+    <li>Jung, H.-D., &amp; Jang, B. (2024). Enhancing Financial Sentiment Analysis Ability of Language Model via Targeted Numerical Change-Related Masking. <i>IEEE Access</i>, 12, 50809–50820. <a href="https://doi.org/10.1109/access.2024.3385855" target="_blank">doi.org/10.1109/access.2024.3385855</a></li>
+    <li>Kirtac, K., &amp; Germano, G. (2025). Large language models in finance: what is financial sentiment? <a href="https://doi.org/10.2139/ssrn.5166656" target="_blank">doi.org/10.2139/ssrn.5166656</a></li>
+    <li>Maia, M., Handschuh, S., Freitas, A., Davis, B., McDermott, R., Zarrouk, M., &amp; Balahur, A. (2018). WWW'18 Open Challenge: Financial Opinion Mining and Question Answering. <i>WWW '18 Companion</i>, 1941–1942. <a href="https://researchrepository.universityofgalway.ie/entities/publication/0521bfca-2cfd-4d4a-b5c3-7a32fc46b242" target="_blank">universityofgalway.ie</a></li>
+    <li>Malo, P., Sinha, A., Korhonen, P., Wallenius, J., &amp; Takala, P. (2014). Good debt or bad debt: Detecting semantic orientations in economic texts. <i>JASIST</i>, 65(4), 782–796. <a href="https://asistdl.onlinelibrary.wiley.com/doi/abs/10.1002/asi.23062" target="_blank">doi.org/10.1002/asi.23062</a></li>
+    <li>Peng, X.-H. (2026). Parameter-Efficient Adaptation of Modern Pretrained Encoders for Low-Resource Entity-Level Financial Sentiment Classification. <i>Applied and Computational Engineering</i>. <a href="https://doi.org/10.54254/2755-2721/2026.37226" target="_blank">doi.org/10.54254/2755-2721/2026.37226</a></li>
+  </ol>
+</section>
+
+<!-- ============ LAMPIRAN ============ -->
+<section class="slide appendix">
+  <div class="kicker">Lampiran A · Baris pertama tiap dataset</div>
+  <table class="tight" style="font-size:13px">
+    <tr><th>Dataset</th><th>text</th><th>label</th></tr>
+    <tr><td>PhraseBank</td><td>According to Gran , the company has no plans to move all production to Russia , although that is where the company is growing .</td><td>neutral</td></tr>
+    <tr><td>PhraseBank</td><td>The international electronic industry company Elcoteq has laid off tens of employees from its Tallinn facility ; contrary to earlier layoffs the company contracted the ranks of its office workers , the daily Postimees reported .</td><td>negative</td></tr>
+    <tr><td>PhraseBank</td><td>With the new production plant the company would increase its capacity to meet the expected increase in demand and would improve the use of raw materials and therefore increase the production profitability .</td><td>positive</td></tr>
+    <tr><td>Twitter</td><td>$BYND - JPMorgan reels in expectations on Beyond Meat https://t.co/bd0xbFGjkT</td><td>0 (bearish)</td></tr>
+    <tr><td>Twitter</td><td>$CX - Cemex cut at Credit Suisse, J.P. Morgan on weak building outlook https://t.co/KN1g4AWFIb</td><td>0 (bearish)</td></tr>
+    <tr><td>Twitter</td><td>$ESS: BTIG Research cuts to Neutral https://t.co/MCyfTsXc2N</td><td>0 (bearish)</td></tr>
+    <tr><td>FiQA</td><td>Britain's FTSE steadies, supported by Dixons Carphone</td><td>+0,329</td></tr>
+    <tr><td>FiQA</td><td>UPDATE 5-Barclays Chairman McFarlane axes CEO to speed up strategic change</td><td>−0,229</td></tr>
+    <tr><td>FiQA</td><td>Miners Meltdown as BHP to Rio Tinto Sink in Commodities Rout</td><td>−0,665</td></tr>
+  </table>
+  <div class="foot">Skor FiQA kontinu; |skor| ≤ 0,05 dilabeli Neutral.</div>
+</section>
+
+<section class="slide appendix">
+  <div class="kicker">Lampiran B · Peringkat fase 1 (5 seed, macro-F1 %)</div>
+  <table class="tight">
+    <tr><th>Model</th><th>Loss</th><th class="n">Berita</th><th class="n">Tweet</th><th class="n">FiQA (A)</th><th class="n">FiQA (B)</th><th class="n">Rata-rata</th><th class="n">SD seed</th></tr>
+    <tr class="hl"><td>DeBERTa-v3</td><td>weighted</td><td class="n">87,0</td><td class="n">88,1</td><td class="n">48,8</td><td class="n">56,5</td><td class="n">70,1</td><td class="n">0,70</td></tr>
+    <tr><td>DeBERTa-v3</td><td>standard</td><td class="n">86,8</td><td class="n">87,5</td><td class="n">48,2</td><td class="n">57,0</td><td class="n">69,9</td><td class="n">0,70</td></tr>
+    <tr><td>RoBERTa</td><td>weighted</td><td class="n">86,7</td><td class="n">87,1</td><td class="n">49,1</td><td class="n">55,3</td><td class="n">69,6</td><td class="n">1,04</td></tr>
+    <tr><td>RoBERTa</td><td>standard</td><td class="n">87,7</td><td class="n">87,7</td><td class="n">47,7</td><td class="n">54,0</td><td class="n">69,3</td><td class="n">0,96</td></tr>
+    <tr><td>FinBERT-tone</td><td>weighted</td><td class="n">85,7</td><td class="n">82,7</td><td class="n">43,1</td><td class="n">49,6</td><td class="n">65,3</td><td class="n">0,76</td></tr>
+    <tr><td>FinBERT-tone</td><td>standard</td><td class="n">85,6</td><td class="n">82,9</td><td class="n">40,4</td><td class="n">49,5</td><td class="n">64,6</td><td class="n">1,17</td></tr>
+    <tr><td>BERT</td><td>weighted</td><td class="n">84,4</td><td class="n">84,2</td><td class="n">35,8</td><td class="n">51,7</td><td class="n">64,0</td><td class="n">0,62</td></tr>
+    <tr><td>BERT</td><td>standard</td><td class="n">85,3</td><td class="n">84,1</td><td class="n">34,9</td><td class="n">50,9</td><td class="n">63,8</td><td class="n">0,69</td></tr>
+    <tr><td>FinBERT</td><td>weighted</td><td class="n">84,7</td><td class="n">82,4</td><td class="n">38,2</td><td class="n">49,3</td><td class="n">63,7</td><td class="n">1,06</td></tr>
+    <tr><td>FinBERT</td><td>standard</td><td class="n">84,6</td><td class="n">83,2</td><td class="n">34,4</td><td class="n">48,8</td><td class="n">62,8</td><td class="n">0,90</td></tr>
+  </table>
+  <div class="foot">Rata-rata 4 hasil uji (FiQA dari model A dan B), jadi berbeda dari avg3.</div>
+</section>
+
+<section class="slide appendix">
+  <div class="kicker">Lampiran C · Ronde penyesuaian (DeBERTa-v3, seed 45)</div>
+  <table class="tight" style="font-size:16px">
+    <tr><th>Perubahan</th><th>Data</th><th>Efek (poin)</th><th>Keputusan</th></tr>
+    <tr><td>Label smoothing 0,1</td><td>Berita + tweet</td><td>F1 tidak berubah (±0,7); kalibrasi berita membaik, tweet memburuk</td><td>Dipakai untuk berita</td></tr>
+    <tr><td>Label smoothing seragam 0,25</td><td>Berita + tweet</td><td>Test berita −1,3, FiQA −2,4; model kurang yakin</td><td class="bad">Dibatalkan</td></tr>
+    <tr class="hl"><td>Label smoothing sesuai kesepakatan</td><td>Berita</td><td>Val +0,6; +1,7 test vs seragam 0,25; kalibrasi terbaik</td><td class="good">Dipakai</td></tr>
+    <tr><td>LLRD 0,85 + dropout 0,15, 10 epoch</td><td>Berita</td><td>Test 88,0 (terbaik), FiQA −1,8</td><td>Sebagian</td></tr>
+    <tr><td>LLRD 0,85 + dropout 0,15, 10 epoch</td><td>Tweet</td><td>Val −0,8, gap tidak berubah</td><td class="bad">Ditolak</td></tr>
+    <tr><td>Relabel manual 129 tweet</td><td>Tweet</td><td>Test tweet −0,8, FiQA +1,5</td><td class="bad">Tidak dipakai</td></tr>
+    <tr class="hl"><td>Latih pada berita + tweet (AB)</td><td>Kelima model</td><td>avg3 +1,3 sampai +4,4 di atas B</td><td class="good">Dipakai</td></tr>
+  </table>
+  <div class="foot">Satu seed: selisih di bawah ~0,5 poin in-domain dan ~1,2 di FiQA dianggap setara.</div>
+</section>
+
+<section class="slide appendix">
+  <div class="kicker">Lampiran D · AI usage log</div>
+  <table class="tight" style="font-size:16px">
+    <tr><th>Alat</th><th>Kegunaan</th><th>Cara pemeriksaan</th></tr>
+    <tr><td>Claude Code</td><td>Memperbaiki UnicodeDecodeError saat memuat PhraseBank (latin-1)</td><td>Jumlah baris 4.846, tiga label, tidak ada nilai kosong</td></tr>
+    <tr><td>Claude Code</td><td>Memilih build PyTorch CUDA</td><td>Versi driver dari nvidia-smi</td></tr>
+    <tr><td>Claude / Gemini</td><td>Split, pemetaan label, diagnosis FiQA, draf report</td><td>Hitung ulang jumlah baris dan SD di notebook</td></tr>
+    <tr><td>Claude</td><td>Saran memuat PhraseBank dari branch Parquet</td><td>HTTP 404; beralih ke arsip asli</td></tr>
+    <tr><td>Claude Code</td><td>Menyusun slide ini dari REPORT.md dan notebook</td><td>Angka dicek dengan REPORT.md dan output notebook</td></tr>
+  </table>
+</section>
+
+<script>
+  // ponytail: arrow keys / tap to navigate; slide scaled to fit the screen; print (Ctrl+P) or ?all shows every slide
+  const s = [...document.querySelectorAll('.slide')];
+  s.forEach((el, i) => el.dataset.n = `${i + 1} / ${s.length}`);
+  if (location.search.includes('all')) document.body.classList.remove('deck');
+  const fit = () => document.body.style.setProperty('--k', Math.min(innerWidth / 1280, innerHeight / 720));
+  addEventListener('resize', fit); fit();
+  let i = Math.max(0, Math.min(s.length - 1, (parseInt(location.hash.slice(1)) || 1) - 1));
+  const show = () => { s.forEach((el, k) => el.classList.toggle('on', k === i)); history.replaceState(null, '', '#' + (i + 1)); };
+  addEventListener('keydown', e => {
+    if (['ArrowRight', 'PageDown', ' '].includes(e.key)) i = Math.min(s.length - 1, i + 1);
+    else if (['ArrowLeft', 'PageUp'].includes(e.key)) i = Math.max(0, i - 1);
+    else return;
+    e.preventDefault(); show();
+  });
+  addEventListener('click', e => {
+    if (e.target.closest('a') || String(getSelection())) return;
+    i = e.clientX > innerWidth / 2 ? Math.min(s.length - 1, i + 1) : Math.max(0, i - 1); show();
+  });
+  show();
+</script>
+</body>
+</html>

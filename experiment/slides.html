@@ -52,7 +52,7 @@
   .scen { list-style:none; padding:0; } .scen li { font-size:19px; margin-bottom:14px; font-family:Menlo, Consolas, monospace; } .scen li b { font-family:"Helvetica Neue", Helvetica, Arial, sans-serif; }
   .ex { font-family:Menlo, Consolas, monospace; font-size:19px; border:1px solid var(--line); padding:14px 16px; line-height:1.45; }
   .refs { padding-left:24px; } .refs li { font-size:14px; line-height:1.4; margin-bottom:7px; }
-  .tl { display:grid; grid-template-columns:repeat(6,1fr); gap:16px; position:relative; margin-top:24px; }
+  .tl { display:grid; grid-template-columns:repeat(7,1fr); gap:16px; position:relative; margin-top:24px; }
   .tl::before { content:""; position:absolute; left:8px; right:8px; top:9px; height:2px; background:var(--line); }
   .tl div { position:relative; padding-top:36px; }
   .tl div::before { content:""; position:absolute; left:0; top:2px; width:16px; height:16px; border-radius:50%; background:#fff; border:2px solid var(--bar); }
@@ -238,7 +238,7 @@
 
 <section class="slide">
   <div class="kicker">Results · Experiment timeline</div>
-  <h2>Six stages, from 80 runs to one combined model</h2>
+  <h2>Seven stages; the combined model stays best</h2>
   <div class="tl">
     <div><b>Phase 1</b><span>5 models × 2 losses, 5 seeds</span><em class="good">DeBERTa-v3 best; weighted loss helps</em></div>
     <div><b>Label smoothing 0.1</b><span>All models</span><em>Same accuracy; better calibration on news</em></div>
@@ -246,8 +246,36 @@
     <div><b>Round 2</b><span>Stronger regularisation, 10 epochs</span><em class="bad">Helps news, hurts FiQA and tweets</em></div>
     <div><b>Round 3</b><span>Relabelled tweets, clean test</span><em class="bad">Not adopted</em></div>
     <div class="hl"><b>Scenario AB</b><span>5 models, news + tweets</span><em class="good">Best avg3: 77.0%</em></div>
+    <div><b>Experiment F</b><span>Train only the top layers</span><em class="bad">Val F1 drops; full fine-tuning stays</em></div>
   </div>
-  <div class="foot">Rounds 1–3 on DeBERTa-v3 only. Full numbers in the appendix.</div>
+  <div class="foot">Rounds 1–3 and F on DeBERTa-v3 only. Full numbers in the appendix.</div>
+</section>
+
+<section class="slide">
+  <div class="kicker">Results · What we tried</div>
+  <h2>What worked and what did not</h2>
+  <div class="cols">
+    <div>
+      <p style="margin-bottom:12px"><b class="good">Worked</b></p>
+      <ul>
+        <li>Class-weighted loss (E5)</li>
+        <li>Uniform label smoothing 0.1 (calibration on news)</li>
+        <li>Label smoothing scaled by annotator agreement</li>
+        <li>Training on news + tweets together</li>
+      </ul>
+    </div>
+    <div>
+      <p style="margin-bottom:12px"><b class="bad">Did not work</b></p>
+      <ul>
+        <li>Uniform label smoothing 0.25</li>
+        <li>Stronger regularisation (LLRD + dropout)</li>
+        <li>Training past 5 epochs</li>
+        <li>Manually relabelling 129 tweets</li>
+        <li>Training only the top layers (F)</li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot">Full numbers in appendix C.</div>
 </section>
 
 <section class="slide">
@@ -340,6 +368,7 @@
     <tr><td>LLRD 0.85 + dropout 0.15, 10 epochs</td><td>Tweets</td><td>Val −0.8, gap unchanged</td><td class="bad">Rejected</td></tr>
     <tr><td>Manual relabel of 129 tweets</td><td>Tweets</td><td>Tweet test −0.8, FiQA +1.5</td><td class="bad">Not adopted</td></tr>
     <tr class="hl"><td>Train on news + tweets (AB)</td><td>All 5 models</td><td>avg3 +1.3 to +4.4 over B</td><td class="good">Adopted</td></tr>
+    <tr><td>Train only the top layers (F)</td><td>News + tweets</td><td>Val −0.9 to −3.4; gap smaller only when val falls</td><td class="bad">Rejected</td></tr>
   </table>
   <div class="foot">Single seed: differences under ~0.5 points in-domain and ~1.2 on FiQA are ties.</div>
 </section>

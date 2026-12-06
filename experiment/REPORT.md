@@ -1,24 +1,33 @@
 # Robustness Report: Financial Sentiment Models
 
-Source for Sections 1–9: all multi-seed run outputs in `main.ipynb` at commit `2ea87d9` (5 models × 2 losses × 5 PhraseBank seeds + 3 Twitter seeds = 80 runs, no label smoothing). Duplicate seed-42 runs appearing in more than one cell were identical, so they are counted once.
+This report follows the experiments in the order they were run. Each stage lists its source commit, what changed against the stage before, the results and the decision that led to the next stage. Section 8 collects the overall conclusions.
 
-Sections 10–12 were added later:
+## How to Read This Report
 
-- **Section 10:** the single-seed run with label smoothing 0.1 (commit `077b7d5`, 20 runs).
-- **Section 11:** dataset diagnostics.
-- **Section 12:** planned follow-up experiments.
-- **Section 13:** experiment log for the follow-up changes (label smoothing, agreement-aware smoothing, relabelling, regularisation), with results and decisions.
-- **Section 14:** overall conclusion: what worked and what did not to reduce overfitting and raise val F1.
-- **Section 15:** scenario E, training on PhraseBank + Twitter combined, for all 5 models, with every scenario tested on PB test, TW test and FiQA.
-- **Section 16:** experiment F, training only the top encoder layers of DeBERTa-v3-base on scenario E, to test whether partial freezing shrinks the train–val gap.
+| Stage | Date | Commits | What was tested | Section |
+|---|---|---|---|---|
+| 1. Initial experiment | 2026-11-28 to 11-29 | `2503c5f`, `5fe579d`, `59d1856`, `aa0d6aa` | Baseline (BERT-base) and E1–E4 (FinBERT-pretrain, FinBERT-tone, RoBERTa, DeBERTa-v3), standard CE, 5 PB seeds + 3 TW seeds | 1 |
+| 2. Multi-seed grid | 2026-12-04 to 12-05 | `88526e4`, `2ea87d9` | Training rewritten with the Hugging Face Trainer. Standard CE rerun and class-weighted CE (E5) added: 5 models × 2 losses, 80 runs | 2 |
+| 3. Label smoothing 0.1 | 2026-12-05 | `077b7d5` | LS 0.1 on all 5 models × 2 losses, single seed 45, 20 runs | 3 |
+| 4. Diagnosing the gap | 2026-12-05 | `c748113` | Dataset analysis (label ambiguity, label errors, domain shift) and the plan for stage 5 | 4 |
+| 5. Improving DeBERTa-v3 | 2026-12-05 | `78353d0`, `0f7e286` | LS 0.25, agreement-aware LS, Twitter relabelling, LLRD + dropout, seed 45 | 5 |
+| 6. Scenario E | 2026-12-05 | `0de8cfa` | Training on PhraseBank + Twitter combined, all 5 models, one fixed recipe, seed 45 | 6 |
+| 7. Experiment F | 2026-12-06 | `6ab2f88` | Training only the top encoder layers of DeBERTa-v3 on scenario E | 7 |
+| Conclusion | | | What worked, what did not, final recommendation | 8 |
 
-## Recommendation
+Stages 1–2 report 3–5 seed means. Stages 3–7 use one training seed (45), so differences below about 0.005 in-domain and 0.012 on FiQA are ties.
 
-**DeBERTa-v3-base with class-weighted cross-entropy** is the most robust model. It has the highest macro-F1 averaged over all test sets and the lowest seed variance among the strong models. It is also the configuration that the proposal's selection rule (best validation macro-F1) picks on both PhraseBank and Twitter, so the choice does not rely on test scores.
+## Summary
 
-**Update (Section 15):** training on PhraseBank and Twitter **combined** (scenario E) gives the most robust model. DeBERTa-v3-base weighted, trained on both, reaches 0.770 on the average of PB test, TW test and FiQA, against 0.742 when trained on Twitter alone. It loses nothing on either in-domain test, so it is the recommended model for the app.
-
-The seed-45 run with label smoothing 0.1 (Section 10) gives the same ranking, with DeBERTa-v3-base weighted again first. This confirms it as the model to use for the follow-up experiments in Section 12.
+- **Final model:** DeBERTa-v3-base, class-weighted CE, LS 0.1, trained on **PhraseBank + Twitter combined** (scenario E, Section 6). Seed 45: PB test 0.871, TW test 0.875, FiQA ±0.05 0.563, average of the three 0.770. This is the app model.
+- **How the experiments got there:**
+  1. **Stages 1–2:** the model ranking is DeBERTa-v3-base ≥ RoBERTa-base > FinBERT-tone ≈ BERT-base ≈ FinBERT-pretrain, and it holds across seeds. Class-weighted CE gives a small but consistent gain, mostly on FiQA. Domain pretraining (FinBERT) does not beat the newer general models.
+  2. **Stage 3:** label smoothing 0.1 keeps the ranking and the F1 scores, but does not close the train–val gap.
+  3. **Stage 4:** the gap comes mainly from ambiguous PhraseBank labels and Twitter labelling mistakes, not from the models.
+  4. **Stage 5:** only agreement-aware label smoothing helped PhraseBank, and only slightly. Nothing improved Twitter. Twitter-trained models transfer better than PhraseBank-trained ones.
+  5. **Stage 6:** training on both datasets avoids the cross-dataset collapse. It gives the best average for all 5 models, and for DeBERTa it costs nothing on either in-domain test.
+  6. **Stage 7:** freezing lower layers does not help. Full fine-tuning stays.
+- **Still open:** confirm the scenario E model on seeds 42 and 43.
 
 ## Method
 
@@ -31,8 +40,37 @@ The seed-45 run with label smoothing 0.1 (Section 10) gives the same ranking, wi
 - **Average score (8 sets):** the same 4, plus FiQA at thresholds 0 and ±0.10 for both A and B. This is reported as a sensitivity check only, because the three FiQA thresholds use the same texts and would otherwise count FiQA three times.
 - **Variance:** sample SD (ddof=1) across seeds for each test set, averaged over the 4 main sets ("Mean SD").
 - **Worst:** the lowest of the 4 main test scores.
+- **avg3 (Sections 6–7):** mean of PB test, TW test and FiQA ±0.05 macro-F1, all scored by the same model.
 
-## 1. Overall Ranking
+## 1. Stage 1: Initial Experiment (Commit `aa0d6aa`)
+
+**Source:** `main.ipynb` at commit `aa0d6aa` (2026-11-29), the first full multi-seed run, before class weights and label smoothing.
+
+- **Recipe:** standard cross-entropy, no label smoothing. All other hyperparameters come from the proposal (LR 2e-5, batch 32, 5 epochs, best val macro-F1 checkpoint).
+- **Seeds:** PhraseBank (A) 42–46, Twitter (B) 42–44. Values are mean ± sample SD (ddof=1).
+- **Relation to other sections:** the standard-CE runs were repeated at commit `2ea87d9` (Section 2), so the numbers here differ slightly. Example: DeBERTa PB 0.8658 here vs 0.8680 there. All differences are within seed SD, and the model ranking is the same. The progress report PDF (Table 7) uses a 3-seed version of scenario A, so its PB numbers also differ slightly from this table.
+
+### 1.1 Results
+
+| Model | PB test (A) | FiQA ±0.05 (A) | TW test (B) | FiQA ±0.05 (B) |
+|---|---|---|---|---|
+| BERT-base-uncased | 0.8489 ± 0.0052 | 0.3460 ± 0.0099 | 0.8388 ± 0.0024 | 0.5062 ± 0.0066 |
+| FinBERT-pretrain | 0.8503 ± 0.0110 | 0.3582 ± 0.0195 | 0.8282 ± 0.0046 | 0.4902 ± 0.0059 |
+| FinBERT-tone | 0.8608 ± 0.0049 | 0.4186 ± 0.0103 | 0.8262 ± 0.0101 | 0.4894 ± 0.0214 |
+| RoBERTa-base | **0.8755** ± 0.0053 | 0.4771 ± 0.0083 | 0.8741 ± 0.0064 | 0.5337 ± 0.0214 |
+| DeBERTa-v3-base | 0.8658 ± 0.0088 | **0.4883** ± 0.0211 | **0.8768** ± 0.0076 | **0.5689** ± 0.0029 |
+
+**Zero-shot FinBERT-tone** (no fine-tuning): PB 0.7401, TW 0.6876, FiQA ±0.05 0.3917.
+
+**Next:** stage 2 reruns the grid with the Hugging Face Trainer and adds class-weighted CE (E5).
+
+## 2. Stage 2: Multi-Seed Grid, Standard vs Class-Weighted CE (Commit `2ea87d9`)
+
+**Source:** all multi-seed run outputs in `main.ipynb` at commit `2ea87d9`: 5 models × 2 losses × (5 PhraseBank seeds + 3 Twitter seeds) = 80 runs, no label smoothing. The training cells were rewritten with the Hugging Face Trainer in commit `88526e4`, so the standard-CE numbers differ slightly from stage 1. Duplicate seed-42 runs appearing in more than one cell were identical, so they are counted once.
+
+**Outcome:** DeBERTa-v3-base with class-weighted CE is the most robust model. It has the highest macro-F1 averaged over all test sets and the lowest seed variance among the strong models. It is also the configuration that the proposal's selection rule (best validation macro-F1) picks on both PhraseBank and Twitter, so the choice does not rely on test scores.
+
+### 2.1 Overall Ranking
 
 Sorted by the 4-set average. Best value in each column is in bold.
 
@@ -49,7 +87,7 @@ Sorted by the 4-set average. Best value in each column is in bold.
 | FinBERT-pretrain | weighted | 0.847 | 0.824 | 0.382 | 0.493 | 0.637 | 0.538 | 0.382 | 0.0106 |
 | FinBERT-pretrain | standard | 0.846 | 0.832 | 0.344 | 0.488 | 0.628 | 0.523 | 0.344 | 0.0090 |
 
-### Seed SD per Test Set
+#### Seed SD per Test Set
 
 Sorted by Mean SD, lowest first.
 
@@ -66,14 +104,14 @@ Sorted by Mean SD, lowest first.
 | FinBERT-pretrain | weighted | 0.0101 | 0.0013 | 0.0248 | 0.0064 | 0.0106 |
 | FinBERT-tone | standard | 0.0055 | 0.0051 | 0.0244 | 0.0118 | 0.0117 |
 
-## 2. Why DeBERTa-v3-base Is the Most Robust
+### 2.2 Why DeBERTa-v3-base Is the Most Robust
 
 - **Highest average.** It scores 0.701 on the 4-set average and 0.613 on the 8-set average. For the models trained on Twitter, it leads at all three FiQA thresholds.
 - **Most stable of the strong models.** Its Mean SD is 0.0070, compared with 0.0096–0.0104 for RoBERTa-base. RoBERTa-base weighted varies a lot on FiQA from the B models (SD 0.0152).
 - **Validation agrees.** DeBERTa-v3-base weighted has the highest validation macro-F1 on both PhraseBank (0.877) and Twitter (0.875).
 - **Negative class.** It is best or near-best on Negative F1, the most relevant class for risk monitoring: 0.881 on PhraseBank and 0.841 on Twitter. RoBERTa-base standard is slightly higher on PhraseBank (0.895).
 
-## 3. Lowest Variance Is Not the Same as Most Robust
+### 2.3 Lowest Variance Is Not the Same as Most Robust
 
 BERT-base-uncased weighted has the lowest variance (Mean SD 0.0062), but it ranks 7th of 10 on average. Its FiQA score from the A models is 0.358, the second lowest. It is consistent, but consistently weaker.
 
@@ -92,7 +130,7 @@ Combining the two criteria (rank by average + rank by Mean SD) gives this order:
 | FinBERT-pretrain | standard | 10 | 6 | 16 |
 | FinBERT-pretrain | weighted | 9 | 9 | 18 |
 
-### Per-Seed Score (Seeds 42–44, Shared by Both Scenarios)
+#### Per-Seed Score (Seeds 42–44, Shared by Both Scenarios)
 
 This is the 4-set average computed per seed, which shows the spread of the overall score itself.
 
@@ -109,7 +147,7 @@ This is the 4-set average computed per seed, which shows the spread of the overa
 | BERT-base-uncased | standard | 0.6384 | 0.0064 | 0.6312 | 0.6433 |
 | FinBERT-pretrain | standard | 0.6276 | 0.0089 | 0.6198 | 0.6373 |
 
-## 4. Class-Weighted vs Standard Cross-Entropy
+### 2.4 Class-Weighted vs Standard Cross-Entropy
 
 - **Average.** Weighted CE raises the 4-set average for all 5 models, by +0.002 to +0.009. Most of the gain comes from FiQA; FinBERT-pretrain gains +0.038 on FiQA from the A models.
 - **Variance.** Weighted CE lowers variance for FinBERT-tone (0.0117 → 0.0076) and BERT-base-uncased, but slightly raises it for RoBERTa-base and FinBERT-pretrain.
@@ -124,13 +162,13 @@ This is the 4-set average computed per seed, which shows the spread of the overa
 | FinBERT-tone | standard (0.848) | standard (0.837) |
 | RoBERTa-base | standard (0.867) | weighted (0.863) |
 
-## 5. DeBERTa-v3-base vs RoBERTa-base
+### 2.5 DeBERTa-v3-base vs RoBERTa-base
 
 The two are close. DeBERTa-v3-base leads by about 0.005–0.008, roughly one seed SD, and the per-seed ranges barely overlap (DeBERTa-v3-base 0.693–0.705, RoBERTa-base 0.688–0.697). RoBERTa-base is better on the PhraseBank test itself (0.877 vs 0.870). DeBERTa-v3-base's lead comes from Twitter and from generalising Twitter to FiQA.
 
 **Conclusion:** DeBERTa-v3-base is the most robust model overall. RoBERTa-base is a close second and the best in-domain on PhraseBank.
 
-## 6. FiQA Threshold Sensitivity
+### 2.6 FiQA Threshold Sensitivity
 
 | Model | Loss | A ±0.05 | A 0 | A ±0.10 | B ±0.05 | B 0 | B ±0.10 |
 |---|---|---|---|---|---|---|---|
@@ -147,11 +185,11 @@ The two are close. DeBERTa-v3-base leads by about 0.005–0.008, roughly one see
 
 The model ranking is the same at every threshold. Scores rise as the threshold widens (0 → ±0.05 → ±0.10), because the Neutral class becomes less tiny.
 
-## 7. Domain Pretraining (Research Question 1)
+### 2.7 Domain Pretraining (Research Question 1)
 
 FinBERT-tone beats BERT-base-uncased on FiQA from the A models (0.431 vs 0.358 weighted), so domain pretraining helps out-of-domain transfer from PhraseBank. FinBERT-pretrain is roughly level with BERT-base-uncased. Neither FinBERT variant beats the newer general models (DeBERTa-v3-base, RoBERTa-base) on any test set.
 
-## 8. Overfitting Analysis
+### 2.8 Overfitting Analysis
 
 Source: the per-epoch Trainer tables for all 80 runs. Train metrics are measured on the full train set in eval mode (dropout off) after each epoch. The selected checkpoint is the epoch with the best val macro-F1.
 
@@ -162,7 +200,7 @@ Metrics:
 - **Val loss rise:** final val loss minus the lowest val loss. A positive value means val loss climbed back up while train loss kept falling.
 - **Loss comparisons:** loss values are only comparable within the same loss type. Weighted CE inflates the loss scale, especially on Twitter.
 
-### 8.1 Train–Validation Gap
+#### 2.8.1 Train–Validation Gap
 
 Values are pooled: the mean of the PhraseBank and Twitter means. Rows are sorted by F1 gap at the best epoch.
 
@@ -202,7 +240,7 @@ Findings:
 - **Overfitting is worse on Twitter than on PhraseBank** for most models (larger F1 gap and val loss rise), even though Twitter has more data. Short, noisy tweets are easier to memorise than to generalise from.
 - **Class-weighted CE slightly reduces the gap for DeBERTa-v3-base, RoBERTa-base (on Twitter) and BERT-base (on PhraseBank).** It slightly increases the gap for both FinBERT variants. Weighted runs also select later epochs: the best epoch is 5 in 26 of 40 weighted runs, compared with 19 of 40 standard runs. Their val F1 is often still rising at the 5-epoch cap.
 
-### 8.2 Validation–Test Gap (In-Domain)
+#### 2.8.2 Validation–Test Gap (In-Domain)
 
 Val-test gap is val macro-F1 at the best epoch minus in-domain test macro-F1.
 
@@ -221,7 +259,7 @@ Val-test gap is val macro-F1 at the best epoch minus in-domain test macro-F1.
 
 All values are within ±0.017 for each scenario, and most are slightly negative (the test score is at or above val). **There is no sign of overfitting to the validation set** through checkpoint selection, so the in-domain test scores are trustworthy estimates.
 
-### 8.3 In-Distribution vs Out-of-Distribution Gap
+#### 2.8.3 In-Distribution vs Out-of-Distribution Gap
 
 - **ID−OOD gap:** in-domain test macro-F1 minus FiQA ±0.05 macro-F1.
 - **Retention:** FiQA F1 divided by in-domain F1, i.e. the share of in-domain performance that survives the domain shift.
@@ -248,28 +286,30 @@ Findings:
 - **Class-weighted CE improves retention for all 5 models on PhraseBank** (FinBERT-pretrain +0.045, FinBERT-tone +0.031). FiQA has a very different class balance (63% Positive, 4% Neutral), and weighting stops the model from defaulting to Neutral, the majority class in training.
 - **Not all of the OOD gap is overfitting.** Part of it is label shift: FiQA scores are continuous, thresholded into classes, and aspect-based, and Neutral is nearly absent. The FiQA diagnostics in the notebook (polarity-only F1, Neutral rate per |score| bin) separate these effects.
 
-### 8.4 Overfitting Conclusion
+#### 2.8.4 Overfitting Conclusion
 
-DeBERTa-v3-base and RoBERTa-base have the smallest train–val gap (about 0.10), no val-test gap, and the best OOD retention (about 60%). This confirms the robustness ranking in Sections 1–2. The FinBERT variants overfit the most: they memorise fastest, their val loss climbs back the most, and they keep only about 50–55% of their performance on FiQA.
+DeBERTa-v3-base and RoBERTa-base have the smallest train–val gap (about 0.10), no val-test gap, and the best OOD retention (about 60%). This confirms the robustness ranking in Sections 2.1–2.2. The FinBERT variants overfit the most: they memorise fastest, their val loss climbs back the most, and they keep only about 50–55% of their performance on FiQA.
 
 All models would benefit from attention to calibration if their probabilities are used as a risk signal, because val loss bottoms out around epoch 2 while F1-based selection picks epoch 4–5.
 
-## 9. Caveats
+### 2.9 Caveats
 
 - **FiQA drives the variance.** FiQA from the A models has the largest SD for every model (up to 0.025). FiQA's Neutral class is only about 4% of samples at ±0.05, as already noted in the proposal.
 - **Twitter has only 3 seeds,** so its SDs are rough estimates. Treat differences below about 0.005 as ties.
 - **One fixed data split.** Variance reflects seed only (initialisation and data order), not resampling of the data.
 - **Test scores are for reporting.** Model and loss selection follows validation macro-F1, as the proposal specifies.
-- **Train metrics in Section 8 are in eval mode** (the full train set scored after each epoch with dropout off). They are higher than running training-mode metrics would be, so the absolute train–val gaps are slightly larger than a training-mode measurement would show.
+- **Train metrics in Section 2.8 are in eval mode** (the full train set scored after each epoch with dropout off). They are higher than running training-mode metrics would be, so the absolute train–val gaps are slightly larger than a training-mode measurement would show.
 - **Loss values are not comparable across loss types.** Compare val loss rise and loss gaps only between runs with the same loss type.
 
-## 10. Seed-45 Run with Label Smoothing 0.1
+**Next:** stage 3 adds label smoothing to try to close the train–val gap of about 0.10–0.15.
 
-Source: `main.ipynb` at commit `077b7d5`: 5 models × 2 losses × 2 scenarios, training seed 45, label smoothing 0.1 (20 runs). All other settings are unchanged (Sections 1–9). The data split seed stays 42.
+## 3. Stage 3: Label Smoothing 0.1, Seed 45 (Commit `077b7d5`)
 
-**Why seed 45:** in the 80 earlier runs, no seed was consistently better or worse than the others. Each seed's average effect was ±0.004 macro-F1 or less, below the seed SD of about 0.005. Seed 45 was the seed closest to the per-configuration mean on PhraseBank, so it is the most representative single seed. A single seed cannot produce a mean ± SD, so differences below the seed SD from Sections 1–3 (about 0.005 in-domain and 0.012 on FiQA) are treated as ties.
+Source: `main.ipynb` at commit `077b7d5`: 5 models × 2 losses × 2 scenarios, training seed 45, label smoothing 0.1 (20 runs). All other settings are unchanged (Section 2). The data split seed stays 42.
 
-### 10.1 Ranking (Seed 45, LS 0.1)
+**Why seed 45:** in the 80 earlier runs, no seed was consistently better or worse than the others. Each seed's average effect was ±0.004 macro-F1 or less, below the seed SD of about 0.005. Seed 45 was the seed closest to the per-configuration mean on PhraseBank, so it is the most representative single seed. A single seed cannot produce a mean ± SD, so differences below the seed SD from Sections 2.1–2.3 (about 0.005 in-domain and 0.012 on FiQA) are treated as ties.
+
+### 3.1 Ranking (Seed 45, LS 0.1)
 
 | Model | Loss | PB | TW | FiQA (A) | FiQA (B) | **Avg (4)** | Avg (8) | Val A | Val B | Train–val gap |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -289,7 +329,7 @@ The train–val gap is the F1 gap at the selected epoch, averaged over PhraseBan
 - **The ranking matches the multi-seed result.** DeBERTa-v3-base weighted is first on the 4-set average (0.707 vs 0.701 without LS), on FiQA from both scenarios, and on the train–val gap. DeBERTa-v3-base and RoBERTa-base form the top group again; BERT-base and the two FinBERT variants are 0.04–0.08 lower.
 - **Validation agrees on the model, but not on the loss for PhraseBank.** Following the proposal's rule (best val macro-F1 per scenario), DeBERTa-v3-base is the top model on validation in both scenarios. The loss differs: standard CE on PhraseBank (0.879 vs 0.869), weighted on Twitter (0.870 vs 0.867). The Twitter difference is within seed noise. In the multi-seed runs, weighted CE was selected for DeBERTa in both scenarios.
 
-### 10.2 Effect of Label Smoothing 0.1
+### 3.2 Effect of Label Smoothing 0.1
 
 How the comparison is made:
 
@@ -323,9 +363,9 @@ Findings:
 - **LS 0.1 does not change classification performance.** Every average change in val, test and FiQA F1 is within ±0.007, below the seed noise. Each metric improved in about half of the configurations and got worse in the other half, which is what pure chance would produce.
 - **LS 0.1 does not close the train–val gap.** Train macro-F1 is unchanged (−0.001 to −0.002 on average) and the gap stays about the same. Label smoothing lowers the model's *confidence*, but F1 only depends on which class has the highest score, so the model still fits the same training labels.
 - **There are small model-specific trends.** The gap shrank slightly for DeBERTa-v3-base and RoBERTa-base (−0.002 to −0.008) and grew for BERT-base and both FinBERT variants (+0.005 to +0.021). These changes are smaller than the seed noise.
-- **LS 0.1 does change the probabilities.** The val-loss rise after its minimum fell by about 5× (PhraseBank 0.070 → 0.013, Twitter 0.209 → 0.036), and on PhraseBank the lowest val loss moved later (epoch 2.6 → 3.4). Wrong predictions are no longer pushed towards 100% confidence. Part of this reduction may come from smoothing compressing the loss scale (a smoothed loss cannot reach zero), so calibration should be confirmed with a direct calibration metric (Section 12). **Update (Section 13.6.3):** direct measurement shows a small calibration gain on PhraseBank but worse calibration on Twitter. This matters for research questions 2–3, where the probabilities become the volatility signal.
+- **LS 0.1 does change the probabilities.** The val-loss rise after its minimum fell by about 5× (PhraseBank 0.070 → 0.013, Twitter 0.209 → 0.036), and on PhraseBank the lowest val loss moved later (epoch 2.6 → 3.4). Wrong predictions are no longer pushed towards 100% confidence. Part of this reduction may come from smoothing compressing the loss scale (a smoothed loss cannot reach zero), so calibration should be confirmed with a direct calibration metric (Section 4.6). **Update (Section 5.6.3):** direct measurement shows a small calibration gain on PhraseBank but worse calibration on Twitter. This matters for research questions 2–3, where the probabilities become the volatility signal.
 
-### 10.3 Official Test vs All-Agree Subset (PhraseBank, Seed 45)
+### 3.3 Official Test vs All-Agree Subset (PhraseBank, Seed 45)
 
 - **Official:** macro-F1 on the full `50Agree` test set, with a bootstrap 95% CI (1,000 resamples).
 - **All-agree:** macro-F1 on the 357 test sentences where every annotator chose the same label.
@@ -344,18 +384,18 @@ Findings:
 | FinBERT-tone | weighted | 0.840 (0.808–0.866) | 0.862 | 0.930 | 0.938 | 0.560 |
 | BERT-base-uncased | standard | 0.833 (0.802–0.864) | 0.843 | 0.931 | 0.942 | 0.607 |
 
-- **On sentences where every annotator agreed, the top models are close to perfect** (0.96–0.975 macro-F1). On the most ambiguous sentences, every model stays at 56–68% accuracy, with or without LS. The ceiling comes from label ambiguity in the data (Section 11), not from the models.
-- **The official test CIs are about ±0.03 wide.** The top 4 configurations (0.867–0.872) overlap completely, so on PhraseBank alone DeBERTa-v3-base and RoBERTa-base cannot be separated. DeBERTa's lead comes from FiQA and Twitter (Section 10.1).
+- **On sentences where every annotator agreed, the top models are close to perfect** (0.96–0.975 macro-F1). On the most ambiguous sentences, every model stays at 56–68% accuracy, with or without LS. The ceiling comes from label ambiguity in the data (Section 4), not from the models.
+- **The official test CIs are about ±0.03 wide.** The top 4 configurations (0.867–0.872) overlap completely, so on PhraseBank alone DeBERTa-v3-base and RoBERTa-base cannot be separated. DeBERTa's lead comes from FiQA and Twitter (Section 3.1).
 
-### 10.4 Conclusion
+### 3.4 Conclusion
 
-Label smoothing 0.1 keeps the model ranking and accuracy the same and makes the probabilities less overconfident. However, it does **not** reach the goal of a smaller train–val gap with higher val F1, because train F1 does not drop. Section 11 shows the gap is driven mainly by label noise in the data, so the follow-up experiments in Section 12 target the data directly.
+Label smoothing 0.1 keeps the model ranking and accuracy the same and makes the probabilities less overconfident. However, it does **not** reach the goal of a smaller train–val gap with higher val F1, because train F1 does not drop. Section 4 shows the gap is driven mainly by label noise in the data, so the follow-up experiments in Section 4.6 target the data directly.
 
-## 11. Dataset Analysis
+## 4. Stage 4: Diagnosing the Gap (Commit `c748113`)
 
 These diagnostics were run on the exact train/val/test splits produced by `main.ipynb` (split seed 42).
 
-### 11.1 What Does Not Cause the Gap
+### 4.1 What Does Not Cause the Gap
 
 | Check | PhraseBank | Twitter |
 |---|---|---|
@@ -369,7 +409,7 @@ These diagnostics were run on the exact train/val/test splits produced by `main.
 
 None of these is large enough to explain a train–val gap of 0.10–0.15. Class imbalance is moderate and is already addressed by class-weighted CE.
 
-### 11.2 PhraseBank: Ambiguous Labels (Main Cause)
+### 4.2 PhraseBank: Ambiguous Labels (Main Cause)
 
 PhraseBank was labelled by 16 annotators with finance backgrounds, with 5–8 labels per sentence. The released label is the majority vote. The project uses `Sentences_50Agree`, which keeps every sentence where more than 50% of annotators agreed, so it includes borderline sentences the experts split on. An example is *"The company has committed to further expanding the Apollo portfolio."*, labelled positive although neutral is equally defensible.
 
@@ -385,7 +425,7 @@ PhraseBank was labelled by 16 annotators with finance backgrounds, with 5–8 la
 - **This is how the gap forms.** The models reach 0.97–0.99 train F1 by memorising the labels of ambiguous training sentences. On validation, similar sentences have labels that are close to a coin flip, so val F1 stops at about 0.87.
 - **Model consensus points to the same sentences.** Of the 17 test sentences that all 50 runs misclassified with the same alternative label, 16 have less than 75% agreement.
 
-### 11.3 Twitter: Labelling Mistakes
+### 4.3 Twitter: Labelling Mistakes
 
 Twitter has no agreement information. Instead, label noise was estimated from model consensus: test tweets that all 30 runs misclassify **and** agree on the same alternative label. This happens for **1.1%** of the test set, which is a lower bound. Examples:
 
@@ -398,32 +438,32 @@ Twitter has no agreement information. Instead, label noise was estimated from mo
 
 The training split very likely contains the same kind of mistakes, which the models memorise.
 
-### 11.4 Small Validation Sets
+### 4.4 Small Validation Sets
 
 - **PhraseBank val has only 90 Negative samples,** so a single extra error moves Negative recall by 1.1%.
 - **A bootstrap of the PhraseBank test set gives an SD of 0.014 macro-F1** for a fixed set of predictions.
 - **Consequence:** differences in val F1 below about 0.01–0.02 are within noise and should not drive decisions from a single seed.
 
-### 11.5 Out-of-Domain Shift (FiQA)
+### 4.5 Out-of-Domain Shift (FiQA)
 
 - **Vocabulary:** 37% of FiQA word tokens do not occur in the PhraseBank training data (18% relative to Twitter), compared with 11–14% for the in-domain val and test sets.
 - **Class balance:** FiQA's class mix is very different (63% positive, 4% neutral).
 
 Together these explain the weak transfer from PhraseBank to FiQA. This is a domain-shift effect, separate from in-domain overfitting.
 
-## 12. Future Experiments
+### 4.6 Plan for Stage 5
 
 **Goal:** lower train F1 and raise val F1, so the train–val gap closes for the right reason.
 
-**Ground rule:** validation and test sets stay exactly as defined in the proposal. Only the training data and the loss are changed, so all results remain comparable with Sections 1–10.
+**Ground rule:** validation and test sets stay exactly as defined in the proposal. Only the training data and the loss are changed, so all results remain comparable with Sections 2–3.
 
-### 12.1 Options
+#### 4.6.1 Options
 
-**Status:** options 1, 4 and 7 have been run; results and decisions are in Section 13.
+**Status:** options 1, 4 and 7 have been run; results and decisions are in Section 5.
 
 | # | Option | Applies to | What it does | Effort | Matches proposal? | Decision |
 |---|---|---|---|---|---|---|
-| 1 | **Higher label smoothing** (0.2) | PB + TW | Stronger cap on confidence for every label. LS 0.1 alone did not lower train F1 (Section 10.2) | Done (`label_smoothing=`) | Addition | ✅ Test |
+| 1 | **Higher label smoothing** (0.2) | PB + TW | Stronger cap on confidence for every label. LS 0.1 alone did not lower train F1 (Section 3.2) | Done (`label_smoothing=`) | Addition | ✅ Test |
 | 2 | **Fewer epochs** (3 vs 5) | PB + TW | Memorisation happens in epochs 3–5, while the lowest val loss is around epochs 2–3 | One argument; read from existing per-epoch logs | Within "up to 5 epochs" | ✅ Test (no extra runs) |
 | 3 | **Agreement-weighted training** | PB | Borderline sentences count less in the loss (e.g. 0.5 at >50–65% agreement up to 1.0 at 100%). All data is kept | Small: agreement is known for every sentence | Addition | ✅ Test (main PB fix) |
 | 4 | **Agreement-aware label smoothing** | PB | Smoothing scales with annotator disagreement (more for borderline sentences). Combines 1 and 3 | Small–medium | Addition | ⚪ Optional |
@@ -433,9 +473,9 @@ Together these explain the weak transfer from PhraseBank to FiQA. This is a doma
 | 8 | Switch everything to `Sentences_AllAgree` | PB | Clean but small dataset with an easier test set | High: new splits and all runs | ❌ Breaks proposal | ❌ Do not: inflates scores and halves the data (Negative drops to about 300 sentences) |
 | 9 | Remove noisy examples from val/test | PB + TW | Makes scores look higher | Small | ❌ | ❌ Never: test-set tampering |
 
-### 12.2 Protocol
+#### 4.6.2 Protocol
 
-1. **Model:** DeBERTa-v3-base, chosen by validation macro-F1 across the multi-seed runs (Sections 1–2) and confirmed by the seed-45 run (Section 10.1).
+1. **Model:** DeBERTa-v3-base, chosen by validation macro-F1 across the multi-seed runs (Sections 2.1–2.2) and confirmed by the seed-45 run (Section 3.1).
 2. **Evaluation tool:** stratified 5-fold cross-validation on the train+val data of each dataset, with the test sets (PhraseBank test, Twitter official test, FiQA) held out. Every fold starts from the pretrained weights, uses the held-out fold for best-epoch selection, and uses training seed 45. All configurations use the **same 5 folds**, so the comparison is paired.
 3. **Configurations to compare:**
    - **PhraseBank:** baseline (LS 0) · LS 0.1 · LS 0.2 · agreement-weighted (option 3) · optionally agreement-filtered ≥66 (option 5).
@@ -446,11 +486,11 @@ Together these explain the weak transfer from PhraseBank to FiQA. This is a doma
    - The train–val gap must also shrink, mainly through lower train F1.
    - Choices are made on CV validation only. The test sets are not consulted.
 5. **Final run:** if a configuration is adopted, all models and scenarios are retrained with it on the proposal's fixed split (70:15:15, seed 42), and the test sets are evaluated once.
-6. **Calibration:** expected calibration error (ECE) on validation is reported for each configuration, because the probabilities feed research questions 2–3 and LS mainly acts on calibration (Section 10.2).
+6. **Calibration:** expected calibration error (ECE) on validation is reported for each configuration, because the probabilities feed research questions 2–3 and LS mainly acts on calibration (Section 3.2).
 
-**Cost:** about 5 folds × 4–5 configurations × 2 datasets ≈ 40–50 runs of one model, which is less than the multi-seed grid in Sections 1–9.
+**Cost:** about 5 folds × 4–5 configurations × 2 datasets ≈ 40–50 runs of one model, which is less than the multi-seed grid in Section 2.
 
-### 12.3 Reporting Additions (No Retraining Needed)
+#### 4.6.3 Reporting Additions (No Retraining Needed)
 
 | Addition | Why |
 |---|---|
@@ -460,15 +500,15 @@ Together these explain the weak transfer from PhraseBank to FiQA. This is a doma
 | Note that val F1 differences under about 0.01–0.02 are noise | Prevents decisions based on random variation |
 | **Tuning disclosure:** LS and the data-noise options were selected on DeBERTa-v3-base and then applied to all models | This slightly favours that model and should be stated |
 
-### 12.4 Expected Outcome
+#### 4.6.4 Expected Outcome
 
 - **Gap:** options 1–3 and 6 should noticeably shrink the train–val gap, mainly by lowering train F1 from about 0.98.
 - **Val F1:** expected to rise only modestly (about +0.005 to +0.02), because the official validation and test sets contain the same ambiguous labels as training.
 - **Interpretation:** a smaller gap with stable or slightly higher val F1 would be a valid and honest improvement. Larger gains would show up on the all-agree subset rather than on the official test set.
 
-## 13. Experiment Log: Improving DeBERTa-v3-base
+## 5. Stage 5: Improving DeBERTa-v3-base (Commits `78353d0`, `0f7e286`)
 
-This section tracks every change made after Section 12 to reduce overfitting and raise validation macro-F1. Each round lists what changed, why, the results and the decision.
+This section tracks every change made after Section 4.6 to reduce overfitting and raise validation macro-F1. Each round lists what changed, why, the results and the decision.
 
 **Fixed for all rounds unless stated otherwise:**
 
@@ -478,27 +518,27 @@ This section tracks every change made after Section 12 to reduce overfitting and
 - **Model selection:** best epoch by validation macro-F1.
 - **Data:** validation and test sets are never modified.
 
-**Baseline for comparison:** the Section 10 run (LS 0.1, 5 epochs):
+**Baseline for comparison:** the Section 3 run (LS 0.1, 5 epochs):
 
 | Dataset | Val F1 | Test F1 | FiQA ±0.05 | Train–val gap |
 |---|---|---|---|---|
 | PhraseBank | 0.869 | 0.870 | 0.518 | 0.092 |
 | Twitter | 0.870 | 0.874 | 0.565 | 0.107 |
 
-### 13.1 Change Log
+### 5.1 Change Log
 
 | Round | Date | Change | Data | Status | Outcome |
 |---|---|---|---|---|---|
-| 0 | — | LS 0.1 (Section 10) | PB + TW | Done | Baseline |
+| 0 | — | LS 0.1 (Section 3) | PB + TW | Done | Baseline |
 | 1a | 2026-12-05 | Uniform LS 0.25 (option 1, raised from the planned 0.2) | PB + TW | Done | ❌ Worse on PB. Underconfident models. Reverted to 0.1 |
 | 1b | 2026-12-05 | Agreement-aware label smoothing (option 4) | PB | Done | ✅ Best PB result so far. Kept |
 | 1c | 2026-12-05 | Manual relabelling of flagged training tweets (option 7), with LS 0.25 | TW | Done | ⚪ Small gain over LS 0.25, ties the baseline. Kept and retested with LS 0.1 in round 2 |
 | 2 | 2026-12-05 | 1b / 1c with LS 0.1, plus layer-wise LR decay 0.85, dropout 0.15, up to 10 epochs | PB + TW | Done | ⚪ PB: best in-domain result and smaller gap, but FiQA fell 0.018. Below the adoption bar. ❌ TW: worse on val and test |
-| 3 | 2026-12-05 | TW relabel with the exact Section 10 settings (LS 0.1, 5 epochs), completing a 2×2 of LS × relabel | TW | Done | ❌ Relabel: TW test −0.008, val −0.009; FiQA +0.015 through fewer neutral predictions. Not adopted. LS on TW: no F1 benefit, worse calibration (Section 13.6) |
+| 3 | 2026-12-05 | TW relabel with the exact Section 3 settings (LS 0.1, 5 epochs), completing a 2×2 of LS × relabel | TW | Done | ❌ Relabel: TW test −0.008, val −0.009; FiQA +0.015 through fewer neutral predictions. Not adopted. LS on TW: no F1 benefit, worse calibration (Section 5.6) |
 
-Section 12.1 marked option 7 as "skip" in favour of automatic cleaning (option 6). It was run anyway as a one-off manual review, using the out-of-fold step from option 6 to find candidates (Section 13.2).
+Section 4.6.1 marked option 7 as "skip" in favour of automatic cleaning (option 6). It was run anyway as a one-off manual review, using the out-of-fold step from option 6 to find candidates (Section 5.2).
 
-### 13.2 Round 1: What Was Changed
+### 5.2 Round 1: What Was Changed
 
 **1a. Uniform LS 0.25.** `label_smoothing=0.25` for both datasets. It tests whether a stronger cap on confidence lowers train F1 without lowering val F1.
 
@@ -532,7 +572,7 @@ Each target is the given label with probability 1 − ε, plus ε spread equally
    125 of the new labels match the out-of-fold model. In 4 cases the new label differs from both the old label and the model. These were lowered guidance and price-target cuts, set to negative.
 3. **File:** `dataset/TwitterFinancialNews/relabel_train.csv` (text, old label, new label, model label, model confidence). It is applied in the notebook to a copy of the training split as the scenario `B_twitter_relabel`. Twitter validation and test are unchanged.
 
-### 13.3 Round 1: Results
+### 5.3 Round 1: Results
 
 All runs use 5 epochs and dropout 0.1, with no LLRD.
 
@@ -580,7 +620,7 @@ All runs use 5 epochs and dropout 0.1, with no LLRD.
 | PB LS 0.25 | 0.961 | 0.916 | 0.703 | 0.619 | 0.943 |
 | PB agreement-aware LS | 0.966 | 0.928 | 0.737 | 0.607 | 0.956 |
 
-### 13.4 Round 1: Conclusions
+### 5.4 Round 1: Conclusions
 
 1. **Uniform LS 0.25 is a step back.**
    - **PhraseBank:** test F1 fell 0.013, worse in 96% of resamples. FiQA fell 0.024.
@@ -597,11 +637,11 @@ All runs use 5 epochs and dropout 0.1, with no LLRD.
 3. **Relabelling works, but the gain is small.**
    - **Size of the gain:** +0.004 over the same run without relabelling. That fits the size of the change: 1.5% of labels changed and 3% of test predictions flipped.
    - **Against the LS 0.1 baseline:** only a tie, because LS 0.25 cost about the same amount as relabelling gained.
-   - **Ceiling:** the Twitter test labels are also noisy (at least 1.1%, Section 11.3). That caps how much cleaner training labels can show on this test set.
+   - **Ceiling:** the Twitter test labels are also noisy (at least 1.1%, Section 4.3). That caps how much cleaner training labels can show on this test set.
    - **Decision:** keep it, and retest it on top of LS 0.1.
-4. **Single-seed limit:** differences under about 0.005 in-domain and 0.012 on FiQA are ties (Section 10). Only "agreement-aware beats uniform 0.25" and "LS 0.25 is worse than LS 0.1 on PhraseBank" clear that bar.
+4. **Single-seed limit:** differences under about 0.005 in-domain and 0.012 on FiQA are ties (Section 3). Only "agreement-aware beats uniform 0.25" and "LS 0.25 is worse than LS 0.1 on PhraseBank" clear that bar.
 
-### 13.5 Round 2: Regularisation
+### 5.5 Round 2: Regularisation
 
 **Goal:** make the model less able to memorise noisy labels, while keeping the best label handling from round 1.
 
@@ -620,7 +660,7 @@ All runs use 5 epochs and dropout 0.1, with no LLRD.
 - **Adopt:** if val macro-F1 rises by more than about 0.005 over round 1 (PB 0.875, TW 0.869), confirm with 2 more seeds (42, 43) before retraining all models and scenarios.
 - **No gain:** keep round 1's settings and try R-Drop or weight averaging (EMA/SWA) next.
 
-#### 13.5.1 Round 2: Results
+#### 5.5.1 Round 2: Results
 
 | Run | Val F1 | Test F1 | FiQA ±0.05 | FiQA 0 | FiQA ±0.10 | Train F1 (best epoch) | Gap | Best epoch | ECE | Test NLL |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -642,7 +682,7 @@ All runs use 5 epochs and dropout 0.1, with no LLRD.
 
 **PhraseBank test accuracy by agreement (reg run):** 100%: 0.980 · 75%: 0.928 · 66%: 0.737 · 50%: 0.607. Macro-F1 on all-agree: **0.973**, the highest of any run (baseline 0.964; Δ +0.009 [−0.010, +0.029]).
 
-#### 13.5.2 Round 2: Conclusions
+#### 5.5.2 Round 2: Conclusions
 
 1. **PhraseBank: best in-domain result, but FiQA got worse.**
    - **Your goal was met, but only by a small margin:** train F1 fell (0.961 → 0.952) while val F1 rose (0.875 → 0.877), so the gap shrank from 0.087 to 0.075. This is the first change that lowered train F1 without lowering val F1.
@@ -660,7 +700,7 @@ All runs use 5 epochs and dropout 0.1, with no LLRD.
 3. **Open question (confound):** "LS 0.1 + relabel" without regularisation has never been run. So the effect of relabelling on top of LS 0.1 is still unknown.
 4. **Cost:** round 2 roughly doubled training time (PB 534 s vs 265 s; TW 927 s vs 459 s).
 
-#### 13.5.3 Next Steps
+#### 5.5.3 Next Steps
 
 | # | Run | Why | Time |
 |---|---|---|---|
@@ -669,11 +709,11 @@ All runs use 5 epochs and dropout 0.1, with no LLRD.
 | 3 | PB, agreement-aware LS + dropout 0.15 only, 5 epochs | The same ablation for dropout | ~5 min |
 | 4 | Best PB and TW configuration, seeds 42 and 43 | Confirms that the winners beat single-seed noise before retraining all models | ~45 min |
 
-### 13.6 Round 3: Twitter Label Smoothing × Relabelling
+### 5.6 Round 3: Twitter Label Smoothing × Relabelling
 
-**Run:** TW, LS 0.1 + relabel, with **exactly** the Section 10 hyperparameters (weighted CE, 5 epochs, seed 45, dropout 0.1, no LLRD). Together with the earlier runs, this completes a 2×2 design at seed 45: LS 0.1 or 0.25, original or relabelled training labels. The no-LS runs (seeds 42–44, Sections 1–9) are added for the LS-0 level. There is no seed-45 no-LS Twitter run, so that comparison is unpaired.
+**Run:** TW, LS 0.1 + relabel, with **exactly** the Section 3 hyperparameters (weighted CE, 5 epochs, seed 45, dropout 0.1, no LLRD). Together with the earlier runs, this completes a 2×2 design at seed 45: LS 0.1 or 0.25, original or relabelled training labels. The no-LS runs (seeds 42–44, Section 2) are added for the LS-0 level. There is no seed-45 no-LS Twitter run, so that comparison is unpaired.
 
-#### 13.6.1 Results
+#### 5.6.1 Results
 
 | Run | Seed | Val F1 | TW test F1 | FiQA ±0.05 | Pred. neutral, TW test (true 65.6%) | Neutral recall, TW | Pred. neutral, FiQA (true 4.4%) | ECE, TW | NLL, TW |
 |---|---|---|---|---|---|---|---|---|---|
@@ -700,7 +740,7 @@ FiQA for the Relabel, LS 0.1 run at the other thresholds: 0.537 (threshold 0) an
 - **48 tweets went from neutral to positive or negative.** The test label was neutral for 38 of them.
 - **25 tweets went from positive or negative to neutral.** The test label was neutral for 17 of them.
 
-#### 13.6.2 Effect of Relabelling
+#### 5.6.2 Effect of Relabelling
 
 1. **No in-domain improvement.**
    - **Direction flips with LS:** relabelling changed TW test F1 by −0.008 at LS 0.1 and +0.004 at LS 0.25. The average effect is −0.002, which is noise.
@@ -717,7 +757,7 @@ FiQA for the Relabel, LS 0.1 run at the other thresholds: 0.537 (threshold 0) an
    - **What it suggests:** for tweets such as price-target changes or analyst actions, the dataset consistently uses neutral. Part of the manual review applied a stricter "any directional news is polar" rule. Those labels are not wrong by the dataset's own standard; they are a different labelling convention.
 5. **Decision:** relabelling is **not adopted** for Twitter in-domain training. It is a possible lever for out-of-domain transfer only, through a lower neutral rate, and would need more seeds to confirm.
 
-#### 13.6.3 Effect of Label Smoothing on Twitter
+#### 5.6.3 Effect of Label Smoothing on Twitter
 
 1. **0 → 0.1 (unpaired: no-LS seeds 42–44 vs LS 0.1 seed 45):**
    - **TW test F1:** fell from 0.878–0.885 to 0.874, below all three no-LS seeds. That is about 2 seed SDs (SD 0.0037), suggestive but unpaired.
@@ -726,23 +766,23 @@ FiQA for the Relabel, LS 0.1 run at the other thresholds: 0.537 (threshold 0) an
 2. **0.1 → 0.25 (paired, seed 45):**
    - **F1:** the effect changes sign depending on the labels: −0.004 test / +0.009 FiQA with original labels, +0.008 test / −0.007 FiQA with relabelled ones. There is no consistent effect on F1.
    - **Calibration:** it gets worse every time (ECE about 0.23).
-3. **Correction to Sections 10.2 and 14:** the claim that "LS 0.1 improves calibration" came from the smaller val-loss rise. Section 10.2 warned that this might come from loss-scale compression. Direct measurement shows:
+3. **Correction to Sections 3.2 and 8:** the claim that "LS 0.1 improves calibration" came from the smaller val-loss rise. Section 3.2 warned that this might come from loss-scale compression. Direct measurement shows:
    - **PhraseBank (paired, seed 45):** a small genuine gain. ECE 0.097 → 0.075 and NLL 0.460 → 0.435. The no-LS PhraseBank models are overconfident (mean confidence 0.96 vs accuracy 0.87–0.88).
    - **Twitter (unpaired):** worse, ECE 0.07 → 0.12.
    - **So:** LS helps calibration only where the model was overconfident.
-4. **Decision:** for Twitter, label smoothing has shown no benefit at 0.1 or at 0.25. **No LS** is the provisional Twitter setting. A paired seed-45 no-LS run would confirm it (about 8 min, Section 13.6.4).
+4. **Decision:** for Twitter, label smoothing has shown no benefit at 0.1 or at 0.25. **No LS** is the provisional Twitter setting. A paired seed-45 no-LS run would confirm it (about 8 min, Section 5.6.4).
 
-#### 13.6.4 Next Steps (Updated)
+#### 5.6.4 Next Steps (Updated)
 
 | # | Run | Why | Time |
 |---|---|---|---|
 | 1 | TW, original labels, **no LS**, seed 45 | Paired check of 13.6.3: does dropping LS recover TW test F1 (about 0.88) and calibration? | ~8 min |
-| 2 | PB, agreement-aware LS + LLRD only, 5 epochs | Ablation from Section 13.5.3 | ~5 min |
-| 3 | PB, agreement-aware LS + dropout only, 5 epochs | Ablation from Section 13.5.3 | ~5 min |
-| 4 | Combined PB + TW (scenario E) | Twitter rows with the LS setting confirmed by step 1. The bar to beat is the 3-test average of 0.741 (Section 14.7) | ~12 min |
+| 2 | PB, agreement-aware LS + LLRD only, 5 epochs | Ablation from Section 5.5.3 | ~5 min |
+| 3 | PB, agreement-aware LS + dropout only, 5 epochs | Ablation from Section 5.5.3 | ~5 min |
+| 4 | Combined PB + TW (scenario E) | Twitter rows with the LS setting confirmed by step 1. The bar to beat is the 3-test average of 0.741 (Section 6.1) | ~12 min |
 | 5 | Final configuration, seeds 42 and 43 | Confirm before retraining all models | ~45 min |
 
-### 13.7 Code Changes in `main.ipynb`
+### 5.7 Code Changes in `main.ipynb`
 
 | Where | Change |
 |---|---|
@@ -764,69 +804,7 @@ FiQA for the Relabel, LS 0.1 run at the other thresholds: 0.537 (threshold 0) an
 
 Round 1's curves and full classification reports are not kept in the notebook once round 2 is run. The numbers above are the record, and the reference rows in the comparison cell keep them comparable.
 
-## 14. Overall Conclusion: What Worked and What Did Not
-
-This section summarises Sections 4, 10, 11 and 13. The goal was to reduce overfitting (a smaller train–val gap, ideally with lower train F1) and raise validation macro-F1.
-
-All results from Section 10 onwards come from a single seed (45), so differences under about 0.005 in-domain and 0.012 on FiQA are ties.
-
-### Key Takeaways
-
-1. **Twitter: nothing improved the model**, including LS 0.1 and 0.25, relabelling, and LLRD + dropout.
-   - **Not because the models were already solid.** Twitter models overfit *more* than PhraseBank models (train–val gap 0.103–0.113 vs about 0.09, Section 8.1).
-   - **Their scores are capped by the labels.** The Twitter val and test sets have their own label noise and a fixed convention: analyst actions and price-target changes count as neutral. No training change can push past that ceiling.
-   - **Relabelling showed this directly:** following a different convention lowered the Twitter test score (Section 13.6.2).
-2. **PhraseBank: agreement-aware label smoothing gave a small gain.**
-   - **Size:** a tie with LS 0.1 (+0.004 test, +0.006 val), but clearly better than uniform LS 0.25 (+0.017), and the best-calibrated model.
-   - **Why it worked:** PhraseBank's label noise is *measured*, through annotator agreement, so it could be targeted. Twitter has no equivalent signal. This reflects the data, not weak PhraseBank models.
-3. **Class-weighted CE is the most consistent change**, though small and mainly out-of-domain (Section 4).
-   - **Every model:** it raised the 4-set average for all 5 models (+0.002 to +0.009) and FiQA retention for all 5 PhraseBank-trained models.
-   - **Why:** it stops the models defaulting to neutral, the majority training class, which is nearly absent in FiQA.
-   - **Limits:** the in-domain effect is within noise, and on PhraseBank, standard CE had the higher val F1 for 4 of 5 models (DeBERTa was the exception).
-   - **Best-tested change:** it is the only change tested across all models and multiple seeds. Everything else was DeBERTa at seed 45 only.
-4. **Twitter-trained models generalize better and are more stable.**
-   - **Generalization:** better FiQA transfer for *every* model (retention 0.59–0.65 vs 0.41–0.57, Section 8.3) and a better cross-dataset score for DeBERTa (0.784 vs 0.726, Section 14.7).
-   - **Stability:** lower seed variance in-domain and on FiQA for most models.
-   - **Despite more overfitting:** they generalize better even though their in-domain gap is larger.
-   - **Cause not settled:** the reason could be dataset quality, the 2.5× larger size, or FiQA being closer to tweets in style. The cross-dataset test removes the style bias, but it was run for DeBERTa at seed 45 only.
-
-### 14.1 Summary Table (DeBERTa-v3-base unless stated otherwise)
-
-| Change | Section | Val F1 | Train–val gap | FiQA | Calibration | Verdict |
-|---|---|---|---|---|---|---|
-| Class-weighted CE | 4 | Slightly up (selected on val for DeBERTa in both scenarios) | No clear change | +0.002 to +0.009 avg (all models) | — | ✅ **Worked, small gain.** Kept |
-| Label smoothing 0.1 | 10, 13.6 | PB: no change (±0.007). TW: −0.007 test vs no LS (unpaired) | No change | No change | PB: slightly better (ECE 0.097 → 0.075). TW: worse (ECE 0.07 → 0.12) | ⚪ **PB: small calibration gain. TW: no benefit** |
-| Label smoothing 0.25 | 13.3 | PB −0.007, TW −0.005 | PB smaller only because the best epoch moved earlier | PB −0.024 | Underconfident, calibration error 2–3× worse | ❌ **Did not work.** Reverted |
-| Agreement-aware label smoothing (PB) | 13.3 | +0.006 | 0.092 → 0.087 | −0.006 (tie) | Best of all runs (ECE 0.052) | ✅ **Worked.** Best label-noise fix for PhraseBank |
-| Manual relabelling, 1.5% of TW train | 13.3, 13.6 | LS 0.1: −0.009 (test −0.008). LS 0.25: +0.003 (test +0.004) | Not comparable (cleaner labels are easier to fit) | LS 0.1: **+0.015**. LS 0.25: −0.001 | No change | ❌ **No in-domain gain.** Shifts predictions away from neutral, which helps FiQA but costs TW test |
-| LLRD 0.85 + dropout 0.15 + 10 epochs (PB) | 13.5 | +0.002 (0.877) | **0.087 → 0.075, with train F1 down** | **−0.018** | Slightly worse ECE, best NLL | ⚪ **Partly worked.** Best in-domain and smallest gap, but costs FiQA |
-| LLRD 0.85 + dropout 0.15 + 10 epochs (TW) | 13.5 | −0.008 | No change (0.113) | No change | — | ❌ **Did not work.** Rejected |
-| Training up to 10 epochs | 13.5 | — | — | — | — | ❌ **Not needed.** PB peaked at epoch 5; TW only needed the epochs because LLRD slowed learning |
-| Training only the top layers (scenario E) | 16 | −0.009 to −0.034 | Smaller only when val F1 also fell (0.101 → 0.090 / 0.058); larger with frozen embeddings (0.111) | +0.020 with frozen embeddings only; otherwise ±0.004 | — | ❌ **Did not work.** Full fine-tuning stays |
-
-### 14.2 What Worked
-
-1. **Handling label noise where it actually is.** Agreement-aware smoothing gives low-agreement sentences softer targets and all-agree sentences sharp ones. With the same total amount of smoothing it beat uniform smoothing by +0.017 test F1 and +0.018 FiQA. It also gave the best-calibrated model. This was the most effective change, because it targets the main cause of the gap: ambiguous PhraseBank labels (Section 11.2).
-2. **Light label smoothing (0.1) on PhraseBank, for calibration.** It does not change F1 or the gap, but it slightly improves calibration on PhraseBank (ECE 0.097 → 0.075, NLL 0.460 → 0.435, paired), where the unsmoothed model is overconfident. It does **not** help on Twitter (Section 13.6.3).
-3. **Regularisation on PhraseBank, for in-domain performance.** LLRD + dropout was the only change that lowered train F1 (0.961 → 0.952) while raising val F1, giving the smallest PhraseBank gap (0.075). Test F1 reached 0.880 and all-agree F1 0.973, the best so far. Validation loss stayed flat instead of rising.
-4. **Class-weighted CE.** A small but consistent gain on the 4-set average, mostly from FiQA.
-
-### 14.3 What Did Not Work
-
-1. **Stronger uniform smoothing (0.25).** It lowers train F1 only by also lowering val F1, because it blurs the 46% of PhraseBank training sentences that are clean. It also made the models underconfident.
-2. **Regularisation on Twitter.** Val and test F1 fell and the gap did not shrink. With 8,400 tweets, the Twitter gap comes from label noise and style, not from too much capacity, so limiting the model does not help.
-3. **More epochs.** No run benefited from going past 5 epochs except where LLRD had slowed learning.
-4. **Manual relabelling of Twitter.** Its in-domain effect flipped sign with LS (−0.008 / +0.004). It mainly moved predictions away from neutral. Many of the "corrections" follow a different labelling convention from the dataset's own, which treats analyst actions and price-target changes as neutral. That costs TW test F1 and helps FiQA only.
-5. **Label smoothing on Twitter.** No F1 benefit at 0.1 or 0.25, and worse calibration, because the smoothed models are underconfident.
-6. **Training only the top layers (Experiment F, Section 16).** Freezing the embeddings and the bottom 0, 4 or 8 encoder layers lost 0.009–0.034 val macro-F1 against full fine-tuning. The gap shrank only when the model got worse (0.101 → 0.058 at 8 frozen layers, with PB and TW test down about 0.04), and freezing the embeddings alone made the gap larger (0.111). The only gain was +0.020 FiQA with frozen embeddings, a single-seed lead that still needs confirming.
-
-### 14.4 Why the Gap Cannot Close Fully
-
-- **PhraseBank:** the top models score 0.96–0.98 macro-F1 on sentences where every annotator agreed, but only 0.60–0.74 accuracy on 50–66% agreement sentences. Those sentences are in the validation and test sets too, and no model can reliably match labels on which the annotators themselves disagreed. A realistic gap is about 0.06–0.08, not 0.
-- **Twitter:** some test labels are wrong, so a better model can still score lower.
-- **The gap is a symptom, not the target.** A change is only useful if it raises val F1 (or keeps it) while lowering train F1. LS 0.25 lowered the gap and still made the model worse.
-
-### 14.5 Progress So Far (Seed 45)
+### 5.8 Status at the End of Stage 5
 
 | | Val F1 | Test F1 | FiQA ±0.05 | Train F1 | Gap |
 |---|---|---|---|---|---|
@@ -839,16 +817,18 @@ All results from Section 10 onwards come from a single seed (45), so differences
 - **PhraseBank:** the gap went down by 0.017 and val F1 up by 0.008. Both moved in the right direction, but the gains are within single-seed noise and still need confirming on more seeds.
 - **Twitter:** nothing beat the starting configuration.
 
-### 14.6 Current Recommendation
+### 5.9 Recommendation at the End of Stage 5
 
 - **PhraseBank:** agreement-aware label smoothing, class-weighted CE, 5 epochs.
-  - **Add LLRD + dropout only if in-domain accuracy matters more than FiQA transfer.** It lowers FiQA, and FiQA is part of the robustness score used in Sections 1–2.
-- **Twitter:** class-weighted CE, 5 epochs, original labels, no extra regularisation. Provisionally **no label smoothing**, pending the paired seed-45 check (Section 13.6.4, step 1). Relabelling is not used.
-- **Before retraining all models:** run the ablations and confirm the winners on seeds 42 and 43 (Section 13.5.3).
-- **Disclose in the write-up:** these choices were tuned on DeBERTa-v3-base only (Section 12.3).
-- **Superseded for the final model by Section 15:** one recipe for all scenarios (weighted CE, LS 0.1), trained on PhraseBank + Twitter combined.
+  - **Add LLRD + dropout only if in-domain accuracy matters more than FiQA transfer.** It lowers FiQA, and FiQA is part of the robustness score used in Sections 2.1–2.2.
+- **Twitter:** class-weighted CE, 5 epochs, original labels, no extra regularisation. Provisionally **no label smoothing**, pending the paired seed-45 check (Section 5.6.4, step 1). Relabelling is not used.
+- **Before retraining all models:** run the ablations and confirm the winners on seeds 42 and 43 (Section 5.5.3).
+- **Disclose in the write-up:** these choices were tuned on DeBERTa-v3-base only (Section 4.6.3).
+- **Superseded for the final model by Section 6:** one recipe for all scenarios (weighted CE, LS 0.1), trained on PhraseBank + Twitter combined.
 
-### 14.7 DeBERTa-v3-base: Trained on PhraseBank or on Twitter?
+## 6. Stage 6: Scenario E, Training on PhraseBank + Twitter Combined (Commit `0de8cfa`)
+
+### 6.1 Motivation: Trained on PhraseBank or on Twitter?
 
 In-domain test scores (PB 0.870 vs TW 0.874–0.881) cannot answer this alone, because they come from different test sets of different difficulty. The fair comparisons are:
 
@@ -857,16 +837,16 @@ In-domain test scores (PB 0.870 vs TW 0.874–0.881) cannot answer this alone, b
 
 | Evidence | Trained on PB | Trained on TW | Better |
 |---|---|---|---|
-| FiQA ±0.05, multi-seed mean (Section 1) | 0.488 | **0.565** | TW (+0.077) |
-| FiQA seed SD, multi-seed (Section 1) | 0.0149 | **0.0026** | TW (about 6× more stable) |
+| FiQA ±0.05, multi-seed mean (Section 2.1) | 0.488 | **0.565** | TW (+0.077) |
+| FiQA seed SD, multi-seed (Section 2.1) | 0.0149 | **0.0026** | TW (about 6× more stable) |
 | In-domain seed SD, multi-seed | 0.0067 | **0.0037** | TW |
-| FiQA retention: FiQA F1 / in-domain F1 (Section 8.3) | 0.560 | **0.641** | TW |
-| FiQA ±0.05, every seed-45 variant (Sections 10, 13) | 0.494–0.518 | **0.565–0.575** | TW in every run |
-| FiQA at thresholds 0 and ±0.10 (Section 13) | 0.459–0.471 / 0.522–0.543 | **0.526–0.529 / 0.614–0.618** | TW at every threshold |
+| FiQA retention: FiQA F1 / in-domain F1 (Section 2.8.3) | 0.560 | **0.641** | TW |
+| FiQA ±0.05, every seed-45 variant (Sections 3, 5) | 0.494–0.518 | **0.565–0.575** | TW in every run |
+| FiQA at thresholds 0 and ±0.10 (Section 5) | 0.459–0.471 / 0.522–0.543 | **0.526–0.529 / 0.614–0.618** | TW at every threshold |
 | **Cross-dataset test** (seed 45, LS 0.1) | PB → TW test: 0.726 | **TW → PB test: 0.784** | TW |
 | Drop from in-domain to the other dataset | −0.144 | **−0.090** | TW |
 | Average over PB test, TW test and FiQA (seed 45) | 0.705 | **0.741** | TW (+0.036) |
-| Train–val gap at the best epoch (multi-seed, Section 8.1) | **0.094** | 0.103 | PB (slightly) |
+| Train–val gap at the best epoch (multi-seed, Section 2.8.1) | **0.094** | 0.103 | PB (slightly) |
 | Negative recall on FiQA (seed 45) | 0.668 | 0.662 | Tie |
 
 **Conclusion: the Twitter-trained DeBERTa-v3-base is the more robust and better general model.**
@@ -887,13 +867,13 @@ In-domain test scores (PB 0.870 vs TW 0.874–0.881) cannot answer this alone, b
 
 - **For research questions 2–3,** if a single model has to score text from mixed sources, the Twitter-trained model is the safer choice.
 
-## 15. Scenario E: Training on PhraseBank + Twitter Combined
+### 6.2 Setup
 
 **Source:** `main.ipynb` after the notebook clean-up. One fixed recipe for every model and every scenario, so A, B and E are directly comparable:
 
 - **Recipe:** class-weighted CE, LS 0.1, 5 epochs, seed 45, and all other hyperparameters from the proposal. No extra regularisation.
 - **Tests:** every scenario is tested on PB test, TW test and FiQA (3 thresholds). For A and B, the other dataset's test set is the cross-dataset score.
-- **Reruns:** the A and B runs reproduce Section 10. DeBERTa A gave 0.8701 / 0.5181, identical. DeBERTa B gave 0.8736 / 0.5657 vs 0.8742 / 0.5650, which is GPU nondeterminism.
+- **Reruns:** the A and B runs reproduce Section 3. DeBERTa A gave 0.8701 / 0.5181, identical. DeBERTa B gave 0.8736 / 0.5657 vs 0.8742 / 0.5650, which is GPU nondeterminism.
 
 **Scenario E data:**
 
@@ -904,7 +884,7 @@ In-domain test scores (PB 0.870 vs TW 0.874–0.881) cannot answer this alone, b
 
 **avg3** = mean of PB test, TW test and FiQA ±0.05 macro-F1.
 
-### 15.1 Results (Seed 45)
+### 6.3 Results (Seed 45)
 
 | Model | Trained on | Val F1* | Gap* | PB test | TW test | PB+TW test | FiQA ±0.05 | FiQA 0 | FiQA ±0.10 | **avg3** |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -940,7 +920,7 @@ In-domain test scores (PB 0.870 vs TW 0.874–0.881) cannot answer this alone, b
 | E: DeBERTa − RoBERTa, TW test | +0.010 [−0.003, +0.024] | 0.94 |
 | E: DeBERTa − RoBERTa, FiQA | +0.002 [−0.015, +0.020] | 0.56 |
 
-### 15.2 Findings
+### 6.4 Findings
 
 1. **E has the highest avg3 for all 5 models:** +0.013 to +0.044 over B, and +0.06 to +0.12 over A.
    - **Where the gain comes from:** avoiding the cross-dataset collapse, not better scores on any single test. A models fall to 0.62–0.73 on TW test and B models to 0.70–0.79 on PB test. E models score about 0.81–0.87 on both.
@@ -960,7 +940,31 @@ In-domain test scores (PB 0.870 vs TW 0.874–0.881) cannot answer this alone, b
    - **General-domain models win in every scenario:** RoBERTa and DeBERTa beat both FinBERTs.
 6. **Overfitting:** for most models, E's train–val gap lies between A's and B's (DeBERTa 0.092 / 0.107 / 0.101). FinBERT-tone is the exception: its gap fell from about 0.158 to 0.102 in E.
 
-### 15.3 Conclusion
+### 6.5 Comparison with the Initial Experiment (Stage 1)
+
+Each initial specialist is compared with the scenario E model of the same architecture: PB test against the A model, TW test and FiQA against the B model.
+
+| Model | PB test: A initial → E | TW test: B initial → E | FiQA ±0.05: B initial → E |
+|---|---|---|---|
+| BERT-base-uncased | 0.849 → 0.829 (−0.020) | 0.839 → 0.833 (−0.006) | 0.506 → 0.523 (+0.017) |
+| FinBERT-pretrain | 0.850 → 0.839 (−0.011) | 0.828 → 0.811 (−0.017) | 0.490 → 0.498 (+0.008) |
+| FinBERT-tone | 0.861 → 0.841 (−0.020) | 0.826 → 0.811 (−0.015) | 0.489 → 0.493 (+0.004) |
+| RoBERTa-base | 0.876 → 0.872 (−0.004) | 0.874 → 0.865 (−0.009) | 0.534 → 0.562 (+0.028) |
+| **DeBERTa-v3-base** | 0.866 → **0.871** (+0.005) | 0.877 → **0.875** (−0.002) | 0.569 → **0.563** (−0.006) |
+
+**Findings:**
+
+1. **DeBERTa E matches both initial specialists.** Every difference is at most 0.006, smaller than the initial seed SD (0.003–0.021). One combined model replaces the PhraseBank model and the Twitter model.
+2. **RoBERTa trades a little TW score for FiQA:** TW −0.009, FiQA +0.028. This is the same trade-off as in Section 6.
+3. **The weaker models (BERT-base and both FinBERTs) lose 0.006–0.020 in-domain** against their initial specialists. They gain only a little on FiQA (+0.004 to +0.017).
+4. **The ranking is unchanged:** DeBERTa-v3-base ≥ RoBERTa-base > FinBERT-tone ≈ BERT-base ≈ FinBERT-pretrain.
+
+**Caveats:**
+
+- **Two changes at once.** The comparison mixes the recipe change (class-weighted CE + label smoothing 0.1) with the data change (PB + TW combined). Use Section 6.3 to separate the data effect, since there A, B and E share one recipe and one seed.
+- **Mean vs single run.** The initial results are 3–5 seed means. Scenario E is a single seed (45).
+
+### 6.6 Conclusion
 
 - **Most robust configuration so far:** DeBERTa-v3-base, class-weighted CE, LS 0.1, trained on **PhraseBank + Twitter combined**.
   - **Scores:** avg3 0.770, against 0.742 for the previous best (DeBERTa trained on Twitter), with no loss on either in-domain test.
@@ -970,7 +974,7 @@ In-domain test scores (PB 0.870 vs TW 0.874–0.881) cannot answer this alone, b
   - **Val set:** E's val set is 56% Twitter, so its best-epoch choice leans towards Twitter.
   - **Next step:** confirm on seeds 42 and 43 before the final write-up.
 
-## 16. Experiment F: Training Only the Top Layers
+## 7. Stage 7: Experiment F, Training Only the Top Layers (Commit `6ab2f88`)
 
 **Question:** does freezing the lower part of the encoder shrink the train–val gap without losing val macro-F1?
 
@@ -980,7 +984,7 @@ In-domain test scores (PB 0.870 vs TW 0.874–0.881) cannot answer this alone, b
 
 | Run | Frozen | Trained | Trainable params |
 |---|---|---|---|
-| F0 | nothing (scenario E run, Section 15) | everything | 184.4M |
+| F0 | nothing (scenario E run, Section 6) | everything | 184.4M |
 | F1 | embeddings | layers 0–11 + head | 85.6M |
 | F2 | embeddings + layers 0–3 | layers 4–11 + head | 57.3M |
 | F3 | embeddings + layers 0–7 | layers 8–11 + head | 28.9M |
@@ -992,7 +996,7 @@ The embeddings alone hold about 98M of DeBERTa-v3-base's 184M parameters (its 12
 
 **Saved outputs:** `models/deberta-v3-base_E_combined_seed45_cw_ls0.1_fz{0,4,8}` and `..._fzall_lr0.001`, plus the matching `preds/` files. The scenario E model is not overwritten.
 
-### 16.1 Results (Seed 45)
+### 7.1 Results (Seed 45)
 
 | Run | Train F1* | Val F1* | Gap* | PB test | TW test | FiQA ±0.05 | FiQA 0 | FiQA ±0.10 | avg3 | Train time |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -1002,7 +1006,7 @@ The embeddings alone hold about 98M of DeBERTa-v3-base's 184M parameters (its 12
 | F3 (+ layers 0–7) | 0.897 | 0.840 | 0.058 | 0.832 | 0.837 | 0.561 | 0.525 | 0.606 | 0.743 | 488 s |
 | F4 (head only) | 0.519 | 0.506 | 0.013 | 0.520 | 0.529 | 0.437 | 0.414 | 0.449 | 0.496 | 372 s |
 
-\* At the selected epoch (best val macro-F1), on the combined E val set. The best epoch was 5 for every run. F0's train F1 is val F1 + gap from Section 15.1, which reports those two values.
+\* At the selected epoch (best val macro-F1), on the combined E val set. The best epoch was 5 for every run. F0's train F1 is val F1 + gap from Section 6.3, which reports those two values.
 
 Change against F0:
 
@@ -1013,21 +1017,93 @@ Change against F0:
 | F3 | −0.034 | −0.043 | −0.078 | −0.039 | −0.038 | −0.002 | −0.027 | ❌ val and test drop |
 | F4 | −0.368 | −0.088 | −0.456 | −0.351 | −0.346 | −0.126 | −0.274 | ❌ underfits |
 
-### 16.2 Findings
+### 7.2 Findings
 
 1. **No run meets the decision rule.** Every run loses more than 0.005 val macro-F1, so full fine-tuning (F0) stays the default.
-2. **The gap shrinks only when the model gets worse.** F2 and F3 lower train F1 and the gap (0.101 → 0.090 → 0.058), but val F1 and both in-domain tests fall with it. F4's gap of 0.013 just means the head-only model fits neither set. This is the same pattern as uniform LS 0.25 (Section 13.4): a smaller gap is not an improvement when val F1 falls too.
-3. **Freezing the embeddings alone does not reduce overfitting.** F1 keeps train F1 at 0.974 and its gap grows (0.111). The fine-tuned embeddings matter for this data, which fits the round 2 result that slowing the lower layers (LLRD) cost FiQA and tweet performance (Section 13.5).
+2. **The gap shrinks only when the model gets worse.** F2 and F3 lower train F1 and the gap (0.101 → 0.090 → 0.058), but val F1 and both in-domain tests fall with it. F4's gap of 0.013 just means the head-only model fits neither set. This is the same pattern as uniform LS 0.25 (Section 5.4): a smaller gap is not an improvement when val F1 falls too.
+3. **Freezing the embeddings alone does not reduce overfitting.** F1 keeps train F1 at 0.974 and its gap grows (0.111). The fine-tuned embeddings matter for this data, which fits the round 2 result that slowing the lower layers (LLRD) cost FiQA and tweet performance (Section 5.5).
 4. **FiQA is the only place freezing helps, and only in F1.** FiQA ±0.05 rose by 0.020, and by 0.021 / 0.013 at the other thresholds, above the single-seed noise of about 0.012. Keeping the pretrained embeddings appears to transfer slightly better to unseen text, but it costs 0.004 on each in-domain test and 0.011 on val. avg3 rises by 0.004, which is within noise. This needs more seeds before it counts as a finding.
-5. **The gap's lower bound is set by the labels, not by capacity.** Restricting capacity (F2, F3) lowers train F1 faster than it changes val F1, which is what Section 14.4 predicts: the remaining gap comes from ambiguous labels the validation set shares.
+5. **The gap's lower bound is set by the labels, not by capacity.** Restricting capacity (F2, F3) lowers train F1 faster than it changes val F1, which is what Section 8.4 predicts: the remaining gap comes from ambiguous labels the validation set shares.
 6. **Training was 14–56% faster** (724 s → 372 s vs 842 s). Freezing saves only the backward pass of frozen layers; the forward pass and the per-epoch train-set evaluation still run through all 12 layers.
 
-### 16.3 Caveats
+### 7.3 Caveats
 
 - **Single seed (45):** differences under about 0.005 in-domain and 0.012 on FiQA are ties.
 - **No paired bootstrap yet:** the comparison cell compares point estimates only.
 - **Fixed 5-epoch budget:** val F1 was still rising at epoch 5 for F2, F3 and F4. Frozen models learn more slowly, so a longer schedule could narrow their val gap to F0, at the cost of breaking the proposal's 5-epoch budget. F4 also used a different LR (1e-3), so it is a lower bound rather than a tuned head-only baseline.
 
-### 16.4 Conclusion
+### 7.4 Conclusion
 
 Training only the top layers does not reach the goal of a smaller gap with stable val F1. Full fine-tuning stays the recommended configuration, and the scenario E model remains the app model. The F1 FiQA gain (+0.020) is the one lead worth confirming on seeds 42 and 43, as a possible trade-off for out-of-domain use.
+
+## 8. Overall Conclusion
+
+This section summarises all stages (Sections 1–7). The goal was to reduce overfitting (a smaller train–val gap, ideally with lower train F1) and raise validation macro-F1.
+
+All results from Section 3 onwards come from a single seed (45), so differences under about 0.005 in-domain and 0.012 on FiQA are ties.
+
+### Key Takeaways
+
+1. **Twitter: nothing improved the model**, including LS 0.1 and 0.25, relabelling, and LLRD + dropout.
+   - **Not because the models were already solid.** Twitter models overfit *more* than PhraseBank models (train–val gap 0.103–0.113 vs about 0.09, Section 2.8.1).
+   - **Their scores are capped by the labels.** The Twitter val and test sets have their own label noise and a fixed convention: analyst actions and price-target changes count as neutral. No training change can push past that ceiling.
+   - **Relabelling showed this directly:** following a different convention lowered the Twitter test score (Section 5.6.2).
+2. **PhraseBank: agreement-aware label smoothing gave a small gain.**
+   - **Size:** a tie with LS 0.1 (+0.004 test, +0.006 val), but clearly better than uniform LS 0.25 (+0.017), and the best-calibrated model.
+   - **Why it worked:** PhraseBank's label noise is *measured*, through annotator agreement, so it could be targeted. Twitter has no equivalent signal. This reflects the data, not weak PhraseBank models.
+3. **Class-weighted CE is the most consistent change**, though small and mainly out-of-domain (Section 2.4).
+   - **Every model:** it raised the 4-set average for all 5 models (+0.002 to +0.009) and FiQA retention for all 5 PhraseBank-trained models.
+   - **Why:** it stops the models defaulting to neutral, the majority training class, which is nearly absent in FiQA.
+   - **Limits:** the in-domain effect is within noise, and on PhraseBank, standard CE had the higher val F1 for 4 of 5 models (DeBERTa was the exception).
+   - **Best-tested change:** it is the only change tested across all models and multiple seeds. Everything else was DeBERTa at seed 45 only.
+4. **Twitter-trained models generalize better and are more stable.**
+   - **Generalization:** better FiQA transfer for *every* model (retention 0.59–0.65 vs 0.41–0.57, Section 2.8.3) and a better cross-dataset score for DeBERTa (0.784 vs 0.726, Section 6.1).
+   - **Stability:** lower seed variance in-domain and on FiQA for most models.
+   - **Despite more overfitting:** they generalize better even though their in-domain gap is larger.
+   - **Cause not settled:** the reason could be dataset quality, the 2.5× larger size, or FiQA being closer to tweets in style. The cross-dataset test removes the style bias, but it was run for DeBERTa at seed 45 only.
+
+### 8.1 Summary Table (DeBERTa-v3-base unless stated otherwise)
+
+| Change | Section | Val F1 | Train–val gap | FiQA | Calibration | Verdict |
+|---|---|---|---|---|---|---|
+| Class-weighted CE | 2.4 | Slightly up (selected on val for DeBERTa in both scenarios) | No clear change | +0.002 to +0.009 avg (all models) | — | ✅ **Worked, small gain.** Kept |
+| Label smoothing 0.1 | 3, 5.6 | PB: no change (±0.007). TW: −0.007 test vs no LS (unpaired) | No change | No change | PB: slightly better (ECE 0.097 → 0.075). TW: worse (ECE 0.07 → 0.12) | ⚪ **PB: small calibration gain. TW: no benefit** |
+| Label smoothing 0.25 | 5.3 | PB −0.007, TW −0.005 | PB smaller only because the best epoch moved earlier | PB −0.024 | Underconfident, calibration error 2–3× worse | ❌ **Did not work.** Reverted |
+| Agreement-aware label smoothing (PB) | 5.3 | +0.006 | 0.092 → 0.087 | −0.006 (tie) | Best of all runs (ECE 0.052) | ✅ **Worked.** Best label-noise fix for PhraseBank |
+| Manual relabelling, 1.5% of TW train | 5.3, 5.6 | LS 0.1: −0.009 (test −0.008). LS 0.25: +0.003 (test +0.004) | Not comparable (cleaner labels are easier to fit) | LS 0.1: **+0.015**. LS 0.25: −0.001 | No change | ❌ **No in-domain gain.** Shifts predictions away from neutral, which helps FiQA but costs TW test |
+| LLRD 0.85 + dropout 0.15 + 10 epochs (PB) | 5.5 | +0.002 (0.877) | **0.087 → 0.075, with train F1 down** | **−0.018** | Slightly worse ECE, best NLL | ⚪ **Partly worked.** Best in-domain and smallest gap, but costs FiQA |
+| LLRD 0.85 + dropout 0.15 + 10 epochs (TW) | 5.5 | −0.008 | No change (0.113) | No change | — | ❌ **Did not work.** Rejected |
+| Training up to 10 epochs | 5.5 | — | — | — | — | ❌ **Not needed.** PB peaked at epoch 5; TW only needed the epochs because LLRD slowed learning |
+| Training on PB + TW combined (scenario E, all models) | 6 | Measured on a different val set, not comparable | Between the A and B models | DeBERTa −0.003 vs the TW model (tie) | — | ✅ **Worked.** Best avg3 for all 5 models; for DeBERTa no in-domain loss. Final model |
+| Training only the top layers (scenario E) | 7 | −0.009 to −0.034 | Smaller only when val F1 also fell (0.101 → 0.090 / 0.058); larger with frozen embeddings (0.111) | +0.020 with frozen embeddings only; otherwise ±0.004 | — | ❌ **Did not work.** Full fine-tuning stays |
+
+### 8.2 What Worked
+
+1. **Handling label noise where it actually is.** Agreement-aware smoothing gives low-agreement sentences softer targets and all-agree sentences sharp ones. With the same total amount of smoothing it beat uniform smoothing by +0.017 test F1 and +0.018 FiQA. It also gave the best-calibrated model. This was the most effective change, because it targets the main cause of the gap: ambiguous PhraseBank labels (Section 4.2).
+2. **Light label smoothing (0.1) on PhraseBank, for calibration.** It does not change F1 or the gap, but it slightly improves calibration on PhraseBank (ECE 0.097 → 0.075, NLL 0.460 → 0.435, paired), where the unsmoothed model is overconfident. It does **not** help on Twitter (Section 5.6.3).
+3. **Regularisation on PhraseBank, for in-domain performance.** LLRD + dropout was the only change that lowered train F1 (0.961 → 0.952) while raising val F1, giving the smallest PhraseBank gap (0.075). Test F1 reached 0.880 and all-agree F1 0.973, the best so far. Validation loss stayed flat instead of rising.
+4. **Class-weighted CE.** A small but consistent gain on the 4-set average, mostly from FiQA.
+
+### 8.3 What Did Not Work
+
+1. **Stronger uniform smoothing (0.25).** It lowers train F1 only by also lowering val F1, because it blurs the 46% of PhraseBank training sentences that are clean. It also made the models underconfident.
+2. **Regularisation on Twitter.** Val and test F1 fell and the gap did not shrink. With 8,400 tweets, the Twitter gap comes from label noise and style, not from too much capacity, so limiting the model does not help.
+3. **More epochs.** No run benefited from going past 5 epochs except where LLRD had slowed learning.
+4. **Manual relabelling of Twitter.** Its in-domain effect flipped sign with LS (−0.008 / +0.004). It mainly moved predictions away from neutral. Many of the "corrections" follow a different labelling convention from the dataset's own, which treats analyst actions and price-target changes as neutral. That costs TW test F1 and helps FiQA only.
+5. **Label smoothing on Twitter.** No F1 benefit at 0.1 or 0.25, and worse calibration, because the smoothed models are underconfident.
+6. **Training only the top layers (Experiment F, Section 7).** Freezing the embeddings and the bottom 0, 4 or 8 encoder layers lost 0.009–0.034 val macro-F1 against full fine-tuning. The gap shrank only when the model got worse (0.101 → 0.058 at 8 frozen layers, with PB and TW test down about 0.04), and freezing the embeddings alone made the gap larger (0.111). The only gain was +0.020 FiQA with frozen embeddings, a single-seed lead that still needs confirming.
+
+### 8.4 Why the Gap Cannot Close Fully
+
+- **PhraseBank:** the top models score 0.96–0.98 macro-F1 on sentences where every annotator agreed, but only 0.60–0.74 accuracy on 50–66% agreement sentences. Those sentences are in the validation and test sets too, and no model can reliably match labels on which the annotators themselves disagreed. A realistic gap is about 0.06–0.08, not 0.
+- **Twitter:** some test labels are wrong, so a better model can still score lower.
+- **The gap is a symptom, not the target.** A change is only useful if it raises val F1 (or keeps it) while lowering train F1. LS 0.25 lowered the gap and still made the model worse.
+
+### 8.5 Final Recommendation
+
+- **Model:** DeBERTa-v3-base, class-weighted CE, LS 0.1, 5 epochs, full fine-tuning, trained on PhraseBank + Twitter combined (Section 6.6). Saved as `models/deberta-v3-base_E_combined_seed45_cw_ls0.1`.
+- **Why:** best avg3 (0.770), no loss on either in-domain test against the specialists, and the top model in every stage.
+- **Before the final write-up:**
+  - Confirm the scenario E model on seeds 42 and 43.
+  - Check whether the FiQA gain from freezing the embeddings (+0.020, Section 7) survives more seeds.
+- **Disclose in the write-up:** the label-noise and regularisation choices were tuned on DeBERTa-v3-base only (Section 4.6.3), and stages 3–7 are single-seed.

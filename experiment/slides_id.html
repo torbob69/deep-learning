@@ -52,7 +52,7 @@
   .scen { list-style:none; padding:0; } .scen li { font-size:19px; margin-bottom:14px; font-family:Menlo, Consolas, monospace; } .scen li b { font-family:"Helvetica Neue", Helvetica, Arial, sans-serif; }
   .ex { font-family:Menlo, Consolas, monospace; font-size:19px; border:1px solid var(--line); padding:14px 16px; line-height:1.45; }
   .refs { padding-left:24px; } .refs li { font-size:14px; line-height:1.4; margin-bottom:7px; }
-  .tl { display:grid; grid-template-columns:repeat(6,1fr); gap:16px; position:relative; margin-top:24px; }
+  .tl { display:grid; grid-template-columns:repeat(7,1fr); gap:16px; position:relative; margin-top:24px; }
   .tl::before { content:""; position:absolute; left:8px; right:8px; top:9px; height:2px; background:var(--line); }
   .tl div { position:relative; padding-top:36px; }
   .tl div::before { content:""; position:absolute; left:0; top:2px; width:16px; height:16px; border-radius:50%; background:#fff; border:2px solid var(--bar); }
@@ -238,7 +238,7 @@
 
 <section class="slide">
   <div class="kicker">Hasil · Timeline eksperimen</div>
-  <h2>Enam tahap, dari 80 run sampai satu model gabungan</h2>
+  <h2>Tujuh tahap; model gabungan tetap terbaik</h2>
   <div class="tl">
     <div><b>Fase 1</b><span>5 model × 2 loss, 5 seed</span><em class="good">DeBERTa-v3 terbaik; weighted loss membantu</em></div>
     <div><b>Label smoothing 0,1</b><span>Semua model</span><em>Akurasi sama; kalibrasi berita membaik</em></div>
@@ -246,8 +246,36 @@
     <div><b>Ronde 2</b><span>Regularisasi lebih kuat, 10 epoch</span><em class="bad">Membantu berita, merugikan FiQA dan tweet</em></div>
     <div><b>Ronde 3</b><span>Relabel tweet, uji bersih</span><em class="bad">Tidak dipakai</em></div>
     <div class="hl"><b>Skenario AB</b><span>5 model, berita + tweet</span><em class="good">avg3 terbaik: 77,0%</em></div>
+    <div><b>Eksperimen F</b><span>Latih layer atas saja</span><em class="bad">Val F1 turun; full fine-tuning tetap</em></div>
   </div>
-  <div class="foot">Ronde 1–3 hanya pada DeBERTa-v3. Angka lengkap ada di lampiran.</div>
+  <div class="foot">Ronde 1–3 dan F hanya pada DeBERTa-v3. Angka lengkap ada di lampiran.</div>
+</section>
+
+<section class="slide">
+  <div class="kicker">Hasil · Yang kami coba</div>
+  <h2>Yang berhasil dan yang tidak</h2>
+  <div class="cols">
+    <div>
+      <p style="margin-bottom:12px"><b class="good">Berhasil</b></p>
+      <ul>
+        <li>Class-weighted loss (E5)</li>
+        <li>Label smoothing seragam 0,1 (kalibrasi pada berita)</li>
+        <li>Label smoothing sesuai kesepakatan anotator</li>
+        <li>Melatih pada berita + tweet sekaligus</li>
+      </ul>
+    </div>
+    <div>
+      <p style="margin-bottom:12px"><b class="bad">Tidak berhasil</b></p>
+      <ul>
+        <li>Label smoothing seragam 0,25</li>
+        <li>Regularisasi lebih kuat (LLRD + dropout)</li>
+        <li>Melatih lebih dari 5 epoch</li>
+        <li>Relabel 129 tweet secara manual</li>
+        <li>Melatih layer atas saja (F)</li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot">Angka lengkap di lampiran C.</div>
 </section>
 
 <section class="slide">
@@ -340,6 +368,7 @@
     <tr><td>LLRD 0,85 + dropout 0,15, 10 epoch</td><td>Tweet</td><td>Val −0,8, gap tidak berubah</td><td class="bad">Ditolak</td></tr>
     <tr><td>Relabel manual 129 tweet</td><td>Tweet</td><td>Test tweet −0,8, FiQA +1,5</td><td class="bad">Tidak dipakai</td></tr>
     <tr class="hl"><td>Latih pada berita + tweet (AB)</td><td>Kelima model</td><td>avg3 +1,3 sampai +4,4 di atas B</td><td class="good">Dipakai</td></tr>
+    <tr><td>Latih layer atas saja (F)</td><td>Berita + tweet</td><td>Val −0,9 sampai −3,4; gap mengecil hanya saat val turun</td><td class="bad">Ditolak</td></tr>
   </table>
   <div class="foot">Satu seed: selisih di bawah ~0,5 poin in-domain dan ~1,2 di FiQA dianggap setara.</div>
 </section>

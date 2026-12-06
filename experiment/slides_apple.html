@@ -1,0 +1,570 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap" rel="stylesheet">
+<title>Comparing FinBERT, RoBERTa, and DeBERTa-v3 for Financial Sentiment Classification</title>
+<style>
+  :root {
+    --white:#ffffff; --surface:#f5f5f7; --ink:#1d1d1f; --mute:#6e6e73; --rule:#d2d2d7;
+    --blue:#8B3DFF; --blue-dark:#A26BFF; --violet-soft:#EFE6FF; --violet-dim:#3A2266; --black:#000000; --tile-dark:#1d1d1f; --mute-dark:#a1a1a6;
+    /* Apple devices get the real SF Pro; elsewhere Inter (variable, optical sizes) stands in for it */
+    --display:-apple-system,BlinkMacSystemFont,"SF Pro Display","Inter","Helvetica Neue",Arial,sans-serif;
+    --text:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Helvetica Neue",Arial,sans-serif;
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html, body { background:#2a2a2c; font-family:var(--text); color:var(--ink); -webkit-font-smoothing:antialiased; font-optical-sizing:auto; font-feature-settings:"kern"; }
+  b, strong { font-weight:600; }
+
+  .slide { width:1280px; height:720px; margin:24px auto; background:var(--white); padding:72px 88px 56px; position:relative; display:flex; flex-direction:column; overflow:hidden; }
+  .slide.gray { background:var(--surface); }
+  .slide.dark { background:var(--black); color:#f5f5f7; }
+  .slide.center { justify-content:center; }
+  .slide::after { content:attr(data-n); position:absolute; right:44px; bottom:28px; font-size:13px; color:var(--mute); }
+  .slide.dark::after { color:var(--mute-dark); }
+
+  h1, h2, .display { font-family:var(--display); font-weight:600; text-wrap:balance; }
+  h1 { font-size:72px; line-height:1.05; letter-spacing:-0.015em; max-width:1040px; }
+  h2 { font-size:48px; line-height:1.1; letter-spacing:-0.01em; max-width:1040px; margin-bottom:40px; }
+  p, li { font-size:24px; line-height:1.42; letter-spacing:-0.011em; text-wrap:pretty; }
+  ul { list-style:none; } li { margin-bottom:14px; padding-left:22px; position:relative; }
+  li::before { content:""; position:absolute; left:0; top:.62em; width:7px; height:7px; border-radius:50%; background:var(--rule); }
+  .dark li::before { background:#424245; }
+  .mute { color:var(--mute); } .dark .mute { color:var(--mute-dark); }
+  .blue { color:var(--blue); } .dark .blue { color:var(--blue-dark); }
+  .eyebrow { font-family:var(--display); font-size:24px; font-weight:600; color:var(--blue); margin-bottom:14px; }
+  .dark .eyebrow { color:var(--blue-dark); }
+  .small { font-size:17px; }
+  .foot { margin-top:auto; font-size:16px; color:var(--mute); }
+  .dark .foot { color:var(--mute-dark); }
+  a { color:var(--blue); text-decoration:none; } .dark a { color:var(--blue-dark); }
+  code { font-family:"SF Mono",Menlo,Consolas,monospace; font-size:.85em; }
+
+  .cols { display:grid; grid-template-columns:1fr 1fr; gap:64px; }
+
+  /* big figures */
+  .figures { display:flex; gap:88px; align-items:flex-end; margin-top:56px; }
+  .figure b { display:block; font-family:var(--display); font-size:112px; font-weight:600; letter-spacing:-0.02em; line-height:1; font-variant-numeric:tabular-nums; }
+  .figure span { display:block; font-size:22px; margin-top:12px; color:var(--mute-dark); }
+  .figures.light .figure span { color:var(--mute); }
+
+  /* tables */
+  table { border-collapse:collapse; width:100%; font-size:21px; }
+  th, td { text-align:left; padding:16px 12px; border-bottom:1px solid var(--rule); vertical-align:top; }
+  th { font-size:15px; font-weight:600; color:var(--mute); padding-top:0; }
+  td.n, th.n { text-align:right; font-variant-numeric:tabular-nums; }
+  tr.hl td { font-weight:600; color:var(--blue); }
+  .down { color:var(--mute); } .down::after { content:" ↓"; }
+  .tight td, .tight th { padding:9px 10px; font-size:16px; }
+  .tight th { font-size:13px; }
+
+  /* tiles: Apple's rounded panels on a contrasting canvas */
+  .tile { background:var(--surface); border-radius:18px; padding:28px 30px; }
+  .gray .tile { background:var(--white); }
+  .dark .tile { background:var(--tile-dark); }
+
+  /* pipeline flow */
+  .flow { display:flex; align-items:stretch; margin:8px 0 36px; }
+  .flow .tile { flex:1; padding:22px 18px; display:flex; flex-direction:column; justify-content:center; text-align:center; gap:8px; font-size:17px; color:var(--mute); line-height:1.35; }
+  .flow .tile b { font-family:var(--display); font-size:21px; color:var(--ink); font-weight:600; }
+  .flow .tile.on { background:var(--blue); color:#fff; } .flow .tile.on b { color:#fff; }
+  .dark .flow .tile { color:var(--mute-dark); } .dark .flow .tile b { color:#f5f5f7; }
+  .flow i { flex:0 0 40px; display:flex; align-items:center; justify-content:center; font-style:normal; font-size:24px; color:#86868b; }
+  .ex { font-family:"SF Mono",Menlo,Consolas,monospace; font-size:18px; line-height:1.5; }
+
+  /* bars */
+  .bars { display:grid; grid-template-columns:120px 1fr 90px; gap:14px 18px; align-items:center; font-size:19px; }
+  .track { background:var(--surface); height:14px; border-radius:980px; overflow:hidden; }
+  .gray .track { background:var(--white); }
+  .fill { height:100%; border-radius:980px; background:#86868b; }
+  .fill.on { background:var(--blue); }
+  .v { text-align:right; font-variant-numeric:tabular-nums; }
+  .gbar { display:grid; grid-template-columns:150px 1fr; gap:22px 18px; align-items:center; font-size:19px; }
+  .gbar .row { display:grid; grid-template-columns:1fr 64px; gap:5px 12px; align-items:center; font-size:14px; font-variant-numeric:tabular-nums; color:var(--mute); }
+  .gbar .row .t { height:9px; border-radius:980px; background:var(--surface); overflow:hidden; }
+  .gbar .row .t span { display:block; height:100%; border-radius:980px; }
+  .gbar .row b { color:var(--blue); }
+  .legend { font-size:16px; color:var(--mute); margin-top:22px; }
+  .legend i { display:inline-block; width:12px; height:12px; border-radius:50%; vertical-align:-1px; margin:0 8px 0 22px; }
+
+  /* scenarios */
+  .scen { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+  .scen .tile b { display:block; font-family:var(--display); font-size:23px; margin-bottom:10px; }
+  .scen .tile code { font-size:17px; color:var(--mute); line-height:1.6; }
+
+  /* timeline */
+  .tl { display:grid; grid-template-columns:repeat(7,1fr); gap:18px; position:relative; margin-top:12px; }
+  .tl::before { content:""; position:absolute; left:6px; right:6px; top:7px; height:2px; background:var(--rule); }
+  .tl div { position:relative; padding-top:38px; }
+  .tl div::before { content:""; position:absolute; left:0; top:0; width:16px; height:16px; border-radius:50%; background:var(--white); border:2px solid #86868b; }
+  .tl div.on::before { background:var(--blue); border-color:var(--blue); }
+  .tl b { display:block; font-family:var(--display); font-size:20px; font-weight:600; margin-bottom:8px; line-height:1.15; }
+  .tl span { display:block; font-size:15px; color:var(--mute); line-height:1.4; margin-bottom:12px; }
+  .tl em { display:block; font-style:normal; font-size:16px; font-weight:600; line-height:1.35; }
+  .tl em.yes { color:var(--blue); } .tl em.no { color:var(--mute); }
+
+  /* worked / did not */
+  .verdict h3 { font-family:var(--display); font-size:28px; font-weight:600; margin-bottom:20px; }
+  .verdict .yes h3 { color:var(--blue); } .verdict .no h3 { color:var(--mute); }
+  .verdict li { font-size:22px; }
+  .verdict .yes li::before { background:var(--blue); }
+
+  .quote { font-family:var(--display); font-size:120px; font-weight:600; letter-spacing:-0.02em; line-height:1; margin-bottom:56px; }
+  .refs { list-style:none; } .refs li { font-size:14px; line-height:1.45; margin-bottom:8px; padding-left:0; }
+  .refs li::before { display:none; }
+
+
+  /* illustrations */
+  .split { display:grid; grid-template-columns:1fr auto; gap:56px; align-items:center; }
+  .ill { display:block; }
+  .ill text { font-family:var(--text); }
+  .icon { width:34px; height:34px; margin:0 auto 6px; display:block; }
+  .specimens { display:grid; grid-template-columns:repeat(3,1fr); gap:18px; margin-bottom:28px; }
+  .spec { border-radius:18px; padding:20px 22px; background:var(--surface); display:flex; flex-direction:column; gap:10px; }
+  .spec .src { display:flex; align-items:center; gap:10px; font-size:14px; font-weight:600; color:var(--mute); }
+  .spec .src svg { width:26px; height:26px; flex:none; }
+  .spec p { font-size:17px; line-height:1.4; letter-spacing:0; }
+  .spec .tag { font-size:13px; font-weight:600; color:var(--blue); }
+  .slide .compact td { padding:11px 12px; font-size:19px; }
+  @media screen {
+    body.deck { overflow:hidden; height:100vh; }
+    body.deck .slide { display:none; }
+    body.deck .slide.on { display:flex; position:absolute; top:50%; left:50%; margin:0; transform:translate(-50%,-50%) scale(var(--k,1)); }
+  }
+  @media print { * { -webkit-print-color-adjust:exact; print-color-adjust:exact; } html, body { background:#fff; } .slide { margin:0; page-break-after:always; } @page { size:1280px 720px; margin:0; } }
+</style>
+</head>
+<body class="deck">
+
+<section class="slide dark center">
+  <div class="split">
+    <div>
+      <p class="eyebrow">Deep Learning Project</p>
+      <h1 style="font-size:64px">Financial sentiment on news and tweets.</h1>
+      <p class="mute" style="margin-top:24px;font-size:26px">Comparing FinBERT, RoBERTa, and DeBERTa-v3</p>
+      <p class="mute" style="margin-top:56px;font-size:18px">Kelly Setiawan · Graciana Marvella Allegra · Nicholas Wilson Andrean</p>
+    </div>
+    <svg class="ill" width="400" height="420" viewBox="0 0 400 420" role="img" aria-label="Three financial texts, a news sentence, a tweet and a forum post, each tagged with a sentiment">
+      <g>
+        <rect x="0" y="10" width="360" height="104" rx="18" fill="#1d1d1f"/>
+        <text x="22" y="40" font-size="13" font-weight="600" fill="#a1a1a6">NEWS</text>
+        <text x="22" y="66" font-size="17" fill="#f5f5f7">Operating loss narrowed to</text>
+        <text x="22" y="90" font-size="17" fill="#f5f5f7">EUR 0.3 mn from EUR 1.2 mn</text>
+        <rect x="262" y="26" width="80" height="26" rx="13" fill="#8B3DFF"/><text x="302" y="44" font-size="13" font-weight="600" fill="#fff" text-anchor="middle">Positive</text>
+      </g>
+      <g transform="translate(40 150)">
+        <rect x="0" y="0" width="360" height="104" rx="18" fill="#1d1d1f"/>
+        <circle cx="34" cy="32" r="12" fill="#424245"/>
+        <text x="56" y="37" font-size="13" font-weight="600" fill="#a1a1a6">TWEET</text>
+        <text x="22" y="70" font-size="17" fill="#f5f5f7">$ticker cut at Credit Suisse</text>
+        <text x="22" y="92" font-size="17" fill="#f5f5f7">on weak building outlook</text>
+        <rect x="258" y="18" width="84" height="26" rx="13" fill="none" stroke="#a1a1a6" stroke-width="1.5"/><text x="300" y="36" font-size="13" font-weight="600" fill="#f5f5f7" text-anchor="middle">Negative</text>
+      </g>
+      <g transform="translate(0 290)">
+        <rect x="0" y="0" width="360" height="104" rx="18" fill="#1d1d1f"/>
+        <text x="22" y="30" font-size="13" font-weight="600" fill="#a1a1a6">POST</text>
+        <text x="22" y="58" font-size="17" fill="#f5f5f7">Glaxo signs China</text>
+        <text x="22" y="82" font-size="17" fill="#f5f5f7">manufacturing deal</text>
+        <rect x="262" y="16" width="80" height="26" rx="13" fill="#8B3DFF"/><text x="302" y="34" font-size="13" font-weight="600" fill="#fff" text-anchor="middle">Positive</text>
+      </g>
+    </svg>
+  </div>
+</section>
+
+<section class="slide dark center">
+  <h1>One model. As good as two specialists.</h1>
+  <div class="figures">
+    <div class="figure"><b>87.1%</b><span>macro-F1 on news</span></div>
+    <div class="figure"><b>87.5%</b><span>macro-F1 on tweets</span></div>
+  </div>
+  <p class="mute" style="margin-top:40px">DeBERTa-v3, trained on both datasets.</p>
+</section>
+
+<section class="slide center">
+  <div class="split" style="grid-template-columns:1fr 520px">
+    <div>
+      <p class="eyebrow">The problem</p>
+      <h1 style="font-size:60px">Risk models react after the price has moved.</h1>
+      <p class="mute" style="margin-top:28px">GARCH and HAR use past returns only. News arrives first, but no analyst can read every headline.</p>
+    </div>
+    <svg class="ill" width="520" height="360" viewBox="0 0 520 360" role="img" aria-label="Chart: a news headline arrives, the price jumps, and the volatility model only reacts later">
+      <rect x="250" y="40" width="150" height="250" fill="#EFE6FF"/>
+      <text x="325" y="62" font-size="14" font-weight="600" fill="#8B3DFF" text-anchor="middle">blind spot</text>
+      <line x1="20" y1="290" x2="500" y2="290" stroke="#d2d2d7" stroke-width="2"/>
+      <polyline points="20,220 70,214 120,224 170,212 220,218 250,214 275,150 300,120 330,128 360,110 400,118 440,104 500,110" fill="none" stroke="#1d1d1f" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+      <line x1="250" y1="80" x2="250" y2="290" stroke="#8B3DFF" stroke-width="2.5" stroke-dasharray="6 6"/>
+      <circle cx="250" cy="80" r="9" fill="#8B3DFF"/>
+      <text x="236" y="86" font-size="16" font-weight="600" fill="#8B3DFF" text-anchor="end">News</text>
+      <line x1="400" y1="80" x2="400" y2="290" stroke="#86868b" stroke-width="2.5" stroke-dasharray="6 6"/>
+      <circle cx="400" cy="80" r="9" fill="#86868b"/>
+      <text x="414" y="86" font-size="16" font-weight="600" fill="#6e6e73">Model reacts</text>
+      <text x="20" y="320" font-size="15" fill="#6e6e73">Price</text>
+      <text x="500" y="320" font-size="15" fill="#6e6e73" text-anchor="end">Time →</text>
+    </svg>
+  </div>
+</section>
+
+<section class="slide gray center">
+  <p class="eyebrow">Why word lists fail</p>
+  <p class="quote">“Loss narrowed.”</p>
+  <div class="cols" style="max-width:900px">
+    <div><p class="mute small">Word list</p><p style="font-size:30px;font-weight:600">Negative</p><p class="mute small">It contains “loss”.</p></div>
+    <div><p class="mute small">Actual meaning</p><p class="blue" style="font-size:30px;font-weight:600">Positive</p><p class="mute small">The loss got smaller.</p></div>
+  </div>
+</section>
+
+<section class="slide center">
+  <p class="eyebrow">The solution</p>
+  <h2>A Transformer that reads each word in context.</h2>
+  <div class="flow">
+    <div class="tile"><svg class="icon" viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="6" width="24" height="22" rx="4"/><line x1="10" y1="13" x2="24" y2="13"/><line x1="10" y1="18" x2="24" y2="18"/><line x1="10" y1="23" x2="18" y2="23"/></svg><b>Headline</b>or tweet</div><i>→</i>
+    <div class="tile on"><svg class="icon" viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="9" r="3"/><circle cx="8" cy="25" r="3"/><circle cx="17" cy="17" r="3"/><circle cx="26" cy="9" r="3"/><circle cx="26" cy="25" r="3"/><path d="M11 10l3 5M11 24l3-5M20 15l3-5M20 19l3 5"/></svg><b>Fine-tuned</b>Transformer</div><i>→</i>
+    <div class="tile"><svg class="icon" viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="6" y1="28" x2="28" y2="28"/><rect x="8" y="18" width="4" height="10"/><rect x="15" y="10" width="4" height="18"/><rect x="22" y="22" width="4" height="6"/></svg><b>Probabilities</b>neg / neu / pos</div><i>→</i>
+    <div class="tile"><svg class="icon" viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="7" width="24" height="22" rx="4"/><line x1="5" y1="13" x2="29" y2="13"/><line x1="11" y1="4" x2="11" y2="9"/><line x1="23" y1="4" x2="23" y2="9"/><polyline points="9,24 14,19 18,22 25,16"/></svg><b>Daily signal</b>per stock</div><i>→</i>
+    <div class="tile"><svg class="icon" viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="10" y="3" width="14" height="28" rx="3"/><line x1="15" y1="27" x2="19" y2="27"/></svg><b>Streamlit</b>app</div>
+  </div>
+  <p class="mute">This deck answers <span class="blue" style="font-weight:600">RQ1</span>: which model scores the highest macro-F1, in-domain and on unseen data?</p>
+</section>
+
+<section class="slide">
+  <h2 style="margin-bottom:28px">Two datasets to train. One unseen dataset to test.</h2>
+  <div class="specimens">
+    <div class="spec"><div class="src"><svg viewBox="0 0 26 26" fill="none" stroke="#6e6e73" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="20" height="18" rx="3"/><line x1="7" y1="10" x2="19" y2="10"/><line x1="7" y1="14" x2="19" y2="14"/><line x1="7" y1="18" x2="14" y2="18"/></svg>News sentence</div><p>“Elcoteq has laid off tens of employees from its Tallinn facility.”</p><span class="tag">negative</span></div>
+    <div class="spec"><div class="src"><svg viewBox="0 0 26 26"><circle cx="13" cy="13" r="10" fill="#d2d2d7"/></svg>Tweet</div><p>“$BYND - JPMorgan reels in expectations on Beyond Meat”</p><span class="tag">bearish</span></div>
+    <div class="spec"><div class="src"><svg viewBox="0 0 26 26" fill="none" stroke="#6e6e73" stroke-width="1.8" stroke-linejoin="round"><path d="M4 5h18v12H11l-5 4v-4H4z"/></svg>Forum post</div><p>“Miners Meltdown as BHP to Rio Tinto Sink in Commodities Rout”</p><span class="tag">score −0.665</span></div>
+  </div>
+  <table class="compact">
+    <tr><th>Dataset</th><th class="n">Size</th><th>Neg / Neu / Pos</th><th>Role</th></tr>
+    <tr><td><a href="https://huggingface.co/datasets/takala/financial_phrasebank" target="_blank">Financial PhraseBank</a></td><td class="n">4,846 sentences</td><td>12 / 59 / 28%</td><td>Train + test</td></tr>
+    <tr><td><a href="https://huggingface.co/datasets/zeroshot/twitter-financial-news-sentiment" target="_blank">Twitter Financial News</a></td><td class="n">11,931 tweets</td><td>15 / 65 / 20%</td><td>Train + test</td></tr>
+    <tr><td><a href="https://huggingface.co/datasets/TheFinAI/en-fiqa-absa" target="_blank">FiQA</a></td><td class="n">1,173 posts</td><td>33 / 4 / 63%</td><td>Unseen test only</td></tr>
+  </table>
+  <p class="foot">Always predicting Neutral already gives ~60% accuracy, so we use macro-F1.</p>
+</section>
+
+<section class="slide gray center">
+  <h2>One pipeline for every dataset and model.</h2>
+  <div class="flow">
+    <div class="tile"><b>Clean</b>Remove URLs, mask $ticker and @user, emoji to text</div><i>→</i>
+    <div class="tile"><b>Deduplicate</b>Drop repeats and conflicting labels</div><i>→</i>
+    <div class="tile"><b>Block leakage</b>Remove training texts found in test</div><i>→</i>
+    <div class="tile"><b>Split</b>Stratified, seed 42</div><i>→</i>
+    <div class="tile on"><b>Tokenize</b>Each model's own tokenizer, max 64 tokens</div>
+  </div>
+  <div class="tile ex"><span class="mute">$BYND - JPMorgan reels in expectations https://t.co/bd0x…</span><br>$ticker - JPMorgan reels in expectations</div>
+</section>
+
+<section class="slide">
+  <h2>Two finance models. Three general models.</h2>
+  <div class="split" style="grid-template-columns:1fr 320px;align-items:start">
+  <table class="compact">
+    <tr><th>Model</th><th class="n">Params</th><th>Pretrained on</th></tr>
+    <tr><td><b>BERT-base</b> <span class="mute">Baseline</span></td><td class="n">110M</td><td>Books and Wikipedia</td></tr>
+    <tr><td><b>FinBERT</b> <span class="mute">E1</span></td><td class="n">110M</td><td>4.9B tokens of financial reports</td></tr>
+    <tr><td><b>FinBERT-tone</b> <span class="mute">E2</span></td><td class="n">110M</td><td>FinBERT + analyst-report tone labels</td></tr>
+    <tr><td><b>RoBERTa-base</b> <span class="mute">E3</span></td><td class="n">125M</td><td>160 GB of general English</td></tr>
+    <tr><td><b>DeBERTa-v3-base</b> <span class="mute">E4</span></td><td class="n">184M</td><td>160 GB of general English</td></tr>
+  </table>
+  <svg class="ill" width="320" height="420" viewBox="0 0 320 420" role="img" aria-label="Model structure: text goes into embeddings, 12 encoder layers, then a 3-class classifier head">
+    <text x="140" y="22" font-size="14" fill="#6e6e73" text-anchor="middle">negative · neutral · positive</text>
+    <line x1="140" y1="32" x2="140" y2="50" stroke="#86868b" stroke-width="2"/>
+    <rect x="40" y="52" width="200" height="34" rx="17" fill="#8B3DFF"/><text x="140" y="74" font-size="15" font-weight="600" fill="#fff" text-anchor="middle">Classifier head</text>
+    <rect x="40" y="96" width="200" height="14" rx="7" fill="#d2d2d7"/><rect x="40" y="116" width="200" height="14" rx="7" fill="#d2d2d7"/><rect x="40" y="136" width="200" height="14" rx="7" fill="#d2d2d7"/><rect x="40" y="156" width="200" height="14" rx="7" fill="#d2d2d7"/><rect x="40" y="176" width="200" height="14" rx="7" fill="#d2d2d7"/><rect x="40" y="196" width="200" height="14" rx="7" fill="#d2d2d7"/><rect x="40" y="216" width="200" height="14" rx="7" fill="#d2d2d7"/><rect x="40" y="236" width="200" height="14" rx="7" fill="#d2d2d7"/><rect x="40" y="256" width="200" height="14" rx="7" fill="#d2d2d7"/><rect x="40" y="276" width="200" height="14" rx="7" fill="#d2d2d7"/><rect x="40" y="296" width="200" height="14" rx="7" fill="#d2d2d7"/><rect x="40" y="316" width="200" height="14" rx="7" fill="#d2d2d7"/>
+    <text x="252" y="216" font-size="13" fill="#6e6e73">12</text><text x="252" y="232" font-size="13" fill="#6e6e73">layers</text>
+    <rect x="40" y="340" width="200" height="34" rx="17" fill="#1d1d1f"/><text x="140" y="362" font-size="15" font-weight="600" fill="#fff" text-anchor="middle">Embeddings</text>
+    <line x1="140" y1="376" x2="140" y2="394" stroke="#86868b" stroke-width="2"/>
+    <text x="140" y="414" font-size="14" fill="#6e6e73" text-anchor="middle">headline or tweet, ≤64 tokens</text>
+  </svg>
+  </div>
+  <p class="foot">Same recipe for all: full fine-tuning, AdamW, LR 2e-5, batch 32, up to 5 epochs, weighted loss (E5) + label smoothing 0.1.</p>
+</section>
+
+<section class="slide gray">
+  <h2>Every model is tested on news, tweets, and FiQA.</h2>
+  <div class="scen">
+    <div class="tile"><b>A · PhraseBank</b><code>train pb · val pb · test pb, tw, fiqa</code></div>
+    <div class="tile"><b>B · Twitter</b><code>train tw · val tw · test tw, pb, fiqa</code></div>
+    <div class="tile"><b class="blue">AB · Combined</b><code>train pb+tw · val pb+tw · test pb, tw, fiqa</code></div>
+    <div class="tile"><b>D · Zero-shot</b><code>no training · test pb, tw, fiqa</code></div>
+  </div>
+  <p class="foot"><b>avg3</b> = mean macro-F1 over the three test sets, our robustness score. From <code>SCENARIOS</code> in main.ipynb.</p>
+</section>
+
+<section class="slide">
+  <h2>Fine-tuning adds 13–19 points.</h2>
+  <table>
+    <tr><th>Model</th><th class="n">News</th><th class="n">Tweets</th><th class="n">FiQA</th></tr>
+    <tr><td>Always Neutral</td><td class="n">24.8%</td><td class="n">26.4%</td><td class="n">2.8%</td></tr>
+    <tr><td>FinBERT-tone, no fine-tuning</td><td class="n">74.0%</td><td class="n">68.8%</td><td class="n">39.2%</td></tr>
+    <tr class="hl"><td>DeBERTa-v3, fine-tuned (AB)</td><td class="n">87.1%</td><td class="n">87.5%</td><td class="n">56.3%</td></tr>
+  </table>
+  <p class="foot">Macro-F1. FiQA at the ±0.05 threshold.</p>
+</section>
+
+<section class="slide">
+  <h2>General models beat finance models.</h2>
+  <div class="cols" style="grid-template-columns:1.35fr 1fr;gap:72px">
+    <div>
+      <div class="gbar">
+        <span><b>DeBERTa-v3</b></span><div class="row"><div class="t"><span style="width:70.5%;background:#d2d2d7"></span></div><span>70.5%</span><div class="t"><span style="width:74.2%;background:#86868b"></span></div><span>74.2%</span><div class="t"><span style="width:77.0%;background:var(--blue)"></span></div><b>77.0%</b></div>
+        <span><b>RoBERTa</b></span><div class="row"><div class="t"><span style="width:69.3%;background:#d2d2d7"></span></div><span>69.3%</span><div class="t"><span style="width:72.7%;background:#86868b"></span></div><span>72.7%</span><div class="t"><span style="width:76.6%;background:var(--blue)"></span></div><b>76.6%</b></div>
+        <span>BERT</span><div class="row"><div class="t"><span style="width:60.9%;background:#d2d2d7"></span></div><span>60.9%</span><div class="t"><span style="width:68.4%;background:#86868b"></span></div><span>68.4%</span><div class="t"><span style="width:72.8%;background:var(--blue)"></span></div><b>72.8%</b></div>
+        <span>FinBERT</span><div class="row"><div class="t"><span style="width:63.8%;background:#d2d2d7"></span></div><span>63.8%</span><div class="t"><span style="width:68.5%;background:#86868b"></span></div><span>68.5%</span><div class="t"><span style="width:71.6%;background:var(--blue)"></span></div><b>71.6%</b></div>
+        <span>FinBERT-tone</span><div class="row"><div class="t"><span style="width:65.2%;background:#d2d2d7"></span></div><span>65.2%</span><div class="t"><span style="width:70.2%;background:#86868b"></span></div><span>70.2%</span><div class="t"><span style="width:71.5%;background:var(--blue)"></span></div><b>71.5%</b></div>
+      </div>
+      <p class="legend"><i style="background:#d2d2d7;margin-left:0"></i>A · PhraseBank <i style="background:#86868b"></i>B · Twitter <i style="background:var(--blue)"></i>AB · Combined</p>
+    </div>
+    <ul>
+      <li><b>RQ1:</b> DeBERTa-v3 ranks first.</li>
+      <li>FinBERT is no better than plain BERT.</li>
+      <li>Same ranking over 80 multi-seed runs.</li>
+    </ul>
+  </div>
+  <p class="foot">avg3, seed 45. Consistent with Bansal et al. (2025). FinBERT: Huang et al. (2022).</p>
+</section>
+
+<section class="slide gray center">
+  <h2>Errors come from labels annotators disputed.</h2>
+  <div class="cols">
+    <div>
+      <p class="small mute" style="margin-bottom:22px">News test accuracy by annotator agreement</p>
+      <div class="bars">
+        <span>100%</span><div class="track"><div class="fill on" style="width:97%"></div></div><span class="v">96–98%</span>
+        <span>75–99%</span><div class="track"><div class="fill" style="width:90%"></div></div><span class="v">89–91%</span>
+        <span>66–74%</span><div class="track"><div class="fill" style="width:72.5%"></div></div><span class="v">71–74%</span>
+        <span>&gt;50–65%</span><div class="track"><div class="fill" style="width:62%"></div></div><span class="v">61–63%</span>
+      </div>
+    </div>
+    <div>
+    <svg class="ill" width="460" height="140" viewBox="0 0 460 140" role="img" aria-label="Five annotators: three choose positive, two choose neutral" style="margin-bottom:24px">
+      <circle cx="30" cy="26" r="13" fill="#8B3DFF"/><path d="M8 78 a22 22 0 0 1 44 0z" fill="#8B3DFF"/><circle cx="92" cy="26" r="13" fill="#8B3DFF"/><path d="M70 78 a22 22 0 0 1 44 0z" fill="#8B3DFF"/><circle cx="154" cy="26" r="13" fill="#8B3DFF"/><path d="M132 78 a22 22 0 0 1 44 0z" fill="#8B3DFF"/><circle cx="216" cy="26" r="13" fill="#86868b"/><path d="M194 78 a22 22 0 0 1 44 0z" fill="#86868b"/><circle cx="278" cy="26" r="13" fill="#86868b"/><path d="M256 78 a22 22 0 0 1 44 0z" fill="#86868b"/>
+      <text x="0" y="118" font-size="15" fill="#6e6e73"><tspan fill="#8B3DFF" font-weight="600">3 say positive</tspan> · 2 say neutral → 60% agreement</text>
+    </svg>
+    <ul>
+      <li>Train macro-F1 reaches ~98%; validation stops at 81–87%.</li>
+      <li><b>69% of errors</b> fall on the 28% of sentences with under 75% agreement.</li>
+    </ul>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h2 style="margin-bottom:18px;font-size:40px">Train keeps improving. Validation stalls after epoch 2.</h2>
+  <svg class="ill" width="1104" height="430" viewBox="0 0 1160 452" preserveAspectRatio="xMinYMin meet" role="img" aria-label="Train versus validation loss and macro-F1 per epoch for all five models on scenario AB"><text x="0" y="18" font-size="15" font-weight="600" fill="#1d1d1f">Loss</text><line x1="44" y1="178.0" x2="252" y2="178.0" stroke="#d2d2d7"/><text x="36" y="182.0" font-size="12" fill="#6e6e73" text-anchor="end">0.4</text><line x1="44" y1="133.9" x2="252" y2="133.9" stroke="#d2d2d7"/><text x="36" y="137.9" font-size="12" fill="#6e6e73" text-anchor="end">0.5</text><line x1="44" y1="89.8" x2="252" y2="89.8" stroke="#d2d2d7"/><text x="36" y="93.8" font-size="12" fill="#6e6e73" text-anchor="end">0.6</text><line x1="44" y1="45.6" x2="252" y2="45.6" stroke="#d2d2d7"/><text x="36" y="49.6" font-size="12" fill="#6e6e73" text-anchor="end">0.7</text><polyline points="44.0,70.3 96.0,126.6 148.0,147.4 200.0,165.8 252.0,169.1" fill="none" stroke="#1d1d1f" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="6 5" opacity="0.55"/><polyline points="44.0,45.8 96.0,61.6 148.0,57.7 200.0,47.5 252.0,43.8" fill="none" stroke="#1d1d1f" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><text x="148.0" y="18" font-size="15" font-weight="600" fill="#1d1d1f" text-anchor="middle">BERT</text><line x1="268" y1="178.0" x2="476" y2="178.0" stroke="#d2d2d7"/><line x1="268" y1="133.9" x2="476" y2="133.9" stroke="#d2d2d7"/><line x1="268" y1="89.8" x2="476" y2="89.8" stroke="#d2d2d7"/><line x1="268" y1="45.6" x2="476" y2="45.6" stroke="#d2d2d7"/><polyline points="268.0,72.0 320.0,132.9 372.0,157.2 424.0,167.3 476.0,170.9" fill="none" stroke="#1d1d1f" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="6 5" opacity="0.55"/><polyline points="268.0,41.5 320.0,64.7 372.0,57.1 424.0,41.5 476.0,37.5" fill="none" stroke="#1d1d1f" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><text x="372.0" y="18" font-size="15" font-weight="600" fill="#1d1d1f" text-anchor="middle">FinBERT</text><line x1="492" y1="178.0" x2="700" y2="178.0" stroke="#d2d2d7"/><line x1="492" y1="133.9" x2="700" y2="133.9" stroke="#d2d2d7"/><line x1="492" y1="89.8" x2="700" y2="89.8" stroke="#d2d2d7"/><line x1="492" y1="45.6" x2="700" y2="45.6" stroke="#d2d2d7"/><polyline points="492.0,75.2 544.0,123.5 596.0,152.0 648.0,164.1 700.0,168.5" fill="none" stroke="#1d1d1f" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="6 5" opacity="0.55"/><polyline points="492.0,37.7 544.0,48.3 596.0,64.3 648.0,56.0 700.0,56.9" fill="none" stroke="#1d1d1f" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><text x="596.0" y="18" font-size="15" font-weight="600" fill="#1d1d1f" text-anchor="middle">FinBERT-tone</text><line x1="716" y1="178.0" x2="924" y2="178.0" stroke="#d2d2d7"/><line x1="716" y1="133.9" x2="924" y2="133.9" stroke="#d2d2d7"/><line x1="716" y1="89.8" x2="924" y2="89.8" stroke="#d2d2d7"/><line x1="716" y1="45.6" x2="924" y2="45.6" stroke="#d2d2d7"/><polyline points="716.0,87.4 768.0,132.8 820.0,152.2 872.0,161.1 924.0,163.2" fill="none" stroke="#1d1d1f" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="6 5" opacity="0.55"/><polyline points="716.0,72.4 768.0,82.7 820.0,78.1 872.0,70.0 924.0,64.4" fill="none" stroke="#1d1d1f" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><text x="820.0" y="18" font-size="15" font-weight="600" fill="#1d1d1f" text-anchor="middle">RoBERTa</text><line x1="940" y1="178.0" x2="1148" y2="178.0" stroke="#d2d2d7"/><line x1="940" y1="133.9" x2="1148" y2="133.9" stroke="#d2d2d7"/><line x1="940" y1="89.8" x2="1148" y2="89.8" stroke="#d2d2d7"/><line x1="940" y1="45.6" x2="1148" y2="45.6" stroke="#d2d2d7"/><polyline points="940.0,96.9 992.0,139.0 1044.0,147.5 1096.0,162.7 1148.0,164.7" fill="none" stroke="#8B3DFF" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="6 5" opacity="0.55"/><polyline points="940.0,74.6 992.0,87.6 1044.0,82.6 1096.0,81.3 1148.0,79.5" fill="none" stroke="#8B3DFF" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><text x="1044.0" y="18" font-size="15" font-weight="600" fill="#8B3DFF" text-anchor="middle">DeBERTa-v3</text><text x="0" y="223" font-size="15" font-weight="600" fill="#1d1d1f">Macro-F1</text><line x1="44" y1="340.1" x2="252" y2="340.1" stroke="#d2d2d7"/><text x="36" y="344.1" font-size="12" fill="#6e6e73" text-anchor="end">0.8</text><line x1="44" y1="286.6" x2="252" y2="286.6" stroke="#d2d2d7"/><text x="36" y="290.6" font-size="12" fill="#6e6e73" text-anchor="end">0.9</text><line x1="44" y1="233.0" x2="252" y2="233.0" stroke="#d2d2d7"/><text x="36" y="237.0" font-size="12" fill="#6e6e73" text-anchor="end">1.0</text><polyline points="44.0,352.8 96.0,291.9 148.0,274.7 200.0,246.4 252.0,243.0" fill="none" stroke="#1d1d1f" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="6 5" opacity="0.55"/><polyline points="44.0,371.2 96.0,342.6 148.0,334.7 200.0,324.4 252.0,326.1" fill="none" stroke="#1d1d1f" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><text x="44.0" y="401" font-size="12" fill="#6e6e73" text-anchor="middle">1</text><text x="252.0" y="401" font-size="12" fill="#6e6e73" text-anchor="middle">5</text><text x="252" y="316.4" font-size="12" font-weight="600" fill="#1d1d1f" text-anchor="end">val 0.829</text><line x1="268" y1="340.1" x2="476" y2="340.1" stroke="#d2d2d7"/><line x1="268" y1="286.6" x2="476" y2="286.6" stroke="#d2d2d7"/><line x1="268" y1="233.0" x2="476" y2="233.0" stroke="#d2d2d7"/><polyline points="268.0,355.6 320.0,278.5 372.0,256.5 424.0,243.4 476.0,240.5" fill="none" stroke="#1d1d1f" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="6 5" opacity="0.55"/><polyline points="268.0,373.4 320.0,337.0 372.0,335.9 424.0,329.2 476.0,329.9" fill="none" stroke="#1d1d1f" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><text x="268.0" y="401" font-size="12" fill="#6e6e73" text-anchor="middle">1</text><text x="476.0" y="401" font-size="12" fill="#6e6e73" text-anchor="middle">5</text><text x="476" y="321.2" font-size="12" font-weight="600" fill="#1d1d1f" text-anchor="end">val 0.820</text><line x1="492" y1="340.1" x2="700" y2="340.1" stroke="#d2d2d7"/><line x1="492" y1="286.6" x2="700" y2="286.6" stroke="#d2d2d7"/><line x1="492" y1="233.0" x2="700" y2="233.0" stroke="#d2d2d7"/><polyline points="492.0,334.7 544.0,272.4 596.0,264.4 648.0,244.4 700.0,240.4" fill="none" stroke="#1d1d1f" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="6 5" opacity="0.55"/><polyline points="492.0,358.6 544.0,327.2 596.0,335.5 648.0,334.6 700.0,332.6" fill="none" stroke="#1d1d1f" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><text x="492.0" y="401" font-size="12" fill="#6e6e73" text-anchor="middle">1</text><text x="700.0" y="401" font-size="12" fill="#6e6e73" text-anchor="middle">5</text><text x="700" y="319.2" font-size="12" font-weight="600" fill="#1d1d1f" text-anchor="end">val 0.824</text><line x1="716" y1="340.1" x2="924" y2="340.1" stroke="#d2d2d7"/><line x1="716" y1="286.6" x2="924" y2="286.6" stroke="#d2d2d7"/><line x1="716" y1="233.0" x2="924" y2="233.0" stroke="#d2d2d7"/><polyline points="716.0,344.3 768.0,278.4 820.0,260.5 872.0,250.1 924.0,247.8" fill="none" stroke="#1d1d1f" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="6 5" opacity="0.55"/><polyline points="716.0,350.5 768.0,308.9 820.0,307.7 872.0,307.8 924.0,306.1" fill="none" stroke="#1d1d1f" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><text x="716.0" y="401" font-size="12" fill="#6e6e73" text-anchor="middle">1</text><text x="924.0" y="401" font-size="12" fill="#6e6e73" text-anchor="middle">5</text><text x="924" y="298.1" font-size="12" font-weight="600" fill="#1d1d1f" text-anchor="end">val 0.864</text><line x1="940" y1="340.1" x2="1148" y2="340.1" stroke="#d2d2d7"/><line x1="940" y1="286.6" x2="1148" y2="286.6" stroke="#d2d2d7"/><line x1="940" y1="233.0" x2="1148" y2="233.0" stroke="#d2d2d7"/><polyline points="940.0,328.4 992.0,274.6 1044.0,269.9 1096.0,246.2 1148.0,245.6" fill="none" stroke="#8B3DFF" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="6 5" opacity="0.55"/><polyline points="940.0,345.0 992.0,316.9 1044.0,314.1 1096.0,300.5 1148.0,300.6" fill="none" stroke="#8B3DFF" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><text x="940.0" y="401" font-size="12" fill="#6e6e73" text-anchor="middle">1</text><text x="1148.0" y="401" font-size="12" fill="#6e6e73" text-anchor="middle">5</text><text x="1148" y="292.5" font-size="12" font-weight="600" fill="#8B3DFF" text-anchor="end">val 0.874</text><text x="552.0" y="426" font-size="12" fill="#6e6e73" text-anchor="middle">Epoch</text></svg>
+  <p class="legend" style="margin-top:4px">dashed = train &nbsp;·&nbsp; solid = validation &nbsp;·&nbsp; scenario AB (news + tweets), seed 45</p>
+</section>
+
+<section class="slide dark center">
+  <div class="split" style="grid-template-columns:1fr 480px">
+    <div>
+      <h2 style="margin-bottom:28px">On unseen data, models say Neutral far too often.</h2>
+      <p class="mute">On positive vs negative alone, macro-F1 is 71–82%. The models read polarity well; FiQA's label mix causes the drop.</p>
+    </div>
+    <svg class="ill" width="480" height="250" viewBox="0 0 480 250" role="img" aria-label="Two rings: models predict Neutral for 40 to 67 percent of FiQA, while only 4.4 percent is actually Neutral"><circle cx="110" cy="110" r="80" fill="none" stroke="#1d1d1f" stroke-width="26"/><circle cx="110" cy="110" r="80" fill="none" stroke="#3A2266" stroke-width="26" stroke-dasharray="336.8 502.7" transform="rotate(-90 110 110)"/><circle cx="110" cy="110" r="80" fill="none" stroke="#A26BFF" stroke-width="26" stroke-dasharray="201.1 502.7" transform="rotate(-90 110 110)"/><text x="110" y="120" font-size="30" font-weight="600" fill="#f5f5f7" text-anchor="middle">40–67%</text><text x="110" y="236" font-size="17" fill="#a1a1a6" text-anchor="middle">predicted Neutral</text><circle cx="370" cy="110" r="80" fill="none" stroke="#1d1d1f" stroke-width="26"/><circle cx="370" cy="110" r="80" fill="none" stroke="#A26BFF" stroke-width="26" stroke-dasharray="22.1 502.7" transform="rotate(-90 370 110)"/><text x="370" y="120" font-size="30" font-weight="600" fill="#f5f5f7" text-anchor="middle">4.4%</text><text x="370" y="236" font-size="17" fill="#a1a1a6" text-anchor="middle">actually Neutral</text></svg>
+  </div>
+</section>
+
+<section class="slide">
+  <h2>Seven stages. The combined model stays best.</h2>
+  <div class="tl">
+    <div><b>Phase 1</b><span>5 models × 2 losses, 5 seeds</span><em class="yes">DeBERTa-v3 best; weighted loss helps</em></div>
+    <div><b>Label smoothing 0.1</b><span>All models</span><em class="yes">Better calibration on news</em></div>
+    <div><b>Round 1</b><span>Stronger and agreement-aware smoothing, relabelling</span><em class="yes">Agreement-aware smoothing works</em></div>
+    <div><b>Round 2</b><span>Stronger regularisation, 10 epochs</span><em class="no">Helps news, hurts FiQA and tweets</em></div>
+    <div><b>Round 3</b><span>Relabelled tweets, clean test</span><em class="no">Not adopted</em></div>
+    <div class="on"><b>Scenario AB</b><span>5 models, news + tweets</span><em class="yes">Best avg3: 77.0%</em></div>
+    <div><b>Experiment F</b><span>Train only the top layers</span><em class="no">Val F1 drops</em></div>
+  </div>
+  <p class="foot">Rounds 1–3 and F on DeBERTa-v3 only. Full numbers in the appendix.</p>
+</section>
+
+<section class="slide gray">
+  <h2>What worked. What did not.</h2>
+  <div class="cols verdict">
+    <div class="tile yes">
+      <h3>Worked</h3>
+      <ul>
+        <li>Class-weighted loss (E5)</li>
+        <li>Uniform label smoothing 0.1 (calibration on news)</li>
+        <li>Label smoothing scaled by annotator agreement</li>
+        <li>Training on news + tweets together</li>
+      </ul>
+    </div>
+    <div class="tile no">
+      <h3>Did not work</h3>
+      <ul>
+        <li>Uniform label smoothing 0.25</li>
+        <li>Stronger regularisation (LLRD + dropout)</li>
+        <li>Training past 5 epochs</li>
+        <li>Manually relabelling 129 tweets</li>
+        <li>Training only the top layers (F)</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="slide gray">
+  <h2 style="margin-bottom:20px">Freezing layers shrinks the gap only by making the model worse.</h2>
+  <svg class="ill" width="1100" height="380" viewBox="0 0 1100 380" role="img" aria-label="Experiment F: train and validation macro-F1 for each freezing setting"><line x1="60" y1="300.0" x2="1100" y2="300.0" stroke="#d2d2d7"/><text x="48" y="305.0" font-size="13" fill="#6e6e73" text-anchor="end">0.4</text><line x1="60" y1="206.7" x2="1100" y2="206.7" stroke="#d2d2d7"/><text x="48" y="211.7" font-size="13" fill="#6e6e73" text-anchor="end">0.6</text><line x1="60" y1="113.3" x2="1100" y2="113.3" stroke="#d2d2d7"/><text x="48" y="118.3" font-size="13" fill="#6e6e73" text-anchor="end">0.8</text><line x1="60" y1="20.0" x2="1100" y2="20.0" stroke="#d2d2d7"/><text x="48" y="25.0" font-size="13" fill="#6e6e73" text-anchor="end">1.0</text><rect x="92" y="31.7" width="54" height="268.3" rx="8" fill="#86868b"/><text x="119" y="23.7" font-size="13" fill="#1d1d1f" font-weight="600" text-anchor="middle">0.975</text><rect x="154" y="78.8" width="54" height="221.2" rx="8" fill="#8B3DFF"/><text x="181" y="70.8" font-size="13" fill="#8B3DFF" font-weight="600" text-anchor="middle">0.874</text><text x="150" y="328" font-size="17" font-weight="600" fill="#1d1d1f" text-anchor="middle">F0</text><text x="150" y="348" font-size="13" fill="#6e6e73" text-anchor="middle">full fine-tuning · gap 0.101</text><rect x="302" y="32.3" width="54" height="267.7" rx="8" fill="#86868b"/><text x="329" y="24.3" font-size="13" fill="#1d1d1f" font-weight="600" text-anchor="middle">0.974</text><rect x="364" y="83.9" width="54" height="216.1" rx="8" fill="#8B3DFF"/><text x="391" y="75.9" font-size="13" fill="#8B3DFF" font-weight="600" text-anchor="middle">0.863</text><text x="360" y="328" font-size="17" font-weight="600" fill="#1d1d1f" text-anchor="middle">F1</text><text x="360" y="348" font-size="13" fill="#6e6e73" text-anchor="middle">freeze embeddings · gap 0.111</text><rect x="512" y="41.1" width="54" height="258.9" rx="8" fill="#86868b"/><text x="539" y="33.1" font-size="13" fill="#1d1d1f" font-weight="600" text-anchor="middle">0.955</text><rect x="574" y="82.9" width="54" height="217.1" rx="8" fill="#8B3DFF"/><text x="601" y="74.9" font-size="13" fill="#8B3DFF" font-weight="600" text-anchor="middle">0.865</text><text x="570" y="328" font-size="17" font-weight="600" fill="#1d1d1f" text-anchor="middle">F2</text><text x="570" y="348" font-size="13" fill="#6e6e73" text-anchor="middle">+ layers 0–3 · gap 0.090</text><rect x="722" y="68.0" width="54" height="232.0" rx="8" fill="#86868b"/><text x="749" y="60.0" font-size="13" fill="#1d1d1f" font-weight="600" text-anchor="middle">0.897</text><rect x="784" y="94.9" width="54" height="205.1" rx="8" fill="#8B3DFF"/><text x="811" y="86.9" font-size="13" fill="#8B3DFF" font-weight="600" text-anchor="middle">0.840</text><text x="780" y="328" font-size="17" font-weight="600" fill="#1d1d1f" text-anchor="middle">F3</text><text x="780" y="348" font-size="13" fill="#6e6e73" text-anchor="middle">+ layers 0–7 · gap 0.058</text><rect x="932" y="244.6" width="54" height="55.4" rx="8" fill="#86868b"/><text x="959" y="236.6" font-size="13" fill="#1d1d1f" font-weight="600" text-anchor="middle">0.519</text><rect x="994" y="250.7" width="54" height="49.3" rx="8" fill="#8B3DFF"/><text x="1021" y="242.7" font-size="13" fill="#8B3DFF" font-weight="600" text-anchor="middle">0.506</text><text x="990" y="328" font-size="17" font-weight="600" fill="#1d1d1f" text-anchor="middle">F4</text><text x="990" y="348" font-size="13" fill="#6e6e73" text-anchor="middle">head only · gap 0.013</text></svg>
+  <p class="legend" style="margin-top:6px"><i style="background:#86868b;margin-left:0"></i>Train macro-F1 <i style="background:#8B3DFF"></i>Validation macro-F1</p>
+  <p class="foot">Experiment F: DeBERTa-v3, scenario AB, seed 45. F4 trains the classifier head only (LR 1e-3).</p>
+</section>
+
+<section class="slide">
+  <h2>Specialists collapse on the other dataset. The combined model does not.</h2>
+  <table>
+    <tr><th>DeBERTa-v3 trained on</th><th class="n">News</th><th class="n">Tweets</th><th class="n">FiQA</th><th class="n">avg3</th></tr>
+    <tr><td>A · News only</td><td class="n">87.0%</td><td class="n down">72.6%</td><td class="n">51.8%</td><td class="n">70.5%</td></tr>
+    <tr><td>B · Tweets only</td><td class="n down">78.6%</td><td class="n">87.4%</td><td class="n">56.6%</td><td class="n">74.2%</td></tr>
+    <tr class="hl"><td>AB · Both</td><td class="n">87.1%</td><td class="n">87.5%</td><td class="n">56.3%</td><td class="n">77.0%</td></tr>
+  </table>
+  <p class="foot">↓ marks a specialist tested on the dataset it was not trained on.</p>
+</section>
+
+<section class="slide dark">
+  <div class="split" style="grid-template-columns:1fr 270px;align-items:start">
+    <div>
+      <h2 style="margin-bottom:30px">Deploy DeBERTa-v3, trained on news and tweets.</h2>
+      <p class="eyebrow" style="font-size:20px">Conclusion</p>
+      <ul>
+        <li><b>RQ1:</b> DeBERTa-v3 wins; domain pretraining does not help.</li>
+        <li>Remaining errors come from ambiguous labels.</li>
+        <li class="mute">Limitation: later experiments use one seed.</li>
+      </ul>
+      <p class="eyebrow" style="font-size:20px;margin-top:26px">Next</p>
+      <ul>
+        <li>Confirm on seeds 42 and 43.</li>
+        <li>Deploy on Hugging Face + Streamlit; test with 5 users.</li>
+        <li>RQ2–3: add daily sentiment to HAR.</li>
+      </ul>
+    </div>
+    <svg class="ill" width="270" height="520" viewBox="0 0 270 520" role="img" aria-label="App concept: a phone shows a pasted headline and its predicted sentiment">
+      <rect x="5" y="5" width="260" height="510" rx="42" fill="#1d1d1f" stroke="#424245" stroke-width="2"/>
+      <rect x="20" y="20" width="230" height="480" rx="30" fill="#f5f5f7"/>
+      <rect x="100" y="30" width="70" height="20" rx="10" fill="#1d1d1f"/>
+      <text x="40" y="92" font-size="20" font-weight="600" fill="#1d1d1f">Sentiment</text>
+      <text x="40" y="114" font-size="12" fill="#6e6e73">Paste a headline or tweet</text>
+      <rect x="36" y="130" width="198" height="92" rx="14" fill="#fff"/>
+      <text x="50" y="158" font-size="14" fill="#1d1d1f">Operating loss narrowed</text>
+      <text x="50" y="178" font-size="14" fill="#1d1d1f">to EUR 0.3 mn from</text>
+      <text x="50" y="198" font-size="14" fill="#1d1d1f">EUR 1.2 mn</text>
+      <rect x="36" y="236" width="198" height="40" rx="20" fill="#8B3DFF"/><text x="135" y="261" font-size="15" font-weight="600" fill="#fff" text-anchor="middle">Analyse</text>
+      <text x="40" y="318" font-size="12" fill="#6e6e73">Prediction</text>
+      <text x="40" y="346" font-size="26" font-weight="600" fill="#8B3DFF">Positive</text>
+      <text x="40" y="384" font-size="12" fill="#1d1d1f">positive</text><rect x="104" y="375" width="130" height="10" rx="5" fill="#d2d2d7"/><rect x="104" y="375" width="110" height="10" rx="5" fill="#8B3DFF"/>
+      <text x="40" y="408" font-size="12" fill="#1d1d1f">neutral</text><rect x="104" y="399" width="130" height="10" rx="5" fill="#d2d2d7"/><rect x="104" y="399" width="16" height="10" rx="5" fill="#86868b"/>
+      <text x="40" y="432" font-size="12" fill="#1d1d1f">negative</text><rect x="104" y="423" width="130" height="10" rx="5" fill="#d2d2d7"/><rect x="104" y="423" width="6" height="10" rx="3" fill="#86868b"/>
+      <text x="135" y="478" font-size="11" fill="#6e6e73" text-anchor="middle">App concept · illustrative</text>
+    </svg>
+  </div>
+</section>
+
+<section class="slide">
+  <h2 style="margin-bottom:24px">References</h2>
+  <ol class="refs">
+    <li>Bansal, S., Singh, B. K., &amp; Jain, M. K. (2025). An Analysis of Different Sentiment Analysis Models on Financial Text using Transformer. <i>Proceedings of MULTINOVA (ICAIEHS-2025)</i>, Advances in Intelligent Systems Research 198, 84–99. <a href="https://www.atlantis-press.com/proceedings/icaiehs-25/126016578" target="_blank">atlantis-press.com</a></li>
+    <li>Corsi, F., &amp; Reno, R. (2009). HAR volatility modelling with heterogeneous leverage and jumps. <i>Available at SSRN</i>, 1316953.</li>
+    <li>Ergun, Z. E., &amp; Sefer, E. (2025). FinSentiment: Predicting Financial Sentiment Through Transfer Learning. <i>Intelligent Systems in Accounting, Finance and Management</i>, 32. <a href="https://doi.org/10.1002/isaf.70015" target="_blank">doi.org/10.1002/isaf.70015</a></li>
+    <li>Huang, A., Wang, H., &amp; Yang, Y. (2022). FinBERT: A Large Language Model for Extracting Information from Financial Text. <i>Contemporary Accounting Research</i>. <a href="https://doi.org/10.1111/1911-3846.12832" target="_blank">doi.org/10.1111/1911-3846.12832</a></li>
+    <li>Jung, H.-D., &amp; Jang, B. (2024). Enhancing Financial Sentiment Analysis Ability of Language Model via Targeted Numerical Change-Related Masking. <i>IEEE Access</i>, 12, 50809–50820. <a href="https://doi.org/10.1109/access.2024.3385855" target="_blank">doi.org/10.1109/access.2024.3385855</a></li>
+    <li>Kirtac, K., &amp; Germano, G. (2025). Large language models in finance: what is financial sentiment? <a href="https://doi.org/10.2139/ssrn.5166656" target="_blank">doi.org/10.2139/ssrn.5166656</a></li>
+    <li>Maia, M., Handschuh, S., Freitas, A., Davis, B., McDermott, R., Zarrouk, M., &amp; Balahur, A. (2018). WWW'18 Open Challenge: Financial Opinion Mining and Question Answering. <i>WWW '18 Companion</i>, 1941–1942. <a href="https://researchrepository.universityofgalway.ie/entities/publication/0521bfca-2cfd-4d4a-b5c3-7a32fc46b242" target="_blank">universityofgalway.ie</a></li>
+    <li>Malo, P., Sinha, A., Korhonen, P., Wallenius, J., &amp; Takala, P. (2014). Good debt or bad debt: Detecting semantic orientations in economic texts. <i>JASIST</i>, 65(4), 782–796. <a href="https://asistdl.onlinelibrary.wiley.com/doi/abs/10.1002/asi.23062" target="_blank">doi.org/10.1002/asi.23062</a></li>
+    <li>Peng, X.-H. (2026). Parameter-Efficient Adaptation of Modern Pretrained Encoders for Low-Resource Entity-Level Financial Sentiment Classification. <i>Applied and Computational Engineering</i>. <a href="https://doi.org/10.54254/2755-2721/2026.37226" target="_blank">doi.org/10.54254/2755-2721/2026.37226</a></li>
+  </ol>
+</section>
+
+<!-- ============ APPENDIX ============ -->
+<section class="slide gray">
+  <p class="eyebrow" style="font-size:20px">Appendix A</p>
+  <h2 style="font-size:36px;margin-bottom:20px">First rows of each dataset</h2>
+  <table class="tight" style="font-size:14px">
+    <tr><th>Dataset</th><th>text</th><th>label</th></tr>
+    <tr><td>PhraseBank</td><td>According to Gran , the company has no plans to move all production to Russia , although that is where the company is growing .</td><td>neutral</td></tr>
+    <tr><td>PhraseBank</td><td>The international electronic industry company Elcoteq has laid off tens of employees from its Tallinn facility ; contrary to earlier layoffs the company contracted the ranks of its office workers , the daily Postimees reported .</td><td>negative</td></tr>
+    <tr><td>PhraseBank</td><td>With the new production plant the company would increase its capacity to meet the expected increase in demand and would improve the use of raw materials and therefore increase the production profitability .</td><td>positive</td></tr>
+    <tr><td>Twitter</td><td>$BYND - JPMorgan reels in expectations on Beyond Meat https://t.co/bd0xbFGjkT</td><td>0 (bearish)</td></tr>
+    <tr><td>Twitter</td><td>$CX - Cemex cut at Credit Suisse, J.P. Morgan on weak building outlook https://t.co/KN1g4AWFIb</td><td>0 (bearish)</td></tr>
+    <tr><td>Twitter</td><td>$ESS: BTIG Research cuts to Neutral https://t.co/MCyfTsXc2N</td><td>0 (bearish)</td></tr>
+    <tr><td>FiQA</td><td>Britain's FTSE steadies, supported by Dixons Carphone</td><td>+0.329</td></tr>
+    <tr><td>FiQA</td><td>UPDATE 5-Barclays Chairman McFarlane axes CEO to speed up strategic change</td><td>−0.229</td></tr>
+    <tr><td>FiQA</td><td>Miners Meltdown as BHP to Rio Tinto Sink in Commodities Rout</td><td>−0.665</td></tr>
+  </table>
+  <p class="foot">FiQA scores are continuous; |score| ≤ 0.05 is labelled Neutral.</p>
+</section>
+
+<section class="slide gray">
+  <p class="eyebrow" style="font-size:20px">Appendix B</p>
+  <h2 style="font-size:36px;margin-bottom:20px">Phase 1 ranking, 5 seeds, macro-F1 %</h2>
+  <table class="tight">
+    <tr><th>Model</th><th>Loss</th><th class="n">News</th><th class="n">Tweets</th><th class="n">FiQA (A)</th><th class="n">FiQA (B)</th><th class="n">Mean</th><th class="n">Seed SD</th></tr>
+    <tr class="hl"><td>DeBERTa-v3</td><td>weighted</td><td class="n">87.0</td><td class="n">88.1</td><td class="n">48.8</td><td class="n">56.5</td><td class="n">70.1</td><td class="n">0.70</td></tr>
+    <tr><td>DeBERTa-v3</td><td>standard</td><td class="n">86.8</td><td class="n">87.5</td><td class="n">48.2</td><td class="n">57.0</td><td class="n">69.9</td><td class="n">0.70</td></tr>
+    <tr><td>RoBERTa</td><td>weighted</td><td class="n">86.7</td><td class="n">87.1</td><td class="n">49.1</td><td class="n">55.3</td><td class="n">69.6</td><td class="n">1.04</td></tr>
+    <tr><td>RoBERTa</td><td>standard</td><td class="n">87.7</td><td class="n">87.7</td><td class="n">47.7</td><td class="n">54.0</td><td class="n">69.3</td><td class="n">0.96</td></tr>
+    <tr><td>FinBERT-tone</td><td>weighted</td><td class="n">85.7</td><td class="n">82.7</td><td class="n">43.1</td><td class="n">49.6</td><td class="n">65.3</td><td class="n">0.76</td></tr>
+    <tr><td>FinBERT-tone</td><td>standard</td><td class="n">85.6</td><td class="n">82.9</td><td class="n">40.4</td><td class="n">49.5</td><td class="n">64.6</td><td class="n">1.17</td></tr>
+    <tr><td>BERT</td><td>weighted</td><td class="n">84.4</td><td class="n">84.2</td><td class="n">35.8</td><td class="n">51.7</td><td class="n">64.0</td><td class="n">0.62</td></tr>
+    <tr><td>BERT</td><td>standard</td><td class="n">85.3</td><td class="n">84.1</td><td class="n">34.9</td><td class="n">50.9</td><td class="n">63.8</td><td class="n">0.69</td></tr>
+    <tr><td>FinBERT</td><td>weighted</td><td class="n">84.7</td><td class="n">82.4</td><td class="n">38.2</td><td class="n">49.3</td><td class="n">63.7</td><td class="n">1.06</td></tr>
+    <tr><td>FinBERT</td><td>standard</td><td class="n">84.6</td><td class="n">83.2</td><td class="n">34.4</td><td class="n">48.8</td><td class="n">62.8</td><td class="n">0.90</td></tr>
+  </table>
+  <p class="foot">Mean over 4 test results (FiQA from both A and B models), so it differs from avg3.</p>
+</section>
+
+<section class="slide gray">
+  <p class="eyebrow" style="font-size:20px">Appendix C</p>
+  <h2 style="font-size:36px;margin-bottom:20px">Tuning rounds, DeBERTa-v3, seed 45</h2>
+  <table class="tight" style="font-size:16px">
+    <tr><th>Change</th><th>Data</th><th>Effect (points)</th><th>Verdict</th></tr>
+    <tr><td>Label smoothing 0.1</td><td>News + tweets</td><td>F1 unchanged (±0.7); calibration better on news, worse on tweets</td><td>Kept for news</td></tr>
+    <tr><td>Uniform label smoothing 0.25</td><td>News + tweets</td><td>News test −1.3, FiQA −2.4; under-confident</td><td class="mute">Reverted</td></tr>
+    <tr class="hl"><td>Agreement-aware label smoothing</td><td>News</td><td>Val +0.6; +1.7 test vs uniform 0.25; best calibration</td><td>Adopted</td></tr>
+    <tr><td>LLRD 0.85 + dropout 0.15, 10 epochs</td><td>News</td><td>Test 88.0 (best), FiQA −1.8</td><td>Partial</td></tr>
+    <tr><td>LLRD 0.85 + dropout 0.15, 10 epochs</td><td>Tweets</td><td>Val −0.8, gap unchanged</td><td class="mute">Rejected</td></tr>
+    <tr><td>Manual relabel of 129 tweets</td><td>Tweets</td><td>Tweet test −0.8, FiQA +1.5</td><td class="mute">Not adopted</td></tr>
+    <tr class="hl"><td>Train on news + tweets (AB)</td><td>All 5 models</td><td>avg3 +1.3 to +4.4 over B</td><td>Adopted</td></tr>
+    <tr><td>Train only the top layers (F)</td><td>News + tweets</td><td>Val −0.9 to −3.4; gap smaller only when val falls</td><td class="mute">Rejected</td></tr>
+  </table>
+  <p class="foot">Single seed: differences under ~0.5 points in-domain and ~1.2 on FiQA are ties.</p>
+</section>
+
+<section class="slide gray">
+  <p class="eyebrow" style="font-size:20px">Appendix D</p>
+  <h2 style="font-size:36px;margin-bottom:20px">AI usage log</h2>
+  <table class="tight" style="font-size:16px">
+    <tr><th>Tool</th><th>Purpose</th><th>How we checked</th></tr>
+    <tr><td>Claude Code</td><td>Fix UnicodeDecodeError loading PhraseBank (latin-1)</td><td>Row count 4,846, three labels, no missing values</td></tr>
+    <tr><td>Claude Code</td><td>Choose the PyTorch CUDA build</td><td>Driver version from nvidia-smi</td></tr>
+    <tr><td>Claude / Gemini</td><td>Splits, label mapping, FiQA diagnostics, report drafts</td><td>Recomputed counts and SDs in the notebook</td></tr>
+    <tr><td>Claude</td><td>Suggested loading PhraseBank from a Parquet branch</td><td>Returned HTTP 404; switched to the raw archive</td></tr>
+    <tr><td>Claude Code</td><td>Build these slides from REPORT.md and the notebook</td><td>Numbers checked against REPORT.md and notebook output</td></tr>
+  </table>
+</section>
+
+<script>
+  // ponytail: arrow keys / tap to navigate; slide scaled to fit the screen; print (Ctrl+P) or ?all shows every slide
+  const s = [...document.querySelectorAll('.slide')];
+  s.forEach((el, i) => el.dataset.n = `${i + 1} / ${s.length}`);
+  if (location.search.includes('all')) document.body.classList.remove('deck');
+  const fit = () => document.body.style.setProperty('--k', Math.min(innerWidth / 1280, innerHeight / 720));
+  addEventListener('resize', fit); fit();
+  let i = Math.max(0, Math.min(s.length - 1, (parseInt(location.hash.slice(1)) || 1) - 1));
+  const show = () => { s.forEach((el, k) => el.classList.toggle('on', k === i)); history.replaceState(null, '', '#' + (i + 1)); };
+  addEventListener('keydown', e => {
+    if (['ArrowRight', 'PageDown', ' '].includes(e.key)) i = Math.min(s.length - 1, i + 1);
+    else if (['ArrowLeft', 'PageUp'].includes(e.key)) i = Math.max(0, i - 1);
+    else return;
+    e.preventDefault(); show();
+  });
+  addEventListener('click', e => {
+    if (e.target.closest('a') || String(getSelection())) return;
+    i = e.clientX > innerWidth / 2 ? Math.min(s.length - 1, i + 1) : Math.max(0, i - 1); show();
+  });
+  show();
+</script>
+</body>
+</html>

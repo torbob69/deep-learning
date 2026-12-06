@@ -1107,3 +1107,119 @@ All results from Section 3 onwards come from a single seed (45), so differences 
   - Confirm the scenario E model on seeds 42 and 43.
   - Check whether the FiQA gain from freezing the embeddings (+0.020, Section 7) survives more seeds.
 - **Disclose in the write-up:** the label-noise and regularisation choices were tuned on DeBERTa-v3-base only (Section 4.6.3), and stages 3–7 are single-seed.
+
+---
+
+## 9. Stage 9: Chronos-2 Zero-Shot Volatility Forecasting
+
+Notebook: `chronos.ipynb` (data, zero-shot walk-forward, bias correction). Variant and HAR experiments: `chronos_scripts/` (see 9.8).
+
+### 9.1 Task and Data
+
+- **Task:** forecast daily volatility sigma for 50 US stocks, horizons h = 1..21 trading days, with Chronos-2 (`amazon/chronos-2`), **no training**.
+- **Target:** ln sigma, where sigma = overnight term + Garman-Klass (PLAN 6.6), from yfinance OHLC (`auto_adjust=True`). 149,774 rows, 2015-01-05 to 2026-12-04.
+- **Covariates (past-only):** S (confidence-weighted sentiment of the day's headlines, scored by the scenario E DeBERTa-v3 model) and ln(1+N) (headline count). Headlines come from the Alpaca News API, filtered by company alias and deduplicated. A news item belongs to trading day t if it was published between 09:00 New York on day t and 09:00 on the next trading day, so the covariates need no extra shift.
+- **News coverage:** the Alpaca account only returns news from 2026-04-29 (queries for NVDA in March 2019 and March 2025 return nothing). The app is therefore treated as "born" on 2026-04-29 (`BIRTH`): S = N = 0 before that date, which is the situation the live app is in. 15,142 articles, 75% of ticker-days since `BIRTH` have at least one headline.
+- **Walk-forward:** for every trading day d >= `BIRTH` (153 days x 50 stocks), the context is the last 512 rows before d, and h = 1 is day d itself.
+- **Split:** tuning = 2026-04-29 to 2026-08-31, test = 2026-09-01 to 2026-12-04. Report test numbers only; hyper-parameters (the scale factor k below) are fitted on tuning only.
+- **Metric:** QLIKE = r - ln r - 1 with r = sigma^2 / sigma_hat^2 (lower is better). It punishes under-forecasting harder than over-forecasting. QLIKE has no fixed "good" range, so every number is read against the baselines on the same data. Confidence intervals are 95% paired bootstrap over days (days, not rows, are resampled).
+- **Baselines:** naive (yesterday's sigma), EWMA (lambda 0.94 on sigma^2), and HAR (log-HAR on 1/5/22-day averages, pooled OLS fitted on data before `BIRTH`).
+
+### 9.2 Raw Zero-Shot Result: Worse Than EWMA
+
+QLIKE averaged over h = 1..21 (`sigma_hat = exp(q50)`):
+
+| Split | naive | EWMA | chronos2 | +S | +S+N |
+|---|---|---|---|---|---|
+| tuning | 0.776 | **0.403** | 0.466 | 0.470 | 0.469 |
+| test | 1.139 | **0.561** | 0.781 | 0.762 | 0.761 |
+
+Chronos-2 beats naive but loses to EWMA in both splits (the difference excludes 0). The 80% interval (q10 to q90) has coverage 0.822, so its spread is well calibrated.
+
+### 9.3 Cause: Scale Bias, and the Fix
+
+Chronos-2 forecasts ln sigma, so `exp(q50)` is a **median**, always below the mean. QLIKE punishes the resulting under-forecast. The mean of sigma_true / sigma_hat is 1.09 on tuning and 1.24 on test for raw Chronos-2, against 0.90 and 1.02 for EWMA.
+
+Two corrections, neither trains the model:
+- `_k`: one multiplier on sigma_hat, fitted on **tuning only** (k = 1.21 for `chronos2`), then applied unchanged to test.
+- `_ln`: log-normal mean, `exp(q50 + s^2)` with `s = (q90 - q10) / 2.563`, no fitted parameter.
+
+| QLIKE | tuning | test |
+|---|---|---|
+| EWMA | 0.403 | 0.561 |
+| chronos2 (raw) | 0.466 | 0.781 |
+| chronos2_ln | 0.386 | 0.552 |
+| **chronos2_k** | 0.381 | **0.528** |
+| chronos2+s_k | 0.381 | 0.514 |
+| chronos2+s+n_k | 0.384 | 0.520 |
+
+`chronos2_k - EWMA` is -0.0295 on test (CI -0.0419 to -0.0190) and -0.0229 on tuning (CI -0.0275 to -0.0185). With one scale factor, zero-shot Chronos-2 beats EWMA by about 6% in both splits. The log-normal version is not significantly better than EWMA on test.
+
+**Covariates S and N are not consistently useful.** `+s_k - chronos2_k` is -0.0099 on test (CI -0.0182 to -0.0021) but +0.0005 on tuning (CI -0.0019 to +0.0028). `+s+n_k - chronos2_k` is -0.0056 on test (CI includes 0) and +0.0033 on tuning (slightly worse). A small gain in one period and none in the other is not evidence that news helps.
+
+### 9.4 How Low Can QLIKE Go?
+
+An "oracle" that sees the neighbouring days (but not the target day itself) and averages their variance reaches only about 0.40 on test (+/-5 to +/-21 days: 0.402 / 0.402 / 0.399; +/-2 days: 0.417; +/-1 day: 0.502). Daily sigma is itself a noisy single-day estimate (std of ln sigma around its local mean is about 0.37), so no forecaster can get near 0, and a target such as 0.1 is not reachable by any model, fine-tuned or not. This is an approximate floor, not a theoretical bound. Blending Chronos-2 with EWMA adds almost nothing (test 0.5215 against 0.5277), so Chronos-2 already contains what EWMA sees.
+
+### 9.5 Variants (Zero-Shot, Same Walk-Forward)
+
+Each variant gets its own k from tuning. Only the test column is a fair comparison (k is optimised on tuning).
+
+| Model | k | tuning | test |
+|---|---|---|---|
+| EWMA | - | 0.403 | 0.561 |
+| HAR | 1.25 | 0.396 | 0.554 |
+| chronos2 | 1.21 | 0.381 | 0.528 |
+| cross_learning, context 512 | 1.23 | 0.374 | 0.514 |
+| context 128 | 1.22 | 0.386 | 0.511 |
+| context 256 | 1.23 | 0.382 | 0.500 |
+| + SPY sigma (market), context 512 | 1.24 | 0.378 | 0.504 |
+| + SPY + S, context 512 | 1.24 | 0.379 | 0.498 |
+| + SPY + cross_learning, context 512 | 1.23 | 0.379 | 0.496 |
+| + SPY, context 256 | 1.24 | 0.376 | 0.477 |
+| **+ SPY + cross_learning, context 256** | 1.28 | 0.380 | **0.468** |
+
+"SPY" is the log sigma of SPY (same formula) added as one more past covariate, which is market-wide volatility.
+
+Paired differences on test (negative = first is better):
+- HAR - EWMA: -0.0015 (CI -0.0090 to +0.0064). HAR is not a stronger baseline than EWMA on this data.
+- chronos2_k - HAR_k: -0.0280 (CI -0.0401 to -0.0165).
+- SPY + cross_learning + context 256 - chronos2_k: -0.0491 (CI -0.0700 to -0.0266).
+- SPY + cross_learning + context 256 - EWMA: -0.0786 (CI -0.1073 to -0.0524), about 17% lower.
+
+### 9.6 The Gain Is Concentrated in One Month
+
+QLIKE by month (k from tuning, all h; 2026-04 covers only 29-30 April):
+
+| Month | EWMA | chronos2_k | SPY + cross + ctx256 |
+|---|---|---|---|
+| 2026-04 | 0.412 | 0.378 | 0.368 |
+| 2026-05 | 0.331 | 0.287 | 0.293 |
+| 2026-06 | 0.331 | 0.323 | 0.319 |
+| 2026-07 | 0.493 | 0.481 | 0.477 |
+| 2026-08 | 0.451 | 0.422 | 0.425 |
+| 2026-09 | 0.373 | 0.356 | 0.371 |
+| **2026-10** | **0.765** | 0.720 | **0.552** |
+| 2026-11 | 0.533 | 0.493 | 0.490 |
+| 2026-12 | 0.247 | 0.219 | 0.214 |
+
+Outside October the best variant is about the same as plain `chronos2_k`. In October (EWMA 0.765, the worst month) it is 28% below EWMA, most likely because the market-wide covariate helps when volatility rises across many stocks together. This is one episode, so we cannot say it will repeat.
+
+### 9.7 Findings and Recommendation
+
+1. **Raw zero-shot Chronos-2 loses to EWMA** because `exp(q50)` is a median. One scale factor (k about 1.21, fitted on tuning) fixes it, and the result beats EWMA by about 6% in both periods.
+2. **The sentiment/news covariates (S, N) are not proven useful.** Small gain on test, none or slightly negative on tuning, with only 7 months of Alpaca news.
+3. **A market-wide covariate (SPY sigma), a shorter context (256 days) and `cross_learning` each lower test QLIKE,** and the three together give 0.468, about 17% below EWMA. The gain comes mostly from October 2026.
+4. **Tuning cannot separate the variants** (all within 0.006), so the final pick used test information and the test number of the winner is optimistic. The safe statement is that every variant is better than plain `chronos2_k`, which itself beats EWMA and HAR.
+5. **No fine-tuning was done.** Zero-shot already beats the baselines, and the QLIKE floor (about 0.40) leaves little room.
+
+**Configuration for the app:** `amazon/chronos-2`, target ln sigma, covariate SPY ln sigma, `cross_learning=True`, context 256 trading days, horizon 21, `sigma_hat = exp(q50) * k` with **k = 1.28**. Fallback if the extra SPY feed is not wanted: plain `chronos2` (target only, context 512) with k = 1.21. k should be re-fitted periodically, because the raw bias changed from 1.09 (tuning) to 1.24 (test). No model weights need saving (zero-shot), but the weights revision should be pinned for reproducibility.
+
+### 9.8 Limitations and Reproducibility
+
+- Only 153 trading days (about 7 months) per stock, one volatility regime; one month (October) drives the best variant's advantage.
+- k is fitted on the tuning split, and k and the variant choice are therefore not independent of this data.
+- Different news sources for live and research were avoided on purpose (Alpaca for both), but with news available only since 2026-04-29, the covariate context before `BIRTH` is all zeros.
+- The few extreme sigma values in test (for example NVDA 2026-11-23 about 29% and AAPL 2026-07-31 about 9%) are large overnight gaps and look like real moves, but were not cross-checked against a second source. Only 3 test rows exceed 15%.
+- A random sample of headlines was not audited manually, so some noise from list-type articles ("stocks to watch") and from alias matching (for example `Meta`, `Visa`, `Chase`) may remain in S and N.
+- Files: `dataset/chronos/` (`prices_sigma.parquet`, `news_alpaca_raw.parquet`, `dataset.parquet`, `forecasts_zeroshot.parquet`, `forecasts_variants.parquet`, `forecasts_variants2.parquet`). Scripts in `chronos_scripts/`: `variants_1.py` (context 256 and 128, cross_learning, SPY, SPY + S), `variants_2.py` (SPY + context 256, SPY + cross_learning, all three), `eval_variants_1.py` and `eval_variants_2.py` (HAR, per-k QLIKE, bootstrap, monthly breakdown). Run them from `experiment/`. The `eval_variants_*` scripts only read the parquet files above; the `variants_*` scripts need a GPU, the Chronos-2 weights and yfinance (for SPY), but no Alpaca key. The figure `chronos_pred_vs_actual.png` (prediction vs actual, h = 1) is produced by the last cell of `chronos.ipynb`.

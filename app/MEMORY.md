@@ -143,3 +143,9 @@
 - Docs: PRD §3 (tabel berita live), PLAN §4 (dua baris) dan §10 (dua poin), ARCHITECTURE diagram 2 baris diubah: artikel Alpaca = `fiscal.ai`, bukan Benzinga; distribusi S backfill vs live bisa berbeda. Env `ALPACA_API_KEY_SECRET` sudah konsisten di kode, `.env.example`, docs.
 - Files: backend/tests/test_pipeline.py, PRD.md, PLAN.md, ARCHITECTURE.md, MEMORY.md.
 - Open: tidak ada bug worker/core ditemukan. Perlu diputuskan apakah live Alpaca difilter/diukur terhadap Benzinga (cek skala N dan S saat backfill selesai).
+
+## 2026-12-07 - Simulator inti + git hygiene
+- `backend/core/simulator.py` (numpy murni): standardized_returns, simulate_log_paths (block bootstrap 5 hari, tanggal sama untuk semua saham, seed, progress tiap 10%), summarize (fan p5-p95, median akhir, peluang rugi, VaR/CVaR 95%, median max drawdown, kontribusi risiko), stop_touch_probability, realized_result (backtest). 5000x63x10 sekitar 0,08 s.
+- `__pycache__/` dan `*.pyc` masuk .gitignore; 10 file .pyc yang terlacak di-untrack (`git rm --cached`, file tetap ada).
+- Files: backend/core/simulator.py, backend/tests/test_simulator.py, .gitignore, MEMORY.md.
+- Open: VaR/CVaR dikembalikan sebagai pecahan modal awal (positif = rugi); kontribusi risiko = porsi rugi rata-rata 5% skenario terburuk (jumlah 1). Worker/API belum memanggil simulator (sigma_hat h>21 = rata-rata 1 tahun disiapkan pemanggil).

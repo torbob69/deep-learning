@@ -91,3 +91,14 @@
 - PLAN (§2–4, 6.1, 6.4, 6.7, 6.10, §8–10), ARCHITECTURE (diagram, 4.1–4.3, 4.7 backfill, stack, folder, tabel, env, tes, urutan), ERD (provider, kappa_fits, hapus industry) disesuaikan. Baru: PRD.md (untuk agent backend), TIMELINE.md (7–20 Des, 7 bab), backend/data/stocks.csv (50 saham dari chronos.ipynb). AGENTS.md menunjuk ke PRD.md.
 - Files: app/PLAN.md, app/ARCHITECTURE.md, app/ERD.md, app/PRD.md, app/TIMELINE.md, app/AGENTS.md, app/backend/data/stocks.csv
 - Open: docker-compose.yaml masih kosong (tugas Bab 1 BE); nama anggota tim per peran di TIMELINE; domain named tunnel.
+
+## 2026-12-07 (Bab 1 BE: fondasi)
+- Dibuat: `docker-compose.yaml` (db, api, worker, cloudflared dengan profile `tunnel`), `.env.example`, `backend/Dockerfile`, migrasi Alembic `0001_initial` (seluruh tabel ARCH 7.2, termasuk `kappa_fits` dan `headlines.provider`), api minimal (`/health`), worker placeholder, modul `core/` (sentiment_day, cleaning, aggregation, volatility, forecast κ, price_range, stoploss) + `tests/test_core.py`.
+- `pytest` lolos (16 tes, contoh angka PLAN). Port: api 8000, db 127.0.0.1:5433 → 5432, Flutter web dev 3000 (belum dibuat). Stop-loss: D dibulatkan 4 desimal supaya cocok dengan contoh PLAN ($169,47).
+- Files: app/docker-compose.yaml, app/.env.example, app/.env (lokal, gitignored), app/backend/** (kecuali data/).
+- Open: `docker compose up` belum diuji karena Docker Desktop tidak menyala (compose config valid). Migrasi belum dijalankan ke Postgres asli. Requirements belum memuat torch/transformers/chronos (Bab 2). `core/forecast.py` belum punya penyusun input Chronos (geser S).
+
+## 2026-12-07 (Dockerfile multistage)
+- `backend/Dockerfile` jadi multistage (builder → runtime); aturan baru "Docker" ditambahkan ke AGENTS.md.
+- Files: app/backend/Dockerfile, app/AGENTS.md
+- Open: build belum diuji (Docker Desktop mati).

@@ -6,7 +6,10 @@
 ## Code style
 - Keep code simple and readable. Prefer plain loops and clear variable names over clever one-liners or nested comprehensions.
 - Don't add comments by default. Only comment when the "why" isn't obvious from the code itself.
-- Prefered camel_case for variable naming
+- Prefered snake_case for variable naming
+
+## Docker
+- Dockerfile selalu pakai multistage build: stage `builder` memasang dependency (`pip install --prefix=/install`), stage akhir hanya menyalin hasilnya dan kode aplikasi.
 
 ## Skills
 - If the `ponytail` skill is available, use it for backend/programming tasks, except for styling. 

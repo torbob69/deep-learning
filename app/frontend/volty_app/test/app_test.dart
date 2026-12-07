@@ -1,0 +1,314 @@
+import 'dart:convert';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:volty_app/data/api.dart';
+import 'package:volty_app/data/format.dart';
+import 'package:volty_app/features/simulator.dart';
+import 'package:volty_app/main.dart';
+import 'package:volty_app/theme.dart';
+import 'package:volty_app/widgets/market.dart';
+import 'package:volty_app/widgets/motion.dart';
+import 'package:volty_app/widgets/search.dart';
+import 'package:volty_app/widgets/pulse.dart';
+
+const news = {
+  'sentiment_day': '2026-12-07',
+  'updated_at': '2026-12-07T10:00:00+00:00',
+  'items': [
+    {
+      'id': 1,
+      'title': 'Bank of America Reaffirms Buy Rating on Amazon with a very long headline that wraps',
+      'url': 'https://example.com',
+      'source': 'fiscal.ai',
+      'published_at': '2026-12-07T02:00:00+00:00',
+      'label': 'positive',
+      'score': 0.9,
+      'confidence': 0.95,
+      'tickers': ['AMZN', 'BAC'],
+    }
+  ],
+};
+
+Object respond(String path, Map<String, String> query) {
+  if (path == '/stocks') {
+    return [
+      {'ticker': 'NVDA', 'name': 'NVIDIA Corp.', 'sector': 'Information Technology'},
+      {'ticker': 'AMD', 'name': 'Advanced Micro Devices With A Long Name', 'sector': 'Information Technology'},
+      {'ticker': 'COST', 'name': 'Costco Wholesale', 'sector': 'Consumer Staples'},
+    ];
+  }
+  if (path == '/news/today') return news;
+  if (path == '/sectors/today') {
+    return {
+      'day': '2026-12-04',
+      'sectors': [
+        {'sector': 'Communication Services', 'n': 8, 's': -0.4, 'badge': 'negative', 'most_positive': 'GOOGL', 'most_negative': 'CMCSA'},
+        {'sector': 'Utilities', 'n': 0, 's': null, 'badge': 'no_news', 'most_positive': null, 'most_negative': null},
+        for (final name in sector_names.where((n) => n != 'Communication Services' && n != 'Utilities'))
+          {'sector': name, 'n': 1, 's': 0.2, 'badge': 'positive', 'most_positive': 'NVDA', 'most_negative': 'AMD'},
+      ],
+      'most_covered': [
+        {'ticker': 'NVDA', 's': -0.07, 'n': 12}
+      ],
+    };
+  }
+  if (path == '/stocks/live-sentiment') {
+    return {
+      'items': [
+        {'ticker': 'NVDA', 's_live': -0.4, 'n_live': 2, 'badge': 'negative'}
+      ]
+    };
+  }
+  if (RegExp(r'^/stocks/[A-Z]+$').hasMatch(path)) {
+    return {
+      'ticker': 'NVDA',
+      'name': 'NVIDIA Corp.',
+      'sector': 'Information Technology',
+      'price': {'day': '2026-12-04', 'close': 138.81, 'change': -0.078},
+      'sentiment': {'day': '2026-12-04', 's': -0.07, 'n': 1, 'badge': 'neutral', 'few_news': true},
+      'volatility': {'as_of_day': '2026-12-04', 'sigma_1': 0.048, 'level': 'high'},
+    };
+  }
+  if (path.endsWith('/range')) {
+    return {
+      'as_of_day': '2026-12-04', 'p0': 150.57, 'h': int.parse(query['h']!), 'level': 0.8,
+      'kappa': 1.39, 'low': 131.28, 'high': 172.7, 'low_accuracy': false,
+    };
+  }
+  if (path.endsWith('/prices')) {
+    return {
+      'prices': [
+        {'day': '2026-12-03', 'close': 150.57},
+        {'day': '2026-12-04', 'close': 138.81}
+      ]
+    };
+  }
+  if (path.endsWith('/sentiment')) {
+    return {
+      'series': [
+        {'day': '2026-12-03', 's': -0.05, 'n': 4},
+        {'day': '2026-12-04', 's': 0.2, 'n': 2}
+      ]
+    };
+  }
+  if (path.endsWith('/volatility')) {
+    return {
+      'series': [
+        {'day': '2026-12-03', 'sigma': 0.03},
+        {'day': '2026-12-04', 'sigma': 0.05}
+      ]
+    };
+  }
+  if (path == '/stoploss') {
+    return {
+      'entry_price': 150.57,
+      'profiles': [
+        {'profile': 'moderate', 'distance': 0.2142, 'stop_price': 118.31, 'hit_prob_1m': 0.25}
+      ]
+    };
+  }
+  throw StateError('tidak di-mock: $path');
+}
+
+Future<void> settle(WidgetTester tester) async {
+  for (var i = 0; i < 5; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
+void main() {
+  setUp(() {
+    Api.reset_cache();
+    SharedPreferences.setMockInitialValues({});
+    Api.watchlist.value = [];
+    Api.client = MockClient(
+        (request) async => http.Response(jsonEncode(respond(request.url.path, request.url.queryParameters)), 200));
+  });
+
+  test('ringkasan pasar: rata-rata harga dan sentimen per hari', () {
+    final series = average_change([
+      Quote('A', [100, 110], ['2026-12-03', '2026-12-04']),
+      Quote('B', [50, 45], ['2026-12-03', '2026-12-04']),
+    ]);
+    expect(series.first, ('2026-12-03', 0.0));
+    expect(series.last.$2, closeTo(0, 1e-9));
+    expect(
+        average_sentiment([
+          [
+            {'day': '2026-12-04', 's': 0.5, 'n': 3}
+          ],
+          [
+            {'day': '2026-12-04', 's': -0.5, 'n': 1},
+            {'day': '2026-12-05', 's': 0, 'n': 0}
+          ],
+        ]),
+        [('2026-12-04', 0.25, 4)]);
+  });
+
+  testWidgets('peta sektor: hanya skor positif yang berkilau, dan berhenti saat dijeda', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+      body: SectorHeatmap(const [
+        {'sector': 'Health Care', 'n': 2, 's': 0.3},
+        {'sector': 'Energy', 'n': 4, 's': -0.03},
+        {'sector': 'Real Estate', 'n': 0, 's': null},
+      ], on_select: (_) {}),
+    )));
+    expect(find.byType(Shine), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(tester.hasRunningAnimations, isTrue);
+    motion_paused.value = true;
+    await tester.pumpAndSettle();
+    expect(tester.hasRunningAnimations, isFalse);
+    motion_paused.value = false;
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  test('pencarian: halaman, saham, lalu berita', () {
+    final stocks = [
+      {'ticker': 'BAC', 'name': 'Bank of America', 'sector': 'Financials'},
+      {'ticker': 'AMZN', 'name': 'Amazon.com Inc.', 'sector': 'Consumer Discretionary'},
+    ];
+    List<SearchHit> find_hits(String query) =>
+        search_hits(query, pages: destinations, stocks: stocks, news: news['items'] as List);
+    expect(find_hits('').map((hit) => hit.group).toSet(), {'Menu'});
+    expect(find_hits('movers').single.route, '/movers');
+    final amazon = find_hits('amazon');
+    expect(amazon.map((hit) => hit.group), ['Stocks', 'News today']);
+    expect(amazon.first.route, '/stocks/AMZN');
+    expect(amazon.last.url, 'https://example.com');
+  });
+
+  testWidgets('pencarian: ketik lalu pilih halaman dari saran', (tester) async {
+    tester.view.physicalSize = const Size(1280, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const VoltyApp(initial_route: '/'));
+    await settle(tester);
+    await tester.enterText(find.byType(TextField).first, 'learn');
+    await settle(tester);
+    await tester.tap(find.text('Open page'));
+    await settle(tester);
+    expect(find.text('How it works'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 60));
+  });
+
+  test('format angka dan waktu', () {
+    expect(usd(10120.5), r'$10,120.50');
+    expect(percent(-0.0001), '0.0%');
+    expect(score(-0.84), '−0.84');
+    expect(parse_amount('5,000'), 5000);
+    expect(parse_amount('185,5'), isNull);
+    expect(parse_amount('185.5'), 185.5);
+    expect(parse_amount('-1'), isNull);
+    expect(parse_amount('abc'), isNull);
+    expect(forecast_hour_wib('2026-12-04'), '21:00');
+    expect(forecast_hour_wib('2026-06-01'), '20:00');
+  });
+
+  test('pesan error backend diterjemahkan', () {
+    expect(english_error('saham tidak ditemukan: ZZZ'), 'Stock not found.');
+    expect(english_error('something else'), 'something else');
+  });
+
+  for (final width in [320.0, 360.0, 800.0, 1000.0, 1280.0, 1600.0]) {
+    for (final route in ['/', '/stocks', '/stocks/NVDA', '/sectors', '/movers', '/watchlist', '/simulator', '/check', '/learn']) {
+      testWidgets('$route tampil tanpa error di lebar $width', (tester) async {
+        tester.view.physicalSize = Size(width, 800);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(VoltyApp(initial_route: route));
+        await settle(tester);
+        expect(tester.takeException(), isNull);
+        expect(find.textContaining('Not investment advice'), findsNothing);
+        expect(find.textContaining('tidak di-mock'), findsNothing);
+        expect(find.text('Try again'), findsNothing);
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(seconds: 60));
+      });
+    }
+  }
+
+  testWidgets('pindah halaman: pita harga langsung tampil dan harga tidak diambil ulang', (tester) async {
+    tester.view.physicalSize = const Size(1280, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    var price_requests = 0;
+    Api.client = MockClient((request) async {
+      if (request.url.path.endsWith('/prices')) price_requests++;
+      return http.Response(jsonEncode(respond(request.url.path, request.url.queryParameters)), 200);
+    });
+    await tester.pumpWidget(const VoltyApp(initial_route: '/'));
+    await settle(tester);
+    expect(price_requests, 3);
+
+    await tester.tap(find.text('Movers').first);
+    await tester.pump();
+    expect(find.text('Loading prices…'), findsNothing);
+    await settle(tester);
+    expect(price_requests, 3);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 60));
+  });
+
+  testWidgets('watchlist: bintang menambah saham dan tersimpan', (tester) async {
+    tester.view.physicalSize = const Size(1280, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const VoltyApp(initial_route: '/watchlist'));
+    await settle(tester);
+    expect(find.text('Your watchlist is empty'), findsOneWidget);
+    await tester.tap(find.text('Add NVDA'));
+    await settle(tester);
+    expect(find.text('Your watchlist is empty'), findsNothing);
+    expect(Api.watchlist.value, ['NVDA']);
+    expect((await SharedPreferences.getInstance()).getStringList('watchlist'), ['NVDA']);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 60));
+  });
+
+  testWidgets('HP: laci More membuka menu yang tidak muat di bar bawah', (tester) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const VoltyApp(initial_route: '/'));
+    await settle(tester);
+    await tester.tap(find.text('More'));
+    await settle(tester);
+    await tester.tap(find.text('Learn'));
+    await settle(tester);
+    expect(find.text('How it works'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 60));
+  });
+
+  testWidgets('hasil backtest: persentil dan lindung nilai', (tester) async {
+    tester.view.physicalSize = const Size(360, 2000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final line = [10000, 10100, 10050];
+    await tester.pumpWidget(MaterialApp(
+        theme: volty_theme(),
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: SimulationResult({
+              'fan': {'p5': line, 'p25': line, 'p50': line, 'p75': line, 'p95': line},
+              'metrics': {
+                'start_value': 10000, 'median_final': 10050, 'prob_loss': 0.41, 'var_95': 0.11,
+                'cvar_95': 0.14, 'median_max_drawdown': 0.05, 'risk_contribution': [1.2, -0.2],
+              },
+              'actual': {'values': line, 'percentile': 35.2},
+            }, const ['NVDA', 'XOM']),
+          ),
+        )));
+    expect(tester.takeException(), isNull);
+    expect(find.textContaining('percentile 35'), findsOneWidget);
+    expect(find.textContaining('Hedge'), findsOneWidget);
+  });
+}

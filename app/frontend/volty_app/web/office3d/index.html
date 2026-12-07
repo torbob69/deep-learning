@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulation trading floor</title>
+<style>
+  /* font yang sama dengan aplikasi, dari hasil build Flutter */
+  @font-face { font-family: Inter; src: url('../assets/assets/fonts/Inter.ttf'); font-weight: 100 900; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0E0E10; font-family: Inter, system-ui, sans-serif; }
+  canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+  canvas.dragging { cursor: grabbing; }
+  #hint { position: absolute; left: 12px; bottom: 4px; color: #ADADB8; font-size: 12px; pointer-events: none; }
+  #bubble { position: absolute; display: none; transform: translate(-50%, -100%); padding: 6px 10px; border-radius: 8px;
+    background: rgba(24, 24, 27, 0.9); border: 1px solid #2F2F35; color: #EFEFF1; font-size: 12px; white-space: nowrap; pointer-events: none; }
+</style>
+</head>
+<body>
+<canvas id="scene" aria-label="Illustration: robot analysts at a trading floor working on your simulation"></canvas>
+<div id="hint">Drag to rotate · click a bot</div>
+<div id="bubble"></div>
+<script src="three.min.js"></script>
+<script src="office.js"></script>
+</body>
+</html>

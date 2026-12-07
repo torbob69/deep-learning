@@ -48,6 +48,7 @@ def data(monkeypatch):
     monkeypatch.setattr(q, "last_prices", lambda conn, t, c: [(AS_OF, 185.0), (date(2026, 12, 3), 180.0)])
     monkeypatch.setattr(q, "price_rows", lambda conn, t, s, e: [(AS_OF, 1, 2, 0.5, 1.5, 100)])
     monkeypatch.setattr(q, "sentiment_rows", lambda conn, t, days: [(AS_OF, 0.1, 2)])
+    monkeypatch.setattr(q, "sigma_rows", lambda conn, t, s, e: [(AS_OF, 0.0213)])
     monkeypatch.setattr(q, "latest_sentiment", lambda conn, t: fake.latest_sentiment)
     monkeypatch.setattr(q, "day_scores", lambda conn, t, d: list(fake.day_scores))
     monkeypatch.setattr(q, "latest_as_of_day", lambda conn, t: AS_OF if fake.q50 else None)
@@ -169,6 +170,9 @@ def test_stocks_and_detail(client, data):
 
 def test_prices_and_sentiment(client):
     assert client.get("/stocks/NVDA/prices?from=2026-01-01&to=2026-12-31").json()["prices"][0]["close"] == 1.5
+    volatility = client.get("/stocks/NVDA/volatility?from=2026-01-01&to=2026-12-31").json()
+    assert volatility["series"][0]["sigma"] == 0.0213
+    assert client.get("/stocks/NVDA/volatility?from=2026-12-31&to=2026-01-01").status_code == 400
     assert client.get("/stocks/NVDA/prices?from=2026-12-31&to=2026-01-01").status_code == 400
     assert client.get("/stocks/NVDA/prices?from=bad").status_code == 422
     assert client.get("/stocks/NVDA/sentiment?days=30").json()["series"][0]["n"] == 2

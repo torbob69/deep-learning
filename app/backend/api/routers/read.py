@@ -174,6 +174,25 @@ def stock_prices(ticker: str = Depends(ticker_path),
     return {"ticker": ticker, "prices": prices}
 
 
+@router.get("/stocks/{ticker}/volatility")
+def stock_volatility(ticker: str = Depends(ticker_path),
+                     start: Optional[date] = Query(default=None, alias="from"),
+                     end: Optional[date] = Query(default=None, alias="to"),
+                     conn=Depends(get_conn)):
+    if end is None:
+        end = utc_now().date()
+    if start is None:
+        start = end - timedelta(days=365)
+    if start > end:
+        raise HTTPException(status_code=400, detail="from harus sebelum atau sama dengan to")
+    if (end - start).days > 366 * 10:
+        raise HTTPException(status_code=400, detail="rentang maksimal 10 tahun")
+    if not queries.stock_exists(conn, ticker):
+        raise HTTPException(status_code=404, detail="saham tidak ditemukan")
+    series = [{"day": day, "sigma": float(sigma)} for day, sigma in queries.sigma_rows(conn, ticker, start, end)]
+    return {"ticker": ticker, "series": series}
+
+
 @router.get("/stocks/{ticker}/sentiment")
 def stock_sentiment(ticker: str = Depends(ticker_path), days: int = Query(default=30, ge=1, le=365),
                     conn=Depends(get_conn)):

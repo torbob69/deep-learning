@@ -1,0 +1,430 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../data/api.dart';
+import '../data/format.dart';
+import '../theme.dart';
+import 'logo.dart';
+import 'motion.dart';
+
+class PageTitle extends StatelessWidget {
+  const PageTitle(this.title, {super.key});
+
+  final String title;
+
+  // di HP judul ini sudah ada di bar atas
+  static const _in_app_bar = {'Markets', 'Sectors', 'Movers', 'Watchlist', 'Simulator'};
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.sizeOf(context).width < 700 && _in_app_bar.contains(title)) return const SizedBox.shrink();
+    return Semantics(header: true, child: Text(title, style: display_style(size_hero)));
+  }
+}
+
+/// Label tetap di atas isian, bukan label mengambang.
+class Field extends StatelessWidget {
+  const Field(this.label, {super.key, required this.child});
+
+  final String label;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 6, children: [
+        ExcludeSemantics(child: Text(label, style: Theme.of(context).textTheme.labelSmall)),
+        Semantics(label: label, child: child),
+      ]);
+}
+
+/// Bagian datar: tanpa kartu, hanya garis pemisah di atas judul.
+class Panel extends StatelessWidget {
+  const Panel({super.key, required this.child, this.title, this.subtitle});
+
+  final Widget child;
+  final String? title;
+  final String? subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Material(
+      type: MaterialType.transparency,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.only(top: 14, bottom: 8),
+        decoration: const BoxDecoration(border: Border(top: BorderSide(color: border))),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          if (title != null) Semantics(header: true, child: Text(title!, style: text.titleLarge)),
+          if (subtitle != null)
+            Padding(padding: const EdgeInsets.only(top: 4), child: Text(subtitle!, style: text.bodySmall)),
+          if (title != null || subtitle != null) const SizedBox(height: 14),
+          child,
+        ]),
+      ),
+    );
+  }
+}
+
+/// Pilihan berupa teks saja; yang aktif berwarna ungu dan lebih tebal.
+class TextTab extends StatelessWidget {
+  const TextTab(this.label, {super.key, required this.selected, required this.on_tap});
+
+  final String label;
+  final bool selected;
+  final VoidCallback on_tap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tappable(
+      on_tap: on_tap,
+      selected: selected,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+        child: AnimatedDefaultTextStyle(
+            duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 150),
+            style: Theme.of(context).textTheme.labelLarge!.copyWith(
+                color: selected ? primary_strong : muted, fontWeight: selected ? FontWeight.w500 : FontWeight.w400),
+            child: Text(label)),
+      ),
+    );
+  }
+}
+
+/// Dua kolom di layar lebar, satu kolom di HP.
+class Columns extends StatelessWidget {
+  const Columns({super.key, required this.left, required this.right, this.left_flex = 1, this.right_flex = 1});
+
+  final int left_flex;
+  final int right_flex;
+
+  final List<Widget> left;
+  final List<Widget> right;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(builder: (context, constraints) {
+      Widget column(List<Widget> children) =>
+          Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 16, children: children);
+      if (constraints.maxWidth < 780) return column([...left, ...right]);
+      return Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 16, children: [
+        Expanded(flex: left_flex, child: column(left)),
+        Expanded(flex: right_flex, child: column(right)),
+      ]);
+    });
+  }
+}
+
+/// Deretan filter: digeser di HP, membungkus di layar lebar (mouse tidak bisa menggeser ke samping).
+class FilterStrip extends StatelessWidget {
+  const FilterStrip(this.children, {super.key});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.sizeOf(context).width >= 700) return Wrap(spacing: 8, runSpacing: 8, children: children);
+    return SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(spacing: 8, children: children));
+  }
+}
+
+const sentiment_labels = {'positive': 'Positive', 'neutral': 'Neutral', 'negative': 'Negative', 'no_news': 'No news'};
+
+/// Arah selalu ditandai panah dan teks, bukan hanya warna.
+class SentimentText extends StatelessWidget {
+  const SentimentText(this.label, {super.key, this.value});
+
+  final String label;
+  final num? value;
+
+  @override
+  Widget build(BuildContext context) {
+    final suffix = value != null && label != 'no_news' ? ' ${score(value!)}' : '';
+    return Text.rich(
+      TextSpan(children: [
+        if (label == 'positive') const TextSpan(text: '↑ ', style: TextStyle(color: gain)),
+        if (label == 'negative') const TextSpan(text: '↓ ', style: TextStyle(color: loss)),
+        TextSpan(text: '${sentiment_labels[label] ?? label}$suffix'),
+      ]),
+      style: Theme.of(context)
+          .textTheme
+          .labelMedium!
+          .copyWith(fontFeatures: tabular, color: label == 'no_news' ? muted : ink),
+    );
+  }
+}
+
+/// Perubahan harga: panah + angka, hijau saat naik, merah saat turun (DESIGN.md).
+class ChangeText extends StatelessWidget {
+  const ChangeText(this.change, {super.key, this.size = size_body});
+
+  final num change;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final up = change >= 0;
+    return Text('${up ? '↑' : '↓'} ${percent(change.abs(), 2)}',
+        style: display_style(size, color: up ? gain : loss));
+  }
+}
+
+class Metric extends StatelessWidget {
+  const Metric(this.label, this.value, {super.key, this.note, this.color = ink});
+
+  final String label;
+  final String value;
+  final String? note;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+      Text(label, style: text.bodySmall),
+      Text(value, style: display_style(size_title, color: color)),
+      if (note != null) Text(note!, style: text.bodySmall),
+    ]);
+  }
+}
+
+class ErrorBox extends StatelessWidget {
+  const ErrorBox(this.error, {super.key, this.on_retry});
+
+  final Object error;
+  final VoidCallback? on_retry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      liveRegion: true,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(spacing: 8, children: [
+            const Icon(Icons.error_outline, color: muted, size: 20),
+            Flexible(child: Text(error.toString())),
+          ]),
+          if (on_retry != null) TextButton(onPressed: on_retry, child: const Text('Try again')),
+        ]),
+      ),
+    );
+  }
+}
+
+/// Memuat data, tampilkan spinner / error / isi. Ganti `key` untuk memuat ulang dari nol.
+class Loader<T> extends StatefulWidget {
+  const Loader({super.key, required this.load, required this.builder, this.refresh = 0});
+
+  final Future<T> Function() load;
+  final Widget Function(BuildContext context, T data) builder;
+
+  /// Naikkan untuk memuat ulang tanpa menghilangkan isi yang sedang tampil.
+  final int refresh;
+
+  @override
+  State<Loader<T>> createState() => _LoaderState<T>();
+}
+
+class _LoaderState<T> extends State<Loader<T>> {
+  late Future<T> future = widget.load();
+
+  @override
+  void didUpdateWidget(Loader<T> old) {
+    super.didUpdateWidget(old);
+    if (old.refresh != widget.refresh) future = widget.load();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<T>(
+      future: future,
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return ErrorBox(snapshot.error!, on_retry: () {
+            setState(() {
+              future = widget.load();
+            });
+          });
+        }
+        if (!snapshot.hasData) {
+          return const Padding(
+              padding: EdgeInsets.all(24),
+              child: Center(child: SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))));
+        }
+        return FadeIn(child: widget.builder(context, snapshot.data as T));
+      },
+    );
+  }
+}
+
+/// URL berasal dari penyedia berita: hanya http(s) yang boleh dibuka.
+Future<void> open_article(BuildContext context, String? url) async {
+  final uri = Uri.tryParse(url ?? '');
+  if (uri == null || !(uri.isScheme('http') || uri.isScheme('https'))) return;
+  final messenger = ScaffoldMessenger.of(context);
+  if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+    messenger.showSnackBar(const SnackBar(content: Text('Couldn’t open the link.')));
+  }
+}
+
+class NewsList extends StatefulWidget {
+  const NewsList(this.items, {super.key, this.feature_first = false});
+
+  final List<dynamic> items;
+  final bool feature_first;
+
+  @override
+  State<NewsList> createState() => _NewsListState();
+}
+
+class _NewsListState extends State<NewsList> {
+  var shown = 20;
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.items.isEmpty) return const Text('No news for this selection yet.');
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      for (final (index, item) in widget.items.take(shown).indexed) ...[
+        if (index > 0) const Divider(height: 1),
+        _NewsTile(item as Map<String, dynamic>, key: ValueKey(item['id']), featured: widget.feature_first && index == 0),
+      ],
+      if (widget.items.length > shown)
+        TextButton(
+            onPressed: () => setState(() => shown += 20),
+            child: Text('Show more (${widget.items.length - shown} left)')),
+    ]);
+  }
+}
+
+class _NewsTile extends StatelessWidget {
+  const _NewsTile(this.item, {super.key, this.featured = false});
+
+  final Map<String, dynamic> item;
+  final bool featured;
+
+  Future<void> report(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final label = await showDialog<String>(
+      context: context,
+      builder: (context) => SimpleDialog(title: const Text('What should the label be?'), children: [
+        for (final option in ['positive', 'neutral', 'negative'])
+          if (option != item['label'])
+            SimpleDialogOption(
+                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+                onPressed: () => Navigator.pop(context, option),
+                child: Text(sentiment_labels[option]!)),
+      ]),
+    );
+    if (label == null) return;
+    try {
+      await Api.post('/feedback/label', {'headline_id': item['id'], 'user_label': label, 'client_id': Api.client_id});
+      messenger.showSnackBar(const SnackBar(content: Text('Thanks, your feedback was saved.')));
+    } catch (error) {
+      messenger.showSnackBar(SnackBar(content: Text(error.toString())));
+    }
+  }
+
+  /// Dua baris saja: siapa, kapan, dan sentimennya; lalu judul. Sisanya ada di tooltip.
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final tickers = (item['tickers'] as List).cast<String>();
+    final lead = tickers.first;
+    void open_stock(String ticker) => Navigator.pushNamed(context, '/stocks/$ticker');
+    final company = Api.directory[lead]?['name'] as String? ?? lead;
+
+    final post = Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [
+      Tooltip(
+        message: company,
+        child: Tappable(on_tap: () => open_stock(lead), corner: 20, child: StockLogo(lead, size: 40)),
+      ),
+      Expanded(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(spacing: 8, children: [
+            Expanded(
+              child: Wrap(spacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                for (final ticker in tickers)
+                  Tappable(
+                    on_tap: () => open_stock(ticker),
+                    child: Text('\$$ticker', style: text.labelMedium!.copyWith(color: ticker == lead ? ink : muted)),
+                  ),
+                Text(time_wib(item['published_at'] as String?).replaceAll(' WIB', ''), style: text.bodySmall),
+              ]),
+            ),
+            Tooltip(
+              message: 'Model score ${score(item['score'] as num? ?? 0)} (−1 to +1)',
+              child: SentimentText(item['label'] as String),
+            ),
+            IconButton(
+              tooltip: 'Wrong label?',
+              iconSize: 16,
+              color: muted,
+              visualDensity: VisualDensity.compact,
+              icon: const Icon(Icons.outlined_flag),
+              onPressed: () => report(context),
+            ),
+          ]),
+          Semantics(
+            link: true,
+            child: Tooltip(
+              message: '${item['source']} · opens the article',
+              child: Tappable(
+                on_tap: () => open_article(context, item['url'] as String?),
+                child: Text(item['title'] as String,
+                    style: featured ? display_style(size_title) : text.titleLarge!.copyWith(fontWeight: FontWeight.w500)),
+              ),
+            ),
+          ),
+        ]),
+      ),
+    ]);
+
+    return Padding(padding: const EdgeInsets.symmetric(vertical: 14), child: post);
+  }
+}
+
+/// Pemilih saham dengan pencarian.
+class TickerField extends StatelessWidget {
+  const TickerField(
+      {super.key,
+      required this.stocks,
+      required this.on_selected,
+      this.value,
+      this.label = 'Stock',
+      this.optional = false});
+
+  final List<dynamic> stocks;
+  final String? value;
+  final String label;
+  final bool optional;
+
+  final ValueChanged<String?> on_selected;
+
+  @override
+  Widget build(BuildContext context) {
+    return DropdownMenu<String>(
+      initialSelection: value ?? (optional ? '' : null),
+      hintText: label,
+      expandedInsets: EdgeInsets.zero,
+      menuHeight: 320,
+      enableFilter: true,
+      requestFocusOnTap: true,
+      onSelected: (ticker) => on_selected(ticker == '' ? null : ticker),
+      filterCallback: (entries, query) {
+        final needle = query.toLowerCase();
+        return entries
+            .where((e) => '${e.value} ${Api.directory[e.value]?['name'] ?? e.label}'.toLowerCase().contains(needle))
+            .toList();
+      },
+      dropdownMenuEntries: [
+        if (optional) const DropdownMenuEntry(value: '', label: 'No stock'),
+        for (final stock in stocks)
+          DropdownMenuEntry(
+              value: stock['ticker'] as String,
+              label: stock['ticker'] as String,
+              leadingIcon: StockLogo(stock['ticker'] as String, size: 28),
+              labelWidget: Text('${stock['ticker']} · ${stock['name']}')),
+      ],
+    );
+  }
+}

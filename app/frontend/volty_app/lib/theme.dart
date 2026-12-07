@@ -1,0 +1,178 @@
+import 'dart:math';
+
+import 'package:material_ui/material_ui.dart';
+
+// Token dari app/DESIGN.md: gelap ala Twitch
+const primary = Color(0xFF6E56CF); // isi tombol
+const primary_strong = Color(0xFFBAA7FF); // teks, garis grafik, dan fokus di atas gelap
+const primary_soft = Color(0xFF291F43);
+const background = Color(0xFF0E0E10);
+// latar sidebar, sedikit lebih gelap daripada panel utama yang menumpang di atasnya
+const shell = Color(0xFF070708);
+const surface = Color(0xFF18181B);
+const surface_violet = Color(0xFF1F1F23); // permukaan terangkat
+const ink = Color(0xFFEFEFF1); // teks utama
+const muted = Color(0xFFADADB8);
+const border = Color(0xFF2F2F35);
+const radius = 10.0;
+const panel_radius = 14.0;
+
+// Warna hanya untuk arah harga, grafik, dan panah sentimen; teks lainnya putih.
+const gain = Color(0xFF26A69A);
+const loss = Color(0xFFEF5350);
+
+// peta sektor: violet = skor positif, violet tua = negatif
+const heat_positive = Color(0xFF6E56CF);
+const heat_negative = Color(0xFF291F43);
+
+// satu keluarga huruf, sama dengan dashboard Railway
+const font_family = 'Inter';
+
+const tabular = [FontFeature.tabularFigures()];
+
+// satu-satunya ukuran huruf di aplikasi (app/DESIGN.md)
+const size_meta = 13.0;
+const size_body = 15.0;
+const size_heading = 17.0;
+const size_title = 22.0;
+const size_hero = 28.0;
+
+// 11 sektor GICS; tidak diberi warna sendiri supaya warna hanya berarti naik/turun
+const sector_names = [
+  'Information Technology',
+  'Communication Services',
+  'Consumer Discretionary',
+  'Consumer Staples',
+  'Financials',
+  'Health Care',
+  'Energy',
+  'Industrials',
+  'Materials',
+  'Real Estate',
+  'Utilities',
+];
+
+const _short_sectors = {
+  'Information Technology': 'Tech',
+  'Communication Services': 'Comms',
+  'Consumer Discretionary': 'Discretionary',
+  'Consumer Staples': 'Staples',
+  'Health Care': 'Health',
+};
+
+String short_sector(String name) => _short_sectors[name] ?? name;
+
+/// Jarak huruf Inter menurut ukurannya (rumus "dynamic metrics" dari pembuat Inter).
+double tracking(double size) => size * (-0.0223 + 0.185 * exp(-0.1745 * size));
+
+/// Judul dan angka besar. Satu keluarga huruf dengan seluruh aplikasi.
+TextStyle display_style(double size, {FontWeight? weight, Color color = ink}) {
+  return TextStyle(
+      fontFamily: font_family,
+      fontFeatures: tabular,
+      fontSize: size,
+      // angka kecil di daftar cukup medium; judul dan angka utama semibold
+      fontWeight: weight ?? (size >= size_heading ? FontWeight.w600 : FontWeight.w500),
+      height: 1.2,
+      letterSpacing: tracking(size),
+      color: color);
+}
+
+ThemeData volty_theme() {
+  TextStyle style(double size, FontWeight weight, double height, [Color color = ink]) => TextStyle(
+      fontFamily: font_family, fontSize: size, fontWeight: weight, height: height, letterSpacing: tracking(size), color: color);
+  const pill = RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(radius)));
+  final focus_side = WidgetStateProperty.resolveWith<BorderSide?>(
+      (states) => states.contains(WidgetState.focused) ? const BorderSide(color: ink, width: 2) : null);
+  const min_size = Size(44, 40);
+  const button_shape = RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(8)));
+  const button_padding = EdgeInsets.symmetric(horizontal: 16);
+  final label = style(size_body, FontWeight.w500, 1.3);
+  final input_border = OutlineInputBorder(borderRadius: BorderRadius.circular(radius), borderSide: const BorderSide(color: border));
+
+  final inputs = InputDecorationTheme(
+    isDense: true,
+    // 16.5 membuat isian teks setinggi DropdownMenu (56) di baris yang sama
+    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16.5),
+    hintStyle: const TextStyle(color: muted),
+    border: input_border,
+    enabledBorder: input_border,
+    focusedBorder: input_border.copyWith(borderSide: const BorderSide(color: primary_strong, width: 1.5)),
+  );
+
+  return ThemeData(
+    useMaterial3: true,
+    // tanpa riak dan kilau Material; umpan balik cukup lewat warna hover dan tekan
+    splashFactory: NoSplash.splashFactory,
+    menuTheme: const MenuThemeData(
+        style: MenuStyle(
+            backgroundColor: WidgetStatePropertyAll(surface),
+            surfaceTintColor: WidgetStatePropertyAll(Colors.transparent),
+            side: WidgetStatePropertyAll(BorderSide(color: border)),
+            shape: WidgetStatePropertyAll(pill))),
+    dialogTheme: const DialogThemeData(backgroundColor: surface, shape: pill),
+    tooltipTheme: TooltipThemeData(
+        decoration: BoxDecoration(color: surface_violet, borderRadius: BorderRadius.circular(radius), border: Border.all(color: border)),
+        textStyle: style(size_meta, FontWeight.w400, 1.4)),
+    fontFamily: font_family,
+    scaffoldBackgroundColor: background,
+    colorScheme: const ColorScheme.dark(
+      primary: primary,
+      onPrimary: Colors.white,
+      secondaryContainer: primary_soft,
+      onSecondaryContainer: ink,
+      surface: surface,
+      onSurface: ink,
+      onSurfaceVariant: muted,
+      outline: border,
+      outlineVariant: border,
+    ),
+    textTheme: TextTheme(
+      // headlineLarge juga dipakai kepala date picker
+      headlineLarge: display_style(size_hero),
+      headlineSmall: display_style(size_title),
+      titleLarge: style(size_heading, FontWeight.w600, 1.3),
+      titleMedium: style(size_body, FontWeight.w500, 1.35),
+      // bodyLarge dipakai isian teks, menu, dan ListTile
+      bodyLarge: style(size_body, FontWeight.w400, 1.5),
+      bodyMedium: style(size_body, FontWeight.w400, 1.5),
+      bodySmall: style(size_meta, FontWeight.w400, 1.45, muted),
+      labelLarge: label,
+      labelMedium: style(size_meta, FontWeight.w500, 1.3),
+      // judul kolom tabel, label isian, dan judul kelompok
+      labelSmall: style(size_meta, FontWeight.w500, 1.4, muted),
+    ),
+    filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+      backgroundColor: primary,
+      foregroundColor: Colors.white,
+      disabledBackgroundColor: surface_violet,
+      disabledForegroundColor: muted,
+      shape: button_shape,
+      minimumSize: min_size,
+      padding: button_padding,
+      textStyle: label,
+    ).copyWith(side: focus_side)),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+      foregroundColor: ink,
+      side: const BorderSide(color: border),
+      shape: button_shape,
+      minimumSize: min_size,
+      padding: button_padding,
+      textStyle: label,
+    )),
+    textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+      foregroundColor: primary_strong,
+      shape: button_shape,
+      minimumSize: min_size,
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      textStyle: label,
+    ).copyWith(side: focus_side)),
+    inputDecorationTheme: inputs,
+    dropdownMenuTheme: DropdownMenuThemeData(inputDecorationTheme: inputs),
+    chipTheme: const ChipThemeData(shape: pill, side: BorderSide(color: border), selectedColor: primary_soft, backgroundColor: surface),
+    progressIndicatorTheme: const ProgressIndicatorThemeData(color: primary, linearTrackColor: primary_soft),
+  );
+}

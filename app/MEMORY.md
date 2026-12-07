@@ -230,3 +230,174 @@
 - Antrean simulasi maks 20 (dari 100); limit global simulasi 10/menit (dari 30); koneksi WebSocket dibatasi 30 menit.
 - Belum diperbaiki (menunggu keputusan): rate limit per client_id bisa dilewati (solusi: login Google atau limit per IP lewat CF-Connecting-IP); port 8000 dan deploy ditunda sampai frontend siap; latensi /headline/check 4,3 detik perlu diukur ulang saat worker idle.
 - Login Google bertentangan dengan PRD §2 (login di luar scope); perlu persetujuan sebelum diubah.
+
+## 2026-12-07 (endpoint volatilitas historis untuk grafik)
+- `GET /stocks/{ticker}/volatility?from=&to=` mengembalikan deret σ harian dari `vol_daily` (default 1 tahun, maks 10 tahun). Ditambahkan di `api/routers/read.py` dan `api/queries.py::sigma_rows`. Tes ditambahkan di `tests/test_api.py`.
+- Files: app/backend/api/routers/read.py, app/backend/api/queries.py, app/backend/tests/test_api.py
+
+## 2026-12-07 (frontend Flutter lengkap)
+- Dibuat di `frontend/volty_app`: Berita Hari Ini, daftar Saham, Detail Saham (rentang, stop-loss, meter, grafik), Simulator + backtest (WebSocket + polling), Cek Headline; tema dan logo dari DESIGN.md/brand, font Inter, ikon web/Android. Langsung ke API asli (tanpa mock).
+- Tanpa Riverpod/dio/go_router/fl_chart (saran ARCH 5): setState, `http`, Navigator, CustomPainter. Penamaan snake_case (lint terkait dimatikan). Paket Material = `material_ui`.
+- Diverifikasi: `flutter analyze` bersih, `flutter test` 12 lulus (layout 360 dan 1280 px), web di port 3000 dengan data asli (berita, detail NVDA, simulasi forward + backtest, cek headline). Review keamanan terfokus (skill security-audit mode panduan), bukan audit penuh.
+- Files: app/frontend/volty_app/**, app/MEMORY.md
+- Open: APK belum di-build; tampilan HP belum dicek di perangkat asli; date picker masih berbahasa Inggris; tidak ada dark mode; `earliest_backtest` di-hardcode 2026-01-12; APK release butuh API https (`--dart-define=API_URL=`); tiap halaman berita/detail di tumpukan navigasi memegang satu koneksi WebSocket (batas server 100); deploy Vercel belum.
+
+## 2026-12-07 (audit antislop UI, mode after)
+- Audit UI Flutter: 17 temuan (7 HIGH, 3 MEDIUM, 7 LOW). Kode tidak diubah.
+- Files: app/anti-slop/audit-001-2026-12-07.md, app/MEMORY.md
+- Open: user memilih nomor temuan yang diperbaiki; setelah itu tulis laporan lanjutan.
+
+## 2026-12-07 (redesign frontend: layout feed ala Stockbit, logo emiten)
+- Pilihan user: layout sosial feed (Stockbit), warna violet + warna sektor (naik/turun tetap violet/abu-abu), unduh logo, font seperti slides_apple.html (Inter dengan opsz Display). Sidebar + feed + panel Trending/sektor; halaman Pasar dengan sparkline; header detail berwarna sektor; logo terbang ke detail; grafik digambar bertahap.
+- 50 logo dari github.com/nvstly/icons di `assets/logos` (merek dagang pemiliknya, hanya penanda saham).
+- Diverifikasi: analyze bersih, 27 tes (lebar 320/360/800/1000/1280), dicek di browser 360 px dan screenshot headless 1000/1440 px.
+- Dari audit antislop 001 ikut teratasi: #2, #8, #9, #10; sebagian #3 (cincin fokus) dan #11 (sumbu sentimen). Masih terbuka: #1 (acuan harga vs close terakhir), #4, #5, #6, #7, #12-#17.
+- Files: app/frontend/volty_app/{lib,assets,test,pubspec.yaml}, app/DESIGN.md, app/PRODUCT.md, app/MEMORY.md
+- Open: halaman Pasar memanggil /prices 50 kali (endpoint ringkasan di backend akan lebih ringan); animasi belum dicek di perangkat asli; APK belum di-build.
+
+## 2026-12-07 (UI bahasa Inggris)
+- Seluruh teks UI, format angka (1,234.56), tanggal, dan rute (`/stocks`, `/check`) jadi bahasa Inggris. Komentar kode tetap Indonesia.
+- Pesan error backend masih Indonesia, diterjemahkan di `lib/data/api.dart::english_error` (pesan tak dikenal tampil apa adanya). Lebih bersih kalau nanti diubah di backend.
+- Files: app/frontend/volty_app/{lib,web,test,pubspec.yaml}, app/PRODUCT.md, app/MEMORY.md
+- Open: user masih kurang suka desain redesign; menunggu arahan spesifik.
+
+## 2026-12-07 (dashboard padat + 4 menu baru)
+- Menu atas + pita harga di desktop; beranda 3 kolom (watchlist, sektor, heatmap, feed, gainers/losers/volatil/diberitakan); HP: bar bawah + "More". Halaman baru: Sectors, Movers, Watchlist (lokal, tanpa login), Learn.
+- Watchlist dan Learn di luar PRD, atas permintaan user. Tanpa perubahan backend: dashboard memanggil /prices dan /stocks/{ticker} untuk 50 saham (~100 permintaan, di-cache).
+- Diverifikasi: analyze bersih, 59 tes (320-1600 px), screenshot headless 1000/1440/1600 px dan uji watchlist + pita di browser lewat proxy lokal port 3100 (port 3000 dipakai flutter run user).
+- Files: app/frontend/volty_app/{lib,test}, app/DESIGN.md, app/MEMORY.md
+- Open: Flutter web tidak membaca prefers-reduced-motion (klaim sebelumnya salah untuk web); endpoint ringkasan pasar di backend akan mengurangi permintaan; APK dan perangkat asli belum diuji; temuan audit antislop #1 (acuan harga vs close terakhir) masih terbuka.
+
+## 2026-12-07 (tema gelap Twitch, font Railway, 10 revisi user)
+- Tema gelap ala Twitch; IBM Plex Serif (judul) + Inter, sesuai yang dibaca dari railway.com; menu teks tanpa ikon, aktif = teks ungu; sudut 4px tanpa kartu; semua progress bar/meter dihapus; foto sektor Unsplash di heatmap (`assets/sectors/SOURCES.md`); logo/wordmark dihapus; pita harga selalu berjalan kecuali dijeda.
+- Banner disclaimer DIHAPUS atas permintaan user; bertentangan dengan PLAN.md §5 ("wajib tampil") dan TIMELINE Bab 1. Satu kalimat dipindah ke Learn > Limitations.
+- DESIGN.md ditulis ulang mengikuti keputusan ini. `flutter_svg` dan assets/brand tidak lagi dipakai aplikasi.
+- Files: app/frontend/volty_app/{lib,assets,test,pubspec.yaml}, app/DESIGN.md, app/MEMORY.md
+- Open: judul tab browser, favicon, dan ikon Android masih volty; APK belum di-build; audit antislop #1 (acuan harga vs close terakhir) masih terbuka.
+
+## 2026-12-07 (tipografi satu keluarga)
+- Judul serif (IBM Plex Serif) diganti Inter karena user merasa tidak cocok; judul 700, tanpa override w800. `flutter analyze` bersih, 59 tes lolos, halaman News dicek visual.
+- Files: lib/theme.dart, lib/features/*.dart, pubspec.yaml (family PlexSerif dihapus), DESIGN.md.
+- Open: file IBMPlexSerif-* masih ada di assets/fonts (tidak ikut dibundel); hapus kalau sudah pasti.
+
+## 2026-12-07 (font Google Sans Flex)
+- Font aplikasi diganti Inter -> Google Sans Flex (OFL, dari google/fonts, disetujui user). Symbols.ttf (subset Inter: panah dan kappa) jadi fallback. `flutter analyze` bersih, 59 tes lolos; News (desktop, 500px) dan detail NVDA dicek visual.
+- Files: lib/theme.dart, lib/main.dart, pubspec.yaml, assets/fonts/, DESIGN.md.
+- Open: Inter.ttf dan IBMPlexSerif-*.ttf tidak terpakai lagi di assets/fonts (hapus sebelum commit; simpan Inter-LICENSE.txt untuk Symbols.ttf). Font baru 3,9 MB, memperberat muat pertama web.
+
+## 2026-12-07 (semi bold)
+- Semua tebal 700 diturunkan ke 600 (judul, angka besar, item terpilih). `flutter analyze` bersih, tes lolos; belum dicek visual.
+- Files: lib/theme.dart, lib/main.dart, lib/features/stock_detail.dart, lib/widgets/common.dart, DESIGN.md.
+- Open: sama seperti entri sebelumnya.
+
+## 2026-12-07 (warna semantik, sudut lunak, market pulse)
+- Warna makna hijau/merah/kuning (disetujui user, menggantikan aturan tanpa merah/hijau); radius 4 -> 10.
+- News: grafik rata-rata 50 saham 1 bulan, histogram perubahan harga sesi terakhir, donat label headline hari ini (menggantikan angka positive/neutral/negative di feed). Tanpa perubahan backend.
+- Files: lib/widgets/pulse.dart (baru), charts.dart, common.dart, market.dart, logo.dart, theme.dart, features/{news,stock_detail,simulator,headline_check,sectors}.dart, test/app_test.dart, DESIGN.md. 60 tes lolos; News (desktop, 500px) dan detail NVDA dicek visual.
+- Open: simulator, check, sectors belum dicek visual dengan warna baru; di HP berita jadi jauh di bawah grafik.
+
+## 2026-12-08 (audit tampilan "vibecoded", tanpa ubah kode)
+- Delapan halaman dilihat lewat screenshot (News dari build yang sama sehari sebelumnya); temuan dilaporkan di chat, menunggu user memilih yang diperbaiki.
+- Files: MEMORY.md saja.
+- Open: bug peringkat "10" di Movers pecah dua baris (lib/widgets/market.dart, SizedBox width 20); sparkline berwarna sektor bertabrakan dengan hijau/merah; "Popular picks" di Watchlist bukan data nyata.
+
+## 2026-12-08 (perbaikan audit "vibecoded", karakter ala Stockbit)
+- 13 temuan + bug peringkat "10" dikerjakan: tabel saham berkolom, cashtag di stream, satu panel Movers bertab, heatmap warna tanpa foto, tanpa warna sektor/pil, isian berlabel di atas, Learn tanpa ikon, subtitle pengisi dan "Popular picks" dibuang, angka besar diperkecil. Ungu dan judul tab "volty" dipertahankan (pilihan user).
+- Files: lib/{theme.dart,features/*,widgets/*}, test/app_test.dart, pubspec.yaml, DESIGN.md. 60 tes lolos; semua halaman dicek visual.
+- Open: assets/sectors/, Inter.ttf, IBMPlexSerif-* tidak terpakai (hapus sebelum commit); hasil simulasi dan hasil Check belum dicek visual; backup lib di scratchpad (lib_before_stockbit).
+
+## 2026-12-08 (gaya komponen dan logo lingkaran)
+- Logo emiten jadi lingkaran. Isian bergaris tipis, form maks 720px, kotak cari berikon, heatmap satu blok bergaris 1px, tanpa kotak berita utama, tanpa arsiran grafik/sparkline, batang histogram siku, tanpa riak Material, menu/dialog/tooltip diberi tema.
+- Files: lib/{theme.dart,main.dart,features/{news,simulator}.dart,widgets/*}, DESIGN.md. 60 tes lolos; News, Markets, Simulator dicek visual.
+- Open: dropdown terbuka, dialog, dan tooltip belum dicek visual; aset tak terpakai masih ada; belum commit.
+
+## 2026-12-08 (Price changes dan Headline mood)
+- Histogram memakai hijau/merah redup dengan garis nol; Headline mood jadi tabel (label, jumlah, porsi), donat dihapus.
+- Files: lib/widgets/pulse.dart, lib/theme.dart, DESIGN.md. 60 tes lolos; News dicek visual (desktop dan 500px).
+- Open: sama seperti entri sebelumnya; belum commit.
+
+## 2026-12-08 (tren sentimen 30 hari, heatmap violet)
+- News: histogram Price changes dan tabel Headline mood dihapus; ditambah garis sentimen rata-rata 50 saham 30 hari (50 permintaan tambahan, di-cache). Heatmap sektor violet (positif) / violet tua (negatif).
+- Files: lib/widgets/{pulse,market}.dart, lib/data/api.dart, lib/theme.dart, lib/features/{news,sectors}.dart, test/app_test.dart, DESIGN.md. 60 tes lolos; News desktop dicek visual.
+- Open: News kini ~150 permintaan saat dibuka (butuh endpoint ringkasan kalau lambat); lebar HP belum dicek ulang; belum commit.
+
+## 2026-12-08 (grafik sentimen hijau/merah)
+- Garis "News sentiment, 30 days" hijau di atas nol, merah di bawah, dengan garis nol. Heatmap sektor tetap violet.
+- Files: lib/widgets/{charts,pulse}.dart, DESIGN.md. 60 tes lolos; dicek visual.
+- Open: sama seperti entri sebelumnya; belum commit.
+
+## 2026-12-08 (perbandingan palet teks)
+- User belum puas dengan warna teks (hijau/merah terasa "vibecoded", violet kurang jenuh). Dibuat gambar perbandingan: A teal/merah TradingView, B hijau/merah bursa, C violet pekat/jingga. Kode aplikasi belum diubah.
+- Files: MEMORY.md saja (gambar di scratchpad).
+- Open: menunggu user memilih A/B/C.
+
+## 2026-12-08 (palet A diterapkan)
+- Naik teal #26A69A, turun merah #EF5350, violet teks #A970FF. Warna hanya pada perubahan harga, grafik, dan panah sentimen; skor, label, cashtag, volatilitas, stop-loss, dan metrik risiko putih.
+- Files: lib/theme.dart, lib/widgets/{common,pulse}.dart, lib/features/{news,sectors,simulator,stock_detail,headline_check}.dart, DESIGN.md. 60 tes lolos; News dan detail NVDA dicek visual.
+- Open: hasil simulasi dan hasil Check belum dicek visual; aset tak terpakai masih ada; belum commit.
+
+## 2026-12-08 (animasi)
+- Kilau tiap 4 detik pada petak sektor berskor positif; isi memudar masuk, transisi warna tab, garis pilihan heatmap, bintang watchlist. Tombol jeda pita harga kini menjeda semua gerak berulang.
+- Koreksi: Flutter web MEMBACA prefers-reduced-motion (disableAnimations); catatan lama yang menyebut sebaliknya salah. Animasi baru dan grafik mati kalau pengguna mematikan efek animasi; pita harga tetap jalan.
+- Files: lib/widgets/motion.dart (baru), market.dart, common.dart, test/app_test.dart, DESIGN.md. 61 tes lolos; kilau dicek lewat screenshot.
+- Open: kelancaran di HP asli belum diuji; belum commit.
+
+## 2026-12-08 (pita harga saat pindah halaman)
+- Harga tidak diambil ulang saat navigasi (sudah di-cache); yang terjadi pita baru sempat "Loading prices…". Kini data terakhir dipakai sebagai initialData; ada tes regresinya. 62 tes lolos.
+- Files: lib/widgets/market.dart, test/app_test.dart.
+- Open: kelancaran di mode release belum diukur; halaman daftar membangun semua baris sekaligus (pakai ListView.builder kalau masih lag); belum commit.
+
+## 2026-12-08 (skala tipografi)
+- Lima ukuran huruf (13/15/17/22/28) dengan peran tetap di semua halaman; header tabel dan istilah Learn dibedakan dari isinya.
+- Files: lib/{theme,main}.dart, lib/widgets/{common,market,pulse,search,logo}.dart, lib/features/*.dart (kecuali sectors.dart), DESIGN.md. 64 tes lolos, analyze bersih.
+- Open: belum dicek visual; belum commit.
+
+## 2026-12-08 (sidebar, pencarian global, ungu iris, tombol, layout, typeset, 3D)
+- Web: sidebar teks + pencarian di kiri atas (halaman, saham, berita hari ini) dengan saran bergaya kaca; ungu #5E4B9E / #B4A2E8; tombol solid ramping. 4 subagent Sonnet merapikan layout Movers/Watchlist/Simulator/Learn, 1 subagent typeset semua halaman.
+- Simulator: adegan three.js r128 (web/office3d, MIT, diunduh dari cdnjs dengan persetujuan user) di iframe; progres dari postMessage. pubspec: `web` jadi dependency langsung.
+- Files: lib/{main,theme}.dart, lib/features/*, lib/widgets/{search,office3d*,common,market}.dart, web/office3d/*, test/app_test.dart, DESIGN.md. analyze bersih, 64 tes lolos; Simulator (dijalankan sampai hasil), Movers, Watchlist, Learn, pencarian dicek di Chrome.
+- Open: pertanyaan subagent belum dijawab (tab Movers; metrik median dobel). Lebar HP, News/Markets/Sectors/Check/detail setelah typeset, dan dialog di atas iframe belum dicek visual. Belum commit.
+
+## 2026-12-08 (jeda animasi bot)
+- Di web, hasil simulasi ditahan 3 detik setelah job selesai supaya animasi bot terlihat (tidak ditahan saat error atau reduced motion).
+- Files: lib/features/simulator.dart, web/office3d/office.js.
+- Open: sama seperti entri sebelumnya.
+
+## 2026-12-08 (hasil di layar 3D)
+- Hasil simulasi digambar di layar dinding adegan 3D dan kamera meluncur ke layar; klik untuk keluar, klik layar untuk masuk lagi. Hasil teks di bawah adegan tetap ada.
+- Files: web/office3d/office.js, lib/widgets/office3d*.dart, lib/features/simulator.dart. 64 tes lolos; dicek di Chrome sampai hasil.
+- Open: user minta font seperti railway.com/dashboard (butuh sesi login; tunggu izin).
+
+## 2026-12-08 (hasil penuh di layar 3D, font Railway)
+- Di web lebar, seluruh hasil (metrik, kipas skenario, backtest, kontribusi risiko) hanya ada di layar dinding 3D; panel teks tampil sebagai cadangan kalau 3D tidak jalan atau layar sempit. Ringkasan untuk pembaca layar lewat Semantics.
+- Font aplikasi dan adegan 3D -> Inter (dicek di railway.com/dashboard dengan izin user: hanya Inter, h1 28/400).
+- Files: web/office3d/*, lib/features/simulator.dart, lib/widgets/{office3d*,common}.dart, lib/theme.dart, pubspec.yaml, DESIGN.md. 64 tes lolos; simulasi dicek di Chrome.
+- Open: GoogleSansFlex.ttf, Symbols.ttf, IBMPlexSerif-*, assets/sectors tidak terpakai (hapus sebelum commit); backtest di layar 3D dan 10 saham belum dicek visual; belum commit.
+
+## 2026-12-08 (News dua kolom, tipografi, ikon + logo sidebar, bersih-bersih)
+- News jadi dua kolom (stream berita kiri; pasar, sentimen, sektor, dan panel Stocks bertab kanan). Tracking Inter mengikuti ukuran; bobot 600 judul, 500 label/angka kecil, 400 isi.
+- Sidebar: logo mark (tanpa nama, digambar dari brand/volty-mark.svg, ungu iris) dan ikon Phosphor (diunduh dengan persetujuan user).
+- Dihapus (disetujui user): GoogleSansFlex, IBMPlexSerif, Symbols.ttf, assets/sectors. Tab Movers disetujui user.
+- Files: lib/{main,theme}.dart, lib/features/{news,stock_detail}.dart, lib/widgets/{brand,common,market}.dart, assets/fonts, pubspec.yaml, DESIGN.md. 64 tes lolos; News dan Markets dicek visual.
+- Open: lebar HP belum dicek; favicon/ikon Android masih lama; assets/brand tidak dipakai; belum commit.
+
+## 2026-12-08 (shell ala Railway)
+- Sidebar lebih gelap (#070708) tanpa garis; area utama jadi panel bersudut 14px dengan garis 1px, berjarak 8px.
+- Files: lib/{main,theme}.dart, DESIGN.md. 64 tes lolos; News dicek visual.
+- Open: sama seperti entri sebelumnya; belum commit.
+
+## 2026-12-08 (News lebih ringkas, warna panel)
+- Item berita jadi dua baris (ticker, waktu, sentimen + tombol bendera; lalu judul lebih besar). Nama perusahaan, sumber, dan skor pindah ke tooltip. Subtitle dan nilai grafik diringkas.
+- Panel utama web sewarna sidebar (#070708).
+- Files: lib/widgets/{common,pulse,charts,market}.dart, lib/features/news.dart, lib/data/format.dart, lib/main.dart, DESIGN.md. 64 tes lolos; News dicek visual.
+- Open: tooltip tidak tersedia tanpa hover (HP: tekan lama); belum commit.
+
+## 2026-12-08 (violet lebih terang, penanda pilihan heatmap)
+- Violet -> #6E56CF / #BAA7FF (aplikasi, logo, adegan 3D). Petak sektor terpilih: yang lain diredupkan 58%, tanpa garis tepi.
+- Files: lib/theme.dart, lib/widgets/market.dart, web/office3d/office.js, DESIGN.md. 64 tes lolos; Sectors dicek visual (pada 42%).
+- Open: belum commit.
+
+## 2026-12-08 (commit dan push)
+
+- Frontend, dokumen, perubahan backend, dan penghapusan frontend/README.md di-commit lalu di-push ke origin/torbob atas permintaan pengguna, tanpa co-author.
+- Tidak ikut: app/anti-slop/ dan experiment/app_labels/alpaca_classification_report.txt.

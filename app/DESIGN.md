@@ -2,65 +2,33 @@
 ---
 version: 1.0
 name: volty
-description: "A calm, trustworthy stock-news and risk app for retail investors. Clean white and soft-lavender canvases, Inter / SF Pro typography with tight headlines, and one electric-violet brand colour. The logo is a white bird in flight on a violet tile: news taking off before the price moves."
+description: "Dense dark market app in the manner of Stockbit: Twitch colours, Inter type, flat surfaces with soft corners."
 
 colors:
-  primary: "#8B3DFF"        # electric violet: actions, links, key numbers, selected states
-  primary-strong: "#6A24E6" # hover / pressed, text-on-white links when extra contrast is needed
-  primary-light: "#A26BFF"  # primary on dark backgrounds
-  primary-soft: "#EFE6FF"   # tints: selected rows, chips, highlight bands
-  on-primary: "#FFFFFF"
-  background: "#FFFFFF"
-  surface: "#F5F5F7"        # panels and alternating sections
-  surface-violet: "#F1EAFF" # brand-tinted surfaces (onboarding, empty states)
-  ink: "#1A0B3D"            # headings, wordmark, body text
-  text-muted: "#6E6E73"     # secondary text (5.1:1 on white)
-  border: "#D2D2D7"
-  dark-background: "#12062E"
-  dark-surface: "#1A0B3D"
-  dark-text: "#F5F0FF"
-  dark-text-muted: "#A1A1A6"
-  accent: "#FF6FAE"         # pink, used sparingly (logo beak, small highlights); never for text
-  data-up: "#8B3DFF"        # positive sentiment / up move in charts
-  data-down: "#6E6E73"      # negative sentiment / down move (pair with an arrow or label, not colour alone)
+  primary: "#6E56CF"        # violet: filled buttons, logo, positive sector
+  primary-text: "#BAA7FF"   # purple text: active menu/tab, links
+  gain: "#26A69A"           # price up, positive arrow
+  loss: "#EF5350"           # price down, negative arrow
+  primary-soft: "#291F43"
+  background: "#0E0E10"     # phone screens, dialogs
+  shell: "#070708"          # web window, sidebar and main panel
+  surface: "#18181B"
+  surface-raised: "#1F1F23"
+  text: "#EFEFF1"
+  text-muted: "#ADADB8"     # secondary text
+  border: "#2F2F35"
 
 typography:
-  display:
-    fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter Display', Inter, 'Helvetica Neue', Arial, sans-serif"
-    fontSize: 48px
-    fontWeight: 600
-    lineHeight: 1.08
-    letterSpacing: -0.015em
-  heading:
-    fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter Display', Inter, 'Helvetica Neue', Arial, sans-serif"
-    fontSize: 28px
-    fontWeight: 600
-    lineHeight: 1.15
-    letterSpacing: -0.01em
-  body:
-    fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', Inter, 'Helvetica Neue', Arial, sans-serif"
-    fontSize: 17px
-    fontWeight: 400
-    lineHeight: 1.47
-    letterSpacing: -0.011em
-  label:
-    fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', Inter, 'Helvetica Neue', Arial, sans-serif"
-    fontSize: 13px
-    fontWeight: 600
-    lineHeight: 1.3
-  numeric:
-    fontFeatureSettings: "'tnum'"   # tabular figures for prices, percentages and tables
+  display: "Inter 600"
+  body: "Inter"
+  scale: [13, 15, 17, 22, 28]   # meta, body, heading, title, hero
 
 spacing:
   base: 4px
   scale: [4, 8, 12, 16, 20, 24, 32, 40, 56, 72]
 
 radius:
-  sm: 8px
-  md: 14px
-  lg: 22px      # cards and panels
-  icon: 22.5%   # app icon tile (58px on a 256px tile)
-  pill: 980px
+  all: 10px     # soft corners; company logos are circles
 
 motion:
   duration-fast: 120ms
@@ -72,72 +40,56 @@ breakpoints: [640px, 834px, 1070px, 1440px]
 
 ## Rationale
 
-volty turns hundreds of English-language headlines into a sentiment score and a volatility forecast for Indonesian retail investors. The design has to feel calm and trustworthy (it shows risk numbers) while staying friendly enough for people who are not professional traders. The system borrows Apple's restraint: generous whitespace, one brand colour, typography doing most of the work, and no decorative chrome. The personality comes from the violet brand colour and the bird mark.
+Dark market dashboard in the manner of Twitch (colour), set in Inter. Dense, flat, readable at night when the US market is open.
 
-## 1. Logo
+## 1. Brand
 
-The mark is a **white bird in flight** with raised wings, a small crest, a pink beak and a violet capsule eye, sitting on a **violet gradient tile** (#9C5BFF → #5B21D6). The bird stands for news taking off before the price moves; "volty" combines volatility and volt.
+The app UI shows no wordmark or logo (user decision, 2026-12-07). `app/brand/` remains for the icon, favicon and documents.
 
-| File (`app/brand/`) | Use |
-|---|---|
-| `volty-app-icon.svg` | App icon, favicon, social avatar |
-| `volty-app-icon-dark.svg` | App icon on dark surfaces |
-| `volty-mark.svg` | Square mark (same as the app icon) |
-| `volty-logo.svg` | Mark + wordmark on light backgrounds (header, slides) |
-| `volty-logo-dark.svg` | Mark + wordmark on dark backgrounds |
-| `volty-wordmark.svg` | Wordmark only, for formal documents |
+## 2. Colour
 
-Rules:
-- The wordmark is lowercase **"volty" in Inter Display Bold**, converted to outlines, tracking -3 at 92px. Never retype it in a live font.
-- Wordmark colour is ink #1A0B3D on light and #F5F0FF on dark.
-- Keep clear space around the mark of at least 25% of the tile width. Minimum size: 24px for the icon, 96px wide for the lockup.
-- Do not recolour the bird, rotate the tile, add shadows or outlines, or place the white bird directly on a light background without its tile.
-
-## 2. Color
-
-**Restrained strategy:** neutrals carry the surface; violet is the only interactive colour and stays at roughly 10% of any screen.
-
-- **Primary #8B3DFF** for buttons, links, focus rings, selected states and the key number on a card. White text on it is 5.0:1 (AA).
-- **Primary-strong #6A24E6** for hover/pressed and for small violet text where extra contrast helps.
-- **Primary-light #A26BFF** replaces primary on dark backgrounds (6.1:1 on #000).
-- **Soft violet #EFE6FF / #F1EAFF** for tinted surfaces and selected rows, never for text.
-- **Ink #1A0B3D** for all body and heading text; **#6E6E73** for secondary text (5.1:1 on white, 4.7:1 on #F5F5F7).
-- **Pink #FF6FAE** is a small brand accent only (the beak, a badge dot). Do not use it for text or data.
-- **No red/green for sentiment.** Positive is violet, negative is grey, and both always carry an arrow (↑ ↓) or a label so colour is never the only signal.
+- Dark theme only. Purple marks what is active or clickable; the active menu or tab is **purple text only**, never a purple pill.
+- Restrained colour (user decision, 2026-12-08): teal and red only on price change numbers, charts and sentiment arrows; scores, sentiment words, cashtags, volatility levels, stop prices and risk metrics are white. Never colour alone: keep the arrow, sign or word.
 
 ## 3. Typography
 
-One family in several weights, matching the project slides:
+**Inter** only, as on the Railway dashboard (user decision, 2026-12-08; checked there: body 14/400, h1 28/400, labels 500-600). Our scale: 13 meta, 15 body and UI, 17 section heading, 22 metric figures, 28 page title and hero. Weights: 600 page titles, section headings and large figures; 500 labels, row titles, small figures and the selected item; 400 body. Tracking follows Inter's size formula (tighter as type grows). Tabular figures for numbers. OFL.
 
-- **Apple devices** render the real **SF Pro** through `-apple-system`. SF Pro is used only as the system UI font at runtime; it is never embedded in brand assets.
-- **Everywhere else** the app loads **Inter** (variable, with optical sizes so large headings use the Inter Display cut). Inter is OFL-licensed (`app/brand/Inter-LICENSE.txt`).
-- Headings: weight 600, slightly negative tracking (-0.015em display, -0.01em headings), `text-wrap: balance`.
-- Body: 17px / 400 / 1.47, tracking -0.011em, max line length about 70 characters.
-- Bold inside text is 600, not 700.
-- Prices, percentages and table columns use tabular figures (`tnum`) and right alignment.
+## 4. Components and layout
 
-## 4. Components
+Character after Stockbit (user decision, 2026-12-08): compact, tabular, stream-first.
 
-- **Cards and panels:** white on #F5F5F7 (or #F5F5F7 on white), radius 22px, no shadow; separate with spacing, not borders.
-- **Buttons:** primary = violet fill, white 15–17px semibold label, pill radius, min height 44px. Secondary = violet text on #EFE6FF. Tertiary = violet text link.
-- **Sentiment chips:** pill, 13px semibold. Positive: violet text on #EFE6FF with ↑. Neutral: ink on #F5F5F7. Negative: #6E6E73 on #F5F5F7 with ↓.
-- **Charts:** one violet series for the subject, greys for comparison, thin #D2D2D7 gridlines, values labelled directly.
-- **Disclaimer:** the mandatory "not investment advice" text is 13px #6E6E73, always visible on forecast screens, never hidden behind a tap.
+- Web shell as on Railway: the sidebar sits on the darker window colour with no border; the main area is one inset panel (8px margin top, right, bottom; 14px corners; 1px border).
+- Web: text sidebar on the left; main column starts with a left-aligned search (pages, stocks, today's news) over the price ticker. Phones: text bottom bar and a "More" sheet.
+- Search suggestions are the only glass surface (blur 22, 62% surface, 12% white edge).
+- Buttons: 40px high, 8px corners, 15px medium; primary solid iris, secondary outlined.
+- Page titles 22px; no figure larger than 30px.
+- Stock lists are tables with column headers; sparklines are green or red by direction.
+- News is a stream with cashtags ($NVDA), two lines per item: tickers, time, sentiment word with arrow and a flag button; then the headline (17px, lead 22px). Company, source and score live in tooltips. News charts show values only on hover.
+- News is two columns: the news stream first (left), then market trends, sector heatmap and one tabbed Stocks panel (Gainers, Losers, Volatile, Covered, Watchlist).
+- Sidebar: app mark only (no name) in deep iris, then Phosphor icon + label per page.
+- News charts are two line trends: average price (1 month) and average news sentiment (30 days, green above zero and red below).
+- Sector tiles are a colour heatmap (no photos): violet #6E56CF positive, dark violet #291F43 negative (user decision, an exception to green/red). Sectors have no identity colours.
+- Fields are outlined (1px), with the label above; no floating labels, switches or chips. Forms are at most 720px wide.
+- Company logos are circles. No gradient fills, no ripple effects, no boxed hero post; the heatmap is one block split by 1px lines.
+- Sections are flat, separated by a 1px rule; no card boxes. No progress bars or gauge meters.
+- Only explain what a number cannot say by itself; no filler subtitles.
+- Stock logos: assets/logos (trademarks of their owners, used only to identify the stock).
+- No persistent disclaimer banner (user decision); the "not investment advice" sentence lives in Learn > Limitations. This differs from PLAN.md section 5.
 
-## 5. Spacing and layout
+## Motion
 
-Base unit 4px. Use 16–24px inside cards, 32–56px between sections. Mobile-first: single column under 640px, two columns from 834px, the full dashboard grid from 1070px. Tap targets are at least 44×44px.
+- Sector tiles with a positive score get a diagonal shine every 4s (user request).
+- Otherwise motion only marks a change of state: loaded content fades in (220ms), tab colour (150ms), heatmap selection (other tiles dim to 58%, 180ms), watch star scales (220ms); charts draw once.
+- No page-load choreography or list stagger.
+- The ticker's pause button pauses the ticker and the shine.
 
-## 6. Motion
-
-Short and functional: 120ms for hover/press feedback, 200ms for panel and state changes, ease-out-quart. No bounce. Every animation has a `prefers-reduced-motion` fallback (instant or a simple crossfade).
+- Simulator (web only): an interactive three.js trading floor (web/office3d). Its wall screen shows the real job progress; the bots are decoration. Drag rotates, clicking a bot shows its task; static when reduced motion is on.
 
 ## Accessibility
 
-- Body text ≥ 4.5:1, large text ≥ 3:1. Checked pairs: #1A0B3D on #FFFFFF (18:1), #6E6E73 on #FFFFFF (5.1:1), white on #8B3DFF (5.0:1), #A26BFF on #12062E (5.6:1).
-- Visible focus ring: 2px solid #8B3DFF with 2px offset (#A26BFF on dark).
-- Colour never carries meaning alone (arrows, labels, or icons for sentiment and direction).
-- All logo images have alt text ("volty").
+- Body text at least 4.5:1. Visible 2px purple focus ring. Colour never carries meaning alone.
+- Charts and transitions follow the reduced-motion setting where Flutter reports it; the ticker runs unless paused.
 
 </design-context>
 

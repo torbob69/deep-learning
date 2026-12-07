@@ -1,0 +1,2 @@
+Phosphor Icons (Phosphor.ttf), https://github.com/phosphor-icons/web
+MIT License, Copyright (c) Phosphor Icons.

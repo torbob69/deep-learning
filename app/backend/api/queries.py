@@ -150,6 +150,12 @@ def close_before(conn, ticker, day):
         {"ticker": ticker, "day": day}).first()
 
 
+def sigma_rows(conn, ticker, start, end):
+    return conn.execute(text(
+        "select day, sigma from vol_daily where ticker = :ticker and day between :start and :end order by day"),
+        {"ticker": ticker, "start": start, "end": end}).all()
+
+
 def sigma_history(conn, ticker, before_day, count=252):
     rows = conn.execute(text(
         "select sigma from vol_daily where ticker = :ticker and day < :day order by day desc limit :count"),

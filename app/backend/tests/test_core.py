@@ -4,7 +4,7 @@ from datetime import date, datetime, timedelta, timezone
 import pytest
 
 from core.aggregation import badge, daily_summary, sector_sentiment
-from core.cleaning import alias_regex, dedup_title, relevant_tickers
+from core.cleaning import alias_regex, clean_text, dedup_title, relevant_tickers
 from core.forecast import DEFAULT_KAPPA, fit_kappa, kappa_for, sigma_hat
 from core.price_range import price_range
 from core.sentiment_day import sentiment_day
@@ -110,3 +110,9 @@ def test_shifted_sentiment_and_week():
     assert shifted_sentiment(days, sentiment) == [0.62, 0.0]
     assert is_first_trading_day_of_week(date(2026, 3, 9), date(2026, 3, 6))
     assert not is_first_trading_day_of_week(date(2026, 3, 5), date(2026, 3, 4))
+
+
+def test_clean_text_matches_training_preprocessing():
+    raw = "@john $AAPL falls 5 % ( again ) #Earnings https://t.co/abc  📉"
+    assert clean_text(raw) == "@user $ticker falls 5% (again) Earnings chart decreasing"
+    assert clean_text("Price Target to $306 From $295") == "Price Target to $306 From $295"

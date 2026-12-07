@@ -1,6 +1,8 @@
 import os
 from pathlib import Path
 
+from core.cleaning import clean_text
+
 MAX_LENGTH = 64
 BATCH_SIZE = 64
 _state = {}
@@ -28,9 +30,12 @@ def score_texts(texts):
     state = _load()
     torch = state["torch"]
     id2label = state["model"].config.id2label
+    cleaned = []
+    for text in texts:
+        cleaned.append(clean_text(text))
     results = []
     for start in range(0, len(texts), BATCH_SIZE):
-        batch = state["tokenizer"](texts[start:start + BATCH_SIZE], truncation=True,
+        batch = state["tokenizer"](cleaned[start:start + BATCH_SIZE], truncation=True,
                                    max_length=MAX_LENGTH, padding=True, return_tensors="pt").to(state["device"])
         with torch.no_grad():
             probs = state["model"](**batch).logits.softmax(-1).cpu().tolist()

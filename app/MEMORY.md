@@ -230,3 +230,10 @@
 - Antrean simulasi maks 20 (dari 100); limit global simulasi 10/menit (dari 30); koneksi WebSocket dibatasi 30 menit.
 - Belum diperbaiki (menunggu keputusan): rate limit per client_id bisa dilewati (solusi: login Google atau limit per IP lewat CF-Connecting-IP); port 8000 dan deploy ditunda sampai frontend siap; latensi /headline/check 4,3 detik perlu diukur ulang saat worker idle.
 - Login Google bertentangan dengan PRD §2 (login di luar scope); perlu persetujuan sebelum diubah.
+
+## 2026-12-07 (samakan preprocessing dan versi inference dengan training)
+- `clean_text` dari `experiment/main.ipynb` dipindah ke `core/cleaning.py` dan dipakai `score_texts` (api dan worker). torch/transformers/tokenizers/dll dikunci ke versi `experiment/requirements-local.txt`.
+- Skrip baru `experiment/app_eval/check_parity.py` membandingkan prediksi aplikasi dengan `preds/..._tw_test.npy`.
+- Files: `backend/core/cleaning.py`, `backend/ml/sentiment.py`, `backend/requirements.txt`, `backend/tests/test_core.py`, `experiment/app_eval/check_parity.py`.
+- Teruji: 121 passed, 16 skipped; clean_text identik dengan notebook pada 17.950 teks. Belum: build image Docker, dan check_parity dengan model asli (bobot tidak ada di mesin ini).
+- Open: `docker compose build`, jalankan check_parity (perintah ada di docstring), cek forecast Chronos-2 masih jalan dengan transformers 5.24.1. Headline lama di database masih memakai skor tanpa clean_text (belum di-skor ulang).

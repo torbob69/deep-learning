@@ -1,9 +1,31 @@
 import re
 from datetime import timedelta
 
+import emoji
+
 
 # perusahaan lain yang namanya memuat ticker kita
 NOT_THIS_STOCK = {"NUE": re.compile(r"NUE Power", re.IGNORECASE)}
+
+
+def emoji_to_text(emoji_char, emoji_info):
+    if emoji_char in "©®™":
+        return emoji_char
+    name = emoji_info["en"].strip(":").replace("_", " ")
+    return " " + name + " "
+
+
+# harus sama persis dengan clean_text di experiment/main.ipynb, karena model dilatih pada teks hasil fungsi itu
+def clean_text(text):
+    text = re.sub(r"https?://\S+", "", text)
+    text = re.sub(r"(?<!\w)@\w+", "@user", text)
+    text = re.sub(r"\$[A-Za-z]{1,6}\b", "$ticker", text)
+    text = re.sub(r" ([,.;:!?%)'])", r"\1", text)
+    text = re.sub(r"\( ", "(", text)
+    text = re.sub(r"(?<!\w)#(\w+)", r"\1", text)
+    text = emoji.replace_emoji(text, replace=emoji_to_text)
+    text = re.sub(r"\s+", " ", text)
+    return text.strip()
 
 
 def normalize_title(title):

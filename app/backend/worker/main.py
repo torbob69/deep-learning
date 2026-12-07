@@ -26,5 +26,7 @@ if __name__ == "__main__":
     # next_run_time: tanpa ini fetch pertama baru 30 menit setelah worker start
     scheduler.add_job(safe(fetch_news_with_fallback), "interval", minutes=30,
                       next_run_time=datetime.now(timezone.utc))
-    scheduler.add_job(safe(run_daily), CronTrigger(day_of_week="mon-fri", hour=9, minute=0))
+    # misfire_grace_time=None: job yang terlewat saat laptop sleep tetap dijalankan begitu bangun
+    scheduler.add_job(safe(run_daily), CronTrigger(day_of_week="mon-fri", hour=9, minute=0),
+                      misfire_grace_time=None, coalesce=True)
     scheduler.start()

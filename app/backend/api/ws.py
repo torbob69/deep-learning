@@ -19,6 +19,7 @@ logger = logging.getLogger("volty.api")
 # uvicorn buffers a whole frame before the app sees it, so --ws-max-size must be set as well
 MAX_MESSAGE_BYTES = 2048
 MAX_CONNECTIONS = 100
+MAX_LIFETIME_SECONDS = 1800  # koneksi yang diam tetap menahan slot, jadi dibatasi umurnya
 MAX_TOPICS = 20
 MAX_MESSAGES_PER_MINUTE = 10
 MAX_REPLAY = 500
@@ -242,12 +243,15 @@ async def websocket_endpoint(websocket: WebSocket):
         hub.start()
         tasks = [asyncio.create_task(read_loop(websocket, subscriber)),
                  asyncio.create_task(write_loop(websocket, subscriber))]
-        done, _ = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
-        try:
-            code = done.pop().result()
-        except Exception:
-            logger.exception("websocket connection failed")
-            code = 1011
+        done, _ = await asyncio.wait(tasks, timeout=MAX_LIFETIME_SECONDS, return_when=asyncio.FIRST_COMPLETED)
+        if not done:
+            code = 1000
+        else:
+            try:
+                code = done.pop().result()
+            except Exception:
+                logger.exception("websocket connection failed")
+                code = 1011
         if code is not None:
             try:
                 await websocket.close(code=code)

@@ -132,10 +132,10 @@ def test_rate_limit_per_client_and_global(client, jobs):
         assert client.post("/simulations", json=body()).status_code == 201
     assert client.post("/simulations", json=body()).status_code == 429
     codes = []
-    for index in range(30):
+    for index in range(10):
         codes.append(client.post("/simulations", json=body(client_id=f"other-client-{index}")).status_code)
     assert 429 in codes
-    assert len(jobs.inserted) == 30
+    assert len(jobs.inserted) == 10
 
 
 def test_get_job_returns_stored_error(client, jobs):
@@ -463,7 +463,7 @@ def test_db_failed_job(db):
     job_id = post_job(client)
     assert simulation.run_next_job()
     job = client.get("/simulations/" + job_id).json()
-    assert (job["status"], job["error"]) == ("failed", "simulasi gagal dijalankan")
+    assert (job["status"], job["error"]) == ("failed", "forecast belum tersedia untuk NVDA")
     with db.connect() as conn:
         assert "forecast belum tersedia" in conn.execute(text("select error from sim_jobs")).scalar()
     assert all_events(db)[-1][2] == {"job_id": job_id, "status": "failed"}

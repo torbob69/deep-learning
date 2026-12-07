@@ -8,7 +8,7 @@ from api.schemas import SimulationRequest
 
 router = APIRouter()
 
-MAX_QUEUED = 100
+MAX_QUEUED = 20
 FAILED_MESSAGE = "simulasi gagal dijalankan"
 
 

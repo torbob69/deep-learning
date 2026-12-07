@@ -217,3 +217,16 @@
 - Keamanan (skill security-audit, mode panduan, BUKAN audit penuh): token Finnhub pindah ke header (sebelumnya bisa masuk log saat error; belum pernah terjadi); api tidak lagi menerima key Alpaca/Finnhub/tunnel dan tidak me-mount cache HF; rate limit global `/stoploss`.
 - Terbuka (risiko diterima/belum diperbaiki): container jalan sebagai root; slot WebSocket dan limit global bisa dihabiskan satu penyerang; `GET /simulations/{id}` hanya dilindungi UUID; `/docs` terbuka; port 8000 terbuka ke LAN; Flutter harus hanya membuka URL berita http(s).
 - Belum di-commit.
+
+## 2026-12-07 (hasil tester dan auditor)
+- Tes `test_db_failed_job` diperbarui: pesan UserError ditampilkan (perubahan yang disengaja), bukan pesan umum.
+- Antrean simulasi maks 20 (dari 100); limiter global simulasi 10/menit (dari 30); koneksi WebSocket dibatasi 30 menit.
+- Belum diperbaiki (menunggu keputusan): rate limit per client_id bisa dilewati; kemungkinan solusinya login Google (client_id diganti user id terverifikasi) atau limiter per IP lewat CF-Connecting-IP; port 8000 dan deploy ditunda sampai frontend siap.
+- Belum diukur: latensi /headline/check 4,3 detik pada panggilan pertama (ulangi saat worker idle).
+- Auth Google bertentangan dengan PRD §2 (login di luar scope) dan perlu persetujuan sebelum diubah.
+
+## 2026-12-07 (hasil tester dan auditor, lanjutan)
+- Tes `test_db_failed_job` diperbarui: UserError ditampilkan (perubahan disengaja). Tes `test_rate_limit_per_client_and_global` disesuaikan ke limit global 10.
+- Antrean simulasi maks 20 (dari 100); limit global simulasi 10/menit (dari 30); koneksi WebSocket dibatasi 30 menit.
+- Belum diperbaiki (menunggu keputusan): rate limit per client_id bisa dilewati (solusi: login Google atau limit per IP lewat CF-Connecting-IP); port 8000 dan deploy ditunda sampai frontend siap; latensi /headline/check 4,3 detik perlu diukur ulang saat worker idle.
+- Login Google bertentangan dengan PRD §2 (login di luar scope); perlu persetujuan sebelum diubah.

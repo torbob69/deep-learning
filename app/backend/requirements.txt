@@ -7,3 +7,6 @@ pandas
 numpy
 pandas_market_calendars
 pytest
+yfinance
+httpx
+apscheduler

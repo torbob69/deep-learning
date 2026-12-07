@@ -102,3 +102,44 @@
 - `backend/Dockerfile` jadi multistage (builder → runtime); aturan baru "Docker" ditambahkan ke AGENTS.md.
 - Files: app/backend/Dockerfile, app/AGENTS.md
 - Open: build belum diuji (Docker Desktop mati).
+
+## 2026-12-07 (Bab 2, bagian 1: seed + harga + σ)
+- Bab 1 BE terbukti: compose up (db healthy, api, worker), `/health` ok, migrasi membuat 14 tabel. Model DeBERTa ada di `app/models/` (di-ignore git); `.env` tidak dibaca agent (rahasia).
+- Ditambah: `db/session.py`, `worker/seed.py` (50 saham), `worker/prices.py` (yfinance auto_adjust sejak 2018 → `prices_daily`, σ GK+overnight → `vol_daily`, upsert idempotent). Dijalankan: 50 saham, 112.200 baris harga (2018-01-02 s/d 2026-12-04), 112.150 baris σ. Dependency baru: yfinance, httpx, apscheduler.
+- Files: app/backend/db/session.py, worker/seed.py, worker/prices.py, requirements.txt
+- Open: fetch berita (Alpaca + Finnhub), skor DeBERTa, `sentiment_daily`, κ, penyusun input Chronos + forecast, job harian 09:00 + catch-up, backfill. Perlu torch/transformers/chronos-forecasting di requirements (image besar; pakai torch CPU). σ belum dibandingkan dengan dataset eksperimen (`dataset/chronos` tidak ada di repo saat dicek).
+
+## 2026-12-07 (Bab 2, bagian 2: berita → skor → sentiment_daily)
+- Ditambah: `worker/news_sources.py` (Alpaca + Finnhub Benzinga, retry, paging, split jendela), `worker/news.py` (simpan headline idempotent, hari sentimen, relevansi alias, dedup judul 48 jam, skor DeBERTa, event `news.updated`, catatan `pipeline_runs`), `worker/sentiment_daily.py` (tutup hari, 50 baris/hari termasuk s=0,n=0), `worker/calendar.py`, `ml/sentiment.py` (DeBERTa dari `MODEL_DIR`, label dari `config.json`). requirements: torch CPU + transformers. Compose me-mount `./models:/models:ro` dan menimpa `MODEL_DIR` ke path container.
+- Env var diseragamkan ke `ALPACA_API_KEY_SECRET` (sesuai `.env` user) di kode, `.env.example`, PRD, ARCHITECTURE.
+- Diuji nyata (Alpaca gratis OK): 2–7 Des → 259 headline, 259 skor (197 neutral, 32 neg, 30 pos), 260 tautan relevan, ulang fetch = 0 baris baru; `sentiment_daily` 4 & 7 Des = 50 baris/hari.
+- Files: app/backend/{worker,ml}/*, requirements.txt, docker-compose.yaml, .env.example, PRD.md, ARCHITECTURE.md
+- Open: κ + penyusun input Chronos + forecast (`ml/chronos.py`, `CHRONOS_REVISION`), job harian 09:00 + catch-up + fallback Finnhub saat Alpaca gagal + scheduler, backfill (Finnhub 10 Des 2025–28 Apr 2026, Alpaca sejak 29 Apr), tes pipeline. Fetch live 8 jam (S_live) dihitung saat dibaca (Bab 3). Dedup: berita yang datang terlambat tidak membalik is_duplicate baris yang sudah ada selain lewat MARK_DUPLICATES pada norm yang sama.
+
+## 2026-12-07 (κ awal 1,37, cek DeBERTa, torch CUDA)
+- κ awal diubah 1,21 → 1,37 (REPORT 9: periode Des 2025–Jun 2026 = kondisi backfill aplikasi): `core/forecast.py`, PLAN (6.7, §9), PRD, ARCHITECTURE 7.2, ERD 3.7b. Contoh angka 1,21 di PLAN/tes tidak diubah.
+- Cek model DeBERTa (GPU, venv experiment): tidak rusak. PhraseBank 50Agree F1 0,948 (data latih, distribusi prediksi sama dengan label), Twitter valid F1 0,877 (REPORT TW test 0,875), FiQA ±0,05 F1 0,548 (REPORT 0,563), `id2label` 0 neg/1 pos/2 neu. 76% neutral di berita Alpaca (197/259) wajar: headline berita korporat memang netral, mirip PhraseBank (59%) dan Twitter (66%).
+- Temuan: semua artikel Alpaca 2–7 Des bersumber `fiscal.ai`, bukan Benzinga seperti di PRD/PLAN.
+- Torch → CUDA: requirements tanpa extra-index CPU, `ml/sentiment.py` memakai cuda bila ada, compose memberi GPU (`deploy.resources.reservations.devices`) ke api dan worker.
+- Open: build image GPU gagal karena Docker Desktop tidak bisa resolve DNS (registry/pypi), image lama masih CPU. Setelah jaringan Docker pulih: `docker compose build`, cek `torch.cuda.is_available()` di container (butuh NVIDIA toolkit di Docker Desktop/WSL2).
+- (update) Image GPU berhasil dibangun: torch 2.15.0+cu132, `torch.cuda.is_available()` True (RTX 4060) di container worker. Ukuran image 9,56 GB (api dan worker berbagi layer). Dockerfile pakai `pip --retries 10 --timeout 120` karena koneksi container ke PyPI lambat (~0,7 MB/s), build pertama ±1 jam; build berikutnya cepat selama requirements.txt tidak berubah.
+
+## 2026-12-07 (Bab 2, bagian 3: Chronos-2, κ, job harian, backfill)
+- Ditambah: `ml/chronos.py` (Chronos2Pipeline, revisi dari `CHRONOS_REVISION`, GPU, keluaran di-exp ke σ), `worker/forecast.py` (susun konteks 512 hari + S digeser, upsert `vol_forecasts`), `worker/kappa.py` (κ mingguan dari 60 hari bursa, minimal 20 hari target, tanpa kebocoran), `worker/daily.py` (catch-up + job harian: berita → tutup hari sentimen → harga → κ → forecast → event; fallback Finnhub), `worker/main.py` (APScheduler NY: berita tiap 30 menit, harian 09:00 Sen–Jum, catch-up saat start), `worker/backfill.py` (resumable per langkah lewat `pipeline_runs`). `requirements-chronos.txt` terpisah supaya layer torch tidak diunduh ulang. HF cache host di-mount ke container.
+- Diuji: forecast 1 hari = 1.050 baris, NVDA q50 ≈ 4,9% di 7 Des. Bug ditemukan dan diperbaiki: `fit_week` IndexError untuk target di luar kalender.
+- Insiden: `docker compose up -d` menyalakan worker permanen yang menjalankan catch-up 400 hari tanpa berita historis dan mencemari `vol_forecasts`, `sentiment_daily`, `kappa_fits`; semua dibersihkan, worker dihentikan selama backfill.
+- Backfill sedang berjalan (berita Finnhub per 14 hari → Alpaca → sentiment_daily → forecast walk-forward → κ). Langkah κ memakai kode lama di proses yang sedang jalan; setelah selesai jalankan ulang `python -m worker.backfill` (idempoten) untuk mengisi `kappa_fits` dengan kode yang sudah diperbaiki, lalu cek QLIKE vs EWMA dan κ 1,1–1,5.
+- Open: cek kewajaran backfill (QLIKE `chronos2+s`×κ < EWMA, κ 1,1–1,5), nyalakan worker (`docker compose up -d worker`) setelah backfill, tes pipeline (catch-up 2 hari), labeli 100 headline (tugas ML). Hari pertama 10 Des 2025 jendela beritanya parsial (mulai 00:00 UTC).
+
+## 2026-12-07 - FastAPI read API (Bab 3)
+- Added read endpoints (/stocks, /news/today, /stocks/live-sentiment, /sectors/today, /stocks/{ticker}, /prices, /sentiment, /range), POST /stoploss (no hit_prob_1m yet), /health (db + last fetch_news), POST /headline/check, POST /feedback/label. Reuse core/ for all formulas; errors are `{"detail": "..."}` (400/404/422/429/413/503).
+- In-process sliding-window rate limit per client_id (header X-Client-Id or body) plus a global cap per endpoint; limiters for /simulations already defined in api/ratelimit.py. Security review done for headline/check and feedback/label (body size cap, key cap, fullmatch client id, generic errors).
+- Tests: tests/test_api.py (45 tests total pass) mock api.queries, not a real DB; SELECTs were checked read-only against the live db via psql.
+- Files: backend/api/{main,deps,schemas,queries,ratelimit}.py, backend/api/routers/{read,forecast,headline}.py, backend/tests/{conftest,test_api}.py.
+- Open: range/stoploss untested on real data (vol_forecasts empty during backfill); rate limit is per process (single uvicorn worker only) and behind the tunnel the IP fallback is the tunnel IP; hit_prob_1m and /simulations in Bab 5; sectors/today and headline s_today use the latest sentiment_daily day, which may be an all-zero day not yet filled.
+
+## 2026-12-07 (tes pipeline + sinkron docs)
+- Tes `backend/tests/test_pipeline.py` (9 tes): store_articles idempotent, hari sentimen Rabu 09:00 NY -> Kamis, artikel tanpa alias is_relevant=false, 1 headline 2 perusahaan = 2 baris headline_stocks, sentiment_daily 50 baris (s=0,n=0 tanpa berita), `fit_week` None dengan <20 hari target dan tanpa forecast target >= hari minggu, catch-up `missing_forecast_days`. Tes DB di-skip kalau `TEST_DATABASE_URL` kosong; `score_texts` di-mock, tanpa GPU. Dijalankan di DB sementara `volty_test` lewat `docker compose run --rm --no-deps -v backend:/app:ro worker` (alembic upgrade head lalu pytest; DB di-drop sesudahnya). Hasil: 9 lulus; `venv pytest -q` 46 lulus, 8 skip.
+- Docs: PRD §3 (tabel berita live), PLAN §4 (dua baris) dan §10 (dua poin), ARCHITECTURE diagram 2 baris diubah: artikel Alpaca = `fiscal.ai`, bukan Benzinga; distribusi S backfill vs live bisa berbeda. Env `ALPACA_API_KEY_SECRET` sudah konsisten di kode, `.env.example`, docs.
+- Files: backend/tests/test_pipeline.py, PRD.md, PLAN.md, ARCHITECTURE.md, MEMORY.md.
+- Open: tidak ada bug worker/core ditemukan. Perlu diputuskan apakah live Alpaca difilter/diukur terhadap Benzinga (cek skala N dan S saat backfill selesai).

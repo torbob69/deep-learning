@@ -81,8 +81,8 @@ WebSocket hanya bekerja saat aplikasi dibuka. Kalau aplikasi ditutup, tidak ada 
    │  - menjalankan simulasi dan backtest               │
    └───────────────┬───────────────────┬───────────────┘
                    ▼                   ▼
-   Alpaca News (live) + Finnhub        yfinance
-   (backfill/cadangan, Benzinga)
+   Alpaca News (live, fiscal.ai) +     yfinance
+   Finnhub (backfill/cadangan, Benzinga)
 ```
 
 **Pembagian tugas:**
@@ -337,7 +337,7 @@ Sentimen sektor (6.5) dihitung sebagai **view** dari tabel ini, tidak disimpan.
 | window_start, window_end | date | rentang hari target |
 | created_at | timestamptz | |
 
-κ untuk forecast hari d = `SELECT kappa FROM kappa_fits WHERE valid_from <= d ORDER BY valid_from DESC LIMIT 1`. Kalau tabel masih kosong, pakai 1,21.
+κ untuk forecast hari d = `SELECT kappa FROM kappa_fits WHERE valid_from <= d ORDER BY valid_from DESC LIMIT 1`. Kalau tabel masih kosong, pakai 1,37.
 
 **`sim_jobs`** — antrean simulasi dan backtest
 | Kolom | Tipe | Keterangan |
@@ -501,7 +501,7 @@ Ada dua jenis Cloudflare Tunnel:
 | Variabel | Isi |
 |---|---|
 | `DATABASE_URL` | koneksi PostgreSQL |
-| `ALPACA_API_KEY`, `ALPACA_API_SECRET` | **hanya di backend**, sumber berita utama |
+| `ALPACA_API_KEY`, `ALPACA_API_KEY_SECRET` | **hanya di backend**, sumber berita utama |
 | `FINNHUB_API_KEY` | **hanya di backend**, untuk backfill dan cadangan |
 | `MODEL_DIR` | folder DeBERTa-v3 hasil fine-tune (`deberta-v3-base_E_combined_seed45_cw_ls0.1`) |
 | `CHRONOS_REVISION` | revisi bobot `amazon/chronos-2` di Hugging Face yang dikunci |

@@ -75,14 +75,14 @@ Chronos-2 tidak membaca teks. Ia hanya menerima deret angka: volatilitas sebagai
 | Data | Sumber | Keterangan |
 |---|---|---|
 | Daftar saham | Ditentukan tim | **50 saham AS populer**, 11 sektor GICS, di `backend/data/stocks.csv` (ticker, nama, sektor, alias). Disalin dari `stocks_df` di `experiment/chronos.ipynb`. Bisa diperluas ke S&P 500. |
-| Headline per saham (live) | **Alpaca News API** (gratis, artikel Benzinga) | Diambil tiap 30 menit. Satu request bisa memuat banyak ticker. |
+| Headline per saham (live) | **Alpaca News API** (gratis; semua 259 artikel yang diambil 2-7 Des 2026 bersumber `fiscal.ai`, bukan Benzinga) | Diambil tiap 30 menit. Satu request bisa memuat banyak ticker. |
 | Headline per saham (backfill) | **Finnhub** `/company-news`, **hanya artikel `source = Benzinga`** | Sekali saat setup, untuk 10 Des 2025 – 28 Apr 2026 (Finnhub gratis tidak memberi data lebih lama, Alpaca gratis baru ada sejak 29 Apr 2026). Hanya Benzinga, karena artikel Yahoo di Finnhub membuat N melonjak sekitar 6 kali saat sumber berganti. Juga cadangan kalau Alpaca gagal. |
 | Harga harian (open, high, low, close) | yfinance (`auto_adjust=True`) | Sejak 2018: cukup untuk konteks 512 hari sebelum 10 Des 2025 dan 3 tahun sejarah simulator. Cadangan: Alpaca bars (`feed=sip`, `adjustment=all`). |
 | Sektor tiap saham | Kolom `sector` di `stocks.csv` | Diisi manual sekali (11 sektor GICS), karena sumber gratis tidak memberi GICS. |
 | Kalender bursa | `pandas_market_calendars` (NYSE) | Hari libur dan hari bursa. |
 | Data riset volatilitas | Alpaca News API, Finnhub, FNSPID | Untuk eksperimen Pertanyaan 2. Alpaca gratis hanya sejak 29 Apr 2026 (dites: NVDA Maret 2019 dan Maret 2025 kosong). Finnhub gratis menambah sejak sekitar 10 Des 2025 (maks. 250 artikel per panggilan; hanya artikel Benzinga yang dipakai supaya jumlah berita sebanding dengan Alpaca). FNSPID (`All_external.csv`) mencakup 2009 sampai 11 Jun 2020 untuk 41 dari 50 saham, hampir semuanya hanya bertanggal tanpa jam. |
 
-Batas gratis: Alpaca sekitar 200 request per menit, Finnhub sekitar 60 request per menit dan maksimal sekitar 250 artikel per panggilan (rentang tanggal dipecah kalau hasilnya penuh). Live dan riset memakai jenis artikel yang sama (Benzinga), supaya S dan N di aplikasi sebanding dengan data eksperimen.
+Batas gratis: Alpaca sekitar 200 request per menit, Finnhub sekitar 60 request per menit dan maksimal sekitar 250 artikel per panggilan (rentang tanggal dipecah kalau hasilnya penuh). Backfill Finnhub dibatasi ke Benzinga, sedangkan live Alpaca bersumber `fiscal.ai`; kesebandingan S dan N antar sumber belum terbukti (lihat §10).
 
 ---
 
@@ -327,7 +327,7 @@ Kapan   : job harian pada hari bursa pertama tiap minggu, sebelum forecast hari 
 Data    : semua pasangan (forecast, nilai aktual) dengan hari target di 60 hari bursa terakhir
           yang sudah lewat (semua saham, semua h = 1..21, forecast mentah q50)
 Rumus   : κ = √( rata-rata( σ²_asli / q50² ) )      ← nilai yang meminimalkan QLIKE, tanpa iterasi
-Minimal : 20 hari target; kalau kurang, pakai κ terakhir (awal: 1,21)
+Minimal : 20 hari target; kalau kurang, pakai κ terakhir (awal: 1,37)
 Simpan  : satu baris baru di tabel kappa_fits (berlaku mulai hari itu)
 ```
 - Satu κ untuk semua saham dan semua h.
@@ -547,7 +547,7 @@ Dataset eksperimen volatilitas dibangun dengan **aturan yang sama dengan aplikas
 | Konteks Chronos-2 | 512 hari bursa | 6.7 |
 | Horizon forecast Chronos-2 | 21 hari bursa | 6.7 |
 | Kovariat Chronos-2 | S saja (`chronos2+s`) | 6.7 |
-| Faktor koreksi bias κ | dihitung ulang tiap minggu dari 60 hari bursa terakhir (minimal 20), awal 1,21 | 6.7 |
+| Faktor koreksi bias κ | dihitung ulang tiap minggu dari 60 hari bursa terakhir (minimal 20), awal 1,37 | 6.7 |
 | Awal riwayat berita dan backfill forecast | 10 Des 2025 | 4, 6.10 |
 | Rentang harga | 80% (z = 1,28) | 6.8 |
 | Pengali stop k | 1,5 / 2,0 / 2,5 | 6.9 |
@@ -562,7 +562,8 @@ Dataset eksperimen volatilitas dibangun dengan **aturan yang sama dengan aplikas
 ## 10. Limitasi (tulis di laporan)
 
 - **Forecast hanya sekali sehari.** Berita yang terbit setelah 09:00 (termasuk selama jam bursa) baru masuk forecast keesokan harinya. Di layar, berita itu tetap langsung muncul lewat sentimen live 8 jam.
-- **Riwayat berita di aplikasi pendek:** Alpaca gratis hanya sejak 29 Apr 2026 dan Finnhub gratis sejak sekitar 10 Des 2025, sedangkan konteks Chronos-2 512 hari. Kovariat sebelum tanggal itu bernilai 0, dan Eksperimen 2 memakai kondisi yang sama. Sambungan Finnhub → Alpaca pada 29 Apr 2026 memakai artikel Benzinga di kedua sisi, tapi isinya tidak dijamin identik.
+- **Riwayat berita di aplikasi pendek:** Alpaca gratis hanya sejak 29 Apr 2026 dan Finnhub gratis sejak sekitar 10 Des 2025, sedangkan konteks Chronos-2 512 hari. Kovariat sebelum tanggal itu bernilai 0, dan Eksperimen 2 memakai kondisi yang sama. Sambungan Finnhub → Alpaca pada 29 Apr 2026 berganti sumber artikel (Benzinga di backfill, `fiscal.ai` di Alpaca), jadi isinya tidak dijamin sebanding.
+- **Sumber berita backfill dan live berbeda:** backfill (Finnhub, hanya Benzinga, 10 Des 2025 - 28 Apr 2026) dan live (Alpaca, `fiscal.ai`) bisa punya distribusi S dan jumlah N yang berbeda, sehingga κ dan efek S yang dilatih dari data backfill belum tentu berlaku untuk periode live. Tulis di laporan.
 - **κ bergeser antar periode** (1,21 sampai 1,41). Hitung ulang mingguan mengikuti perubahan ini dengan jeda; saat pasar tiba-tiba bergejolak, forecast bisa terlalu rendah beberapa minggu. Eksperimen 1 (FNSPID) memberi riwayat lebih panjang tapi hanya sampai Jun 2020, untuk 41 saham, dan sumber beritanya berbeda dari aplikasi, jadi nilai κ dan besar efek sentimen dari sana tidak boleh disalin ke aplikasi.
 - **Filter relevansi berbasis nama:** bisa melewatkan berita yang memakai nama produk saja (misalnya "iPhone" tanpa "Apple"), kecuali dimasukkan ke daftar alias.
 - **Dedup sederhana:** berita yang ditulis ulang dengan kata berbeda bisa terhitung dua kali.

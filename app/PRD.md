@@ -51,9 +51,9 @@ Login/akun, notifikasi, halaman `/eval`, LoRA/fine-tune Chronos-2, tabel `models
 | Model forecast | `amazon/chronos-2`, zero-shot, revisi dikunci (`CHRONOS_REVISION`) | PLAN 6.7 |
 | Konfigurasi Chronos-2 | target ln σ, **kovariat S saja** (digeser satu hari), konteks 512 hari bursa, h = 1..21, kuantil 0,1/0,5/0,9, `config = chronos2+s` | PLAN 6.7 |
 | σ̂ | **σ̂(h) = κ × exp(q50)**. q50 mentah tidak boleh dipakai langsung | PLAN 6.7 |
-| κ | Dihitung ulang tiap hari bursa pertama dalam minggu: κ = √(mean(σ²_asli / q50²)) atas hari target di 60 hari bursa terakhir; minimal 20 hari, kalau kurang pakai κ lama; awal 1,21. Disimpan di `kappa_fits` | PLAN 6.7, ERD 3.7b |
+| κ | Dihitung ulang tiap hari bursa pertama dalam minggu: κ = √(mean(σ²_asli / q50²)) atas hari target di 60 hari bursa terakhir; minimal 20 hari, kalau kurang pakai κ lama; awal 1,37. Disimpan di `kappa_fits` | PLAN 6.7, ERD 3.7b |
 | Hari sentimen | batas 09:00 `America/New_York` | PLAN 6.1 |
-| Berita live | Alpaca News API (Benzinga). Cadangan: Finnhub, hanya `source = Benzinga` | PLAN 4 |
+| Berita live | Alpaca News API (semua artikel yang terukur 2-7 Des 2026 bersumber `fiscal.ai`, bukan Benzinga). Cadangan: Finnhub, hanya `source = Benzinga` | PLAN 4 |
 | Berita backfill | Finnhub Benzinga 2025-12-10 s/d 2026-04-28, Alpaca sejak 2026-04-29 | PLAN 4, ARCH 4.7 |
 | Harga | yfinance `auto_adjust=True`, sejak 2018 | PLAN 4 |
 | Daftar saham | `backend/data/stocks.csv` (50 ticker, 11 sektor, alias dipisah `|`) | PLAN 4 |
@@ -145,7 +145,7 @@ Error: `{ "detail": "pesan" }` dengan 400/404/422/429. Batas input dan rate limi
 
 | Area | Kebutuhan |
 |---|---|
-| Keamanan | API key (`ALPACA_API_KEY`, `ALPACA_API_SECRET`, `FINNHUB_API_KEY`) hanya di `.env` backend, tidak pernah di log, respons, atau Flutter. Port database tidak dibuka. Rate limit per `client_id` untuk `POST /headline/check` dan `POST /simulations`. Jalankan skill `security-audit` untuk endpoint besar (sesuai `AGENTS.md`). |
+| Keamanan | API key (`ALPACA_API_KEY`, `ALPACA_API_KEY_SECRET`, `FINNHUB_API_KEY`) hanya di `.env` backend, tidak pernah di log, respons, atau Flutter. Port database tidak dibuka. Rate limit per `client_id` untuk `POST /headline/check` dan `POST /simulations`. Jalankan skill `security-audit` untuk endpoint besar (sesuai `AGENTS.md`). |
 | Kebenaran waktu | Semua aturan hari memakai `America/New_York` dan kalender NYSE. Tidak boleh ada data masa depan di forecast, κ, atau backtest. |
 | Idempotensi | Semua job memakai `INSERT ... ON CONFLICT`. |
 | Kinerja | Endpoint baca < 300 ms; Cek Headline < 1 detik; job harian < 5 menit; RAM total sekitar 2 GB (ARCH 9). |

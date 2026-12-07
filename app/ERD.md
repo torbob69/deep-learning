@@ -239,7 +239,7 @@ Ditulis jam 09:00 setiap hari bursa. Forecast Jumat 09:00 menghasilkan 21 baris 
 Satu baris per minggu, ditulis job harian pada hari bursa pertama tiap minggu (dan diputar ulang saat backfill).
 - `kappa` = √(rata-rata σ²_asli / q50²) dari semua forecast yang hari targetnya ada di 60 hari bursa terakhir yang sudah lewat. Kalau hari target kurang dari 20, baris tidak ditulis dan κ lama tetap berlaku.
 - `valid_from` menentukan sejak kapan κ itu berlaku. Forecast hari d memakai baris terakhir dengan `valid_from ≤ d`. Ini yang membuat backtest jujur: backtest dari 1 Februari memakai κ yang memang sudah diketahui pada 1 Februari.
-- Kalau tabel masih kosong, pakai κ = 1,21 (nilai dari eksperimen).
+- Kalau tabel masih kosong, pakai κ = 1,37 (nilai dari eksperimen periode Des 2025–Jun 2026, REPORT 9).
 
 Dengan begitu, berita sampai 09:00 Jumat ikut terbaca, sementara volatilitas terakhir yang dipakai tetap milik Kamis. Penggeseran ini hanya dilakukan saat menyusun input. Tabel tetap menyimpan hari sentimen apa adanya.
 

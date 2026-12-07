@@ -22,9 +22,13 @@ services:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
       MODEL_DIR: /models/deberta-v3-base_E_combined_seed45_cw_ls0.1
       PRELOAD_MODEL: "1"
+      # api terbuka ke internet dan tidak butuh key ini
+      ALPACA_API_KEY: ""
+      ALPACA_API_KEY_SECRET: ""
+      FINNHUB_API_KEY: ""
+      CLOUDFLARE_TUNNEL_TOKEN: ""
     volumes:
       - ./models:/models:ro
-      - ~/.cache/huggingface:/root/.cache/huggingface
     ports:
       - "8000:8000"
     deploy:

@@ -42,7 +42,8 @@ def get_simulation(job_id: UUID, conn=Depends(get_conn)):
         raise HTTPException(status_code=404, detail="simulasi tidak ditemukan")
     status, progress, result, error = job
     if status == "failed":
-        error = FAILED_MESSAGE
+        # the worker only stores UserError text or the generic message
+        error = error or FAILED_MESSAGE
     else:
         error = None
     return {"job_id": str(job_id), "status": status, "progress": progress, "result": result, "error": error}

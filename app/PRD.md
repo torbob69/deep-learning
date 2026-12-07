@@ -134,7 +134,10 @@ Semua respons JSON, angka persen dalam pecahan (0,025 = 2,5%), tanggal `YYYY-MM-
 { "job_id": "6f1c..." }
 
 // GET /simulations/{id}
-{ "status": "done", "progress": 100, "result": { "fan": [ ... ], "metrics": { ... }, "actual": [ ... ] } }
+{ "status": "done", "progress": 100, "error": null,
+  "result": { "fan": { "p5": [ ... ], "p25": [ ... ], "p50": [ ... ], "p75": [ ... ], "p95": [ ... ] },
+              "metrics": { ... },
+              "actual": { "values": [ ... ], "percentile": 42.0 } } }   // "actual" hanya untuk backtest
 ```
 
 Error: `{ "detail": "pesan" }` dengan 400/404/422/429. Batas input dan rate limit: ARCH 12.

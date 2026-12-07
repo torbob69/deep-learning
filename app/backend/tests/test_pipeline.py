@@ -200,3 +200,22 @@ def test_day_not_closed_before_0900_new_york():
     after = datetime(2026, 3, 4, 14, 0, tzinfo=timezone.utc)
     assert closed_trading_days(start, before)[-1] == date(2026, 3, 3)
     assert closed_trading_days(start, after)[-1] == date(2026, 3, 4)
+
+
+def test_finnhub_token_not_in_url(monkeypatch):
+    from datetime import date
+
+    from worker import news_sources
+
+    seen = {}
+
+    def fake_get_json(url, params, headers=None):
+        seen.update(url=url, params=params, headers=headers)
+        return []
+
+    monkeypatch.setenv("FINNHUB_API_KEY", "rahasia123")
+    monkeypatch.setattr(news_sources, "get_json", fake_get_json)
+    monkeypatch.setattr(news_sources, "FINNHUB_PAUSE", 0)
+    news_sources.fetch_finnhub_window("NVDA", date(2026, 3, 2), date(2026, 3, 3))
+    assert "rahasia123" not in seen["url"] + str(seen["params"])
+    assert seen["headers"] == {"X-Finnhub-Token": "rahasia123"}

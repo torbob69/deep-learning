@@ -7,6 +7,7 @@ import psycopg
 from sqlalchemy import text
 
 from api import queries
+from core.errors import UserError
 from core.forecast import kappa_for, sigma_hat
 from core.simulator import simulate_log_paths, summarize
 from core.z_history import HISTORY_ROWS, z_pool
@@ -17,6 +18,7 @@ logger = logging.getLogger("volty.worker")
 
 POLL_SECONDS = 5
 MODEL_DAYS = 21
+FAILED_MESSAGE = "simulasi gagal dijalankan"
 
 
 def requeue_stale_jobs():
@@ -68,7 +70,7 @@ def load_forward_inputs(tickers, horizon):
         for ticker in tickers:
             day = queries.latest_as_of_day(conn, ticker)
             if day is None:
-                raise ValueError("forecast belum tersedia untuk " + ticker)
+                raise UserError("forecast belum tersedia untuk " + ticker)
             latest.append(day)
         as_of_day = min(latest)
         kappa = kappa_for(as_of_day, queries.kappa_fits(conn))
@@ -79,12 +81,12 @@ def load_forward_inputs(tickers, horizon):
             column = []
             for h in range(1, model_days + 1):
                 if h not in q50:
-                    raise ValueError("forecast belum lengkap untuk " + ticker)
+                    raise UserError("forecast belum lengkap untuk " + ticker)
                 column.append(sigma_hat(q50[h], kappa))
             if horizon > MODEL_DAYS:
                 last_year = queries.sigma_history(conn, ticker, as_of_day)
                 if not last_year:
-                    raise ValueError("histori volatilitas belum tersedia untuk " + ticker)
+                    raise UserError("histori volatilitas belum tersedia untuk " + ticker)
                 column += [sum(last_year) / len(last_year)] * (horizon - MODEL_DAYS)
             columns.append(column)
             histories.append(queries.history_rows(conn, ticker, as_of_day, HISTORY_ROWS))
@@ -124,7 +126,7 @@ def run_job(job_id, job_type, params):
         finish_job(job_id, result)
     except Exception as exc:
         logger.exception("simulation job %s failed", job_id)
-        fail_job(job_id, str(exc))
+        fail_job(job_id, str(exc) if isinstance(exc, UserError) else FAILED_MESSAGE)
 
 
 def run_next_job():

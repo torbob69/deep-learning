@@ -17,6 +17,7 @@ from starlette.websockets import WebSocketDisconnect
 from api import queries, ratelimit, ws
 from api.deps import get_conn
 from api.main import app
+from core.errors import UserError
 from core.z_history import z_pool
 from ml.chronos import CONFIG
 from worker import simulation
@@ -137,8 +138,8 @@ def test_rate_limit_per_client_and_global(client, jobs):
     assert len(jobs.inserted) == 30
 
 
-def test_get_job_hides_error_text(client, jobs):
-    jobs.row = ("failed", 40, None, "password=hunter2 at db:5432")
+def test_get_job_returns_stored_error(client, jobs):
+    jobs.row = ("failed", 40, None, None)
     response = client.get("/simulations/" + JOB)
     assert response.json() == {"job_id": JOB, "status": "failed", "progress": 40, "result": None,
                                "error": "simulasi gagal dijalankan"}
@@ -229,13 +230,17 @@ def test_backtest_job_calls_backtest_module(monkeypatch, recorded):
                         ("done", {"fan": {}, "metrics": {}, "actual": {}})]
 
 
-def test_failing_job_is_marked_failed(monkeypatch, recorded):
+@pytest.mark.parametrize("error, shown", [
+    (UserError("Tanggal mulai bukan hari bursa"), "Tanggal mulai bukan hari bursa"),
+    (ValueError("password=hunter2 at db:5432"), "simulasi gagal dijalankan"),
+])
+def test_failing_job_only_exposes_user_errors(monkeypatch, recorded, error, shown):
     def boom(params, progress):
-        raise ValueError("tidak ada data")
+        raise error
 
     monkeypatch.setattr(simulation, "run_forward", boom)
     simulation.run_job(JOB, "forward", {})
-    assert recorded == [("failed", "tidak ada data")]
+    assert recorded == [("failed", shown)]
 
 
 def test_stoploss_hit_probability(client, monkeypatch):

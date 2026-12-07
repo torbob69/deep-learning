@@ -44,6 +44,9 @@ def test_relevance_and_dedup():
     assert relevant_tickers("5 stocks to watch", "", regexes) == []
     assert relevant_tickers("Apple and Nvidia beat", "", regexes) == ["NVDA", "AAPL"]
     assert relevant_tickers("Voltage rises", "", regexes) == []
+    nue = {"NUE": alias_regex("NUE", ["Nucor"])}
+    assert relevant_tickers("NUE Power Corp. Upgrades to the OTCQB", "", nue) == []
+    assert relevant_tickers("Nucor and NUE Power sign deal", "", nue) == ["NUE"]
     t0 = datetime(2026, 3, 4, 21, 20, tzinfo=timezone.utc)
     items = [{"title": "Nvidia beats earnings", "published_at": t0},
              {"title": "Nvidia beats earnings - Reuters", "published_at": t0 + timedelta(minutes=40)},

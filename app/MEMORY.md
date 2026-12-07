@@ -210,3 +210,10 @@
 - `core/simulator.standardized_returns` mengurangi rata-rata z per saham (dipakai forward, backtest, stop-loss); PLAN 6.10 diperbarui. Forward 21 hari NVDA/AAPL/XOM: median +5,3% → +0,7%, peluang rugi 35% → 48%, VaR95 14,9% → 17,3%, `hit_prob_1m` naik.
 - Angka percentile backtest yang dilaporkan sebelum perubahan ini tidak berlaku lagi; evaluasi coverage harus dijalankan dengan kode ini.
 - Files: app/backend/core/simulator.py, tests/test_simulator.py, PLAN.md
+
+## 2026-12-07 (butir 1–5: evaluasi, perbaikan kecil, tinjauan keamanan)
+- Evaluasi di `experiment/app_eval/RESULTS.md`: rentang harga 80% mencakup 82–86%, 95% mencakup 94–96%; simulator terlalu lebar (p5–p95 mencakup 93–97%, p25–p75 58–70%). Ambang badge ±0,15 dipertahankan. Sentimen backfill dan Alpaca tidak sebanding.
+- Perbaikan: "NUE Power" bukan Nucor (3 baris ditandai tidak relevan, 3 hari `sentiment_daily` dihitung ulang; forecast lama tidak dihitung ulang); alasan backtest gagal diteruskan (`core/errors.UserError`); event > 7 hari dan job > 30 hari dihapus di job harian; bentuk `fan` di PRD §5; fetch berita langsung saat worker start.
+- Keamanan (skill security-audit, mode panduan, BUKAN audit penuh): token Finnhub pindah ke header (sebelumnya bisa masuk log saat error; belum pernah terjadi); api tidak lagi menerima key Alpaca/Finnhub/tunnel dan tidak me-mount cache HF; rate limit global `/stoploss`.
+- Terbuka (risiko diterima/belum diperbaiki): container jalan sebagai root; slot WebSocket dan limit global bisa dihabiskan satu penyerang; `GET /simulations/{id}` hanya dilindungi UUID; `/docs` terbuka; port 8000 terbuka ke LAN; Flutter harus hanya membuka URL berita http(s).
+- Belum di-commit.

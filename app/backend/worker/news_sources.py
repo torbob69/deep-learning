@@ -50,8 +50,9 @@ def fetch_alpaca(tickers, start, end):
 
 def fetch_finnhub_window(ticker, first_day, last_day):
     time.sleep(FINNHUB_PAUSE)
-    items = get_json(FINNHUB_URL, {"symbol": ticker, "from": first_day.isoformat(),
-                                   "to": last_day.isoformat(), "token": os.environ["FINNHUB_API_KEY"]})
+    # token di header, bukan query string: pesan error httpx memuat URL lengkap dan disimpan ke log
+    items = get_json(FINNHUB_URL, {"symbol": ticker, "from": first_day.isoformat(), "to": last_day.isoformat()},
+                     {"X-Finnhub-Token": os.environ["FINNHUB_API_KEY"]})
     if len(items) >= FINNHUB_CAP and first_day < last_day:
         middle = first_day + (last_day - first_day) // 2
         return (fetch_finnhub_window(ticker, first_day, middle)

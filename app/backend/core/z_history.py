@@ -2,6 +2,7 @@ import math
 
 import numpy as np
 
+from core.errors import UserError
 from core.simulator import BLOCK_DAYS, MAX_HISTORY_DAYS, SIGMA_REF_DAYS, standardized_returns
 
 HISTORY_ROWS = MAX_HISTORY_DAYS + SIGMA_REF_DAYS + 1
@@ -19,7 +20,7 @@ def z_pool(rows_per_stock):
     for by_day in returns_by_day[1:]:
         common &= set(by_day)
     if len(common) < SIGMA_REF_DAYS + BLOCK_DAYS:
-        raise ValueError("histori harga belum cukup")
+        raise UserError("histori harga belum cukup")
     returns = []
     sigmas = []
     for day in sorted(common):
@@ -28,5 +29,5 @@ def z_pool(rows_per_stock):
     z = standardized_returns(returns, sigmas)
     z = z[np.isfinite(z).all(axis=1)]
     if len(z) < BLOCK_DAYS:
-        raise ValueError("histori harga belum cukup")
+        raise UserError("histori harga belum cukup")
     return z

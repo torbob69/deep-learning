@@ -3,6 +3,7 @@ from datetime import date, timedelta
 
 from sqlalchemy import bindparam, text
 
+from core.errors import UserError
 from core.forecast import kappa_for, sigma_hat
 from core.simulator import (BLOCK_DAYS, MAX_HISTORY_DAYS, SIGMA_REF_DAYS, realized_result,
                             simulate_log_paths, standardized_returns, summarize)
@@ -75,7 +76,7 @@ def z_pool(tickers, closes, sigmas):
         returns.append([math.log(closes[t][day] / closes[t][previous]) for t in tickers])
         day_sigmas.append([sigmas[t][day] for t in tickers])
     if len(returns) < SIGMA_REF_DAYS + BLOCK_DAYS:
-        raise ValueError("Histori harga belum cukup untuk tanggal mulai ini")
+        raise UserError("Histori harga belum cukup untuk tanggal mulai ini")
     return standardized_returns(returns, day_sigmas)
 
 
@@ -86,12 +87,12 @@ def sigma_hat_matrix(tickers, horizon, q50, kappa, sigmas):
         column = []
         for h in range(1, min(horizon, MODEL_DAYS) + 1):
             if h not in q50.get(ticker, {}):
-                raise ValueError("Forecast belum tersedia untuk tanggal mulai ini")
+                raise UserError("Forecast belum tersedia untuk tanggal mulai ini")
             column.append(sigma_hat(q50[ticker][h], kappa))
         if horizon > MODEL_DAYS:
             last_year = [sigmas[ticker][day] for day in sorted(sigmas[ticker])[-YEAR_DAYS:]]
             if not last_year:
-                raise ValueError("Histori volatilitas belum tersedia")
+                raise UserError("Histori volatilitas belum tersedia")
             column += [sum(last_year) / len(last_year)] * (horizon - MODEL_DAYS)
         columns.append(column)
     return [list(row) for row in zip(*columns)]
@@ -105,7 +106,7 @@ def price_path(tickers, days, closes, actual_closes):
         row = []
         for ticker in tickers:
             if day not in source[ticker]:
-                raise ValueError(f"Harga {ticker} tanggal {day} tidak tersedia")
+                raise UserError(f"Harga {ticker} tanggal {day} tidak tersedia")
             row.append(source[ticker][day])
         rows.append(row)
     return rows
@@ -118,25 +119,25 @@ def run_backtest(params, progress):
     scenarios = int(params["scenarios"])
     start = date.fromisoformat(params["start_date"])
     if not 1 <= len(tickers) <= MAX_STOCKS or min(amounts) <= 0:
-        raise ValueError("Portofolio harus berisi 1 sampai 10 saham dengan nominal positif")
+        raise UserError("Portofolio harus berisi 1 sampai 10 saham dengan nominal positif")
     if not 1 <= scenarios <= MAX_SCENARIOS:
-        raise ValueError("Jumlah skenario harus 1 sampai 10000")
+        raise UserError("Jumlah skenario harus 1 sampai 10000")
     if not 1 <= horizon <= MAX_HORIZON:
-        raise ValueError("Horizon harus 1 sampai 63 hari bursa")
+        raise UserError("Horizon harus 1 sampai 63 hari bursa")
     progress(0)
 
     calendar = trading_days(start - timedelta(days=14), start + timedelta(days=130))
     if start not in calendar:
-        raise ValueError("Tanggal mulai bukan hari bursa")
+        raise UserError("Tanggal mulai bukan hari bursa")
     index = calendar.index(start)
 
     with engine.connect() as conn:
         last_price_day = load_last_price_day(conn, tickers)
         if last_price_day is None or calendar[index + horizon] > last_price_day:
-            raise ValueError("Harga asli belum cukup untuk horizon ini, pilih tanggal lebih awal")
+            raise UserError("Harga asli belum cukup untuk horizon ini, pilih tanggal lebih awal")
         fits = load_kappa_fits(conn, start)
         if not fits:
-            raise ValueError("Kappa belum tersedia, pilih tanggal mulai yang lebih baru")
+            raise UserError("Kappa belum tersedia, pilih tanggal mulai yang lebih baru")
         q50 = load_q50(conn, tickers, start)
         closes = load_history(conn, "prices_daily", "close", tickers, start)
         sigmas = load_history(conn, "vol_daily", "sigma", tickers, start)

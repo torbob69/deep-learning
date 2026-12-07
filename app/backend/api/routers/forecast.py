@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 
-from api import queries
+from api import queries, ratelimit
 from api.deps import get_conn, ticker_path
 from api.schemas import StoplossRequest
 from core.forecast import kappa_for, sigma_hat
@@ -83,6 +83,7 @@ def add_hit_probabilities(conn, ticker, as_of_day, sigmas, profiles):
 
 @router.post("/stoploss")
 def stoploss(body: StoplossRequest, conn=Depends(get_conn)):
+    ratelimit.stoploss_global.check("all")
     as_of_day, _, sigmas = load_sigmas(conn, body.ticker, MODEL_DAYS)
     p0 = body.entry_price
     if p0 is None:

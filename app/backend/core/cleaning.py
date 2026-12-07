@@ -2,6 +2,10 @@ import re
 from datetime import timedelta
 
 
+# perusahaan lain yang namanya memuat ticker kita
+NOT_THIS_STOCK = {"NUE": re.compile(r"NUE Power", re.IGNORECASE)}
+
+
 def normalize_title(title):
     text = title.lower()
     text = re.sub(r"\s[-|]\s[^-|]+$", "", text)
@@ -20,7 +24,10 @@ def relevant_tickers(title, summary, regexes):
     text = title + " " + (summary or "")
     found = []
     for ticker, regex in regexes.items():
-        if regex.search(text):
+        searched = text
+        if ticker in NOT_THIS_STOCK:
+            searched = NOT_THIS_STOCK[ticker].sub("", text)
+        if regex.search(searched):
             found.append(ticker)
     return found
 

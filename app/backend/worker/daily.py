@@ -29,12 +29,20 @@ def missing_forecast_days(now):
     return [d for d in days if last is None or d > last], days
 
 
+def purge_old_rows():
+    with engine.begin() as conn:
+        conn.execute(text("delete from events where created_at < now() - interval '7 days'"))
+        conn.execute(text("""delete from sim_jobs where status in ('done', 'failed')
+                             and created_at < now() - interval '30 days'"""))
+
+
 def run_daily(now=None):
     now = now or datetime.now(timezone.utc)
     pending, _ = missing_forecast_days(now)
     if not pending:
         return []
     started = datetime.now(timezone.utc)
+    purge_old_rows()
     fetch_news_with_fallback()
     update_prices((pending[0] - timedelta(days=14)).isoformat())
     calendar = trading_days(pending[0] - timedelta(days=200), pending[-1])

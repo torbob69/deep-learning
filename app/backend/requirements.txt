@@ -10,3 +10,5 @@ pytest
 yfinance
 httpx
 apscheduler
+torch
+transformers

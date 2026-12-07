@@ -1,6 +1,6 @@
 import math
 
-DEFAULT_KAPPA = 1.21
+DEFAULT_KAPPA = 1.37
 MIN_TARGET_DAYS = 20
 
 

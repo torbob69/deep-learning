@@ -1,7 +1,7 @@
 FROM python:3.12-slim AS builder
 WORKDIR /build
 COPY requirements.txt .
-RUN pip install --no-cache-dir --prefix=/install -r requirements.txt
+RUN pip install --no-cache-dir --retries 10 --timeout 120 --prefix=/install -r requirements.txt
 
 FROM python:3.12-slim
 WORKDIR /app

@@ -16,11 +16,11 @@ def _load():
         from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
         model_dir = os.environ["MODEL_DIR"]
-        _state["torch"] = torch
-        _state["tokenizer"] = AutoTokenizer.from_pretrained(model_dir)
-        _state["device"] = "cuda" if torch.cuda.is_available() else "cpu"
-        model = AutoModelForSequenceClassification.from_pretrained(model_dir)
-        _state["model"] = model.to(_state["device"]).eval()
+        tokenizer = AutoTokenizer.from_pretrained(model_dir)
+        device = "cuda" if torch.cuda.is_available() else "cpu"
+        model = AutoModelForSequenceClassification.from_pretrained(model_dir).to(device).eval()
+        # filled in one step so a failed load leaves _state empty and is retried on the next call
+        _state.update(torch=torch, tokenizer=tokenizer, device=device, model=model)
     return _state
 
 

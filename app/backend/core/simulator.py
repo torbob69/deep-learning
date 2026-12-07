@@ -13,7 +13,10 @@ def standardized_returns(returns_days_by_stock, sigmas_days_by_stock):
     for t in range(SIGMA_REF_DAYS, len(returns)):
         sigma_ref = sigmas[t - SIGMA_REF_DAYS:t].mean(axis=0)
         z_rows.append(returns[t] / sigma_ref)
-    return np.array(z_rows)[-MAX_HISTORY_DAYS:]
+    z = np.array(z_rows)[-MAX_HISTORY_DAYS:]
+    # arah harga tidak diprediksi: tanpa ini tren historis ikut terbawa ke simulasi
+    finite = z[np.isfinite(z).all(axis=1)]
+    return z - finite.mean(axis=0)
 
 
 def simulate_log_paths(z_days_by_stock, sigma_hat_horizon_by_stock, n_scenarios=5000, seed=None, progress=None):

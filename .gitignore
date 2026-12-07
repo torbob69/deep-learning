@@ -3,3 +3,4 @@ models
 .env
 __pycache__/
 *.pyc
+app/backups/

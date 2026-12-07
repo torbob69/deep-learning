@@ -22,9 +22,14 @@ def test_standardized_returns_uses_previous_days_only():
     sigmas[25, 0] = 1.0
     z = standardized_returns(returns, sigmas)
     assert len(z) == 10
-    assert z[0, 0] == pytest.approx(2.0)
-    assert z[5, 0] == pytest.approx(2.0)  # t=25 itself is not in its own sigma_ref
-    assert z[6, 0] < 2.0
+    assert z[5, 0] == pytest.approx(z[0, 0])  # t=25 itself is not in its own sigma_ref
+    assert z[6, 0] < z[0, 0]
+
+
+def test_standardized_returns_has_no_drift():
+    returns = np.random.default_rng(1).normal(0.01, 0.02, (300, 2))
+    z = standardized_returns(returns, np.full((300, 2), 0.02))
+    assert z.mean(axis=0) == pytest.approx([0.0, 0.0], abs=1e-12)
 
 
 def test_standardized_returns_keeps_three_years_at_most():

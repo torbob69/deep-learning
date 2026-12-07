@@ -1,0 +1,101 @@
+headline_id,title,label,annotator,human_verified,model_label,model_confidence
+20120,PepsiCo Launches 2026 IMPACT Edition of Greenhouse Program in Asia Pacific,neutral,claude,,neutral,0.821
+20709,Project Farma Expands PMIS Offering with Oracle Primavera Cloud,neutral,claude,,neutral,0.806
+27178,TP-Link and Home Depot Announce Partnership for Exclusive Tapo Smart Home Camera Bundles,neutral,claude,,neutral,0.747
+28469,Hong Kong Monetary Authority Issues Alert Regarding Fraudulent Mastercard Website,neutral,claude,,negative,0.655
+27814,UBS Raises Price Target for Newmont Corporation,positive,claude,,positive,0.954
+26960,Visier Launches Integration with Microsoft Viva Glint,neutral,claude,,neutral,0.811
+29201,Suki Integrates 'Ask' Feature with Oracle Health,neutral,claude,,neutral,0.819
+32350,Duke Energy Files for 13% Residential Rate Increase in Indiana,neutral,claude,,neutral,0.808
+20184,Lockheed Martin Awarded $200.8 Million U.S. Navy Contract for Training Support Services,positive,claude,,positive,0.901
+24842,Citigroup Adjusts Price Target on Starbucks to $112,neutral,claude,,neutral,0.65
+19940,Walmart Debuts Program to Streamline Distribution Network,neutral,claude,,neutral,0.805
+19482,Verizon Enhances 'Unlimited Ultimate' Plan with New Value-Added Features,neutral,claude,,positive,0.564
+27766,Coca-Cola India Expands Festive Brand Experiences Across Maharashtra,neutral,claude,,positive,0.467
+19195,Boeing Recognized as 2026 Partner of the Year by Washington State Association of College Trustees,neutral,claude,,neutral,0.72
+32121,Maverick Medical AI Integrates CodeAgent with Microsoft Dragon Copilot,neutral,claude,,neutral,0.817
+24932,Chevron Reports Second Quarter 2026 Financial Results,neutral,claude,,neutral,0.83
+24739,Goldman Sachs & Co. LLC Acts as Financial Advisor to CBIZ,neutral,claude,,neutral,0.82
+19614,Bush's Beans Launches Limited-Edition Summer Flavors at Walmart,neutral,claude,,neutral,0.821
+23103,Goldman Sachs Alternatives Leads $65 Million Series C Funding for Sage,neutral,claude,,neutral,0.808
+31609,Bernstein Research Adjusts Price Target for Merck KGaA,neutral,claude,,negative,0.961
+24555,BMO Capital Adjusts Price Target on NextEra Energy to $96,neutral,claude,,negative,0.484
+26031,"Duke Energy Foundation Launches $175,000 Main Street Revitalization Grant Program in South Carolina",neutral,claude,,neutral,0.823
+32057,Boeing Awarded $197.3 Million US Special Operations Aircraft Contract,positive,claude,,neutral,0.62
+22356,Cadence and Intel Foundry Expand Collaboration for 14A Process Technology,neutral,claude,,neutral,0.791
+26624,Intel QAT Technology Reduces VMware vMotion Migration Time by 25%,neutral,claude,,positive,0.463
+26529,Quisitive Expands Manufacturing Focus with New Leadership,neutral,claude,,neutral,0.782
+26948,Johnson & Johnson to Participate in the Deutsche Bank 2026 Healthcare Summit,neutral,claude,,neutral,0.821
+23881,Premio Inc. Joins Intel U.S. Channel Board of Advisors,neutral,claude,,neutral,0.815
+27953,Apple Announces New Music Venue 'Apple Music Hall' in London,neutral,claude,,neutral,0.828
+28161,Goldman Sachs Adjusts Price Target on Nike to $38,neutral,claude,,negative,0.635
+25239,Goldman Sachs Adjusts Price Target on Booking Holdings to $225,neutral,claude,,positive,0.511
+18657,Amazon Announces €15 Billion Investment in France,neutral,claude,,neutral,0.728
+19313,TD Cowen Upgrades Starbucks to Buy and Raises Price Target,positive,claude,,positive,0.95
+27452,Perspective Therapeutics Enters Cancer Clinical Trial Collaboration With Merck,neutral,claude,,neutral,0.812
+28640,BMO Capital Maintains Buy Rating and $93 Price Target for NextEra Energy,positive,claude,,positive,0.957
+24442,Walmart Partners with P&G and Matthew 25: Ministries for Disaster Relief in West Virginia,neutral,claude,,neutral,0.822
+23454,ConocoPhillips Joins Agreement to Advance Pathways Carbon Capture Project,neutral,claude,,neutral,0.674
+20057,Broadcom Expands Wi-Fi 8 Portfolio with New Integrated SoC Trio,neutral,claude,,neutral,0.738
+28495,NextEra Energy Resources Selected for 'Project Star' Infrastructure Initiative,positive,claude,,neutral,0.815
+31316,BofA Securities Raises Walmart Price Target to $139,positive,claude,,positive,0.957
+18258,Meta Announces Unified 'Meta Account' System for Simplified Cross-Platform Management,neutral,claude,,neutral,0.808
+26629,Consortium Led by Stripe and Advent International Abandons Acquisition Pursuit of PayPal,negative,claude,,neutral,0.823
+21284,Denny's Partners with The Coca-Cola Company for 'Match Day Getaway' Sweepstakes,neutral,claude,,neutral,0.821
+22045,Eli Lilly Enters Asset Sale Agreement with Sangamo Therapeutics,neutral,claude,,neutral,0.826
+18792,Bank of America Convenes Global Leaders for Breakthrough Technology Dialogue,neutral,claude,,neutral,0.824
+32148,NUE Power Corp. Upgrades to the OTCQB Venture Market,neutral,claude,,positive,0.954
+23865,Taiwan's PTI to Invest $400 Million in Packaging Venture with Broadcom,neutral,claude,,neutral,0.819
+25531,Out of the Woods XL Tote Trio Launches at Costco,neutral,claude,,neutral,0.819
+18852,JPMorgan Chase and Citigroup Sued by HY Energy Over Funds Transfer,negative,claude,,negative,0.98
+25466,Eli Lilly Funds Vanderbilt Health AI Project for Alzheimer's Care,neutral,claude,,neutral,0.791
+24994,Lockheed Martin F-35 Aircraft Crashes Near San Diego,negative,claude,,neutral,0.782
+18688,McDonald's UK & Ireland Expands Permanent McCrispy Menu,neutral,claude,,positive,0.52
+18304,Botim Money and Mastercard Expand Strategic Partnership in the UAE,neutral,claude,,positive,0.885
+20889,Visa Collaborates with Brale for Stablecoin Settlement Proof of Concept,neutral,claude,,neutral,0.821
+29641,Barclays Adjusts Price Target on Nucor to $306 From $295,positive,claude,,neutral,0.54
+25360,Barclays Adjusts Occidental Petroleum Price Target to $75,neutral,claude,,neutral,0.451
+23502,Meta Expands Louisiana Data Center Infrastructure and Energy Agreements,neutral,claude,,neutral,0.813
+22190,"Boeing, Lockheed, and Honeywell CEOs Meet with President Trump to Discuss Weapons Production",neutral,claude,,neutral,0.83
+25170,Intel Joins OCUDU Ecosystem Foundation to Support Open Source RAN,neutral,claude,,neutral,0.792
+21262,Nemetschek Group to Showcase AI-Driven AEC/O Workflows at AIA Conference 2026,neutral,claude,,neutral,0.818
+31935,JPMorgan Chase and Citigroup Assisting PayPo with Potential IPO,neutral,claude,,neutral,0.823
+18450,Disney+ Launches Star Wars Day Platform Takeover,neutral,claude,,neutral,0.813
+22186,NVIDIA Recognized as a Leader in Gartner Supply Chain Top 25,positive,claude,,positive,0.951
+19208,Apple Opposes EU Efforts to Force Google to Share AI Access,neutral,claude,,neutral,0.814
+23438,TD Cowen Adjusts Price Target on Johnson & Johnson to $300,neutral,claude,,neutral,0.686
+31781,Fly By Jing Launches Exclusive Hot Sauce Gift Set at Walmart,neutral,claude,,neutral,0.82
+26328,Johnson & Johnson Declares Cash Dividend for Shareholders,neutral,claude,,neutral,0.817
+25351,Tesla and SpaceX Announce 'Terafab' Semiconductor Fabrication Project in Texas,neutral,claude,,neutral,0.827
+23716,Attorneys Investigate Netflix Over Data Privacy Practices,negative,claude,,negative,0.98
+29348,Bank of America Withdraws from Moonshot AI Hong Kong IPO Talks,negative,claude,,neutral,0.812
+21364,Meta Platforms Experiences Global Service Outage,negative,claude,,negative,0.978
+32332,Eli Lilly Successfully Challenges SkinnyRx Advertising Claims,positive,claude,,neutral,0.751
+25146,Duke Energy Updates 2026 Earnings Guidance and Outlines Long-Term Growth Strategy,neutral,claude,,neutral,0.822
+19293,McDonald's Korea Launches New Caramel Popcorn McFlurry,neutral,claude,,neutral,0.776
+21523,Bernstein Adjusts Price Target on Freeport-McMoRan to $58.50 From $53.50,positive,claude,,positive,0.576
+20508,Mayo Clinic and Microsoft Announce Strategic Collaboration for Healthcare AI,neutral,claude,,neutral,0.726
+20922,Eli Lilly Announces Positive Phase 3 Results for Retatrutide,positive,claude,,positive,0.957
+24298,Apple Plans to Integrate Apple Maps Into Ford's Universal Electric Vehicle Platform in 2027,neutral,claude,,neutral,0.822
+28888,Mastercard and Masraff Launch AI-Powered Expense Management Solution in Turkey,neutral,claude,,neutral,0.807
+19523,U.S. Supreme Court Denies Eli Lilly's Petition for Certiorari in False Claims Act Case,negative,claude,,neutral,0.509
+19020,McDonald's Korea Launches Seasonal Wasabi Seafood Burgers,neutral,claude,,neutral,0.811
+25368,Indosat Ooredoo Hutchison and NVIDIA Partner to Launch Zankore AI Platform,neutral,claude,,neutral,0.811
+27003,Oracle Partners with Saudi Telecoms Operator STC for Sovereign AI,neutral,claude,,neutral,0.806
+23417,Kreate Launches HDX Vista Stack and Defender Storage Collections at The Home Depot,neutral,claude,,neutral,0.819
+19828,NVIDIA CEO Jensen Huang Confirms $200 Billion CPU Market Forecast Includes China,neutral,claude,,neutral,0.824
+22704,Mastercard Partners with VEON to Expand Financial Services in Emerging Markets,neutral,claude,,neutral,0.788
+27383,Lockheed Martin Launches '25Forward' Initiative,neutral,claude,,neutral,0.824
+24661,UBS Adjusts Price Target on Nucor to $256 From $224,positive,claude,,positive,0.51
+29497,Meta Releases New Open-Weight AI Model and Collaborates with Apple,neutral,claude,,neutral,0.819
+30928,Amazon Announces 2027 Fulfillment Fee Adjustments for Marketplace Sellers,neutral,claude,,neutral,0.826
+32307,AMD Ventures Participates in $140 Million Funding Round for Quantum Startup Riverlane,neutral,claude,,neutral,0.821
+21982,Merck Files Japanese Marketing Application for Zepzelca,neutral,claude,,neutral,0.821
+29190,RBC Forecasts Eli Lilly Q3 Sales Beat and FY26 Guidance Upgrade,positive,claude,,positive,0.95
+18393,Chevron Expands Stake in Venezuelan Joint Ventures,neutral,claude,,neutral,0.811
+31627,Jefferies Adjusts Price Target on Newmont to $149 From $155,negative,claude,,negative,0.542
+24551,Edible Garden Expands Fresh Herb Distribution to Walmart in Mid-Atlantic Region,neutral,claude,,neutral,0.646
+18735,Headwater Gold Identifies 'Meridian Zone' at Newmont-Funded Lodestar Project,neutral,claude,,neutral,0.811
+22982,Mastercard Partners with NordVPN to Offer Cybersecurity Benefits to Cardholders,neutral,claude,,neutral,0.792
+31281,German Antitrust Authority Issues Preliminary Assessment on PayPal Merchant Terms,negative,claude,,neutral,0.825
+18397,ConocoPhillips Explores Potential Sale of Permian Basin Assets,neutral,claude,,neutral,0.818

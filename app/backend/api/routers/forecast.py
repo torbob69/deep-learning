@@ -5,13 +5,16 @@ from api.deps import get_conn, ticker_path
 from api.schemas import StoplossRequest
 from core.forecast import kappa_for, sigma_hat
 from core.price_range import cumulative_sigma, price_range
+from core.simulator import simulate_log_paths, stop_touch_probability
 from core.stoploss import stop_profiles
+from core.z_history import HISTORY_ROWS, z_pool
 
 router = APIRouter()
 
 MODEL_DAYS = 21
 LOW_ACCURACY_FROM = 21
 NO_FORECAST = "forecast belum tersedia"
+HIT_SCENARIOS = 5000
 
 
 def load_sigmas(conn, ticker, h):
@@ -61,11 +64,30 @@ def stock_range(ticker: str = Depends(ticker_path), h: int = Query(default=5),
             "high": round(high, 2), "low_accuracy": h >= LOW_ACCURACY_FROM}
 
 
+def add_hit_probabilities(conn, ticker, as_of_day, sigmas, profiles):
+    for profile in profiles:
+        profile["hit_prob_1m"] = None
+    last = queries.close_before(conn, ticker, as_of_day)
+    if last is None:
+        return
+    try:
+        z = z_pool([queries.history_rows(conn, ticker, as_of_day, HISTORY_ROWS)])
+    except ValueError:
+        return
+    daily_sigmas = [[sigma] for sigma in sigmas]
+    log_paths = simulate_log_paths(z, daily_sigmas, HIT_SCENARIOS, seed=0)[:, :, 0]
+    # paths start at the market price (last close), which may differ from the user's entry price
+    for profile in profiles:
+        profile["hit_prob_1m"] = stop_touch_probability(log_paths, float(last[1]), profile["stop_price"])
+
+
 @router.post("/stoploss")
 def stoploss(body: StoplossRequest, conn=Depends(get_conn)):
-    as_of_day, _, sigmas = load_sigmas(conn, body.ticker, 5)
+    as_of_day, _, sigmas = load_sigmas(conn, body.ticker, MODEL_DAYS)
     p0 = body.entry_price
     if p0 is None:
         p0 = previous_close(conn, body.ticker, as_of_day)
+    profiles = stop_profiles(p0, sigmas[:5])
+    add_hit_probabilities(conn, body.ticker, as_of_day, sigmas, profiles)
     return {"ticker": body.ticker, "as_of_day": as_of_day, "entry_price": p0,
-            "sigma_5": cumulative_sigma(sigmas), "profiles": stop_profiles(p0, sigmas)}
+            "sigma_5": cumulative_sigma(sigmas[:5]), "profiles": profiles}

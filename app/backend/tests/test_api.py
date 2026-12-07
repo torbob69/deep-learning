@@ -56,6 +56,7 @@ def data(monkeypatch):
     monkeypatch.setattr(q, "kappa_fits", lambda conn: fake.fits)
     monkeypatch.setattr(q, "close_before", lambda conn, t, d: (date(2026, 12, 3), fake.close))
     monkeypatch.setattr(q, "sigma_history", lambda conn, t, d, count=252: fake.sigmas)
+    monkeypatch.setattr(q, "history_rows", lambda conn, t, d, count: [])
     monkeypatch.setattr(q, "headline_score_label", lambda conn, i: fake.scored.get(i))
 
     def insert(conn, headline_id, model_label, user_label, client_id):
@@ -137,7 +138,7 @@ def test_stoploss_prd_example(client, data):
     body = response.json()
     prices = {p["profile"]: p["stop_price"] for p in body["profiles"]}
     assert prices == {"conservative": 169.47, "moderate": 164.31, "aggressive": 159.13}
-    assert "hit_prob_1m" not in body["profiles"][0]
+    assert body["profiles"][0]["hit_prob_1m"] is None
     assert body["sigma_5"] == pytest.approx(0.0559, abs=0.0005)
 
 

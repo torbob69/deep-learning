@@ -1,3 +1,5 @@
+import json
+
 from sqlalchemy import text
 
 from ml.chronos import CONFIG
@@ -171,3 +173,56 @@ def insert_feedback(conn, headline_id, model_label, user_label, client_id):
            "client_id": client_id}).first()
     conn.commit()
     return row[0]
+
+
+def history_rows(conn, ticker, before_day, count):
+    rows = conn.execute(text("""
+        select p.day, p.close, v.sigma from prices_daily p
+        join vol_daily v on v.ticker = p.ticker and v.day = p.day
+        where p.ticker = :ticker and p.day < :day order by p.day desc limit :count
+    """), {"ticker": ticker, "day": before_day, "count": count}).all()
+    return list(reversed(rows))
+
+
+def count_queued_jobs(conn):
+    return conn.execute(text("select count(*) from sim_jobs where status = 'queued'")).scalar()
+
+
+def insert_sim_job(conn, client_id, job_type, params):
+    job_id = conn.execute(text("""
+        insert into sim_jobs (client_id, type, params)
+        values (:client_id, :type, cast(:params as jsonb)) returning id
+    """), {"client_id": client_id, "type": job_type, "params": json.dumps(params)}).scalar()
+    conn.execute(text("select pg_notify('job_created', :id)"), {"id": str(job_id)})
+    conn.commit()
+    return str(job_id)
+
+
+def get_sim_job(conn, job_id):
+    return conn.execute(text("select status, progress, result, error from sim_jobs where id = :id"),
+                        {"id": job_id}).first()
+
+
+def last_event_id(conn):
+    return conn.execute(text("select coalesce(max(id), 0) from events")).scalar()
+
+
+def event_by_id(conn, event_id):
+    row = conn.execute(text("select id, type, payload from events where id = :id"), {"id": event_id}).first()
+    if row is None:
+        return None
+    return {"id": row[0], "type": row[1], "data": row[2]}
+
+
+def events_since(conn, after_id, types, job_ids, limit):
+    """Paling banyak `limit` event terbaru, urut naik."""
+    rows = conn.execute(text("""
+        select id, type, payload from events
+        where id > :after_id
+          and (type = any(cast(:types as text[])) or payload->>'job_id' = any(cast(:job_ids as text[])))
+        order by id desc limit :limit
+    """), {"after_id": after_id, "types": types, "job_ids": job_ids, "limit": limit}).all()
+    events = []
+    for row in reversed(rows):
+        events.append({"id": row[0], "type": row[1], "data": row[2]})
+    return events

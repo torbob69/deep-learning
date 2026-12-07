@@ -172,3 +172,41 @@
 - Smoke test API di data asli: `/health`, `/stocks/NVDA/range`, `/headline/check` (negative). Panggilan pertama ±16 detik (muat model).
 - Files: app/backend/worker/{calendar,daily,backfill}.py, tests/test_pipeline.py
 - Open: pantau job harian pertama; panggilan pertama `/headline/check` lambat (muat model saat start bila mengganggu); tes pipeline berbasis DB belum dijalankan ulang setelah perubahan ini.
+
+## 2026-12-07 (pelabelan 100 headline Alpaca + folder frontend)
+- 100 headline Alpaca relevan (sampel deterministik) dilabeli **oleh Claude (AI), bukan manusia**, tanpa melihat prediksi model; kolom `human_verified` masih kosong. Terhadap label itu: akurasi DeBERTa 0,80, macro F1 0,661 (neg 0,471 / neu 0,868 / pos 0,645). Jangan dilaporkan sebagai anotasi manusia; perlu diverifikasi tim dan ditulis di AI Usage Log.
+- Temuan: "NUE Power Corp" dianggap relevan untuk NUE (Nucor): false positive filter alias ticker.
+- `app/frontend/` dibuat (README saja; Flutter SDK belum terpasang).
+- Files: experiment/app_labels/{labels_100.csv,evaluate.py}, app/frontend/README.md
+
+## 2026-12-07 (CORS + preload DeBERTa di api)
+- CORS dari env `CORS_ORIGINS` (dipisah koma, kosong = tidak ada origin), GET/POST, header Content-Type/X-Client-Id, tanpa credentials. Penanganan 500 dipindah dari `exception_handler(Exception)` ke middleware supaya respons 500 membawa header CORS; `CORSMiddleware` harus tetap middleware yang ditambahkan paling akhir.
+- `PRELOAD_MODEL=1` (default mati, dinyalakan di service api compose) memuat DeBERTa di thread latar saat lifespan; `ml/sentiment._load` tidak lagi meninggalkan state setengah jadi kalau gagal.
+- Files: backend/api/main.py, backend/ml/sentiment.py, backend/tests/{test_cors.py,conftest.py}, docker-compose.yaml
+- Open: image api perlu di-build ulang dan waktu panggilan pertama dicek; `Retry-After` belum di-expose ke browser (`expose_headers`) kalau frontend memerlukannya.
+
+## 2026-12-07 (Bab 6 BE: backtest, backup, panduan tunnel)
+- `worker/backtest.py::run_backtest(params, progress)`: forecast as_of_day = tanggal mulai, κ terakhir valid_from <= tanggal mulai, harga beli = close hari bursa sebelumnya, z dan rata-rata σ 252 hari (h > 21) hanya dari hari < tanggal mulai; return {fan, metrics, actual:{values, percentile}}; error = ValueError berbahasa Indonesia. Syarat akhir dibaca harfiah: hari bursa ke-(indeks mulai + horizon) harus punya harga (satu hari lebih ketat dari yang dibutuhkan jalur aktual).
+- `backup_db.ps1` (pg_dump -Fc di dalam container lalu `docker compose cp`) ke `app/backups/` (di-ignore); sudah dijalankan, dump 12,6 MB terbaca penuh oleh pg_restore. `DEPLOY.md`: named/quick tunnel, CORS_ORIGINS, backup/restore. Tunnel TIDAK dinyalakan.
+- Diuji: `tests/test_backtest.py` (termasuk tes SQL anti-kebocoran di DB sementara `volty_test_bt`, sudah di-drop); run read-only ke DB live mulai 2026-06-01: 0,15–0,36 s, persentil 10,9 (NVDA/AAPL/XOM, 21 hari) dan 15,5 (10 saham, 63 hari). Tanggal mulai paling awal saat ini 2026-01-12.
+- Files: backend/worker/backtest.py, backend/tests/test_backtest.py, backup_db.ps1, DEPLOY.md, ../.gitignore, MEMORY.md.
+- Open: restore dan tunnel belum diuji; integrasi dengan job runner dikerjakan agent lain; median simulasi 63 hari cukup tinggi (+10% untuk 10 saham alfabetis pertama) karena z memuat drift historis, layak dicek saat evaluasi coverage.
+- Review keamanan terfokus (skill security-audit, mode guidance): query memakai bind parameter; ditambah batas portofolio 1-10, nominal > 0, skenario 1-10000 di run_backtest.
+
+## 2026-12-07 (Bab 5 BE: simulator job, WebSocket, peluang stop)
+- `POST /simulations` (201, `{job_id}`), `GET /simulations/{id}`, `/ws`, `hit_prob_1m` di `/stoploss`. Worker: thread `worker/simulation.py` (LISTEN `job_created` + polling 5 s, SKIP LOCKED, requeue `running` > 5 menit saat start dan saat idle). Hasil forward `{fan:{p5..p95}, metrics}`, sama bentuknya dengan backtest. Event `sim.done` membawa `status` done/failed.
+- `/ws`: pesan subscribe MENGGANTI daftar topik; topik `sim:{job_id}` selalu di-replay walau tanpa `last_event_id`; ping `{"type":"ping"}` setelah 30 s sunyi; batas 100 koneksi, 20 topik, 2 KB per pesan, 10 pesan/menit, wajib subscribe dalam 10 s.
+- Keamanan (skill security-audit tidak bisa dipanggil; SKILL.md dibaca dan diterapkan sebagai review terfokus): batas body 16 KB bisa dilewati request chunked -> `api/body_limit.py`; frame WS default 16 MB -> `--ws-max-size 4096` (compose + Dockerfile). Sisa: slot WS dan limiter global bisa dihabiskan satu penyerang; `sim_jobs`/`events` belum dibersihkan berkala.
+- Diuji: venv 117 lulus, 16 skip (DB); di container dengan DB sementara `volty_test_sim` 133 lulus + uji e2e uvicorn + thread worker + client WS (5000x63x10 = 0,26 s; stoploss 18-32 ms; reconnect setelah koneksi DB diputus). DB sudah di-drop.
+- Files: backend/api/{ws,body_limit,main,queries,schemas}.py, api/routers/{simulations,forecast}.py, core/z_history.py, db/session.py, worker/{simulation,main}.py, tests/{test_simulations,test_api}.py, docker-compose.yaml, backend/Dockerfile.
+- Open: image api dan worker perlu di-build ulang dan container dibuat ulang; belum diuji dengan data asli, Flutter, atau lewat tunnel. Pesan error backtest (ValueError) hanya disimpan di DB, API mengirim teks generik. Peluang stop memakai close harian (bukan low intraday), mulai dari close terakhir.
+
+## 2026-12-07 (verifikasi CORS, Bab 5, Bab 6 di data asli)
+- pytest 117 lolos, 16 dilewati; image di-rebuild, api + worker dinyalakan ulang. Smoke test: headline check pertama 81 ms (preload), CORS localhost:3000 ok, `/stoploss` dengan `hit_prob_1m`, simulasi forward dan backtest (2026-06-01) `done`.
+- Temuan: simulasi punya drift positif (forward 21 hari NVDA/AAPL/XOM median +5,3%) karena z tidak dikurangi rata-ratanya (sesuai PLAN 6.10), padahal PLAN §10 menyatakan drift sekitar nol. Memengaruhi fan chart, peluang rugi, VaR, hit_prob. Menunggu keputusan user.
+- Open: commit/push belum; tunnel belum diuji; PRD §5 menggambar `fan` sebagai array padahal objek {p5..p95} (beri tahu FE).
+
+## 2026-12-07 (drift simulasi dihilangkan, commit + push)
+- `core/simulator.standardized_returns` mengurangi rata-rata z per saham (dipakai forward, backtest, stop-loss); PLAN 6.10 diperbarui. Forward 21 hari NVDA/AAPL/XOM: median +5,3% → +0,7%, peluang rugi 35% → 48%, VaR95 14,9% → 17,3%, `hit_prob_1m` naik.
+- Angka percentile backtest yang dilaporkan sebelum perubahan ini tidak berlaku lagi; evaluasi coverage harus dijalankan dengan kode ini.
+- Files: app/backend/core/simulator.py, tests/test_simulator.py, PLAN.md

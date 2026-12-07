@@ -434,6 +434,8 @@ Contoh: return −3% di hari ketika σ_ref = 1,5% → z = −2.
 
 σ_ref memakai data sebelum hari t supaya tidak ada informasi hari itu yang bocor ke pembaginya.
 
+Setelah itu **rata-rata z tiap saham dikurangkan** (dihitung dari kumpulan z yang dipakai, maksimal 3 tahun), supaya tren harga historis tidak terbawa ke simulasi. Arah harga tidak diprediksi, jadi drift dibuat sekitar nol, sama seperti rentang harga (6.8).
+
 #### Langkah 2: membuat jalur masa depan (block bootstrap)
 1. Ambil acak satu blok 5 hari bursa berturut-turut dari sejarah (maksimal 3 tahun terakhir).
 2. Untuk setiap hari di blok itu, ambil **bersamaan** z semua saham di portofolio dari tanggal yang sama.

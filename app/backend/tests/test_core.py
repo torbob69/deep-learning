@@ -97,3 +97,13 @@ def test_stoploss():
     assert all(p["distance"] == 0.03 for p in tight)
     wide = stop_profiles(100.0, [0.5] * 5)
     assert all(p["distance"] == 0.25 for p in wide)
+
+
+def test_shifted_sentiment_and_week():
+    from core.forecast import is_first_trading_day_of_week, shifted_sentiment
+
+    days = [date(2026, 3, 4), date(2026, 3, 5), date(2026, 3, 6)]
+    sentiment = {date(2026, 3, 5): 0.62}
+    assert shifted_sentiment(days, sentiment) == [0.62, 0.0]
+    assert is_first_trading_day_of_week(date(2026, 3, 9), date(2026, 3, 6))
+    assert not is_first_trading_day_of_week(date(2026, 3, 5), date(2026, 3, 4))

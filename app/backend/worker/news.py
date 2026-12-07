@@ -127,7 +127,7 @@ def last_fetch_time():
     return value
 
 
-def run_fetch_news(tickers=None, start=None, end=None, provider="alpaca"):
+def run_fetch_news(tickers=None, start=None, end=None, provider="alpaca", job="fetch_news"):
     started = datetime.now(timezone.utc)
     with engine.connect() as conn:
         if tickers is None:
@@ -149,8 +149,8 @@ def run_fetch_news(tickers=None, start=None, end=None, provider="alpaca"):
     with engine.begin() as conn:
         conn.execute(text(
             """insert into pipeline_runs (job, status, stats, error, started_at, finished_at)
-               values ('fetch_news', :status, cast(:stats as jsonb), :error, :started, now())"""),
-            {"status": status, "stats": json.dumps({"provider": provider, "fetched": len(articles) if status == "ok" else 0,
+               values (:job, :status, cast(:stats as jsonb), :error, :started, now())"""),
+            {"job": job, "status": status, "stats": json.dumps({"provider": provider, "fetched": len(articles) if status == "ok" else 0,
                                                     "new": new_count, "scored": scored}),
              "error": error, "started": started})
         if new_count:

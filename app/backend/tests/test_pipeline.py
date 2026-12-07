@@ -188,3 +188,15 @@ def test_missing_forecast_days_returns_both_missing_days_in_order(db):
     now = datetime(2026, 3, 4, 12, 0, tzinfo=ZoneInfo("America/New_York"))
     pending, _ = missing_forecast_days(now)
     assert pending == [date(2026, 3, 3), date(2026, 3, 4)]
+
+
+def test_day_not_closed_before_0900_new_york():
+    from datetime import date, datetime, timezone
+
+    from worker.calendar import closed_trading_days
+
+    start = date(2026, 3, 2)
+    before = datetime(2026, 3, 4, 13, 59, tzinfo=timezone.utc)  # 08:59 New York
+    after = datetime(2026, 3, 4, 14, 0, tzinfo=timezone.utc)
+    assert closed_trading_days(start, before)[-1] == date(2026, 3, 3)
+    assert closed_trading_days(start, after)[-1] == date(2026, 3, 4)

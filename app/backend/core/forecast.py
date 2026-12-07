@@ -26,3 +26,16 @@ def kappa_for(day, fits):
 
 def sigma_hat(q50, kappa):
     return kappa * q50
+
+
+def shifted_sentiment(days, sentiment_by_day):
+    """days: hari bursa berurutan, elemen terakhir = as_of_day (belum punya sigma).
+    Baris hari t memakai S dari hari sentimen t+1; hari tanpa data = 0."""
+    covariate = []
+    for index in range(len(days) - 1):
+        covariate.append(sentiment_by_day.get(days[index + 1], 0.0))
+    return covariate
+
+
+def is_first_trading_day_of_week(day, previous_day):
+    return day.isocalendar()[:2] != previous_day.isocalendar()[:2]

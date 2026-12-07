@@ -149,3 +149,26 @@
 - `__pycache__/` dan `*.pyc` masuk .gitignore; 10 file .pyc yang terlacak di-untrack (`git rm --cached`, file tetap ada).
 - Files: backend/core/simulator.py, backend/tests/test_simulator.py, .gitignore, MEMORY.md.
 - Open: VaR/CVaR dikembalikan sebagai pecahan modal awal (positif = rugi); kontribusi risiko = porsi rugi rata-rata 5% skenario terburuk (jumlah 1). Worker/API belum memanggil simulator (sigma_hat h>21 = rata-rata 1 tahun disiapkan pemanggil).
+
+## 2026-12-07 (review commit simulator bec43f8)
+- Cek commit bec43f8: `.env` tidak ter-commit (hanya `.env.example` tanpa rahasia), .pyc di-untrack. Definisi agent untuk max drawdown (median dari max drawdown per skenario) dan kontribusi risiko (porsi rata-rata kerugian di 5% skenario terburuk = kontribusi CVaR) disetujui dan ditulis di PLAN 6.10.
+- Files: app/PLAN.md
+- Open: frontend perlu menangani kontribusi risiko negatif; `realized_result` mengasumsikan baris pertama harga = close sebelum tanggal mulai (pastikan pemanggil di worker begitu).
+
+## 2026-12-07 (definisi simulator disetujui)
+- Max drawdown median dan kontribusi risiko (component CVaR) dipertahankan; PLAN 6.10 sudah memuat keduanya dan cocok dengan `core/simulator.py`. Porsi bisa negatif: Flutter menampilkannya sebagai "lindung nilai", bukan bar negatif. Kalau rata-rata kerugian di 5% terburuk <= 0, kode mengembalikan semua porsi 0 (jumlahnya bukan 100%).
+- **Untuk worker backtest (Bab 5):** `realized_result` butuh horizon+1 baris harga, baris 0 = close hari bursa SEBELUM tanggal mulai. Salah baris tidak menimbulkan error, hanya menggeser persentil satu hari; tulis tesnya saat worker dibuat.
+- Files: app/MEMORY.md
+- Open: PLAN.md belum di-commit.
+
+## 2026-12-07 (kasus tepi kontribusi risiko)
+- PLAN 6.10 dan PRD 4.8: kalau rata-rata kerugian di 5% skenario terburuk ≤ 0, semua porsi = 0 dan layar menampilkan "Tidak ada kontribusi risiko".
+- Files: app/PLAN.md, app/PRD.md
+- Open: tim Flutter menangani porsi negatif dan kasus semua 0.
+
+## 2026-12-07 (Bab 2 selesai: backfill + cek kewajaran)
+- Backfill selesai: 24.778 headline (Finnhub 10.272, Alpaca 14.506), `vol_forecasts` 248 hari (10 Des 2025 – 4 Des 2026), 47 baris `kappa_fits`. Cek PRD 4.4: QLIKE `chronos2+s`×κ 0,480 vs EWMA 0,502 (semua h), h=1 0,433 vs 0,459; menang di 11 dari 13 bulan (kalah Mar dan Des 2026). κ 1,17–1,57; 5 minggu Feb–Mar 2026 di 1,51–1,57, sedikit di atas rentang 1,1–1,5.
+- Bug diperbaiki: backfill menutup hari ini sebelum 09:00 New York (`worker/calendar.closed_trading_days`, dipakai backfill dan daily); baris prematur 7 Des dihapus. Worker dinyalakan, job 09:00 NY akan mengisi 7 Des.
+- Smoke test API di data asli: `/health`, `/stocks/NVDA/range`, `/headline/check` (negative). Panggilan pertama ±16 detik (muat model).
+- Files: app/backend/worker/{calendar,daily,backfill}.py, tests/test_pipeline.py
+- Open: pantau job harian pertama; panggilan pertama `/headline/check` lambat (muat model saat start bila mengganggu); tes pipeline berbasis DB belum dijalankan ulang setelah perubahan ini.

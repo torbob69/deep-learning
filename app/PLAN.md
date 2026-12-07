@@ -456,8 +456,8 @@ nilai portofolio di hari h = jumlah nilai semua saham
 | Peluang rugi | Persentase skenario yang berakhir di bawah modal awal |
 | VaR 95% | Rugi di batas 5% skenario terburuk |
 | CVaR 95% | Rata-rata rugi di 5% skenario terburuk |
-| Max drawdown (median) | Penurunan terbesar dari puncak ke lembah, di skenario tengah |
-| Kontribusi risiko | Saham mana yang paling banyak menyumbang ke skenario buruk |
+| Max drawdown (median) | Untuk setiap skenario dihitung penurunan terbesar dari puncak ke lembah sepanjang horizon, lalu diambil mediannya |
+| Kontribusi risiko | Porsi tiap saham dari rata-rata kerugian di 5% skenario terburuk (skenario yang sama dengan CVaR 95%, diurutkan menurut nilai akhir portofolio). Jumlah semua porsi = 100%. Porsi bisa negatif kalau saham itu justru naik di skenario buruk (berfungsi sebagai lindung nilai). Kalau rata-rata kerugian di 5% skenario terburuk nol atau negatif (portofolio tidak rugi bahkan di skenario terburuk), semua porsi = 0 dan layar menampilkan "Tidak ada kontribusi risiko". |
 
 Contoh kalimat hasil (angka ilustratif): *"Dari 5.000 skenario untuk 1 bulan, median portofolio $10.120, peluang rugi 41%, dan rugi terburuk di 5% skenario −11%."*
 

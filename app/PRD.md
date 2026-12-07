@@ -102,7 +102,7 @@ Urutan di ARCH 4.2: fetch terakhir → tutup `sentiment_daily` (baris s = 0, n =
 ### 4.8 Simulator dan backtest — F5, PLAN 6.10
 - `POST /simulations` membuat job; worker menjalankan block bootstrap (blok 5 hari, tanggal sama untuk semua saham, z dari sejarah maksimal 3 tahun, σ_ref 20 hari sebelum t).
 - Backtest: semua input (forecast, κ, harga, kumpulan z) sesuai kondisi 09:00 tanggal mulai. Tanggal mulai paling awal = hari pertama dengan forecast dan baris `kappa_fits`; tanggal mulai + horizon harus ≤ hari bursa terakhir yang punya harga.
-- Output: fan chart (p5, p25, p50, p75, p95 per hari), median akhir, peluang rugi, VaR 95%, CVaR 95%, max drawdown median, kontribusi risiko per saham; backtest juga jalur nilai sebenarnya dan persentilnya.
+- Output: fan chart (p5, p25, p50, p75, p95 per hari), median akhir, peluang rugi, VaR 95%, CVaR 95%, max drawdown median, kontribusi risiko per saham (definisi dan kasus tepi di PLAN 6.10: porsi bisa negatif; semua 0 kalau tidak ada kerugian di 5% skenario terburuk); backtest juga jalur nilai sebenarnya dan persentilnya.
 - **KT:** seed tetap → hasil sama; 5.000 skenario × 63 hari × 10 saham selesai < 10 detik; backtest tidak membaca data dengan tanggal ≥ tanggal mulai (kecuali jalur "sebenarnya").
 
 ### 4.9 Feedback label — PLAN 6.5

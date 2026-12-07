@@ -1,95 +1,162 @@
 <design-context>
 ---
-version: 1.0
+version: 1.1
+updated: 2026-12-08
 name: volty
-description: "Dense dark market app in the manner of Stockbit: Twitch colours, Inter type, flat surfaces with soft corners."
+description: "Dense dark market app: Stockbit character, Railway-style web shell, one violet, Inter, flat surfaces with soft corners."
 
 colors:
-  primary: "#6E56CF"        # violet: filled buttons, logo, positive sector
-  primary-text: "#BAA7FF"   # purple text: active menu/tab, links
+  primary: "#6E56CF"        # filled buttons, logo, positive sector tile
+  primary-text: "#BAA7FF"   # active menu/tab, links, chart lines, input focus
+  primary-soft: "#291F43"   # negative sector tile, soft fills
   gain: "#26A69A"           # price up, positive arrow
   loss: "#EF5350"           # price down, negative arrow
-  primary-soft: "#291F43"
-  background: "#0E0E10"     # phone screens, dialogs
+  background: "#0E0E10"     # phone screens
   shell: "#070708"          # web window, sidebar and main panel
-  surface: "#18181B"
-  surface-raised: "#1F1F23"
+  surface: "#18181B"        # selected sidebar item, menus, dialogs
+  surface-raised: "#1F1F23" # tooltips, disabled button
   text: "#EFEFF1"
-  text-muted: "#ADADB8"     # secondary text
+  text-muted: "#ADADB8"
   border: "#2F2F35"
 
 typography:
-  display: "Inter 600"
-  body: "Inter"
+  family: "Inter"
   scale: [13, 15, 17, 22, 28]   # meta, body, heading, title, hero
+  weights: [400, 500, 600]
 
 spacing:
   base: 4px
   scale: [4, 8, 12, 16, 20, 24, 32, 40, 56, 72]
 
 radius:
-  all: 10px     # soft corners; company logos are circles
+  default: 10px      # fields, menus, dialogs, tooltips
+  button: 8px
+  main-panel: 14px
+  logo: circle
 
 motion:
-  duration-fast: 120ms
-  duration-base: 200ms
-  easing: "cubic-bezier(0.25, 1, 0.5, 1)"   # ease-out-quart
+  tab: 150ms
+  heatmap-selection: 180ms
+  content: 220ms
+  detail-page: 380ms
+  chart-draw: 900ms
+  easing: "ease-out-quart"
 
-breakpoints: [640px, 834px, 1070px, 1440px]
+breakpoints:
+  phone: "< 700px (bottom bar)"
+  two-columns: ">= 900px (News, Movers, Simulator)"
+  wide-sidebar: ">= 1100px (212px, otherwise 152px)"
 ---
 
 ## Rationale
 
-Dark market dashboard in the manner of Twitch (colour), set in Inter. Dense, flat, readable at night when the US market is open.
+A market dashboard for Indonesian retail investors, read at night when the US market is open. Dense, flat, quiet. The web view is the current focus. UI text is English.
 
 ## 1. Brand
 
-The app UI shows no wordmark or logo (user decision, 2026-12-07). `app/brand/` remains for the icon, favicon and documents.
+- Sidebar shows the app mark only, no name, in `primary` (source: `app/brand/volty-mark.svg`).
+- The browser tab title stays "volty".
 
 ## 2. Colour
 
-- Dark theme only. Purple marks what is active or clickable; the active menu or tab is **purple text only**, never a purple pill.
-- Restrained colour (user decision, 2026-12-08): teal and red only on price change numbers, charts and sentiment arrows; scores, sentiment words, cashtags, volatility levels, stop prices and risk metrics are white. Never colour alone: keep the arrow, sign or word.
+- Dark theme only.
+- Violet marks what is active, clickable or selected. An active tab is violet text, never a violet pill. The active sidebar item is violet text and icon on a neutral `surface` fill.
+- Teal and red only on price changes, charts and sentiment arrows. Scores, sentiment words, cashtags, volatility levels, stop prices and risk metrics are white.
+- Sector heatmap is the exception: violet = positive score, dark violet = negative. Never teal/red there.
+- Never colour alone: keep the arrow, sign or word.
 
 ## 3. Typography
 
-**Inter** only, as on the Railway dashboard (user decision, 2026-12-08; checked there: body 14/400, h1 28/400, labels 500-600). Our scale: 13 meta, 15 body and UI, 17 section heading, 22 metric figures, 28 page title and hero. Weights: 600 page titles, section headings and large figures; 500 labels, row titles, small figures and the selected item; 400 body. Tracking follows Inter's size formula (tighter as type grows). Tabular figures for numbers. OFL.
+- **Inter** only (OFL), as on the Railway dashboard.
+- 13 meta, 15 body and UI, 17 section heading, 22 metric figures, 28 page title and hero.
+- 600 page titles, section headings, large figures; 500 labels, row titles, small figures, selected item; 400 body.
+- Tracking follows Inter's size formula (`tracking()` in `lib/theme.dart`).
+- Tabular figures for numbers.
 
-## 4. Components and layout
+## 4. Layout
 
-Character after Stockbit (user decision, 2026-12-08): compact, tabular, stream-first.
+**Web (>= 700px), as on Railway**
+- Sidebar sits directly on `shell`, with no border: mark, then Phosphor icon + label per page.
+- Main area is one inset panel (8px margin top, right, bottom; 14px corners; 1px border), same colour as the sidebar.
+- Panel order: search (left aligned, max 420px), price ticker, content (max 1400px on News, 1160px elsewhere).
 
-- Web shell as on Railway: the sidebar sits on the darker window colour with no border; the main area is one inset panel (8px margin top, right, bottom; 14px corners; 1px border).
-- Web: text sidebar on the left; main column starts with a left-aligned search (pages, stocks, today's news) over the price ticker. Phones: text bottom bar and a "More" sheet.
-- Search suggestions are the only glass surface (blur 22, 62% surface, 12% white edge).
-- Buttons: 40px high, 8px corners, 15px medium; primary solid iris, secondary outlined.
-- Page titles 22px; no figure larger than 30px.
-- Stock lists are tables with column headers; sparklines are green or red by direction.
-- News is a stream with cashtags ($NVDA), two lines per item: tickers, time, sentiment word with arrow and a flag button; then the headline (17px, lead 22px). Company, source and score live in tooltips. News charts show values only on hover.
-- News is two columns: the news stream first (left), then market trends, sector heatmap and one tabbed Stocks panel (Gainers, Losers, Volatile, Covered, Watchlist).
-- Sidebar: app mark only (no name) in deep iris, then Phosphor icon + label per page.
-- News charts are two line trends: average price (1 month) and average news sentiment (30 days, green above zero and red below).
-- Sector tiles are a colour heatmap (no photos): violet #6E56CF positive, dark violet #291F43 negative (user decision, an exception to green/red). Sectors have no identity colours.
-- Fields are outlined (1px), with the label above; no floating labels, switches or chips. Forms are at most 720px wide.
-- Company logos are circles. No gradient fills, no ripple effects, no boxed hero post; the heatmap is one block split by 1px lines.
-- Sections are flat, separated by a 1px rule; no card boxes. No progress bars or gauge meters.
-- Only explain what a number cannot say by itself; no filler subtitles.
-- Stock logos: assets/logos (trademarks of their owners, used only to identify the stock).
-- No persistent disclaimer banner (user decision); the "not investment advice" sentence lives in Learn > Limitations. This differs from PLAN.md section 5.
+**Phone (< 700px)**
+- App bar, text bottom bar, "More" sheet. Search opens in a dialog.
 
-## Motion
+**Pages:** News, Markets, Sectors, Movers, Watchlist, Simulator, Check, Learn, and stock detail.
 
-- Sector tiles with a positive score get a diagonal shine every 4s (user request).
-- Otherwise motion only marks a change of state: loaded content fades in (220ms), tab colour (150ms), heatmap selection (other tiles dim to 58%, 180ms), watch star scales (220ms); charts draw once.
-- No page-load choreography or list stagger.
+**News** has two columns only. Left, first: the news stream. Right: market trend, news sentiment trend, sector heatmap, one tabbed stocks panel (Gainers, Losers, Volatile, Covered, Watchlist).
+
+## 5. Components
+
+- **Sections** are flat, separated by a 1px rule. No card boxes.
+- **Buttons:** 40px high, 8px corners, 15px medium. Primary solid violet, secondary outlined. No ripple.
+- **Fields:** outlined 1px, label above. No floating labels, switches or chips. Forms at most 720px.
+- **Stock lists** are tables with column headers. Sparklines teal or red by direction.
+- **Company logos** are circles (`assets/logos`; trademarks of their owners, used only to identify the stock).
+- **News item:** two lines. Tickers, time, sentiment word with arrow, flag button; then the headline (17px, lead 22px). Company, source and score live in tooltips.
+- **Charts:** line trends. Average price (1 month) and average news sentiment (30 days, teal above zero, red below). Values appear on hover.
+- **Sector heatmap:** one block split by 1px lines. The selected sector is shown by dimming the other tiles to 58%, never with a border. On Sectors one tile is always selected.
+- **Search:** pages, stocks and today's news. Its suggestion panel is the only glass surface (blur 22, 62% surface, 12% white edge).
+- **Copy:** explain only what a number cannot say by itself. No filler subtitles.
+- **Disclaimer:** no persistent banner; the sentence lives in Learn > Limitations. This differs from PLAN.md section 5.
+
+## 6. Simulator 3D (web)
+
+- Interactive three.js trading floor (`web/office3d`) with worker bots. Drag rotates, clicking a bot shows its task.
+- The wall screen shows real job progress, then the full results, and the camera zooms in. Click to zoom out or in. The bots are decoration.
+- Results stay hidden for 3s so the bots can be seen working.
+- On wide web there is no result panel below the scene. A text result is the fallback on narrow screens or if 3D is unavailable.
+
+## 7. Motion
+
+- Positive sector tiles get a diagonal shine every 4s.
+- Otherwise motion marks a change of state: content fades in, tab colour, heatmap dimming, watch star scales, detail page fades in with the logo, charts draw once.
+- Switching menu pages is instant. No page-load choreography or list stagger.
 - The ticker's pause button pauses the ticker and the shine.
 
-- Simulator (web only): an interactive three.js trading floor (web/office3d). Its wall screen shows the real job progress; the bots are decoration. Drag rotates, clicking a bot shows its task; static when reduced motion is on.
+## 8. Accessibility
 
-## Accessibility
+- Body text at least 4.5:1. Visible focus: 2px light ring on buttons, violet border on fields.
+- Reduced motion stops transitions, shine and the 3D animation; the ticker runs until paused.
 
-- Body text at least 4.5:1. Visible 2px purple focus ring. Colour never carries meaning alone.
-- Charts and transitions follow the reduced-motion setting where Flutter reports it; the ticker runs unless paused.
+## 9. What the user does not like
+
+Check this list before proposing any change. Each line is something the user rejected.
+
+**Look**
+- Anything that reads as "vibecoded": generic components, tacky or neon colour.
+- Progress bars and gauge meters.
+- Many rounded card boxes.
+- Corners that are too sharp.
+- A purple background on the active button or tab.
+- A border around the selected heatmap tile.
+- A purple that is too bright (`#9146FF`), or one too dull to catch the eye.
+- Bright red and green text all over the screen; violet-only text felt washed out.
+- Green and red in the sector heatmap.
+- A sidebar that is not dark enough, or a hard divider between sidebar and content.
+- Ugly navigation icons and navigation font.
+
+**Typography**
+- A serif or any font that does not match the rest (e.g. the old "Today's News" subtitle).
+- Loose tracking and uneven bold/semibold weights.
+
+**Layout and content**
+- Repetitive, boring layouts with little variety.
+- A sparse, empty-looking desktop view.
+- More than two panels on News, or anything placed above the news.
+- Too much text in the news stream.
+- The "Price changes" histogram and the "Headline mood" table.
+- A persistent "not investment advice" banner.
+- The app name next to the logo inside the app.
+- Indonesian UI text (the app ships in English).
+- Simulation results in a separate box below the 3D scene.
+
+**Behaviour**
+- A ticker that does not move.
+- Data reloading on every page change, and slow loading.
+
+**How to work with these:** when taste is unclear, show two or three options with a preview and ask before building.
 
 </design-context>
 

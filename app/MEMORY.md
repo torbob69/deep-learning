@@ -401,3 +401,8 @@
 
 - Frontend, dokumen, perubahan backend, dan penghapusan frontend/README.md di-commit lalu di-push ke origin/torbob atas permintaan pengguna, tanpa co-author.
 - Tidak ikut: app/anti-slop/ dan experiment/app_labels/alpaca_classification_report.txt.
+
+## 2026-12-08 (DESIGN.md diperbarui)
+
+- DESIGN.md ditulis ulang sesuai kondisi aplikasi, ditambah daftar hal yang tidak disukai pengguna (bagian 9).
+- File: DESIGN.md, MEMORY.md. Di-commit dan di-push ke origin/torbob atas permintaan pengguna, tanpa co-author.

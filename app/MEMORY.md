@@ -1,0 +1,93 @@
+# Memory log
+
+## 2026-12-06
+- Created the volty logo set (redrawn the same day: slimmer bird, smooth bezier shapes, crest tucked behind the head): a purple bird mascot with a lightning-bolt crest (volty = volatility + volt), plus wordmark, horizontal lockup (light and dark) and app icon.
+- Colours: violet #8B3DFF / #6A28E0, soft violet #EFE6FF, amber #FFC21A for beak, feet and bolt.
+- Files: `brand/volty-mark.svg`, `brand/volty-logo.svg`, `brand/volty-logo-dark.svg`, `brand/volty-wordmark.svg`, `brand/volty-app-icon.svg`, `brand/index.html` (preview page).
+- Open: wordmark uses live `<text>` (Inter); convert to outlined paths before final use. Brand colours are not yet in DESIGN.md (it still lists Apple blue).
+
+## 2026-12-06 (logo v3)
+- Replaced the mascot with a minimalist geometric bird (after user references): one violet hue in three tints, wing shaped as a lightning bolt, white eye dot; no amber, blush or legs.
+- Palette: #8B3DFF body, #5B21D6 bolt wing, #C9A8FF beak, #F1EAFF icon background, #1A0B3D dark background and wordmark ink.
+- Files: same `brand/` set plus new `brand/volty-app-icon-dark.svg`.
+- Open: wordmark still live `<text>`; DESIGN.md still lists Apple blue.
+- Added gradients: body #B07CFF→#8B3DFF→#6A24E6, bolt #6E34F0→#4514B0, beak #E4D4FF→#B08CFF, soft white radial shine on the head, radial icon backgrounds (light and dark).
+- Reworked eye (white sclera, iris, two highlights, eyelid arc) and beak (curved upper and lower mandible with gradients, tucked under the head).
+- Eye changed to a plain white vertical capsule (12x26, rx 6), no pupil, per user request.
+- Beak made shorter and rounder (cartoon) with a soft mouth line. Accents: yellow rejected by user as clashing with violet; now pink (beak #FFB3D6→#FF6FAE, bolt #FF8AC4→#F0468F) as default, mint alternative in `volty-app-icon-mint.svg` / `volty-app-icon-dark-mint.svg`. Waiting for user to pick.
+- Lightning wing redrawn softer: curved edges and rounded corners (all files incl. mint variants).
+- Wing redrawn to follow the body curve and taper into the tail, with one soft bolt-like step on its lower edge (the full lightning shape felt forced).
+- Wing scaled down to 72% (user: too big).
+
+## 2026-12-06 (bird shape options)
+- User likes the style but finds the round head too Twitter-like. Made three alternative shapes, same palette: A crested bird (swept-back crest), B geometric head (flat crown, angled face), C in flight (white dove on a violet tile).
+- Files: `brand/options.html`, `brand/opt-{a,b,c}-icon.svg`, `opt-{a,b,c}-icon-dark.svg`, `opt-{a,b,c}-logo.svg`.
+- Open: waiting for the user to pick an option; then apply it to the main `volty-*` files and remove the unused option files. Pink vs mint accent also still open.
+- User picked direction C (flying bird) but in violet. Added C1 (all violet, lighter front wing) and C2 (pink front wing): front wing separated by a thin background-coloured gap, crest removed (read as a horn), forked tail added. Files `opt-c1-*`, `opt-c2-*`; shown first in `options.html`.
+- C1/C2 redrawn: side-view flying attempts looked fat / fish-like / bat-like with wrong wing angles; replaced with a top-down swallow (swept-back wings, forked tail, two capsule eyes) rotated 32°. C1 light-violet wings, C2 pink wings.
+- User idea: bird movement forms the letter V. Added V1 (light-violet wing) and V2 (pink wing): wing = left stroke, body rising to head = right stroke, meeting at the bottom point. Files `opt-v1-*`, `opt-v2-*`, first in `options.html`.
+- V redone per user ("the V should be the wings, plus a head"): front-facing bird, two raised feathered wings form the V, round head at the point with two capsule eyes and a small pointed pink beak. Dropped: tail feathers (looked like octopus legs), rounded beak (looked like a tongue).
+- User still prefers direction C (in flight), wings per a side-view swallow reference (pngtree link could not be downloaded: site blocks automated fetches). Drew option S from general swallow anatomy: violet, long sickle wings swept back (near wing light violet with gap, far wing lower), forked tail streamers, slim body. Files `opt-s-*`, first in `options.html`.
+- C3: original C bird kept exactly (body, crest, beak, tail paths unchanged), recoloured violet, wings replaced by swept-back crescent (swallow) wings blending into the body. Reference image still not downloadable. Note: the crest reads as a horn once the front wing no longer overlaps the head.
+- C3 wings changed to thick fan-shaped "angel" wings (wide base, rounded top, rounded feather scallops on the back edge, two soft layer lines); belly slimmed. Crest still reads as a horn.
+- Option D (dove in flight): user wants a pigeon/dove and thinner wings. Small round head without crest, short pink beak, rounded fan tail, slim body, angel wings scaled to 0.82 x 0.6. Files `opt-d-*`, first in `options.html`.
+- Option D wings thinned again (scale 0.84 x 0.44); bird nudged up in the icon.
+- Option D body reshaped (user: too oval, fish-like): shorter body with a full chest under the neck, curved back, feathered fan tail angled down instead of a fin-like teardrop.
+- Angle options for the dove in `brand/angles.html`: D-a side level (current), D-b side climbing (tilted 20°), D-c three-quarter with both wings raised, D-d seen from above. Files `opt-da-*` … `opt-dd-*`.
+- User likes the climbing pose; made four climbing views in `brand/climbing.html`: side 20° (cb1), side 35° (cb2), three-quarter climbing (cb3), from above heading up-right (cb4). Files `opt-cb1-*` … `opt-cb4-*`.
+- True three-quarter climbing views in `brand/three-quarter.html`: tq1 3/4 front (both eyes, near wing big, far wing behind head), tq2 3/4 from below (belly), tq3 3/4 back (flying away, one eye). All tilted 30° toward up-right. Files `opt-tq1-*` … `opt-tq3-*`.
+
+## 2026-12-06 (logo final)
+- Final logo chosen by user: option C, white bird in flight (raised wings, small crest, pink beak, violet capsule eye) on a violet gradient tile, unchanged.
+- Applied to `brand/volty-app-icon.svg`, `volty-app-icon-dark.svg`, `volty-mark.svg` (same as app icon), `volty-logo.svg` (tile + wordmark), `volty-logo-dark.svg` (light wordmark). `volty-wordmark.svg` unchanged. `brand/index.html` updated.
+- Removed all option files (`opt-*`, options/angles/climbing/three-quarter pages, mint icons).
+- Open: wordmark text still live `<text>` (Inter), convert to paths before release; DESIGN.md colours still Apple blue, update to violet palette (#8B3DFF family, #1A0B3D ink).
+
+## 2026-12-06 (wordmark font + DESIGN.md)
+- Wordmark converted to outlines in Inter Display Bold (same family the slides use outside Apple devices), so it renders identically everywhere: `brand/volty-logo.svg`, `volty-logo-dark.svg`, `volty-wordmark.svg`. Inter OFL licence saved as `brand/Inter-LICENSE.txt`. SF Pro not used in brand assets (licence restricts it to Apple-platform UI).
+- Rewrote `DESIGN.md` for volty: violet palette (#8B3DFF, #6A24E6, #A26BFF, ink #1A0B3D), SF Pro/Inter type stack, logo usage rules, components, contrast pairs (verified).
+- Open: none for the logo. Kerning pairs were not applied when outlining (plain advances + tracking); fine at current sizes.
+
+## 2026-12-06
+- Slide PDF export: `@media print` sekarang memakai `print-color-adjust:exact`, jadi warna latar ikut tercetak.
+- Brand page: urutan font, ketebalan judul 600, dan spasi huruf disamakan dengan slide.
+- Files: experiment/slides_apple.html, app/brand/index.html
+- Open: belum dicek di browser.
+
+## 2026-12-06 (review perencanaan 2 minggu)
+- Review PLAN.md, ARCHITECTURE.md, ERD.md dari sisi bisnis/scope untuk target 2 minggu. Tidak ada file perencanaan yang diubah.
+- Temuan utama: belum ada jadwal 14 hari + pembagian tim, eksperimen volatilitas (FNSPID/HAR/Chronos-2) belum dimulai, PLAN masih menyebut 3 model padahal REPORT final = E-DeBERTa dari 5 model, AGENTS.md masih merujuk PRD.md yang sudah dihapus, sektor "GICS tanpa peta manual" tidak bisa dari yfinance/Finnhub gratis.
+- Open: user memutuskan pemangkasan scope (WebSocket/sim_jobs → sinkron, /eval → Google Form, APK opsional) dan apakah jadwal 14 hari ditulis ke PLAN.md.
+
+## 2026-12-06 (sinkronisasi dokumen: volty + DeBERTa)
+- PLAN/ARCHITECTURE/ERD disesuaikan: hanya DeBERTa-v3-base (skenario E), tabel `models` dihapus (`headline_scores` jadi 1:1 + `model_version`), `/eval` + tabel eval dipindah ke backlog, LoRA Chronos-2 dihapus, struktur folder pakai `app/frontend`, `app/backend`, `experiment/`.
+- Arsitektur tetap (WebSocket, sim_jobs, events). AGENTS.md: rujukan PRD.md → PLAN.md (PRD belum dibuat, sesuai permintaan user).
+- Files: app/PLAN.md, app/ARCHITECTURE.md, app/ERD.md, app/AGENTS.md
+- Open: TIMELINE.md per chapter (nanti diminta user), cek jam terbit di FNSPID, sumber sektor/alias 50 saham, domain untuk named tunnel.
+
+## 2026-12-06 (daftar 50 ticker)
+- Daftar 50 saham AS (11 sektor GICS, nama, alias) ditambahkan ke `experiment/chronos.ipynb` sebagai `stocks_df` / `tickers`, dengan assert 50 unik dan 11 sektor (sudah dijalankan, lolos).
+- Kriteria: populer di ritel Indonesia, listing < 2018, bukan ADR, tanpa GE/BRK.B.
+- Files: experiment/chronos.ipynb
+- Open: cek ke-50 ticker ada di FNSPID dan jumlah beritanya per tahun; nanti salin ke `app/backend/data/stocks.csv` untuk worker.
+
+## 2026-12-06 (sumber data di chronos.ipynb)
+- Menambahkan cell markdown "Sumber data" ke `experiment/chronos.ipynb`: dataset eksperimen (Alpaca News / FNSPID, yfinance auto_adjust, pandas_market_calendars) dan API aplikasi (Alpaca News utama + Finnhub cadangan, yfinance + Alpaca bars feed=sip cadangan).
+- Files: experiment/chronos.ipynb
+- Open: cek riwayat gratis Alpaca (berita NVDA 2019) dan batas request-nya; setelah itu update PLAN §4, ARCHITECTURE (env ALPACA_API_KEY, alur fetch), ERD (`headlines.provider`, unique `(provider, source_id)`).
+
+## 2026-12-06 (review setelah Chronos-2 zero-shot)
+- Review `experiment/chronos.ipynb` (zero-shot selesai: berita Alpaca sejak BIRTH 29 Apr 2026, tuning s/d 31 Agu, test mulai 1 Sep) terhadap PLAN/ARCHITECTURE/ERD. Tidak ada file diubah.
+- Temuan: konfigurasi terbaik di tuning = `chronos2_k` (tanpa sentimen, x1,21), bertentangan dengan narasi PLAN (sentimen masuk forecast); PLAN 6.7 belum punya koreksi k; baseline HAR dan MSE log belum ada (pakai naive + EWMA); FNSPID tidak dipakai; dokumen masih Finnhub + riwayat 1 tahun.
+- Open: user memutuskan konfigurasi Chronos untuk app, sumber berita (Alpaca + Finnhub untuk perpanjang riwayat?), tambah HAR atau ubah PLAN §8; lalu sinkronkan PLAN §4/6.7/6.10/§8/§10, ARCHITECTURE 4.1/env, ERD provider.
+
+## 2026-12-07 (review setelah hasil Chronos-2 lengkap)
+- Review REPORT §9 (commit 4207e5c: HAR, MSE, coverage, FNSPID, Finnhub+Alpaca) terhadap PLAN/ARCHITECTURE/ERD. Researcher sudah mengubah PLAN 6.7 (κ = 1,21), 6.8 (coverage), §8, §10. Tidak ada file lain yang diubah.
+- Sisa blocker: pilih kovariat S vs S+N (PLAN 6.7 "belum diputuskan"), aturan hitung ulang κ (κ 1,21 vs 1,37 di kondisi aplikasi), sumber berita aplikasi masih Finnhub di PLAN §4/6.1, ARCHITECTURE 4.1/4.3/stack/env, ERD (provider); backfill forecast historis untuk backtest (PLAN 6.10 "512 hari harga"); sektor GICS → stocks.csv; docker-compose.yaml kosong; belum ada folder backend/frontend dan TIMELINE.md.
+- Open: user memutuskan S vs S+N, κ awal + jadwal re-fit, tanggal awal backfill; lalu sinkronkan dokumen dan mulai TIMELINE.md.
+
+## 2026-12-07 (sinkron dokumen final + PRD + TIMELINE)
+- Keputusan user: kovariat Chronos-2 = S saja (`chronos2+s`); κ dihitung ulang tiap hari bursa pertama minggu itu, κ = √(mean σ²/q50²) dari 60 hari bursa terakhir (min 20, awal 1,21), disimpan di tabel baru `kappa_fits`; backfill berita + forecast walk-forward sejak 10 Des 2025; berita live Alpaca, backfill/cadangan Finnhub hanya Benzinga.
+- PLAN (§2–4, 6.1, 6.4, 6.7, 6.10, §8–10), ARCHITECTURE (diagram, 4.1–4.3, 4.7 backfill, stack, folder, tabel, env, tes, urutan), ERD (provider, kappa_fits, hapus industry) disesuaikan. Baru: PRD.md (untuk agent backend), TIMELINE.md (7–20 Des, 7 bab), backend/data/stocks.csv (50 saham dari chronos.ipynb). AGENTS.md menunjuk ke PRD.md.
+- Files: app/PLAN.md, app/ARCHITECTURE.md, app/ERD.md, app/PRD.md, app/TIMELINE.md, app/AGENTS.md, app/backend/data/stocks.csv
+- Open: docker-compose.yaml masih kosong (tugas Bab 1 BE); nama anggota tim per peran di TIMELINE; domain named tunnel.

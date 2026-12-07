@@ -1,0 +1,51 @@
+ticker,name,sector,aliases
+AAPL,Apple Inc.,Information Technology,Apple|iPhone
+MSFT,Microsoft Corp.,Information Technology,Microsoft
+NVDA,NVIDIA Corp.,Information Technology,Nvidia
+AMD,Advanced Micro Devices,Information Technology,AMD|Advanced Micro Devices
+AVGO,Broadcom Inc.,Information Technology,Broadcom
+INTC,Intel Corp.,Information Technology,Intel
+ORCL,Oracle Corp.,Information Technology,Oracle
+GOOGL,Alphabet Inc.,Communication Services,Alphabet|Google|YouTube
+META,Meta Platforms,Communication Services,Meta Platforms|Facebook|Instagram|WhatsApp
+NFLX,Netflix Inc.,Communication Services,Netflix
+DIS,Walt Disney Co.,Communication Services,Disney
+VZ,Verizon Communications,Communication Services,Verizon
+AMZN,Amazon.com Inc.,Consumer Discretionary,Amazon|AWS
+TSLA,Tesla Inc.,Consumer Discretionary,Tesla
+HD,Home Depot,Consumer Discretionary,Home Depot
+NKE,Nike Inc.,Consumer Discretionary,Nike
+MCD,McDonald's Corp.,Consumer Discretionary,McDonald's|McDonalds
+SBUX,Starbucks Corp.,Consumer Discretionary,Starbucks
+WMT,Walmart Inc.,Consumer Staples,Walmart
+COST,Costco Wholesale,Consumer Staples,Costco
+KO,Coca-Cola Co.,Consumer Staples,Coca-Cola|Coca Cola
+PEP,PepsiCo Inc.,Consumer Staples,PepsiCo|Pepsi
+JPM,JPMorgan Chase & Co.,Financials,JPMorgan|JP Morgan|Chase
+BAC,Bank of America,Financials,Bank of America|BofA
+GS,Goldman Sachs,Financials,Goldman Sachs|Goldman
+V,Visa Inc.,Financials,Visa
+MA,Mastercard Inc.,Financials,Mastercard
+PYPL,PayPal Holdings,Financials,PayPal
+LLY,Eli Lilly and Co.,Health Care,Eli Lilly|Lilly
+UNH,UnitedHealth Group,Health Care,UnitedHealth
+JNJ,Johnson & Johnson,Health Care,Johnson & Johnson|J&J
+PFE,Pfizer Inc.,Health Care,Pfizer
+MRK,Merck & Co.,Health Care,Merck
+XOM,Exxon Mobil,Energy,Exxon|ExxonMobil
+CVX,Chevron Corp.,Energy,Chevron
+COP,ConocoPhillips,Energy,ConocoPhillips
+OXY,Occidental Petroleum,Energy,Occidental
+BA,Boeing Co.,Industrials,Boeing
+CAT,Caterpillar Inc.,Industrials,Caterpillar
+LMT,Lockheed Martin,Industrials,Lockheed Martin|Lockheed
+UPS,United Parcel Service,Industrials,UPS|United Parcel Service
+FCX,Freeport-McMoRan,Materials,Freeport-McMoRan|Freeport
+NEM,Newmont Corp.,Materials,Newmont
+NUE,Nucor Corp.,Materials,Nucor
+AMT,American Tower,Real Estate,American Tower
+PLD,Prologis Inc.,Real Estate,Prologis
+O,Realty Income,Real Estate,Realty Income
+NEE,NextEra Energy,Utilities,NextEra
+DUK,Duke Energy,Utilities,Duke Energy
+SO,Southern Company,Utilities,Southern Company|Southern Co

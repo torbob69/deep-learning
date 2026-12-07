@@ -1,0 +1,174 @@
+# PRD: volty (backend)
+
+Dokumen ini untuk **agent atau developer backend**. Isinya: apa yang dibangun, batas scope, kontrak yang harus dipenuhi, dan kapan sebuah bagian dianggap selesai. Rumus dan alasan bisnis **tidak diulang** di sini; ikuti rujukan ke dokumen lain.
+
+| Dokumen | Isi | Kapan dibaca |
+|---|---|---|
+| `PRD.md` (ini) | Scope, kebutuhan, kontrak API, definisi selesai | Pertama |
+| `PLAN.md` | Logika bisnis dan rumus (nomor seperti "6.7" merujuk ke sini) | Saat menulis `core/` |
+| `ARCHITECTURE.md` | Proses, alur data, tabel lengkap, deployment | Saat menulis worker, db, api |
+| `ERD.md` | Arti bisnis setiap tabel dan kapan barisnya ditulis | Saat menulis query |
+| `TIMELINE.md` | Jadwal 14 hari | Untuk urutan kerja |
+| `AGENTS.md` | Aturan kerja agent (gaya kode, skill, MEMORY.md) | Wajib diikuti |
+
+---
+
+## 1. Produk dalam satu paragraf
+
+volty membantu investor ritel Indonesia yang membeli saham AS memahami **berita** dan **risiko** 50 saham populer. Backend mengambil headline (Alpaca), memberi skor sentimen dengan **DeBERTa-v3-base hasil fine-tune tim**, merangkum sentimen harian S per saham, lalu memakai S sebagai kovariat **Chronos-2 (zero-shot)** untuk meramal volatilitas harian 1–21 hari ke depan. Dari forecast itu backend menghitung rentang harga, smart stop-loss, dan simulasi portofolio (Monte Carlo block bootstrap, termasuk mode backtest). Aplikasi tidak memberi saran investasi dan tidak mengeksekusi order.
+
+**Pengguna:** investor ritel (tanpa login, dikenali lewat `client_id` dari perangkat) dan dosen/penguji (demo). Ini proyek kuliah 2 minggu; bobot nilai terbesar ada di eksperimen model, jadi backend harus **benar dan sederhana**, bukan lengkap.
+
+---
+
+## 2. Scope
+
+### Wajib (MVP)
+| # | Fitur | Bagian backend |
+|---|---|---|
+| F1 | Cek Headline | `POST /headline/check`, DeBERTa di proses api |
+| F2 | Berita Hari Ini | fetch berita tiap 30 menit, skor, `sentiment_daily`, sentimen live 8 jam, sentimen sektor |
+| F3 | Volatilitas & Rentang Harga | job harian 09:00 NY: harga → σ → κ → Chronos-2; endpoint range dan meter |
+| F4 | Smart Stop-Loss | `POST /stoploss` (+ peluang tersentuh dari simulasi 1 saham) |
+| F5 | Simulator Portofolio | `sim_jobs` + worker + WebSocket progress |
+| — | Backfill | sekali saat setup: harga, berita, forecast walk-forward, `kappa_fits` |
+
+### Boleh disederhanakan kalau waktu mepet (urutan dipangkas dari atas)
+1. Mode backtest (F5) → tampilkan tanpa garis "hasil sebenarnya".
+2. Peluang stop tersentuh (F4) → sembunyikan.
+3. WebSocket → polling `GET /simulations/{id}` saja (endpoint tetap sama).
+
+### Di luar scope
+Login/akun, notifikasi, halaman `/eval`, LoRA/fine-tune Chronos-2, tabel `models`, forecast harga, konversi rupiah, Spring Boot, Redis/Kafka. Lihat `PLAN.md` §12.
+
+---
+
+## 3. Keputusan yang sudah final (jangan diubah tanpa persetujuan user)
+
+| Hal | Keputusan | Rujukan |
+|---|---|---|
+| Model sentimen | DeBERTa-v3-base skenario E, folder `deberta-v3-base_E_combined_seed45_cw_ls0.1`. `id2label`: 0 = negative, 1 = positive, 2 = neutral (cek `config.json`, jangan diasumsikan urut neg/neu/pos) | PLAN 3, 6.3 |
+| Model forecast | `amazon/chronos-2`, zero-shot, revisi dikunci (`CHRONOS_REVISION`) | PLAN 6.7 |
+| Konfigurasi Chronos-2 | target ln σ, **kovariat S saja** (digeser satu hari), konteks 512 hari bursa, h = 1..21, kuantil 0,1/0,5/0,9, `config = chronos2+s` | PLAN 6.7 |
+| σ̂ | **σ̂(h) = κ × exp(q50)**. q50 mentah tidak boleh dipakai langsung | PLAN 6.7 |
+| κ | Dihitung ulang tiap hari bursa pertama dalam minggu: κ = √(mean(σ²_asli / q50²)) atas hari target di 60 hari bursa terakhir; minimal 20 hari, kalau kurang pakai κ lama; awal 1,21. Disimpan di `kappa_fits` | PLAN 6.7, ERD 3.7b |
+| Hari sentimen | batas 09:00 `America/New_York` | PLAN 6.1 |
+| Berita live | Alpaca News API (Benzinga). Cadangan: Finnhub, hanya `source = Benzinga` | PLAN 4 |
+| Berita backfill | Finnhub Benzinga 2025-12-10 s/d 2026-04-28, Alpaca sejak 2026-04-29 | PLAN 4, ARCH 4.7 |
+| Harga | yfinance `auto_adjust=True`, sejak 2018 | PLAN 4 |
+| Daftar saham | `backend/data/stocks.csv` (50 ticker, 11 sektor, alias dipisah `|`) | PLAN 4 |
+| Arsitektur | FastAPI `api` + `worker`, PostgreSQL (data + antrean `sim_jobs` + `LISTEN/NOTIFY`), WebSocket, Docker Compose, Cloudflare Tunnel | ARCH 1 |
+
+Rumus dan pipeline harus **sama dengan eksperimen** di `experiment/chronos.ipynb` (fungsi `news_to_row_day`, `_alias_regex`, `clean_headlines`, `daily_sn`, perhitungan σ). Kalau ragu, notebook adalah acuan; salin logikanya ke `core/`, jangan menulis versi baru.
+
+---
+
+## 4. Kebutuhan fungsional
+
+Setiap kebutuhan punya kriteria terima (KT) yang bisa diuji.
+
+### 4.1 Pipeline berita (worker, tiap 30 menit) — F2
+- Ambil berita Alpaca sejak fetch terakhir untuk 50 ticker; simpan dengan `provider`, `source_id`, `url`, `published_at` (UTC).
+- Hitung `sentiment_day` (6.1), relevansi per ticker via alias (6.2), dedup URL + judul ternormalisasi 48 jam (6.2), skor DeBERTa (6.3).
+- Hitung S_live/N_live 8 jam untuk ticker yang terdampak, tulis event `news.updated`.
+- **KT:** fetch dua kali berturut-turut tidak menambah baris; berita Rabu 09:00 NY mendapat `sentiment_day` Kamis; berita yang tidak menyebut alias tersimpan dengan `is_relevant = false`; satu headline yang menyebut Apple dan Microsoft punya 2 baris `headline_stocks`.
+
+### 4.2 Job harian 09:00 NY — F2, F3
+Urutan di ARCH 4.2: fetch terakhir → tutup `sentiment_daily` (baris s = 0, n = 0 untuk saham tanpa berita) → harga kemarin → σ (6.6) → κ (hari bursa pertama tiap minggu) → Chronos-2 → `vol_forecasts` → event `forecast.updated`.
+- Lewati hari libur (`pandas_market_calendars`, NYSE).
+- **KT:** selesai < 30 menit (target < 5 menit untuk 50 saham); dijalankan ulang di hari yang sama tidak menggandakan data; `sentiment_daily` punya tepat 50 baris per hari bursa; input Chronos-2 untuk forecast hari d berisi σ sampai d−1 dan S hari sentimen d di baris terakhir.
+
+### 4.3 Catch-up (worker start) — ARCH 4.3
+- **KT:** setelah worker mati 2 hari bursa lalu dinyalakan, kedua hari itu mendapat `sentiment_daily` dan `vol_forecasts` secara berurutan; job `sim_jobs` yang `running` > 5 menit kembali ke `queued`.
+
+### 4.4 Backfill (`python -m worker.backfill`) — ARCH 4.7
+- **KT:** setelah selesai: `prices_daily` sejak 2018 untuk 50 saham; ada berita Finnhub (Benzinga saja) sebelum 2026-04-29 dan Alpaca sesudahnya; `vol_forecasts` untuk setiap hari bursa sejak 2025-12-10; `kappa_fits` terisi per minggu sejak data cukup; menjalankan ulang tidak menggandakan data dan bisa melanjutkan kalau terputus.
+- **Cek kewajaran:** QLIKE `chronos2+s` × κ atas periode backfill harus lebih rendah dari EWMA (λ = 0,94) di periode yang sama, dan κ hasil hitungan berada di kisaran 1,1–1,5. Kalau tidak, ada bug di pipeline (bandingkan dengan `experiment/REPORT.md` 9.12).
+
+### 4.5 Cek Headline — F1, PLAN 6.11
+- Input: `text` (1–300 karakter, bahasa Inggris), `ticker` opsional.
+- Output: label, p_neg/p_neu/p_pos, s, c, `inference_ms`; kalau `ticker` diisi: S hari ini dan S kalau headline ini ikut dihitung.
+- **KT:** headline contoh "Nvidia shares slump after export restrictions widen" berlabel negative; respons < 1 detik di CPU laptop; teks kosong atau > 300 karakter → 422.
+
+### 4.6 Rentang harga dan meter volatilitas — F3, PLAN 6.7–6.8
+- σ̂(h) = κ × q50(h) dari forecast `as_of_day` terbaru; untuk h > 21, σ̂ = rata-rata σ 1 tahun terakhir.
+- H ∈ {1, 5, 10, 21, 63}, level ∈ {0,80, 0,95}; P0 = close hari bursa sebelumnya.
+- Respons menyertakan `as_of_day`, `kappa`, dan catatan `low_accuracy: true` untuk H ≥ 21 (coverage 1 bulan di test hanya 72%).
+- **KT:** dengan q50 = 2,07%, κ = 1,21, P0 = 185, H = 5, level 0,80 → $172,2 – $198,7.
+
+### 4.7 Smart Stop-Loss — F4, PLAN 6.9
+- **KT:** NVDA P0 = 185, σ̂_5 = 5,59% → konservatif $169,47, moderat $164,31, agresif $159,13; D% selalu di antara 3% dan 25%; harga dibulatkan ke bawah ke $0,01.
+
+### 4.8 Simulator dan backtest — F5, PLAN 6.10
+- `POST /simulations` membuat job; worker menjalankan block bootstrap (blok 5 hari, tanggal sama untuk semua saham, z dari sejarah maksimal 3 tahun, σ_ref 20 hari sebelum t).
+- Backtest: semua input (forecast, κ, harga, kumpulan z) sesuai kondisi 09:00 tanggal mulai. Tanggal mulai paling awal = hari pertama dengan forecast dan baris `kappa_fits`; tanggal mulai + horizon harus ≤ hari bursa terakhir yang punya harga.
+- Output: fan chart (p5, p25, p50, p75, p95 per hari), median akhir, peluang rugi, VaR 95%, CVaR 95%, max drawdown median, kontribusi risiko per saham; backtest juga jalur nilai sebenarnya dan persentilnya.
+- **KT:** seed tetap → hasil sama; 5.000 skenario × 63 hari × 10 saham selesai < 10 detik; backtest tidak membaca data dengan tanggal ≥ tanggal mulai (kecuali jalur "sebenarnya").
+
+### 4.9 Feedback label — PLAN 6.5
+- `POST /feedback/label` menyimpan `model_label` (salinan saat itu) dan `user_label`. Tidak dipakai untuk melatih ulang.
+
+---
+
+## 5. Kontrak API
+
+Semua respons JSON, angka persen dalam pecahan (0,025 = 2,5%), tanggal `YYYY-MM-DD`, waktu ISO 8601 UTC. Daftar lengkap endpoint ada di ARCH 8; contoh bentuk respons untuk endpoint inti:
+
+```jsonc
+// POST /headline/check   { "text": "...", "ticker": "NVDA" }
+{ "label": "negative", "probs": { "negative": 0.88, "neutral": 0.08, "positive": 0.04 },
+  "score": -0.84, "confidence": 0.88, "inference_ms": 142,
+  "stock": { "ticker": "NVDA", "s_today": 0.28, "n_today": 3, "s_with_headline": 0.01 } }
+
+// GET /stocks/NVDA/range?h=5&level=0.8
+{ "ticker": "NVDA", "as_of_day": "2026-12-04", "p0": 185.0, "h": 5, "level": 0.8,
+  "kappa": 1.21, "sigma_h": 0.0559, "low": 172.2, "high": 198.7, "low_accuracy": false }
+
+// POST /stoploss   { "ticker": "NVDA", "entry_price": 185.0 }
+{ "ticker": "NVDA", "as_of_day": "2026-12-04", "sigma_5": 0.0559,
+  "profiles": [ { "profile": "moderate", "k": 2.0, "distance": 0.1118, "stop_price": 164.31, "hit_prob_1m": 0.24 } ] }
+
+// POST /simulations   { "client_id": "uuid", "type": "forward" | "backtest",
+//                      "portfolio": [ { "ticker": "NVDA", "usd": 5000 } ], "horizon_days": 21,
+//                      "scenarios": 5000, "start_date": "2026-02-02" }
+{ "job_id": "6f1c..." }
+
+// GET /simulations/{id}
+{ "status": "done", "progress": 100, "result": { "fan": [ ... ], "metrics": { ... }, "actual": [ ... ] } }
+```
+
+Error: `{ "detail": "pesan" }` dengan 400/404/422/429. Batas input dan rate limit: ARCH 12.
+
+---
+
+## 6. Kebutuhan non-fungsional
+
+| Area | Kebutuhan |
+|---|---|
+| Keamanan | API key (`ALPACA_API_KEY`, `ALPACA_API_SECRET`, `FINNHUB_API_KEY`) hanya di `.env` backend, tidak pernah di log, respons, atau Flutter. Port database tidak dibuka. Rate limit per `client_id` untuk `POST /headline/check` dan `POST /simulations`. Jalankan skill `security-audit` untuk endpoint besar (sesuai `AGENTS.md`). |
+| Kebenaran waktu | Semua aturan hari memakai `America/New_York` dan kalender NYSE. Tidak boleh ada data masa depan di forecast, κ, atau backtest. |
+| Idempotensi | Semua job memakai `INSERT ... ON CONFLICT`. |
+| Kinerja | Endpoint baca < 300 ms; Cek Headline < 1 detik; job harian < 5 menit; RAM total sekitar 2 GB (ARCH 9). |
+| Keandalan | Retry dengan jeda untuk Alpaca/Finnhub/yfinance; kegagalan dicatat di `pipeline_runs`; aplikasi tetap menampilkan data terakhir beserta waktu update. |
+| Kode | `core/` murni (tanpa DB/web) dan diuji dengan contoh angka di PLAN. Gaya kode mengikuti `AGENTS.md`. |
+| Disclaimer | Setiap respons yang memuat angka forecast/simulasi boleh diasumsikan ditampilkan bersama disclaimer di frontend; backend tidak perlu menyisipkannya. |
+
+---
+
+## 7. Definisi selesai (backend)
+
+1. `docker compose up` menyalakan db, api, worker (dan cloudflared kalau token ada) tanpa langkah manual selain `.env`.
+2. Backfill selesai dan cek kewajaran 4.4 lolos.
+3. Semua unit test `core/` (ARCH 13) dan KT di bagian 4 lolos dengan `pytest`.
+4. Job harian berjalan otomatis jam 09:00 NY dan catch-up terbukti.
+5. Endpoint di bagian 5 dipakai Flutter tanpa perubahan bentuk.
+6. `security-audit` sudah dijalankan untuk `POST /headline/check`, `POST /simulations`, dan WebSocket; temuan tinggi sudah diperbaiki.
+7. Entri `MEMORY.md` ditulis di akhir setiap tugas.
+
+---
+
+## 8. Hal terbuka (bukan blocker)
+
+- Domain untuk named tunnel (ARCH 10). Tanpa domain, pakai alternatif quick tunnel di ARCH 10.
+- `vol_daily` boleh digabung ke `prices_daily` (ERD 6).
+- Ambang badge ±0,15 disetel ulang setelah melihat sebaran S asli (PLAN 6.4).

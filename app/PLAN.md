@@ -1,6 +1,6 @@
 # Plan Aplikasi: volty
 
-Aplikasi pemantau berita dan risiko saham AS untuk investor ritel. Aplikasi mengambil headline berita setiap saham, memberi skor sentimen memakai **model sentimen hasil fine-tune tim**, lalu memakai skor itu sebagai input **Chronos-2** untuk memprediksi volatilitas. Dari forecast volatilitas, aplikasi menghitung rentang harga, smart stop-loss, dan simulasi portofolio.
+Aplikasi pemantau berita dan risiko saham AS untuk investor ritel. Aplikasi mengambil headline berita setiap saham, memberi skor sentimen memakai **DeBERTa-v3-base hasil fine-tune tim**, lalu memakai skor itu sebagai input **Chronos-2** untuk memprediksi volatilitas. Dari forecast volatilitas, aplikasi menghitung rentang harga, smart stop-loss, dan simulasi portofolio.
 
 > **Disclaimer (wajib tampil di app):** Semua angka adalah hasil model dan simulasi berbasis asumsi, bukan prediksi pasti dan bukan saran investasi. Aplikasi tidak mengeksekusi order.
 
@@ -25,17 +25,19 @@ Aplikasi pemantau berita dan risiko saham AS untuk investor ritel. Aplikasi meng
 ## 2. Alur logika besar
 
 ```
-Headline per saham (sejak bursa tutup terakhir jam 16.00 waktu New York)
-   → hari sentimen (6.1)
+Headline per saham (diambil tiap 30 menit)
+   → hari sentimen, batas 09:00 New York (6.1)
    → pembersihan: relevansi + dedup (6.2)
    → model sentimen → skor per headline (6.3)
-   → rangkuman harian per saham: sentimen S + jumlah berita N (6.4)
-        ├→ Berita Hari Ini, dikelompokkan per sektor (6.5)
-        └→ kovariat untuk Chronos-2 (6.7)
+        ├→ sentimen live 8 jam terakhir, untuk tampilan (6.4)
+        └→ rangkuman harian per saham: sentimen S + jumlah berita N (6.4)
+              ├→ Berita Hari Ini, dikelompokkan per sektor (6.5)
+              └→ kovariat untuk Chronos-2 (6.7)
 
 Harga harian per saham
    → volatilitas historis (6.6)
-   → Chronos-2 + kovariat S dan N → forecast volatilitas (6.7)
+   → Chronos-2 + kovariat S, setiap hari bursa 09:00 New York
+     → forecast volatilitas hari ini dan 20 hari bursa berikutnya (6.7)
         ├→ rentang harga (6.8)
         ├→ smart stop-loss (6.9)
         └→ simulator portofolio + mode backtest (6.10)
@@ -50,10 +52,10 @@ Teks dari user → model sentimen → Cek Headline (6.11)
 ### Model machine learning (hanya dua)
 | Model | Dilatih tim? | Input → Output | Dipakai di |
 |---|---|---|---|
-| **Model sentimen** (terbaik dari FinBERT / RoBERTa / DeBERTa-v3) | ✅ Fine-tune | Teks headline → probabilitas negatif / netral / positif | Fitur 1, 2, dan kovariat Chronos-2 |
-| **Chronos-2** | ❌ Zero-shot (akan finetuning jika ada waktu) | Deret volatilitas + deret sentimen + deret jumlah berita → forecast volatilitas | Fitur 3, 4, 5 |
+| **Model sentimen: DeBERTa-v3-base** (skenario E, dilatih di PhraseBank + Twitter; lihat `experiment/REPORT.md`) | ✅ Fine-tune | Teks headline → probabilitas negatif / netral / positif | Fitur 1, 2, dan kovariat Chronos-2 |
+| **Chronos-2** | ❌ Zero-shot | Deret volatilitas + deret sentimen harian → forecast volatilitas | Fitur 3, 4, 5 |
 
-Chronos-2 tidak membaca teks. Ia hanya menerima deret angka: volatilitas sebagai target, serta sentimen harian dan jumlah berita harian (hasil model sentimen) sebagai kovariat.
+Chronos-2 tidak membaca teks. Ia hanya menerima deret angka: volatilitas sebagai target dan sentimen harian S (hasil model sentimen) sebagai kovariat. Jumlah berita N hanya untuk tampilan (6.7).
 
 **Tidak ada model forecast harga terpisah.** Arah harga hampir tidak bisa diprediksi, sedangkan besarnya pergerakan (volatilitas) bisa. Karena itu aplikasi menampilkan **rentang harga yang mungkin**, dihitung dari forecast volatilitas (6.8).
 
@@ -72,13 +74,15 @@ Chronos-2 tidak membaca teks. Ia hanya menerima deret angka: volatilitas sebagai
 
 | Data | Sumber | Keterangan |
 |---|---|---|
-| Daftar saham | Ditentukan tim | Default **50 saham AS populer**, sekitar 4–5 per sektor. Bisa diperluas ke S&P 500. |
-| Headline per saham | Finnhub (company news, free tier) | Diambil tiap hari. Riwayat sekitar 1 tahun di-backfill sekali di awal, untuk kovariat Chronos-2. |
-| Harga harian (open, high, low, close) | yfinance | Minimal 3 tahun ke belakang. |
-| Sektor tiap saham | Klasifikasi GICS (11 sektor) | Tidak perlu peta manual. |
-| Data riset volatilitas | FNSPID | Untuk eksperimen resmi Pertanyaan 2, karena riwayat sentimennya bertahun-tahun. |
+| Daftar saham | Ditentukan tim | **50 saham AS populer**, 11 sektor GICS, di `backend/data/stocks.csv` (ticker, nama, sektor, alias). Disalin dari `stocks_df` di `experiment/chronos.ipynb`. Bisa diperluas ke S&P 500. |
+| Headline per saham (live) | **Alpaca News API** (gratis, artikel Benzinga) | Diambil tiap 30 menit. Satu request bisa memuat banyak ticker. |
+| Headline per saham (backfill) | **Finnhub** `/company-news`, **hanya artikel `source = Benzinga`** | Sekali saat setup, untuk 10 Des 2025 – 28 Apr 2026 (Finnhub gratis tidak memberi data lebih lama, Alpaca gratis baru ada sejak 29 Apr 2026). Hanya Benzinga, karena artikel Yahoo di Finnhub membuat N melonjak sekitar 6 kali saat sumber berganti. Juga cadangan kalau Alpaca gagal. |
+| Harga harian (open, high, low, close) | yfinance (`auto_adjust=True`) | Sejak 2018: cukup untuk konteks 512 hari sebelum 10 Des 2025 dan 3 tahun sejarah simulator. Cadangan: Alpaca bars (`feed=sip`, `adjustment=all`). |
+| Sektor tiap saham | Kolom `sector` di `stocks.csv` | Diisi manual sekali (11 sektor GICS), karena sumber gratis tidak memberi GICS. |
+| Kalender bursa | `pandas_market_calendars` (NYSE) | Hari libur dan hari bursa. |
+| Data riset volatilitas | Alpaca News API, Finnhub, FNSPID | Untuk eksperimen Pertanyaan 2. Alpaca gratis hanya sejak 29 Apr 2026 (dites: NVDA Maret 2019 dan Maret 2025 kosong). Finnhub gratis menambah sejak sekitar 10 Des 2025 (maks. 250 artikel per panggilan; hanya artikel Benzinga yang dipakai supaya jumlah berita sebanding dengan Alpaca). FNSPID (`All_external.csv`) mencakup 2009 sampai 11 Jun 2020 untuk 41 dari 50 saham, hampir semuanya hanya bertanggal tanpa jam. |
 
-Batas free tier Finnhub sekitar 60 request per menit. Untuk 50 saham, fetch harian selesai dalam kurang dari satu menit.
+Batas gratis: Alpaca sekitar 200 request per menit, Finnhub sekitar 60 request per menit dan maksimal sekitar 250 artikel per panggilan (rentang tanggal dipecah kalau hasilnya penuh). Live dan riset memakai jenis artikel yang sama (Benzinga), supaya S dan N di aplikasi sebanding dengan data eksperimen.
 
 ---
 
@@ -86,43 +90,56 @@ Batas free tier Finnhub sekitar 60 request per menit. Untuk 50 saham, fetch hari
 
 | # | Fitur | Isi |
 |---|---|---|
-| 1 | **Cek Headline** | User menempel headline, semua model langsung memberi label, probabilitas, dan skor. |
-| 2 | **Berita Hari Ini** | Headline semua saham sejak bursa tutup terakhir, diberi badge sentimen, dikelompokkan per sektor. |
+| 1 | **Cek Headline** | User menempel headline, model sentimen langsung memberi label, probabilitas, dan skor. |
+| 2 | **Berita Hari Ini** | Headline terbaru semua saham (diperbarui tiap 30 menit), diberi badge sentimen, dikelompokkan per sektor. |
 | 3 | **Volatilitas & Rentang Harga** | Forecast volatilitas per saham, meter volatilitas, dan rentang harga 1 hari sampai 3 bulan. |
 | 4 | **Smart Stop-Loss** | Kalkulator stop-loss berbasis forecast volatilitas, plus peluang stop tersentuh. |
 | 5 | **Simulator Portofolio** | User memasukkan portofolio dan horizon, aplikasi menampilkan sebaran hasil. Ada mode backtest. |
-| — | **`/eval`** (tersembunyi) | Halaman sesi user testing. |
 
 ---
 
 ## 6. Logika bisnis
 
-### 6.1 Hari sentimen
+### 6.1 Jadwal harian dan hari sentimen
 
-**Tujuan:** setiap berita dipasangkan dengan hari ketika harga paling cepat bisa bereaksi, dan tidak ada data masa depan yang terpakai.
+**Tujuan:** setiap berita dipasangkan dengan hari ketika harga paling cepat bisa bereaksi, forecast dibuat sebelum harga hari itu bergerak, dan tidak ada data masa depan yang terpakai.
 
-**Aturan:**
-- Waktu terbit dari Finnhub (UTC) dikonversi ke zona waktu `America/New_York`, supaya pergantian daylight saving time otomatis.
-- Bursa AS reguler buka 09:30–16:00 waktu New York.
-- **Hari sentimen d = semua berita yang terbit setelah 16:00 hari bursa sebelumnya sampai 16:00 hari d.**
-- Berita di akhir pekan dan hari libur bursa masuk ke hari bursa berikutnya.
+#### Jadwal satu hari bursa
+Semua waktu memakai zona `America/New_York`, supaya pergantian daylight saving time otomatis.
+
+| Waktu New York | WIB (Nov–Mar / Mar–Nov) | Kejadian |
+|---|---|---|
+| Sepanjang hari | — | Worker mengambil berita tiap 30 menit. Berita baru langsung tampil dengan badge sentimen (6.4). |
+| **09:00** | 21:00 / 20:00 | **Hari sentimen hari ini ditutup.** Rangkuman harian S dan N dihitung, lalu **Chronos-2 membuat forecast** untuk hari ini dan 20 hari bursa berikutnya (6.7). |
+| 09:30 | 21:30 / 20:30 | Bursa buka. Forecast hari ini sudah tersedia. |
+| 16:00 | 04:00 / 03:00 (besok) | Bursa tutup. Harga harian hari ini final dan dipakai di forecast besok pagi. |
+
+#### Aturan hari sentimen
+- Waktu terbit dari Alpaca atau Finnhub (UTC) dikonversi ke waktu New York.
+- **Hari sentimen d = semua berita yang terbit dari 09:00 hari bursa sebelumnya sampai sebelum 09:00 hari d.**
+- Akhir pekan dan hari libur bursa tidak punya hari sentimen sendiri. Beritanya masuk ke hari bursa berikutnya.
 
 | Waktu terbit (New York) | Hari sentimen |
 |---|---|
-| Rabu 10:00 | Rabu |
-| Rabu 15:59 | Rabu |
-| Rabu 16:20 (setelah tutup) | Kamis |
+| Rabu 08:59 | Rabu |
+| Rabu 09:00 | Kamis |
+| Rabu 14:00 (jam bursa) | Kamis |
+| Rabu 16:20 (setelah tutup, misalnya laporan keuangan) | Kamis |
 | Kamis 07:00 (sebelum buka) | Kamis |
-| Jumat 18:00 | Senin |
-| Sabtu atau Minggu | Senin |
+| Kamis 09:15 | Jumat |
+| Jumat 18:00, Sabtu, Minggu, atau Senin 08:00 | Senin |
 | Hari libur bursa | Hari bursa berikutnya |
 
-**Kenapa begini:**
-- Harga harian sudah final saat bursa tutup jam 16:00. Berita setelahnya, misalnya laporan keuangan yang dirilis setelah bursa tutup, baru bisa memengaruhi harga besok.
-- Kalau berita itu dimasukkan ke hari yang sama, data akan menunjukkan "sentimen sangat positif tapi harga biasa saja", dan simulator atau backtest bisa memakai berita yang belum ada saat harga terbentuk.
-- Jam tutup bursa juga menghindari kekacauan zona waktu. Tengah malam WIB sama dengan siang hari di New York, sehingga "hari ini" versi WIB berisi setengah sesi bursa kemarin.
+**Contoh:** NVDA merilis laporan keuangan Kamis 16:20. Berita itu masuk hari sentimen **Jumat**, dan langsung dipakai forecast **Jumat 09:00**, sebelum harga bereaksi saat bursa buka 09:30.
 
-Di aplikasi, label yang dipakai adalah **"Berita sejak bursa tutup terakhir"**.
+**Kenapa begini:**
+- **Mengikuti praktik industri.** Skor sentimen harian per perusahaan di Bloomberg adalah rata-rata berbobot confidence dari berita 24 jam terakhir, dan diterbitkan sekitar 10 menit sebelum bursa buka. V-Lab NYU Stern juga menerbitkan forecast volatilitas harian sebelum bursa buka untuk hari itu.
+- **Menangkap berita paling berpengaruh.** Laporan keuangan dan pengumuman besar biasanya keluar setelah bursa tutup atau sebelum bursa buka. Dengan batas 09:00, berita itu sudah ikut forecast sebelum harga sempat bereaksi.
+- **Hari yang diprediksi belum dimulai.** Semua forecast benar-benar tentang masa depan, dan forecast yang dievaluasi di eksperimen sama dengan yang dilihat user.
+- **Jeda 30 menit** antara 09:00 dan bursa buka memberi waktu untuk menghitung rangkuman harian dan menjalankan Chronos-2.
+- **Satu titik waktu yang jelas** menghindari kekacauan zona waktu. Tengah malam WIB sama dengan siang hari di New York, jadi "hari ini" versi WIB tidak bisa dipakai.
+
+Di aplikasi, label yang dipakai adalah **"Sentimen harian per 09:00 New York"** untuk rangkuman harian, dan **"Sentimen 8 jam terakhir"** untuk badge live (6.4).
 
 ---
 
@@ -176,7 +193,7 @@ N(i,d) = jumlah headline relevan     jumlah berita harian
 ```
 - Hari tanpa berita: S = 0 (netral), N = 0.
 
-**Badge sentimen saham hari ini:**
+**Badge sentimen harian** (dari S hari sentimen terakhir yang sudah ditutup jam 09:00):
 | Kondisi | Badge |
 |---|---|
 | S ≥ 0,15 | 🟢 Positif |
@@ -194,9 +211,21 @@ N(i,d) = jumlah headline relevan     jumlah berita harian
 
 S = 0,61 / 2,20 = **+0,28 → 🟢 Positif**, N = 3.
 
-**Kenapa ada N:** lonjakan jumlah berita (laporan keuangan, skandal, akuisisi) sering lebih kuat memprediksi volatilitas daripada arah sentimennya. Ini juga menjadi salah satu skenario eksperimen (lihat bagian 8).
+**Kenapa ada N:** lonjakan jumlah berita (laporan keuangan, skandal, akuisisi) menunjukkan saham sedang ramai dibahas, jadi N ditampilkan di layar (badge "berita sedikit", "paling banyak diberitakan"). Di eksperimen, ln(1 + N) sebagai kovariat tambahan **tidak** memperbaiki forecast di atas S, jadi N tidak masuk Chronos-2 (6.7, bagian 8).
 
 **Ambang ±0,15** adalah nilai awal. Setel ulang setelah melihat sebaran S yang asli.
+
+#### Sentimen live 8 jam terakhir
+Rangkuman harian hanya berubah sekali sehari (jam 09:00). Supaya tampilan tetap bergerak saat berita baru masuk, ada satu angka tambahan:
+```
+S_live(i) = Σ c_j · s_j / Σ c_j     untuk headline relevan saham i yang terbit dalam 8 jam terakhir
+N_live(i) = jumlah headline tersebut
+```
+- Dihitung ulang setiap kali worker selesai mengambil berita (tiap 30 menit), lalu dikirim ke layar lewat WebSocket.
+- Badge dan ambangnya sama dengan badge harian. Kalau N_live = 0, tampilkan "Tidak ada berita dalam 8 jam terakhir".
+- **Hanya untuk tampilan.** S_live tidak dipakai Chronos-2, karena model hanya diuji dengan rangkuman harian yang ditutup jam 09:00.
+
+Konsep ini mengikuti Bloomberg, yang menyediakan dua versi: skor intraday yang dihitung ulang dengan jendela bergulir, dan skor harian yang terbit sebelum bursa buka.
 
 ---
 
@@ -253,19 +282,25 @@ O = open, H = high, L = low, C = close.
 
 ### 6.7 Forecast volatilitas (Chronos-2)
 
-**Input untuk tiap saham:**
-- **Target:** deret ln σ(d), 512 hari bursa terakhir. Bentuk log dipakai supaya lonjakan ekstrem tidak mendominasi.
-- **Kovariat masa lalu:** deret S(i,d) dan ln(1 + N(i,d)). Nilai masa depan keduanya belum diketahui, jadi dimasukkan sebagai *past-only covariate*. Hari sebelum riwayat berita tersedia diisi 0.
+**Kapan:** setiap hari bursa jam **09:00 New York**, tepat setelah hari sentimen ditutup (6.1).
 
-**Contoh input:**
-| Hari | ln σ (target) | S | ln(1+N) |
+**Input untuk tiap saham:**
+- **Target:** deret ln σ(t), 512 hari bursa terakhir **sampai kemarin**. Volatilitas hari ini belum ada karena bursa belum buka. Bentuk log dipakai supaya lonjakan ekstrem tidak mendominasi.
+- **Kovariat:** sentimen harian S, **digeser satu hari**: baris hari t berisi S dari **hari sentimen t+1** (berita 09:00 hari t sampai 09:00 hari t+1). Hari tanpa berita dan hari sebelum riwayat berita tersedia (sebelum 10 Des 2025) diisi 0.
+
+**Contoh: forecast Jumat 09:00**
+| Baris (hari t) | ln σ (target) | Kovariat S | Jendela berita kovariat |
 |---|---|---|---|
-| Selasa | ln(2,1%) | +0,05 | ln 2 |
-| Rabu | ln(2,3%) | −0,10 | ln 3 |
-| Kamis | ln(3,1%) | +0,28 | ln 4 |
+| … | … | … | … |
+| Rabu | ln(2,3%) | −0,10 | Rabu 09:00 → Kamis 09:00 |
+| Kamis | ln(3,1%) | +0,62 | Kamis 09:00 → **Jumat 09:00** (termasuk laporan keuangan Kamis 16:20) |
 | Jumat … | ? (diprediksi) | — | — |
 
-**Output:** forecast kuantil untuk h = 1 sampai 21 hari bursa ke depan, dikembalikan dari log ke persen. Median dipakai sebagai **σ̂(h)**.
+**Kenapa kovariat digeser:** pada jam 09:00 Jumat, volatilitas terakhir yang diketahui adalah milik Kamis, tetapi berita sampai Jumat 09:00 sudah ada. Dengan menaruh sentimen Jumat di baris Kamis, semua informasi yang tersedia saat forecast dibuat ada di baris terakhir input, sehingga sentimen tetap bisa dimasukkan sebagai *past covariate* biasa. Tidak ada kebocoran, karena berita itu memang sudah terbit sebelum forecast dibuat. Penggeseran ini dilakukan saat menyusun input. Tabel `sentiment_daily` tetap menyimpan hari sentimen apa adanya.
+
+**Output:** forecast kuantil untuk h = 1 sampai 21, dikembalikan dari log ke persen. **σ̂(h) = κ × q50(h)**, dengan κ faktor koreksi bias yang dihitung ulang tiap minggu (lihat di bawah; contoh di dokumen ini memakai κ = 1,21). q50 saja tidak boleh dipakai langsung sebagai σ̂.
+- **h = 1 adalah hari ini** (Jumat dalam contoh), h = 2 hari bursa berikutnya (Senin), dan seterusnya.
+- Forecast dibuat ulang setiap hari. Prediksi "Senin" yang dibuat Jumat digantikan oleh forecast Senin 09:00, yang sudah memakai volatilitas Jumat yang final dan berita akhir pekan.
 
 **Untuk h di atas 21 hari** (dipakai simulator sampai 3 bulan): σ̂(h) = rata-rata volatilitas harian saham itu selama 1 tahun terakhir. Alasannya, forecast volatilitas jangka panjang memang cenderung kembali ke rata-ratanya, dan akurasi Chronos-2 menurun di horizon jauh.
 
@@ -284,6 +319,26 @@ QLIKE = σ²_asli / σ̂² − ln(σ²_asli / σ̂²) − 1        (semakin keci
 ```
 QLIKE lebih menghukum forecast yang terlalu rendah. Untuk manajemen risiko, meremehkan volatilitas lebih berbahaya daripada melebih-lebihkannya.
 
+**Faktor koreksi bias κ (wajib).** Chronos-2 meramal ln σ, jadi `exp(q50)` adalah **median** σ, dan median selalu lebih rendah dari rata-rata. Tanpa koreksi, forecast meremehkan volatilitas sekitar 9–24% dan kalah dari EWMA (QLIKE test 0,78 vs 0,56). Dengan κ, hasilnya menang dari EWMA dan HAR (0,52 vs 0,56 dan 0,55; hasil lengkap di `experiment/REPORT.md` bagian 9). κ bukan hasil melatih model, hanya satu angka pengali.
+
+κ tidak konstan: 1,21 (Alpaca, Apr–Agu 2026), 1,37 (Finnhub + Alpaca, Jan–Jun 2026), 1,39–1,41 (FNSPID 2018–2019). Karena itu aplikasi **menghitung ulang κ setiap minggu**:
+```
+Kapan   : job harian pada hari bursa pertama tiap minggu, sebelum forecast hari itu dibuat
+Data    : semua pasangan (forecast, nilai aktual) dengan hari target di 60 hari bursa terakhir
+          yang sudah lewat (semua saham, semua h = 1..21, forecast mentah q50)
+Rumus   : κ = √( rata-rata( σ²_asli / q50² ) )      ← nilai yang meminimalkan QLIKE, tanpa iterasi
+Minimal : 20 hari target; kalau kurang, pakai κ terakhir (awal: 1,21)
+Simpan  : satu baris baru di tabel kappa_fits (berlaku mulai hari itu)
+```
+- Satu κ untuk semua saham dan semua h.
+- Forecast yang sudah tersimpan tetap mentah (q50); κ dikalikan saat dibaca. **κ yang dipakai untuk forecast hari d adalah κ terakhir yang berlaku pada hari d**, supaya mode backtest tidak memakai κ dari masa depan.
+- Kuantil lain (q10, q90) dikalikan κ juga bila ditampilkan sebagai σ.
+- Nama κ dipakai supaya tidak tertukar dengan pengali profil risiko k di 6.9.
+
+**Konfigurasi aplikasi (final):** `amazon/chronos-2` tanpa training (zero-shot, revisi bobot dikunci), target ln σ, **kovariat S saja**, konteks 512 hari, h = 1..21, σ̂ = κ × q50. Nama konfigurasi `chronos2+s`.
+- **Kenapa S saja:** di tiga evaluasi (Alpaca 2026, FNSPID 2018–2020, Finnhub + Alpaca 2026), S menurunkan QLIKE di 5 dari 6 periode (4 signifikan), sekitar 1–2%. Menambah ln(1 + N) di atas S lebih buruk di 5 dari 6 periode (`experiment/REPORT.md` 9.13).
+- Efeknya **kecil**. Laporan boleh menyebut "S memberi perbaikan QLIKE kecil tapi cukup konsisten", bukan "berita memperbaiki forecast secara besar".
+
 ---
 
 ### 6.8 Rentang harga
@@ -295,13 +350,14 @@ QLIKE lebih menghukum forecast yang terlalu rendah. Untuk manajemen risiko, mere
 σ̂_H   = √( σ̂(1)² + σ̂(2)² + … + σ̂(H)² )      volatilitas kumulatif sampai hari H
 batas  = P0 × exp( ± z × σ̂_H )
 ```
-- P0 = harga penutupan terakhir.
+- P0 = harga penutupan terakhir (close hari bursa sebelumnya, karena forecast dibuat sebelum bursa buka). Rentang memakai P0 ini sepanjang hari, supaya selalu konsisten dengan forecast yang dipakai.
+- H dihitung mulai hari ini: H = 1 berarti sampai bursa tutup hari ini.
 - z = 1,28 untuk rentang 80%, z = 1,96 untuk rentang 95%.
 - Diasumsikan tidak ada arah (drift = 0), karena arah harga tidak diprediksi.
 
 **Pilihan horizon untuk user:** 1 hari, 1 minggu (5 hari bursa), 2 minggu (10), 1 bulan (21), 3 bulan (63).
 
-**Contoh:** NVDA, P0 = $185, σ̂(h) = 2,5% untuk 5 hari ke depan.
+**Contoh:** NVDA, P0 = $185. Median Chronos-2 q50(h) = 2,07%, sehingga σ̂(h) = 1,21 × 2,07% = 2,5% untuk 5 hari ke depan.
 - σ̂_5 = √(5 × 2,5²) % = 2,5 × √5 % = **5,59%**
 - Rentang 80%: z × σ̂_5 = 1,28 × 5,59% = 7,16%
 - Batas bawah = 185 × e^−0,0716 = **$172,2**, batas atas = 185 × e^0,0716 = **$198,7**
@@ -312,6 +368,7 @@ Tampilan: *"Dalam 1 minggu, NVDA kemungkinan besar (80%) berada di antara $172 d
 - **Akar jumlah kuadrat:** yang bertambah dari hari ke hari adalah varians, bukan simpangan baku. Volatilitas 5 hari ≈ √5 × volatilitas harian, bukan 5 ×.
 - **exp( )**: harga tidak bisa negatif, dan kenaikan serta penurunan dihitung dalam persen.
 - **Bisa diuji:** di mode backtest (6.10), harga sungguhan seharusnya jatuh di dalam rentang 80% sekitar 80% dari waktu. Kalau jauh lebih jarang, berarti rentangnya terlalu sempit. Ini menjadi salah satu evaluasi dunia nyata di laporan.
+- **Hasil uji awal** (50 saham, σ̂ = κ × q50 dengan κ = 1,21, periode test 1 Sep – 4 Des 2026; detail di `experiment/REPORT.md` 9.10). Rentang 80% mencakup **83% (1 hari), 81% (1 minggu), 79% (2 minggu), 72% (1 bulan)**; rentang 95% mencakup **95%, 94%, 94%, 89%**. Tanpa κ, rentang 80% hanya mencakup 73% sampai 76% untuk 1 hari dan 1 minggu. Untuk 1 bulan rentang cenderung **terlalu sempit** di periode test (di periode tuning justru terlalu lebar, 86%), jadi di tampilan, rentang 1 bulan perlu diberi catatan bahwa kurang akurat. Rentang 3 bulan belum diuji.
 
 **Keterbatasan:** rumus ini memakai asumsi distribusi normal, sehingga kejadian ekstrem bisa terlihat lebih jarang dari kenyataan. Simulator (6.10) memakai return historis sungguhan, jadi hasilnya bisa dibandingkan.
 
@@ -407,14 +464,15 @@ Contoh kalimat hasil (angka ilustratif): *"Dari 5.000 skenario untuk 1 bulan, me
 **Kenapa begini:**
 - **Tanggal yang sama untuk semua saham:** menjaga korelasi. Kalau NVDA dan AMD biasanya jatuh bersamaan, di simulasi juga begitu. Tanpa ini, risiko portofolio terlihat lebih kecil dari kenyataan.
 - **Blok 5 hari:** hari yang bergejolak cenderung diikuti hari bergejolak. Mengambil per blok mempertahankan pola itu.
-- **Diskalakan dengan σ̂:** bentuk pergerakan historis (termasuk hari-hari ekstrem) tetap dipakai, tetapi besarnya mengikuti forecast volatilitas sekarang, yang sudah memperhitungkan sentimen. Inilah jalur sentimen masuk ke simulator.
+- **Diskalakan dengan σ̂:** bentuk pergerakan historis (termasuk hari-hari ekstrem) tetap dipakai, tetapi besarnya mengikuti forecast volatilitas sekarang, yang sudah memperhitungkan sentimen S. Inilah jalur sentimen masuk ke simulator (efeknya kecil, lihat 6.7).
 - **Hasil berupa sebaran:** jawaban yang jujur bukan "kamu akan untung", tapi "seberapa besar peluang untung atau rugi".
 
 #### Mode backtest
 User memilih **tanggal mulai di masa lalu**, misalnya "kalau aku beli portofolio ini tanggal 1 Agustus".
-- Semua perhitungan hanya memakai data sampai tanggal itu: forecast Chronos-2, sentimen (hari sentimen ≤ tanggal mulai), dan kumpulan z untuk bootstrap.
+- Semua perhitungan memakai kondisi seperti pada **jam 09:00 tanggal itu**: forecast Chronos-2 yang dibuat jam 09:00 tanggal itu, κ yang berlaku pada tanggal itu, sentimen sampai hari sentimen tanggal itu, harga sampai close hari bursa sebelumnya, dan kumpulan z dari hari-hari sebelum tanggal itu. Harga beli = close hari bursa sebelum tanggal mulai, sama seperti mode biasa.
 - Aplikasi menampilkan fan chart simulasi **ditambah garis nilai portofolio yang sebenarnya terjadi**, serta posisi hasil sebenarnya di dalam sebaran (misalnya "hasil asli ada di persentil ke-35").
-- Tanggal mulai paling awal adalah tanggal ketika riwayat data sudah cukup (512 hari harga).
+- Forecast masa lalu dibuat sekali saat setup (**backfill walk-forward**): untuk setiap hari bursa sejak **10 Des 2025** (awal riwayat berita), Chronos-2 dijalankan seolah-olah jam 09:00 hari itu, lalu κ dihitung ulang tiap minggu dengan aturan 6.7. Sekitar 1 detik per hari bursa.
+- **Tanggal mulai paling awal = hari pertama yang sudah punya forecast dan κ hasil hitungan** (minimal 20 hari target, sekitar pertengahan Jan 2026). Tanggal akhir dibatasi supaya horizon yang dipilih sudah punya harga asli.
 
 **Kenapa mode ini penting:**
 - User bisa melihat sendiri apakah simulasinya masuk akal.
@@ -427,18 +485,16 @@ User memilih **tanggal mulai di masa lalu**, misalnya "kalau aku beli portofolio
 **Input:** user mengetik atau menempel satu headline berbahasa Inggris, dan opsional memilih saham terkait.
 
 **Output:**
-1. Label, probabilitas ketiga kelas, dan skor s dari **model utama**.
-2. Hasil **model lain** (FinBERT, RoBERTa, DeBERTa) berdampingan, dengan badge **"Model beda pendapat"** kalau labelnya tidak sama.
-3. Waktu inference tiap model, sebagai bahan analisis biaya komputasi.
-4. Kalau saham dipilih: sentimen saham itu hari ini, dan bagaimana sentimennya kira-kira berubah kalau headline ini ikut dihitung.
+1. Label, probabilitas ketiga kelas, skor s, dan confidence c dari DeBERTa-v3.
+2. Waktu inference, sebagai bahan analisis biaya komputasi.
+3. Kalau saham dipilih: sentimen saham itu hari ini, dan bagaimana sentimennya kira-kira berubah kalau headline ini ikut dihitung.
 
 **Contoh (angka ilustratif):** "Nvidia shares slump after export restrictions widen"
-| Model | Label | p_neg | p_neu | p_pos | s |
+| Label | p_neg | p_neu | p_pos | s | c |
 |---|---|---|---|---|---|
-| Model utama | Negatif | 0,88 | 0,08 | 0,04 | −0,84 |
-| Model kedua | Negatif | 0,71 | 0,24 | 0,05 | −0,66 |
+| Negatif | 0,88 | 0,08 | 0,04 | −0,84 | 0,88 |
 
-**Kenapa fitur ini penting:** memenuhi syarat aplikasi di rubrik secara langsung (input → model yang dilatih → output), paling mudah didemokan, dan memperlihatkan perbedaan perilaku antar model.
+**Kenapa fitur ini penting:** memenuhi syarat aplikasi di rubrik secara langsung (input → model yang dilatih → output), dan paling mudah didemokan.
 
 ---
 
@@ -447,18 +503,11 @@ User memilih **tanggal mulai di masa lalu**, misalnya "kalau aku beli portofolio
 | Halaman | Isi |
 |---|---|
 | **Berita Hari Ini** (home) | Kartu 11 sektor, 5 saham paling banyak diberitakan, daftar headline dengan badge sentimen |
-| **Detail Saham** | Grafik harga dengan rentang harga ke depan, headline hari ini, grafik sentimen 30 hari, meter volatilitas, Smart Stop-Loss |
+| **Detail Saham** | Grafik harga dengan rentang harga ke depan, badge sentimen harian dan live 8 jam, headline terbaru, grafik sentimen 30 hari, meter volatilitas, Smart Stop-Loss, keterangan waktu forecast dibuat (misalnya "Forecast dibuat Jumat 09:00 New York / 21:00 WIB") |
 | **Simulator** | Input portofolio dan horizon, fan chart dan metrik, toggle mode backtest |
-| **Cek Headline** | Kotak input dan hasil semua model |
-| **`/eval`** (tersembunyi) | Sesi user testing |
+| **Cek Headline** | Kotak input dan hasil model |
 
 Banner disclaimer tampil di semua halaman.
-
-### Halaman `/eval`
-1. **Wawancara singkat sebelum mencoba app**, misalnya "Seberapa sering kamu membaca berita saham AS?", "Pernah ketinggalan berita penting karena perbedaan jam?", dan "Bagaimana biasanya kamu menentukan stop-loss?"
-2. **Pelabelan buta:** tester melabeli 30 headline dari data aplikasi tanpa melihat jawaban model, lalu jawaban model ditampilkan.
-3. **Analisis:** Cohen's kappa tiap tester vs model.
-4. **Tugas berbasis skenario:** "Apa arti rentang harga NVDA ini?", "Tentukan stop-loss moderat untuk TSLA", "Simulasikan portofolio ini selama 1 bulan dan jelaskan risikonya". Lalu kuesioner kegunaan singkat.
 
 ---
 
@@ -467,9 +516,11 @@ Banner disclaimer tampil di semua halaman.
 ### Eksperimen
 | Bagian | Baseline | Skenario | Metrik |
 |---|---|---|---|
-| Model sentimen | Sesuai proposal (mis. kamus Loughran-McDonald, BERT-base) | Perbandingan model, learning rate, loss biasa vs class-weighted, zero-shot vs fine-tune, in-domain vs out-of-domain | Macro-F1, per-class F1, confusion matrix |
-| Volatilitas (FNSPID) | HAR | Chronos-2 tanpa kovariat → + S → + S dan N → (opsional) + LoRA | QLIKE, MSE pada log volatilitas |
+| Model sentimen ✅ selesai | BERT-base, FinBERT | 5 model, class-weighted CE, label smoothing, in-domain vs out-of-domain (FiQA), gabungan PhraseBank + Twitter. Hasil: DeBERTa-v3-base skenario E (`experiment/REPORT.md`) | Macro-F1, per-class F1, confusion matrix |
+| Volatilitas ✅ selesai (Eksperimen 1: FNSPID 2018 – Jun 2020; Eksperimen 2: Finnhub + Alpaca, Des 2025 – Des 2026) | Naive, EWMA, HAR | Chronos-2 tanpa kovariat → + S → + S dan N (zero-shot, dengan κ). Hasil: `chronos2+s` dengan κ (6.7) | QLIKE, MSE pada log volatilitas |
 | Rentang harga | — | Mode backtest dari banyak tanggal mulai | Coverage rentang 80% dan 95% |
+
+Dataset eksperimen volatilitas dibangun dengan **aturan yang sama dengan aplikasi**: batas hari sentimen 09:00 New York, kovariat digeser satu hari, dan forecast dievaluasi sebagai forecast jam 09:00 untuk h = 1 (hari itu) sampai h = 21. Ada dua eksperimen terpisah, karena berita ada di periode yang terpisah: **Eksperimen 1** memakai FNSPID (2018 – Jun 2020, 41 saham; artikel tanpa jam dianggap terbit tengah hari New York, jadi paling lambat terhitung sehari kemudian, tidak pernah lebih awal; tuning 2018 – Jun 2019, test Jul 2019 – Jun 2020 termasuk krisis COVID), dan **Eksperimen 2** memakai Finnhub + Alpaca (Des 2025 – Des 2026, 50 saham; tuning Jan – Jun 2026, test Jul – Des 2026). Eksperimen awal hanya dengan Alpaca (aplikasi "lahir" 29 Apr 2026, S = N = 0 sebelumnya) tetap dilaporkan di `chronos.ipynb`. Hasil lengkap di `experiment/REPORT.md` 9.1–9.13.
 
 ### Hal wajib dari rubrik yang perlu disiapkan
 - Kurva training loss, validation loss, dan metrik per epoch untuk model sentimen.
@@ -478,7 +529,7 @@ Banner disclaimer tampil di semua halaman.
 - Penjelasan arsitektur, tujuan pretraining, dan keterbatasan Chronos-2 (tidak boleh diperlakukan sebagai black box).
 - AI Usage Log.
 
-**Urutan prioritas pengerjaan:** eksperimen model sentimen → eksperimen volatilitas → Cek Headline → Berita Hari Ini → Detail Saham (rentang harga + stop-loss) → Simulator → mode backtest → `/eval`. Kalau waktu mepet, mode backtest dan peluang stop tersentuh yang pertama disederhanakan.
+**Urutan prioritas pengerjaan:** eksperimen model sentimen → eksperimen volatilitas → Cek Headline → Berita Hari Ini → Detail Saham (rentang harga + stop-loss) → Simulator → mode backtest. Kalau waktu mepet, mode backtest dan peluang stop tersentuh yang pertama disederhanakan.
 
 ---
 
@@ -487,12 +538,17 @@ Banner disclaimer tampil di semua halaman.
 | Parameter | Nilai awal | Bagian |
 |---|---|---|
 | Jumlah saham | 50 | 4 |
-| Batas hari sentimen | 16:00 waktu New York | 6.1 |
+| Batas hari sentimen dan jam forecast | 09:00 waktu New York | 6.1 |
+| Frekuensi fetch berita | 30 menit | 6.1 |
+| Jendela sentimen live | 8 jam | 6.4 |
 | Jendela dedup | 48 jam | 6.2 |
 | Ambang badge sentimen | ±0,15 | 6.4 |
 | Minimal berita (label "berita sedikit") | 2 | 6.4 |
 | Konteks Chronos-2 | 512 hari bursa | 6.7 |
 | Horizon forecast Chronos-2 | 21 hari bursa | 6.7 |
+| Kovariat Chronos-2 | S saja (`chronos2+s`) | 6.7 |
+| Faktor koreksi bias κ | dihitung ulang tiap minggu dari 60 hari bursa terakhir (minimal 20), awal 1,21 | 6.7 |
+| Awal riwayat berita dan backfill forecast | 10 Des 2025 | 4, 6.10 |
 | Rentang harga | 80% (z = 1,28) | 6.8 |
 | Pengali stop k | 1,5 / 2,0 / 2,5 | 6.9 |
 | Batas D% | 3% – 25% | 6.9 |
@@ -505,10 +561,12 @@ Banner disclaimer tampil di semua halaman.
 
 ## 10. Limitasi (tulis di laporan)
 
-- **Riwayat sentimen di aplikasi sekitar 1 tahun,** sedangkan konteks Chronos-2 512 hari. Sebagian kovariat bernilai 0, jadi efek sentimen di aplikasi bisa lebih kecil daripada di eksperimen FNSPID.
+- **Forecast hanya sekali sehari.** Berita yang terbit setelah 09:00 (termasuk selama jam bursa) baru masuk forecast keesokan harinya. Di layar, berita itu tetap langsung muncul lewat sentimen live 8 jam.
+- **Riwayat berita di aplikasi pendek:** Alpaca gratis hanya sejak 29 Apr 2026 dan Finnhub gratis sejak sekitar 10 Des 2025, sedangkan konteks Chronos-2 512 hari. Kovariat sebelum tanggal itu bernilai 0, dan Eksperimen 2 memakai kondisi yang sama. Sambungan Finnhub → Alpaca pada 29 Apr 2026 memakai artikel Benzinga di kedua sisi, tapi isinya tidak dijamin identik.
+- **κ bergeser antar periode** (1,21 sampai 1,41). Hitung ulang mingguan mengikuti perubahan ini dengan jeda; saat pasar tiba-tiba bergejolak, forecast bisa terlalu rendah beberapa minggu. Eksperimen 1 (FNSPID) memberi riwayat lebih panjang tapi hanya sampai Jun 2020, untuk 41 saham, dan sumber beritanya berbeda dari aplikasi, jadi nilai κ dan besar efek sentimen dari sana tidak boleh disalin ke aplikasi.
 - **Filter relevansi berbasis nama:** bisa melewatkan berita yang memakai nama produk saja (misalnya "iPhone" tanpa "Apple"), kecuali dimasukkan ke daftar alias.
 - **Dedup sederhana:** berita yang ditulis ulang dengan kata berbeda bisa terhitung dua kali.
-- **Model sentimen dilatih di kalimat berita keuangan umum,** bukan khusus headline per perusahaan. Akurasinya di data aplikasi perlu diukur, misalnya dengan melabeli sendiri 100 headline.
+- **Model sentimen dilatih di PhraseBank dan Twitter,** bukan khusus headline per perusahaan. Di FiQA (data di luar domain latih) macro-F1-nya hanya 0,563, jadi akurasinya di headline aplikasi bisa lebih rendah daripada di test set. Ini perlu diukur, misalnya dengan melabeli sendiri 100 headline.
 - **Tidak memprediksi arah harga.** Rentang harga dan simulasi berasumsi drift sekitar nol.
 - **Rentang harga memakai asumsi distribusi normal,** sehingga kejadian ekstrem bisa diremehkan.
 - **Simulasi berasumsi pola historis berulang.** Kejadian yang belum pernah terjadi di 3 tahun terakhir tidak tercakup.
@@ -525,6 +583,7 @@ Banner disclaimer tampil di semua halaman.
 | Volatilitas | Besarnya naik-turun harga, tanpa melihat arahnya. |
 | Garman–Klass | Rumus mengukur volatilitas harian dari open, high, low, dan close. |
 | Overnight | Perubahan harga dari close kemarin ke open hari ini. |
+| Hari sentimen | Kelompok berita yang dihitung untuk satu hari bursa: dari 09:00 hari bursa sebelumnya sampai 09:00 hari itu (waktu New York). |
 | Chronos-2 | Model deep learning pretrained untuk forecasting deret waktu. Menerima deret angka, bukan teks. |
 | Kovariat | Deret angka tambahan yang membantu prediksi target, di sini sentimen dan jumlah berita harian. |
 | HAR | Model regresi volatilitas yang memakai rata-rata volatilitas harian, mingguan, dan bulanan. Baseline riset. |
@@ -548,3 +607,4 @@ Banner disclaimer tampil di semua halaman.
 - Perluasan ke S&P 500.
 - Notifikasi berita penting untuk saham di watchlist.
 - Dedup dengan sentence embedding.
+- Halaman `/eval` untuk sesi user testing (wawancara, pelabelan buta dengan Cohen's kappa, tugas skenario, kuesioner kegunaan).

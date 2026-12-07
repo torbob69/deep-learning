@@ -1,5 +1,8 @@
 # Agent Workflow Rules
 
+## Context
+- Read `PRD.md` first (scope, fixed decisions, API contract, definition of done), then `PLAN.md`, `ARCHITECTURE.md`, `ERD.md` as referenced. Schedule: `TIMELINE.md`.
+
 ## Code style
 - Keep code simple and readable. Prefer plain loops and clear variable names over clever one-liners or nested comprehensions.
 - Don't add comments by default. Only comment when the "why" isn't obvious from the code itself.
@@ -7,7 +10,7 @@
 
 ## Skills
 - If the `ponytail` skill is available, use it for backend/programming tasks, except for styling. 
-- Always use the `security-audit` skill when ever a feature is made based on the PRD.md. Such as an big/complex endpoint, auth, and any code that takes confidential data.
+- Always use the `security-audit` skill when ever a feature is made based on the PLAN.md. Such as an big/complex endpoint, auth, and any code that takes confidential data.
 - If the user asks the coding agent to automatically commit, please re-confirm to select branch and make sure the agent does not put their name into the commit log as a co-author
 
 ## Memory log

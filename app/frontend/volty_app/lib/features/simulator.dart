@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
@@ -9,12 +10,34 @@ import '../theme.dart';
 import '../widgets/charts.dart';
 import '../widgets/common.dart';
 import '../widgets/logo.dart';
+import '../widgets/market.dart' show load_quotes;
 import '../widgets/office3d.dart';
 import 'stock_detail.dart' show horizons;
 
 // Tanggal pertama yang sudah punya forecast dan κ hasil hitungan (backend menolak yang lebih awal)
 final earliest_backtest = DateTime(2026, 1, 12);
 const max_stocks = 10;
+
+/// Isian dari monitor 3D (pesan iframe): bentuk yang tidak dikenal ditolak seluruhnya.
+({List<(String, String)> holdings, int horizon, bool backtest, DateTime? start_date})? parse_draft(String json) {
+  try {
+    final data = jsonDecode(json) as Map<String, dynamic>;
+    final holdings = [
+      for (final item in data['holdings'] as List) ((item as Map)['ticker'] as String, item['usd'] as String),
+    ];
+    final horizon = data['horizon'] as int;
+    final bad_row = holdings.any((row) => !RegExp(r'^[A-Z.\-]{1,10}$').hasMatch(row.$1) || row.$2.length > 20);
+    if (holdings.length > max_stocks || !horizons.containsKey(horizon) || bad_row) return null;
+    return (
+      holdings: holdings,
+      horizon: horizon,
+      backtest: data['backtest'] as bool,
+      start_date: DateTime.tryParse(data['start_date'] as String),
+    );
+  } catch (_) {
+    return null;
+  }
+}
 
 class _Holding {
   _Holding(this.ticker, String amount) : amount = TextEditingController(text: amount);
@@ -42,6 +65,9 @@ class _SimulatorPageState extends State<SimulatorPage> {
   Map<String, dynamic>? result;
   List<String> result_tickers = [];
   var scene_ready = false;
+  var scene_failed = false;
+  String? market;
+  Timer? scene_timeout;
 
   String? job_id;
   StreamSubscription<dynamic>? subscription;
@@ -52,7 +78,71 @@ class _SimulatorPageState extends State<SimulatorPage> {
   final stage_key = GlobalKey();
 
   @override
+  void initState() {
+    super.initState();
+    if (!kIsWeb) return;
+    // kalau adegan tidak pernah siap (WebGL atau skrip gagal), isian biasa yang dipakai
+    scene_timeout = Timer(const Duration(seconds: 8), () {
+      if (mounted && !scene_ready) setState(() => scene_failed = true);
+    });
+    load_market();
+  }
+
+  Future<void> load_market() async {
+    try {
+      final quotes = await load_quotes();
+      if (!mounted) return;
+      setState(() => market = jsonEncode([
+            for (final quote in quotes)
+              {
+                'ticker': quote.ticker,
+                'name': Api.directory[quote.ticker]?['name'] ?? quote.ticker,
+                'closes': quote.closes,
+                'days': [for (final day in quote.days) short_date(day)],
+              },
+          ]));
+    } catch (_) {
+      if (mounted) setState(() => scene_failed = true);
+    }
+  }
+
+  Map<String, dynamic> draft() => {
+        'draft': {
+          'holdings': [
+            for (final holding in holdings)
+              if (holding.ticker != null) {'ticker': holding.ticker, 'usd': holding.amount.text},
+          ],
+          'horizon': horizon,
+          'backtest': backtest,
+          'start_date': start_date?.toIso8601String().substring(0, 10) ?? '',
+        },
+        'horizons': {for (final entry in horizons.entries) '${entry.key}': entry.value},
+      };
+
+  void apply_draft(String json) {
+    final next = parse_draft(json);
+    if (next == null) return;
+    final old = List.of(holdings);
+    setState(() {
+      holdings
+        ..clear()
+        ..addAll([for (final (ticker, amount) in next.holdings) _Holding(ticker, amount)]);
+      horizon = next.horizon;
+      backtest = next.backtest;
+      start_date = next.start_date;
+      error = null;
+    });
+    // controller lama dibuang setelah isian yang memakainya hilang
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      for (final holding in old) {
+        holding.amount.dispose();
+      }
+    });
+  }
+
+  @override
   void dispose() {
+    scene_timeout?.cancel();
     stop_watching();
     for (final holding in holdings) {
       holding.amount.dispose();
@@ -67,6 +157,7 @@ class _SimulatorPageState extends State<SimulatorPage> {
   }
 
   String? validate() {
+    if (holdings.isEmpty) return 'Add at least one stock.';
     final tickers = <String>{};
     for (final holding in holdings) {
       if (holding.ticker == null) return 'Pick a stock in every row.';
@@ -74,7 +165,14 @@ class _SimulatorPageState extends State<SimulatorPage> {
       final amount = parse_amount(holding.amount.text);
       if (amount == null || amount > 1000000000) return 'The ${holding.ticker} amount must be between 0 and 1 billion USD.';
     }
-    if (backtest && start_date == null) return 'Pick a backtest start date.';
+    if (backtest) {
+      final day = start_date;
+      if (day == null) return 'Pick a backtest start date.';
+      if (day.isBefore(earliest_backtest) || !day.isBefore(DateUtils.dateOnly(DateTime.now()))) {
+        return 'Pick a start date between 12 Jan 2026 and yesterday.';
+      }
+      if (day.weekday > DateTime.friday) return 'The market is closed on weekends. Pick a weekday.';
+    }
     return null;
   }
 
@@ -188,42 +286,34 @@ class _SimulatorPageState extends State<SimulatorPage> {
 
   @override
   Widget build(BuildContext context) {
-    final form = Panel(
-      key: form_key,
-      title: 'Your portfolio',
-      child: Loader<List<dynamic>>(load: Api.stocks, builder: _form),
-    );
-    // di layar lebar hasil dan progres ada di layar adegan 3D; panel teks hanya cadangan
-    List<Widget> output(bool wide) {
-      final on_screen = wide && kIsWeb && scene_ready;
-      return [
-        _Stage(
-          key: stage_key,
-          running: running,
-          progress: progress,
-          result: result == null ? null : {...result!, 'tickers': result_tickers},
-          large: on_screen && result != null,
-          on_ready: () => setState(() => scene_ready = true),
-        ),
-        if (running && !on_screen)
-          Semantics(
-            liveRegion: true,
-            child: Row(spacing: 12, children: [
-              const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
-              Flexible(child: Text('Running simulation… $progress%')),
-            ]),
-          ),
-        if (result != null && !on_screen) SimulationResult(result!, result_tickers),
-      ];
-    }
-
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 16, children: [
       const PageTitle('Simulator'),
       LayoutBuilder(builder: (context, constraints) {
-        if (constraints.maxWidth >= 900) {
+        final wide = constraints.maxWidth >= 900;
+        // di web lebar seluruh interaksi (isian, progres, hasil) ada di dalam adegan 3D
+        if (wide && kIsWeb && !scene_failed) return _stage(context, in_world: true);
+
+        final form = Panel(
+          key: form_key,
+          title: 'Your portfolio',
+          child: Loader<List<dynamic>>(load: Api.stocks, builder: _form),
+        );
+        final output = [
+          if (kIsWeb && !scene_failed) _stage(context, in_world: false),
+          if (running)
+            Semantics(
+              liveRegion: true,
+              child: Row(spacing: 12, children: [
+                const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
+                Flexible(child: Text('Running simulation… $progress%')),
+              ]),
+            ),
+          if (result != null) SimulationResult(result!, result_tickers),
+        ];
+        if (wide) {
           return Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 32, children: [
             SizedBox(width: 460, child: form),
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 16, children: output(true))),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 16, children: output)),
           ]);
         }
         return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 16, children: [
@@ -231,10 +321,40 @@ class _SimulatorPageState extends State<SimulatorPage> {
           Align(
               alignment: Alignment.topLeft,
               child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 720), child: form)),
-          ...output(false),
+          ...output,
         ]);
       }),
     ]);
+  }
+
+  Widget _stage(BuildContext context, {required bool in_world}) {
+    // tinggi tetap selama dipakai, supaya adegan tidak melompat saat hasil keluar
+    final height = in_world ? (MediaQuery.sizeOf(context).height - 230).clamp(520.0, 700.0) : 360.0;
+    final summary = result == null ? null : result_summary(result!);
+    return Semantics(
+      liveRegion: true,
+      label: running ? 'Running simulation' : summary,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(radius),
+        child: SizedBox(
+          height: height,
+          child: Office3d(
+            key: stage_key,
+            running: running,
+            progress: progress,
+            result: result == null ? null : {...result!, 'tickers': result_tickers},
+            error: error?.toString(),
+            with_form: in_world,
+            draft: draft,
+            market: market,
+            on_ready: () => setState(() => scene_ready = true),
+            on_failed: () => setState(() => scene_failed = true),
+            on_draft: apply_draft,
+            on_run: run,
+          ),
+        ),
+      ),
+    );
   }
 
   /// Satu baris kalau muat; di HP nominal turun ke baris kedua supaya tidak terpotong.
@@ -346,44 +466,13 @@ class _SimulatorPageState extends State<SimulatorPage> {
   }
 }
 
-/// Adegan 3D "lantai bursa"; hanya di web.
-class _Stage extends StatelessWidget {
-  const _Stage(
-      {super.key, required this.running, required this.progress, this.result, required this.large, required this.on_ready});
-
-  final bool running;
-  final int progress;
-  final Map<String, dynamic>? result;
-
-  /// Lebih tinggi saat layarnya memuat hasil, supaya teksnya terbaca.
-  final bool large;
-  final VoidCallback on_ready;
-
-  /// Ringkasan untuk pembaca layar; teks di dalam kanvas tidak bisa dibacanya.
-  String? get summary {
-    if (result == null) return null;
-    final metrics = result!['metrics'] as Map<String, dynamic>;
-    return 'Simulation result. Median ${usd(metrics['median_final'] as num, 0)} from '
-        '${usd(metrics['start_value'] as num, 0)}. Chance of loss ${percent(metrics['prob_loss'] as num)}, '
-        'VaR 95% ${percent(metrics['var_95'] as num)}, CVaR 95% ${percent(metrics['cvar_95'] as num)}, '
-        'max drawdown ${percent(metrics['median_max_drawdown'] as num)}.';
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (!kIsWeb) return const SizedBox.shrink();
-    return Semantics(
-      liveRegion: true,
-      label: summary,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(radius),
-        child: SizedBox(
-          height: large ? 540 : 360,
-          child: Office3d(running: running, progress: progress, result: result, on_ready: on_ready),
-        ),
-      ),
-    );
-  }
+/// Ringkasan untuk pembaca layar; teks di layar dinding 3D tidak bisa dibacanya.
+String result_summary(Map<String, dynamic> result) {
+  final metrics = result['metrics'] as Map<String, dynamic>;
+  return 'Simulation result. Median ${usd(metrics['median_final'] as num, 0)} from '
+      '${usd(metrics['start_value'] as num, 0)}. Chance of loss ${percent(metrics['prob_loss'] as num)}, '
+      'VaR 95% ${percent(metrics['var_95'] as num)}, CVaR 95% ${percent(metrics['cvar_95'] as num)}, '
+      'max drawdown ${percent(metrics['median_max_drawdown'] as num)}.';
 }
 
 class SimulationResult extends StatelessWidget {

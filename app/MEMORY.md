@@ -406,3 +406,9 @@
 
 - DESIGN.md ditulis ulang sesuai kondisi aplikasi, ditambah daftar hal yang tidak disukai pengguna (bagian 9).
 - File: DESIGN.md, MEMORY.md. Di-commit dan di-push ke origin/torbob atas permintaan pengguna, tanpa co-author.
+
+## 2026-12-08 (Simulator: order diisi di dalam adegan 3D)
+
+- Isian portofolio pindah ke monitor pengguna di adegan 3D; robot jadi pegawai kantor; layar mereka memakai harga penutupan asli; klik pegawai melihat layarnya; tekstur dicicil supaya mulus.
+- File: web/office3d/{index.html, office.js, desk.js}, lib/features/simulator.dart, lib/widgets/{office3d_web, office3d_stub, search}.dart, test/app_test.dart, DESIGN.md.
+- Di-commit dan di-push ke origin/torbob atas permintaan pengguna, tanpa co-author. Terbuka: portofolio 10 saham dan saran pencarian di atas iframe belum dicek di browser.

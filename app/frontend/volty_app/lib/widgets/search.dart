@@ -56,6 +56,9 @@ List<SearchHit> search_hits(
   return hits;
 }
 
+/// Saran pencarian bisa menimpa iframe 3D; selama terbuka, iframe tidak boleh menelan klik.
+final search_open = ValueNotifier(false);
+
 class GlobalSearch extends StatefulWidget {
   const GlobalSearch({super.key, required this.pages, this.autofocus = false, this.before_open});
 
@@ -75,7 +78,15 @@ class _GlobalSearchState extends State<GlobalSearch> {
   List<dynamic>? news;
 
   @override
+  void initState() {
+    super.initState();
+    focus.addListener(() => search_open.value = focus.hasFocus);
+  }
+
+  @override
   void dispose() {
+    // pindah halaman saat kotak masih fokus tidak boleh meninggalkan iframe terkunci
+    if (focus.hasFocus) Future.microtask(() => search_open.value = false);
     controller.dispose();
     focus.dispose();
     super.dispose();

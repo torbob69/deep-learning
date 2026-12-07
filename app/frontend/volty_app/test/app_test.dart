@@ -121,6 +121,7 @@ Future<void> settle(WidgetTester tester) async {
 }
 
 void main() {
+  draft_tests();
   setUp(() {
     Api.reset_cache();
     SharedPreferences.setMockInitialValues({});
@@ -310,5 +311,20 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.textContaining('percentile 35'), findsOneWidget);
     expect(find.textContaining('Hedge'), findsOneWidget);
+  });
+}
+
+void draft_tests() {
+  test('isian dari adegan 3D divalidasi sebelum dipakai', () {
+    String json(Object holdings, [int horizon = 21]) =>
+        '{"holdings":$holdings,"horizon":$horizon,"backtest":false,"start_date":""}';
+    final good = parse_draft(json('[{"ticker":"NVDA","usd":"5000"}]'))!;
+    expect(good.holdings, [('NVDA', '5000')]);
+    expect(good.start_date, isNull);
+    expect(parse_draft('bukan json'), isNull);
+    expect(parse_draft(json('[{"ticker":"<img>","usd":"1"}]')), isNull);
+    expect(parse_draft(json('[{"ticker":"NVDA","usd":5000}]')), isNull);
+    expect(parse_draft(json('[{"ticker":"NVDA","usd":"1"}]', 7)), isNull);
+    expect(parse_draft(json('[${List.filled(11, '{"ticker":"NVDA","usd":"1"}').join(',')}]')), isNull);
   });
 }

@@ -103,10 +103,15 @@ A market dashboard for Indonesian retail investors, read at night when the US ma
 
 ## 6. Simulator 3D (web)
 
-- Interactive three.js trading floor (`web/office3d`) with worker bots. Drag rotates, clicking a bot shows its task.
-- The wall screen shows real job progress, then the full results, and the camera zooms in. Click to zoom out or in. The bots are decoration.
-- Results stay hidden for 3s so the bots can be seen working.
-- On wide web there is no result panel below the scene. A text result is the fallback on narrow screens or if 3D is unavailable.
+On wide web the whole task happens inside one three.js trading floor (`web/office3d`) of fixed height. There is no form or result panel outside it.
+
+- **Three cameras:** Your desk (enter the order), Floor (watch the team), Result (read the wall). A click on a colleague moves to their screens.
+- **Order ticket:** real HTML mapped onto your monitor. Type to add a stock; edit amounts by typing, +/- 500 or arrow keys; drag a weight sideways to move capital while the total stays; edit the total to rescale; "Split equally". No bars.
+- **Your monitor** retracts into the desk when you leave it.
+- **Colleagues** are robots dressed as office workers (shirt, tie, jacket, headset, ID badge, chair).
+- **Their screens** show detail computed from real closing prices: watch list, price chart, correlation, market board, returns table, daily closes. No invented numbers.
+- Running shows real job progress on the wall; the result appears there after at least 3s of work. The robots are decoration.
+- Narrow screens, or no WebGL, use the plain form and text result.
 
 ## 7. Motion
 
@@ -151,6 +156,9 @@ Check this list before proposing any change. Each line is something the user rej
 - The app name next to the logo inside the app.
 - Indonesian UI text (the app ships in English).
 - Simulation results in a separate box below the 3D scene.
+- A generic portfolio form beside the 3D scene.
+- Choppy animation.
+- Workers that do not look like employees, and monitors that show only a line chart.
 
 **Behaviour**
 - A ticker that does not move.

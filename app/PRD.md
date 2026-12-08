@@ -92,7 +92,7 @@ Urutan di ARCH 4.2: fetch terakhir → tutup `sentiment_daily` (baris s = 0, n =
 
 ### 4.6 Rentang harga dan meter volatilitas — F3, PLAN 6.7–6.8
 - σ̂(h) = κ × q50(h) dari forecast `as_of_day` terbaru; untuk h > 21, σ̂ = rata-rata σ 1 tahun terakhir.
-- H ∈ {1, 5, 10, 21, 63}, level ∈ {0,80, 0,95}; P0 = close hari bursa sebelumnya.
+- H ∈ {1, 5, 10, 21, 63}, level ∈ {0,80, 0,95}; P0 rentang = close hari bursa sebelum `as_of_day`, tanggalnya dikirim sebagai `p0_day`. Stop-loss berbeda: default `entry_price` dan harga awal jalur peluang tersentuh memakai close terakhir di database (sama dengan `price.close` di `GET /stocks/{ticker}`), dan `p0_day`-nya adalah tanggal close itu.
 - Respons menyertakan `as_of_day`, `kappa`, dan catatan `low_accuracy: true` untuk H ≥ 21 (coverage 1 bulan di test hanya 72%).
 - **KT:** dengan q50 = 2,07%, κ = 1,21, P0 = 185, H = 5, level 0,80 → $172,2 – $198,7.
 
@@ -121,11 +121,11 @@ Semua respons JSON, angka persen dalam pecahan (0,025 = 2,5%), tanggal `YYYY-MM-
   "stock": { "ticker": "NVDA", "s_today": 0.28, "n_today": 3, "s_with_headline": 0.01 } }
 
 // GET /stocks/NVDA/range?h=5&level=0.8
-{ "ticker": "NVDA", "as_of_day": "2026-12-04", "p0": 185.0, "h": 5, "level": 0.8,
+{ "ticker": "NVDA", "as_of_day": "2026-12-04", "p0": 185.0, "p0_day": "2026-12-03", "h": 5, "level": 0.8,
   "kappa": 1.21, "sigma_h": 0.0559, "low": 172.2, "high": 198.7, "low_accuracy": false }
 
 // POST /stoploss   { "ticker": "NVDA", "entry_price": 185.0 }
-{ "ticker": "NVDA", "as_of_day": "2026-12-04", "sigma_5": 0.0559,
+{ "ticker": "NVDA", "as_of_day": "2026-12-04", "p0_day": "2026-12-03", "entry_price": 185.0, "sigma_5": 0.0559,
   "profiles": [ { "profile": "moderate", "k": 2.0, "distance": 0.1118, "stop_price": 164.31, "hit_prob_1m": 0.24 } ] }
 
 // POST /simulations   { "client_id": "uuid", "type": "forward" | "backtest",

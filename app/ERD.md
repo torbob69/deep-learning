@@ -293,7 +293,7 @@ Jumat 09:00  job harian
   → events: forecast.updated
 
 Jumat 09:30  bursa buka; user membuka NVDA
-  → rentang harga dan stop-loss dihitung dari κ (kappa_fits terbaru) × q50 dan close Kamis
+  → rentang harga dihitung dari κ (kappa_fits terbaru) × q50 dan close sebelum hari forecast (di sini close Kamis); stop-loss memakai close terakhir di database
 User menjalankan simulasi
   → sim_jobs → events (sim.progress, sim.done) → result
 

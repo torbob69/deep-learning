@@ -412,3 +412,75 @@
 - Isian portofolio pindah ke monitor pengguna di adegan 3D; robot jadi pegawai kantor; layar mereka memakai harga penutupan asli; klik pegawai melihat layarnya; tekstur dicicil supaya mulus.
 - File: web/office3d/{index.html, office.js, desk.js}, lib/features/simulator.dart, lib/widgets/{office3d_web, office3d_stub, search}.dart, test/app_test.dart, DESIGN.md.
 - Di-commit dan di-push ke origin/torbob atas permintaan pengguna, tanpa co-author. Terbuka: portofolio 10 saham dan saran pencarian di atas iframe belum dicek di browser.
+
+## 2026-12-08 (docker-compose: frontend)
+- Menjelaskan kenapa tidak ada container frontend: Flutter web di Vercel, APK dibagikan langsung; container `web` (nginx) hanya untuk skenario tanpa domain (quick tunnel). Tidak ada file diubah.
+- Open (ditunda user): service `web` cadangan dengan profile; port api `"8000:8000"` → `"127.0.0.1:8000:8000"`; `cloudflared` tambah `depends_on: api`.
+
+## 2026-12-08 (Simulator: layar hasil diputar hari demi hari)
+
+- Layar dinding memutar rentang skenario, bisa digeser/panah, ada Replay; tekstur dinding 80% supaya mulus; batas tunggu adegan 3D 8 s -> 25 s (muat pertama sempat jatuh ke form cadangan).
+- File: web/office3d/{result.js, office.js, index.html}, lib/features/simulator.dart, DESIGN.md.
+- Terbuka: belum di-commit; reduced motion untuk layar baru belum dilihat di browser.
+
+## 2026-12-08 (Simulator di HP, Android, iOS)
+
+- Adegan punya versi tegak untuk HP; Android memuatnya lewat WebView (webview_flutter, server aset 127.0.0.1); iOS mode datar tanpa 3D.
+- File: web/office3d/{bridge, flat, office, desk, result}.js + index.html, lib/widgets/office3d{,_base,_native,_web}.dart (stub dihapus), simulator.dart, pubspec.yaml, AndroidManifest.xml + network_security_config.xml, ios Info.plist, test, DESIGN.md.
+- Terbuka: Android dan iOS belum pernah dijalankan di perangkat/emulator; keyboard HP belum diuji; APK perlu --dart-define=API_URL ke alamat backend yang bisa dijangkau HP; belum di-commit.
+
+## 2026-12-08 (News: filter sektor di atas, grafik area, ticker kaca, chip sentimen)
+
+- Peta sektor ringkas dipindah ke atas sebagai filter; grafik pasar dan sentimen bergaya area bercahaya; pita harga kaca buram di semua halaman; label sentimen jadi chip berisi skor.
+- File: lib/features/news.dart, lib/widgets/{market, common, charts, pulse}.dart, lib/main.dart, DESIGN.md.
+- Terbuka: belum di-commit; build APK dari tugas sebelumnya belum menghasilkan file.
+
+## 2026-12-08 (News: judul berwarna sentimen)
+
+- Judul berita dan skor mentahnya diwarnai sesuai sentimen; kata sentimen, panah, dan chip dihapus dari daftar berita.
+- File: lib/widgets/common.dart, DESIGN.md.
+- Terbuka: belum di-commit.
+
+## 2026-12-08 (perbaikan 16 temuan tampilan)
+
+- Chip sentimen jadi skor polos; pendar dan kilau dihapus; sumbu grafik angka bulat; sparkline netral; satu kotak cari di Markets; bintang di Most covered; penjelasan harga acuan dan batas stop-loss; Learn, Check, Movers, Sectors dirapikan.
+- File: lib/widgets/{common, charts, market, motion}.dart, lib/features/{stocks, stock_detail, sectors, movers, watchlist, learn, headline_check}.dart, test/app_test.dart, DESIGN.md.
+- Terbuka: harga acuan stop-loss/rentang berasal dari backend (close sebelum forecast; peluang kena juga dari harga itu), perlu diputuskan di backend; belum di-commit.
+
+## 2026-12-08 (harga acuan rentang dan stop-loss = close terakhir)
+
+- p0 rentang, default entry_price stop-loss, dan harga awal peluang tersentuh kini close terakhir di database (sama dengan header saham); respons /range dan /stoploss punya field baru p0_day. Forecast, kappa, kumpulan z, simulator, backtest, evaluasi tidak diubah. pytest: 125 lolos, 16 dilewati (DB).
+- File: backend/api/routers/forecast.py, backend/api/queries.py (close_before dihapus), backend/tests/{test_api, test_simulations}.py, PRD.md, PLAN.md, ERD.md.
+- Terbuka: menggantikan keputusan lama PLAN 6.8 (P0 = close sebelum forecast), user boleh membatalkan; coverage di Learn/PLAN diukur dengan P0 lama; kalau close lebih baru dari as_of_day, sigma h=1.. tidak digeser; frontend (teks 'close before the forecast', jangkar grafik, pakai p0_day) dan DESIGN.md baris Copy belum disesuaikan; server perlu di-rebuild/restart; belum di-commit.
+
+## 2026-12-08 (angka besar tidak tebal; frontend memakai p0_day)
+
+- Angka 17px ke atas jadi regular; rentang dan stop-loss di frontend berangkat dari p0_day; Learn menjelaskan cara klaim cakupan diukur.
+- File: lib/theme.dart, lib/widgets/common.dart, lib/features/{stock_detail, learn}.dart, web/office3d/{result.js, index.html}, DESIGN.md.
+- Terbuka: API harus di-restart; cakupan rentang belum diukur untuk p0 = close terbaru; belum di-commit.
+
+## 2026-12-08 (merah digelapkan)
+
+- loss #EF5350 -> #C95552 di aplikasi dan adegan 3D; teks negatif tidak lagi diterangkan.
+- Terbuka: rekomendasi hybrid harga acuan menunggu keputusan; belum di-commit.
+
+## 2026-12-08 (harga acuan hybrid)
+
+- /range kembali ke close sebelum as_of_day (mengirim p0_day); /stoploss tetap close terbaru; layar memperingatkan kalau ada harga lebih baru.
+- File: backend/api/{queries.py, routers/forecast.py}, tests/test_api.py, PRD.md, PLAN.md, ERD.md, stock_detail.dart, app_test.dart, DESIGN.md.
+- Terbuka: API perlu `docker compose up -d --build api`; belum di-commit.
+
+## 2026-12-08 (merah anggur)
+
+- loss #C95552 -> #C0556C (aplikasi dan adegan 3D).
+- Terbuka: belum di-commit.
+
+## 2026-12-08 (warna naik/turun opsi E)
+
+- Pengguna memilih pasangan Binance: loss #F6465D, gain #0ECB81 (aplikasi dan adegan 3D).
+- Terbuka: belum di-commit.
+
+## 2026-12-08 (commit terpisah dan push)
+
+- Backend, frontend, dokumen, dan laporan evaluasi label di-commit terpisah lalu di-push ke origin/torbob atas permintaan pengguna, tanpa co-author.
+- Tidak ikut: app/anti-slop/. Terbuka: API perlu `docker compose up -d --build api`.

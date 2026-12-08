@@ -350,7 +350,7 @@ Simpan  : satu baris baru di tabel kappa_fits (berlaku mulai hari itu)
 σ̂_H   = √( σ̂(1)² + σ̂(2)² + … + σ̂(H)² )      volatilitas kumulatif sampai hari H
 batas  = P0 × exp( ± z × σ̂_H )
 ```
-- P0 = harga penutupan terakhir (close hari bursa sebelumnya, karena forecast dibuat sebelum bursa buka). Rentang memakai P0 ini sepanjang hari, supaya selalu konsisten dengan forecast yang dipakai.
+- P0 = harga penutupan terakhir (close hari bursa sebelumnya, karena forecast dibuat sebelum bursa buka). Rentang memakai P0 ini sepanjang hari, supaya selalu konsisten dengan forecast yang dipakai. Tanggalnya dikirim sebagai `p0_day`; kalau database sudah punya harga yang lebih baru, layar mengatakannya.
 - H dihitung mulai hari ini: H = 1 berarti sampai bursa tutup hari ini.
 - z = 1,28 untuk rentang 80%, z = 1,96 untuk rentang 95%.
 - Diasumsikan tidak ada arah (drift = 0), karena arah harga tidak diprediksi.
@@ -401,7 +401,7 @@ S   = P0 × (1 − D%) , dibulatkan ke bawah ke $0,01
 | Moderat | 11,18% | **$164,31** |
 | Agresif | 13,98% | **$159,13** |
 
-**Peluang stop tersentuh:** aplikasi menjalankan mesin simulator (6.10) untuk satu saham itu dengan horizon 1 bulan, lalu menampilkan berapa persen skenario yang menyentuh harga stop.
+**Peluang stop tersentuh:** aplikasi menjalankan mesin simulator (6.10) untuk satu saham itu dengan horizon 1 bulan, lalu menampilkan berapa persen skenario yang menyentuh harga stop. Jalur harga dimulai dari close terakhir di database, bukan dari harga beli user; close itu juga menjadi harga beli default (bisa lebih baru daripada P0 rentang di 6.8).
 
 Contoh tampilan (angka ilustratif): *"Moderat: stop di $164,31 (−11,2%). Peluang tersentuh dalam 1 bulan: 24%."*
 

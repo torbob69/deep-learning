@@ -11,7 +11,9 @@ import 'package:volty_app/features/simulator.dart';
 import 'package:volty_app/main.dart';
 import 'package:volty_app/theme.dart';
 import 'package:volty_app/widgets/charts.dart' show nice_ticks;
+import 'package:volty_app/widgets/compare.dart';
 import 'package:volty_app/widgets/market.dart';
+import 'package:volty_app/widgets/price_chart.dart' show Candle, PriceChart;
 import 'package:volty_app/widgets/office3d_native.dart' show asset_for;
 import 'package:volty_app/widgets/search.dart';
 import 'package:volty_app/widgets/pulse.dart';
@@ -123,6 +125,118 @@ Future<void> settle(WidgetTester tester) async {
 
 void main() {
   draft_tests();
+  testWidgets('detail saham: grafik di kiri, panel bertab di kanan', (tester) async {
+    tester.view.physicalSize = const Size(1280, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const VoltyApp(initial_route: '/stocks/NVDA'));
+    await settle(tester);
+    expect(tester.getTopLeft(find.text('Stop-loss')).dx, greaterThan(tester.getTopRight(find.byType(PriceChart)).dx));
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 60));
+  });
+  testWidgets('HP: tombol cari di judul hilang selama dialog cari terbuka', (tester) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const VoltyApp(initial_route: '/learn'));
+    await settle(tester);
+    final button = find.byTooltip('Search stocks');
+    expect(button.hitTestable(), findsOneWidget);
+    await tester.tap(button);
+    await settle(tester);
+    expect(tester.widget<Visibility>(find.ancestor(of: button, matching: find.byType(Visibility)).first).visible, isFalse);
+    // ketuk di luar dialog untuk menutup
+    await tester.tapAt(const Offset(10, 780));
+    await settle(tester);
+    expect(button.hitTestable(), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 60));
+  });
+  testWidgets('HP: tanpa bar atas, cari di samping judul, bar bawah ikon saja', (tester) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    for (final route in ['/', '/stocks', '/stocks/NVDA', '/learn']) {
+      await tester.pumpWidget(VoltyApp(initial_route: route));
+      await settle(tester);
+      expect(find.byType(AppBar), findsNothing);
+      expect(find.byTooltip('Search stocks'), findsOneWidget);
+      expect(find.byType(BackButton), route == '/stocks/NVDA' ? findsOneWidget : findsNothing);
+      if (route == '/stocks/NVDA') {
+        // kembali ada di atas logo, bukan di sebelahnya
+        expect(tester.getBottomLeft(find.byType(BackButton)).dy,
+            lessThanOrEqualTo(tester.getTopLeft(find.byTooltip('Search stocks')).dy));
+      }
+      expect(find.byTooltip('Simulator'), findsOneWidget);
+      expect(find.text('Simulator'), findsNothing);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 60));
+    }
+  });
+  testWidgets('News: judul sektor tidak bergeser saat sektor dipilih', (tester) async {
+    for (final width in [360.0, 1280.0]) {
+      tester.view.physicalSize = Size(width, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(const VoltyApp(initial_route: '/'));
+      await settle(tester);
+      final title = find.text('Sector sentiment');
+      final before = tester.getTopLeft(title).dy;
+      final tiles_before = tester.getTopLeft(find.byType(SectorHeatmap)).dy;
+      await tester.tap(find.descendant(of: find.byType(SectorHeatmap), matching: find.byType(Tooltip)).first);
+      await settle(tester);
+      expect(find.textContaining('show all'), findsOneWidget);
+      expect(tester.getTopLeft(title).dy, before);
+      // di HP tombol boleh turun ke baris sendiri; di layar lebar petak juga harus diam
+      if (width > 700) expect(tester.getTopLeft(find.byType(SectorHeatmap)).dy, tiles_before);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 60));
+    }
+  });
+  test('perbandingan: perubahan sejak hari pertama, hari tanpa harga dikosongkan', () {
+    const candles = [Candle('2026-12-02', 1, 1, 1, 100, 0), Candle('2026-12-04', 1, 1, 1, 110, 0)];
+    expect(relative_change(['2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04'], candles),
+        [null, 0.0, null, closeTo(0.1, 1e-9)]);
+  });
+
+  test('perbandingan: hari tanpa berita atau tanpa data dikosongkan', () {
+    expect(by_day(['a', 'b', 'c'], [
+      {'day': 'a', 's': 0.2, 'n': 3},
+      {'day': 'b', 's': 0, 'n': 0},
+    ], 's'), [0.2, null, null]);
+  });
+
+  testWidgets('perbandingan: pilih maksimal tiga lalu kembali', (tester) async {
+    for (final width in [360.0, 1280.0]) {
+      tester.view.physicalSize = Size(width, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(const VoltyApp(initial_route: '/stocks/NVDA'));
+      await settle(tester);
+      await tester.tap(find.text('Compare'));
+      await settle(tester);
+      for (final name in ['AMD', 'COST']) {
+        await tester.tap(find.widgetWithText(ListTile, name));
+        await tester.pump();
+      }
+      expect(find.text('2 of $max_compare selected'), findsOneWidget);
+      await tester.tap(find.widgetWithText(FilledButton, 'Compare'));
+      await settle(tester);
+      expect(find.byType(CompareView), findsOneWidget);
+      expect(find.text('Stop-loss'), findsNothing);
+      expect(find.text('Daily vol.'), findsOneWidget);
+      expect(find.text('Daily sentiment, 30 days'), findsOneWidget);
+      expect(find.text('Estimated daily volatility, 3M'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.text('Stop comparing'));
+      await settle(tester);
+      expect(find.byType(CompareView), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 60));
+    }
+  });
   test('garis kisi grafik jatuh di angka bulat', () {
     expect(nice_ticks(109.63, 225.59), [150, 200]);
     expect(nice_ticks(0, 0.315), [0, 0.2]);
@@ -287,7 +401,7 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(const VoltyApp(initial_route: '/'));
     await settle(tester);
-    await tester.tap(find.text('More'));
+    await tester.tap(find.byTooltip('More'));
     await settle(tester);
     await tester.tap(find.text('Learn'));
     await settle(tester);

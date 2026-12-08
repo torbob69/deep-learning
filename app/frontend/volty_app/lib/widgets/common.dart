@@ -7,18 +7,32 @@ import '../theme.dart';
 import 'logo.dart';
 import 'motion.dart';
 
+/// Tombol yang di HP menempel pada judul halaman (HP tidak punya bar atas).
+class TitleActions extends InheritedWidget {
+  const TitleActions({super.key, required this.search, this.back, required super.child});
+
+  final Widget search;
+
+  /// Hanya di halaman detail.
+  final Widget? back;
+
+  static TitleActions? of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<TitleActions>();
+
+  @override
+  bool updateShouldNotify(TitleActions old) => search != old.search || back != old.back;
+}
+
 class PageTitle extends StatelessWidget {
   const PageTitle(this.title, {super.key});
 
   final String title;
 
-  // di HP judul ini sudah ada di bar atas
-  static const _in_app_bar = {'Markets', 'Sectors', 'Movers', 'Watchlist', 'Simulator'};
-
   @override
   Widget build(BuildContext context) {
-    if (MediaQuery.sizeOf(context).width < 700 && _in_app_bar.contains(title)) return const SizedBox.shrink();
-    return Semantics(header: true, child: Text(title, style: display_style(size_hero, weight: title_weight)));
+    final heading = Semantics(header: true, child: Text(title, style: display_style(size_hero, weight: title_weight)));
+    final actions = TitleActions.of(context);
+    if (actions == null) return heading;
+    return Row(spacing: 8, children: [Expanded(child: heading), actions.search]);
   }
 }
 

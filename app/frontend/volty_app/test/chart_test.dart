@@ -310,7 +310,7 @@ void main() {
       final chart = tester.getTopLeft(find.byType(PriceChart));
       final tabs = tester.getTopLeft(find.text('Price range'));
       if (width >= 900) {
-        expect(tabs.dx, lessThan(chart.dx));
+        expect(tabs.dx, greaterThan(chart.dx));
       } else {
         expect(chart.dy, lessThan(tabs.dy));
       }

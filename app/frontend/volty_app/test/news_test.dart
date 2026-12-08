@@ -93,26 +93,25 @@ void main() {
         MaterialApp(theme: volty_theme(), home: const Scaffold(body: SingleChildScrollView(child: NewsPage()))));
     await settle(tester);
     double size_of(String title) => tester.widget<Text>(find.text(title)).style!.fontSize!;
-    expect(find.textContaining('26 headlines'), findsOneWidget);
     expect(size_of('Headline 1'), size_title);
 
     await press(tester, find.textContaining('Show more'));
     expect(find.textContaining('Show more'), findsNothing);
 
+    expect(find.textContaining('headlines ·'), findsNothing);
+    expect(find.textContaining('Updated '), findsOneWidget);
+
     await press(tester, find.text('Positive'));
-    expect(find.textContaining('25 of 26 headlines'), findsOneWidget);
     expect(find.text('Show more (5 left)'), findsOneWidget);
 
     await press(tester, find.text('Sort: Latest'));
-    await press(tester, find.text('Score: high to low'));
+    await press(tester, find.text('Descending'));
     expect(size_of('Headline 25'), size_heading);
     expect(tester.getTopLeft(find.text('Headline 25')).dy, lessThan(tester.getTopLeft(find.text('Headline 24')).dy));
 
     await press(tester, find.text('Negative'));
-    expect(find.textContaining('0 of 26 headlines'), findsOneWidget);
     expect(find.text('No negative headlines for this day.'), findsOneWidget);
     await press(tester, find.text('Show all sentiments'));
-    expect(find.textContaining('26 headlines'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 60));

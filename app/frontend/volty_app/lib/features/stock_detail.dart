@@ -7,6 +7,7 @@ import '../data/format.dart';
 import '../theme.dart';
 import '../widgets/charts.dart';
 import '../widgets/common.dart';
+import '../widgets/compare.dart';
 import '../widgets/day_news.dart';
 import '../widgets/logo.dart';
 import '../widgets/market.dart';
@@ -30,6 +31,8 @@ class _StockDetailPageState extends State<StockDetailPage> {
   var refresh = 0;
 
   var tab = 0;
+  // saham pembanding; kosong = grafik lilin biasa
+  var compared = <String>[];
   // isi tab dibangun saat pertama dibuka lalu dipertahankan (isian stop-loss tidak hilang)
   final visited = {0};
   var horizon = 5;
@@ -83,6 +86,13 @@ class _StockDetailPageState extends State<StockDetailPage> {
       ..ignore();
   }
 
+  Future<void> choose_compare() async {
+    await Api.stocks();
+    if (!mounted) return;
+    final picked = await pick_compare(context, widget.ticker, compared);
+    if (picked != null && mounted) setState(() => compared = picked);
+  }
+
   void choose_range({int? new_horizon, double? new_level}) => setState(() {
         horizon = new_horizon ?? horizon;
         level = new_level ?? level;
@@ -97,10 +107,19 @@ class _StockDetailPageState extends State<StockDetailPage> {
     ]);
   }
 
-  /// Lebar: panel bertab di kiri, grafik di kanan. Sempit: ditumpuk, grafik lebih dulu.
+  /// Lebar: grafik di kiri, panel bertab di kanan. Sempit: ditumpuk, grafik lebih dulu.
   Widget _body(BuildContext context, dynamic info) {
     final wide = MediaQuery.sizeOf(context).width >= 900;
-    final chart = KeyedSubtree(key: chart_key, child: _price_chart(context, wide ? 440 : 320));
+    final chart = KeyedSubtree(
+        key: chart_key,
+        child: compared.isEmpty
+            ? _price_chart(context, wide ? 440 : 320)
+            : CompareView(
+                tickers: [widget.ticker, ...compared],
+                height: wide ? 380 : 280,
+                on_remove: (name) => setState(() => compared = [...compared]..remove(name))));
+    // membandingkan: satu panel selebar halaman, tanpa panel bertab
+    if (compared.isNotEmpty) return chart;
     final side = KeyedSubtree(key: side_key, child: _side(context, info, wide));
     final sentiment = _sentiment(context);
     final volatility = _volatility(context, info['volatility'] as Map<String, dynamic>?);
@@ -114,7 +133,6 @@ class _StockDetailPageState extends State<StockDetailPage> {
     }
     return LayoutBuilder(
       builder: (context, constraints) => Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 28, children: [
-        SizedBox(width: constraints.maxWidth >= 940 ? 360 : 280, child: side),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 32, children: [
             chart,
@@ -122,6 +140,7 @@ class _StockDetailPageState extends State<StockDetailPage> {
             volatility,
           ]),
         ),
+        SizedBox(width: constraints.maxWidth >= 940 ? 360 : 280, child: side),
       ]),
     );
   }
@@ -315,6 +334,8 @@ class _StockDetailPageState extends State<StockDetailPage> {
       builder: (context, _) {
         final stock = Api.directory[widget.ticker];
         return Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [
+          // HP: tombol kembali di baris sendiri di atas nama saham
+          ?TitleActions.of(context)?.back,
           Row(spacing: 12, children: [
             Hero(tag: 'logo-${widget.ticker}', child: StockLogo(widget.ticker, size: 48)),
             Expanded(
@@ -324,6 +345,15 @@ class _StockDetailPageState extends State<StockDetailPage> {
               ]),
             ),
             WatchStar(widget.ticker, size: 26),
+            ?TitleActions.of(context)?.search,
+          ]),
+          Wrap(spacing: 8, runSpacing: 4, children: [
+            OutlinedButton.icon(
+                onPressed: choose_compare,
+                icon: const Icon(Icons.compare_arrows, size: 18),
+                label: Text(compared.isEmpty ? 'Compare' : 'Change comparison')),
+            if (compared.isNotEmpty)
+              TextButton(onPressed: () => setState(() => compared = []), child: const Text('Stop comparing')),
           ]),
           Loader<dynamic>(
               refresh: refresh, load: load_info, builder: (context, info) => _figures(context, info as Map<String, dynamic>)),

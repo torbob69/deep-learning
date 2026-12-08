@@ -331,7 +331,7 @@ class _SimulatorPageState extends State<SimulatorPage> {
     final screen = MediaQuery.sizeOf(context);
     final insets = MediaQuery.paddingOf(context);
     // tinggi tetap selama dipakai, supaya adegan tidak melompat saat hasil keluar
-    // HP: sisa layar setelah app bar, pita harga, bar bawah, dan jarak tepi
+    // HP: sisa layar setelah pita harga, judul, bar bawah, dan jarak tepi
     final height = screen.width < 700
         ? (screen.height - insets.vertical - 190).clamp(440.0, 900.0)
         : (screen.height - 230).clamp(520.0, 700.0);

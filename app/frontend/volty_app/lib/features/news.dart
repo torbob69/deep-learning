@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show ImageFilter;
 
 import 'package:material_ui/material_ui.dart';
 
@@ -9,7 +10,8 @@ import '../widgets/common.dart';
 import '../widgets/market.dart';
 import '../widgets/pulse.dart';
 
-const sort_names = {'latest': 'Latest', 'high': 'Score: high to low', 'low': 'Score: low to high'};
+// urutan menurut skor sentimen; kuncinya dipakai filter_news
+const sort_names = {'latest': 'Latest', 'low': 'Ascending', 'high': 'Descending'};
 
 /// `sentiment` null berarti semua. Urutan 'latest' memakai urutan dari server.
 List<dynamic> filter_news(List<dynamic> items, String? sentiment, String sort) {
@@ -96,26 +98,31 @@ class _NewsPageState extends State<NewsPage> {
     if (sectors.isEmpty) return const SizedBox.shrink();
     final text = Theme.of(context).textTheme;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: [
-      ConstrainedBox(
-        // tinggi tetap, supaya tombol "show all" tidak mendorong petak saat muncul
-        constraints: const BoxConstraints(minHeight: 40),
-        child: Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: 12,
-          children: [
-            Wrap(spacing: 10, crossAxisAlignment: WrapCrossAlignment.center, children: [
-              Semantics(header: true, child: Text('Sector sentiment', style: text.titleLarge)),
-              Text(short_date(data['day'] as String?),
-                  style: text.bodySmall),
-            ]),
-            if (sector != null)
-              TextButton.icon(
+      // judul dan tombol sama-sama setinggi 48, supaya judul tidak bergeser saat "show all" muncul
+      Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        spacing: 12,
+        children: [
+          SizedBox(
+            height: 48,
+            child: Align(
+              widthFactor: 1,
+              alignment: Alignment.centerLeft,
+              child: Wrap(spacing: 10, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                Semantics(header: true, child: Text('Sector sentiment', style: text.titleLarge)),
+                Text(short_date(data['day'] as String?), style: text.bodySmall),
+              ]),
+            ),
+          ),
+          if (sector != null)
+            SizedBox(
+              height: 48,
+              child: TextButton.icon(
                   onPressed: () => setState(() => sector = null),
                   icon: const Icon(Icons.close, size: 18),
                   label: Text('$sector · show all')),
-          ],
-        ),
+            ),
+        ],
       ),
       SectorHeatmap(sectors, selected: sector, on_select: toggle, compact: true),
     ]);
@@ -134,16 +141,10 @@ class _NewsPageState extends State<NewsPage> {
     final text = Theme.of(context).textTheme;
     final items = data['items'] as List;
     final matches = filter_news(items, sentiment, sort);
-    final total = '${items.length} ${items.length == 1 ? 'headline' : 'headlines'}';
-    final count = sentiment == null ? total : '${matches.length} of $total';
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Tooltip(
         message: 'Sentiment day ${date_label(data['sentiment_day'] as String?)}',
-        child: Semantics(
-          liveRegion: true,
-          child: Text('${sector ?? 'All sectors'} · $count · updated ${time_wib(data['updated_at'] as String?)}',
-              style: text.bodySmall),
-        ),
+        child: Text('Updated ${time_wib(data['updated_at'] as String?)}', style: text.bodySmall),
       ),
       const SizedBox(height: 4),
       if (items.isNotEmpty) _controls(),
@@ -177,17 +178,15 @@ class _NewsPageState extends State<NewsPage> {
           ]),
         ),
         MenuAnchor(
-          menuChildren: [
-            for (final entry in sort_names.entries)
-              Semantics(
-                selected: sort == entry.key,
-                child: MenuItemButton(
-                  style: MenuItemButton.styleFrom(foregroundColor: sort == entry.key ? primary_strong : ink),
-                  onPressed: () => setState(() => sort = entry.key),
-                  child: Text(entry.value),
-                ),
-              ),
-          ],
+          // latar menu dikosongkan; permukaan kacanya digambar sendiri supaya isi di belakangnya terburamkan
+          style: const MenuStyle(
+            backgroundColor: WidgetStatePropertyAll(Colors.transparent),
+            surfaceTintColor: WidgetStatePropertyAll(Colors.transparent),
+            shadowColor: WidgetStatePropertyAll(Colors.transparent),
+            side: WidgetStatePropertyAll(BorderSide.none),
+            padding: WidgetStatePropertyAll(EdgeInsets.zero),
+          ),
+          menuChildren: [_sort_menu()],
           builder: (context, menu, _) => TextButton.icon(
               onPressed: () => menu.isOpen ? menu.close() : menu.open(),
               iconAlignment: IconAlignment.end,
@@ -195,6 +194,38 @@ class _NewsPageState extends State<NewsPage> {
               label: Text('Sort: ${sort_names[sort]}')),
         ),
       ],
+    );
+  }
+
+  /// Kaca yang sama dengan saran pencarian.
+  Widget _sort_menu() {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(radius),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+        child: Material(
+          color: surface.withValues(alpha: 0.62),
+          shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(radius), side: BorderSide(color: Colors.white.withValues(alpha: 0.12))),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: IntrinsicWidth(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                for (final entry in sort_names.entries)
+                  Semantics(
+                    selected: sort == entry.key,
+                    child: MenuItemButton(
+                      style: MenuItemButton.styleFrom(
+                          foregroundColor: sort == entry.key ? primary_strong : ink, minimumSize: const Size(160, 40)),
+                      onPressed: () => setState(() => sort = entry.key),
+                      child: Text(entry.value),
+                    ),
+                  ),
+              ]),
+            ),
+          ),
+        ),
+      ),
     );
   }
 

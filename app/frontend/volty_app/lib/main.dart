@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'data/api.dart';
@@ -12,6 +13,7 @@ import 'features/stocks.dart';
 import 'features/watchlist.dart';
 import 'theme.dart';
 import 'widgets/brand.dart';
+import 'widgets/common.dart';
 import 'widgets/logo.dart';
 import 'widgets/market.dart';
 import 'widgets/search.dart';
@@ -32,6 +34,9 @@ const destinations = [
   ('/check', 'Check'),
   ('/learn', 'Learn'),
 ];
+
+// selama dialog cari terbuka, tombol cari di judul disembunyikan
+final _searching = ValueNotifier(false);
 
 // menu yang muat di bar bawah HP; sisanya lewat laci "More"
 const _phone_tabs = [0, 1, 3, 5];
@@ -117,27 +122,36 @@ class Shell extends StatelessWidget {
     ]);
 
     if (phone) {
-      return Scaffold(
-        appBar: AppBar(
-          backgroundColor: background,
-          surfaceTintColor: Colors.transparent,
-          toolbarHeight: 56,
-          automaticallyImplyLeading: false,
-          leading: is_detail ? BackButton(onPressed: () => back(context)) : null,
-          title: Text(destinations[tab].$2, style: Theme.of(context).textTheme.headlineSmall),
-          actions: [
-            IconButton(tooltip: 'Search stocks', icon: const Icon(Icons.search), onPressed: () => _search(context)),
-          ],
-        ),
-        body: body,
-        bottomNavigationBar: Material(
-          color: surface,
-          child: SafeArea(
-            child: Row(children: [
-              for (final index in _phone_tabs)
-                Expanded(child: _bar_item(destinations[index].$2, index == tab, () => go(context, index))),
-              Expanded(child: _bar_item('More', !_phone_tabs.contains(tab), () => _more(context))),
-            ]),
+      // tanpa bar atas: cari (dan kembali) menempel di judul halaman
+      return AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle.light,
+        child: Scaffold(
+          body: SafeArea(
+            bottom: false,
+            child: TitleActions(
+              search: ValueListenableBuilder<bool>(
+                valueListenable: _searching,
+                // ukurannya dipertahankan supaya judul tidak bergeser
+                builder: (_, searching, button) => Visibility(
+                    visible: !searching, maintainSize: true, maintainAnimation: true, maintainState: true, child: button!),
+                child: IconButton(
+                    tooltip: 'Search stocks', icon: const Icon(Icons.search), onPressed: () => _search(context)),
+              ),
+              back: is_detail ? BackButton(onPressed: () => back(context)) : null,
+              child: body,
+            ),
+          ),
+          bottomNavigationBar: Material(
+            color: surface,
+            child: SafeArea(
+              child: Row(children: [
+                for (final index in _phone_tabs)
+                  Expanded(
+                      child: _bar_item(
+                          destinations[index].$2, destination_icons[index], index == tab, () => go(context, index))),
+                Expanded(child: _bar_item('More', Icons.more_horiz, !_phone_tabs.contains(tab), () => _more(context))),
+              ]),
+            ),
           ),
         ),
       );
@@ -223,28 +237,23 @@ class Shell extends StatelessWidget {
     );
   }
 
-  Widget _bar_item(String label, bool selected, VoidCallback on_tap) {
-    return Tappable(
-      on_tap: on_tap,
-      selected: selected,
-      child: SizedBox(
-        height: 56,
-        child: Center(
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(label,
-                style: TextStyle(
-                    fontFamily: font_family,
-                    fontSize: size_meta,
-                    fontWeight: selected ? FontWeight.w500 : FontWeight.w400,
-                    color: selected ? primary_strong : ink)),
-          ),
+  /// Ikon saja; namanya tetap ada untuk pembaca layar dan tooltip.
+  Widget _bar_item(String label, IconData icon, bool selected, VoidCallback on_tap) {
+    return Tooltip(
+      message: label,
+      child: Tappable(
+        on_tap: on_tap,
+        selected: selected,
+        child: SizedBox(
+          height: 56,
+          child: Icon(icon, size: 24, color: selected ? primary_strong : muted, semanticLabel: label),
         ),
       ),
     );
   }
 
   void _search(BuildContext context) {
+    _searching.value = true;
     showDialog<void>(
       context: context,
       builder: (dialog) => AlertDialog(
@@ -254,7 +263,7 @@ class Shell extends StatelessWidget {
           child: GlobalSearch(pages: destinations, autofocus: true, before_open: () => Navigator.of(dialog).pop()),
         ),
       ),
-    );
+    ).whenComplete(() => _searching.value = false);
   }
 
   void _more(BuildContext context) {

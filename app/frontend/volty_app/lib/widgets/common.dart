@@ -18,7 +18,7 @@ class PageTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (MediaQuery.sizeOf(context).width < 700 && _in_app_bar.contains(title)) return const SizedBox.shrink();
-    return Semantics(header: true, child: Text(title, style: display_style(size_hero, weight: FontWeight.w600)));
+    return Semantics(header: true, child: Text(title, style: display_style(size_hero, weight: title_weight)));
   }
 }
 
@@ -51,8 +51,7 @@ class Panel extends StatelessWidget {
       type: MaterialType.transparency,
       child: Container(
         width: double.infinity,
-        padding: const EdgeInsets.only(top: 14, bottom: 8),
-        decoration: const BoxDecoration(border: Border(top: BorderSide(color: border))),
+        padding: const EdgeInsets.only(top: 12, bottom: 8),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           if (title != null) Semantics(header: true, child: Text(title!, style: text.titleLarge)),
           if (subtitle != null)
@@ -289,7 +288,6 @@ class _NewsListState extends State<NewsList> {
     if (widget.items.isEmpty) return const Text('No news for this selection yet.');
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       for (final (index, item) in widget.items.take(shown).indexed) ...[
-        if (index > 0) const Divider(height: 1),
         _NewsTile(item as Map<String, dynamic>, key: ValueKey(item['id']), featured: widget.feature_first && index == 0),
       ],
       if (widget.items.length > shown)
@@ -362,7 +360,7 @@ class _NewsTile extends StatelessWidget {
                   message: '$label_name · model score from −1 to +1',
                   child: Text(score(item['score'] as num? ?? 0),
                       semanticsLabel: '$label_name, score ${score(item['score'] as num? ?? 0)}',
-                      style: text.labelMedium!.copyWith(fontFeatures: tabular, fontWeight: FontWeight.w600, color: tone)),
+                      style: text.labelMedium!.copyWith(fontFeatures: tabular, fontWeight: FontWeight.w500, color: tone)),
                 ),
               ]),
             ),
@@ -384,8 +382,8 @@ class _NewsTile extends StatelessWidget {
                 on_tap: () => open_article(context, item['url'] as String?),
                 child: Text(item['title'] as String,
                     style: featured
-                        ? display_style(size_title, weight: FontWeight.w600, color: tone).copyWith(height: 1.3)
-                        : text.titleLarge!.copyWith(fontWeight: FontWeight.w500, height: 1.45, color: tone)),
+                        ? display_style(size_title, weight: title_weight, color: tone).copyWith(height: 1.3)
+                        : text.titleLarge!.copyWith(fontWeight: FontWeight.w400, height: 1.45, color: tone)),
               ),
             ),
           ),

@@ -7,13 +7,14 @@ import '../data/format.dart';
 import '../theme.dart';
 import '../widgets/charts.dart';
 import '../widgets/common.dart';
+import '../widgets/day_news.dart';
 import '../widgets/logo.dart';
 import '../widgets/market.dart';
+import '../widgets/price_chart.dart';
 
 const horizons = {1: '1 day', 5: '1 week', 10: '2 weeks', 21: '1 month', 63: '3 months'};
 const profile_labels = {'conservative': 'Conservative', 'moderate': 'Moderate', 'aggressive': 'Aggressive'};
-// panjang riwayat di grafik mengikuti horizon, supaya pita forecast tidak jadi irisan tipis
-const history_days = {1: 30, 5: 30, 10: 45, 21: 60, 63: 90};
+const side_tabs = ['News', 'Price range', 'Stop-loss'];
 
 class StockDetailPage extends StatefulWidget {
   const StockDetailPage(this.ticker, {super.key});
@@ -28,12 +29,29 @@ class _StockDetailPageState extends State<StockDetailPage> {
   StreamSubscription<dynamic>? subscription;
   var refresh = 0;
 
+  var tab = 0;
+  // isi tab dibangun saat pertama dibuka lalu dipertahankan (isian stop-loss tidak hilang)
+  final visited = {0};
+  var horizon = 5;
+  var level = 0.8;
+
+  late Future<List<Candle>> candles = load_candles();
+  late Future<List<dynamic>> ranges = load_ranges();
+
+  // supaya zoom, tab, dan isian tidak hilang saat tata letak berganti lebar <-> sempit
+  final chart_key = GlobalKey();
+  final side_key = GlobalKey();
+
   String get path => '/stocks/${Uri.encodeComponent(widget.ticker)}';
 
   @override
   void initState() {
     super.initState();
-    subscription = Api.events(['news', 'forecast']).listen((_) => setState(() => refresh++));
+    subscription = Api.events(['news', 'forecast']).listen((_) => setState(() {
+          refresh++;
+          candles = load_candles();
+          ranges = load_ranges();
+        }));
   }
 
   @override
@@ -47,48 +65,246 @@ class _StockDetailPageState extends State<StockDetailPage> {
     return Api.get(path);
   }
 
+  Future<List<Candle>> load_candles() {
+    // lebih dari 6 bulan: bisa digeser mundur, dan MA 50 sudah terisi di awal tampilan
+    final from = DateTime.now().toUtc().subtract(const Duration(days: 400)).toIso8601String().substring(0, 10);
+    // ignore(): errornya ditampilkan FutureBuilder, yang bisa saja baru terpasang belakangan
+    return Api.get('$path/prices', {'from': from})
+        .then((data) => [for (final row in data['prices'] as List) Candle.from(row)])
+      ..ignore();
+  }
+
+  Future<List<dynamic>> load_ranges() {
+    // Satu permintaan per horizon sampai yang dipilih; tepi pita di antaranya diinterpolasi
+    return Future.wait<dynamic>([
+      for (final h in horizons.keys)
+        if (h <= horizon) Api.get('$path/range', {'h': '$h', 'level': '$level'}),
+    ])
+      ..ignore();
+  }
+
+  void choose_range({int? new_horizon, double? new_level}) => setState(() {
+        horizon = new_horizon ?? horizon;
+        level = new_level ?? level;
+        ranges = load_ranges();
+      });
+
   @override
   Widget build(BuildContext context) {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 20, children: [
       _hero(context),
-      Loader<dynamic>(
-        refresh: refresh,
-        load: load_info,
-        builder: (context, info) => Columns(left_flex: 3, right_flex: 2, left: [
-          _RangePanel(path, widget.ticker, refresh),
-          Panel(
-            title: '${widget.ticker} news',
-            child: Loader<dynamic>(
-              refresh: refresh,
-              load: () => Api.get('/news/today', {'ticker': widget.ticker}),
-              builder: (context, data) => NewsList(data['items'] as List),
-            ),
+      Loader<dynamic>(refresh: refresh, load: load_info, builder: (context, info) => _body(context, info)),
+    ]);
+  }
+
+  /// Lebar: panel bertab di kiri, grafik di kanan. Sempit: ditumpuk, grafik lebih dulu.
+  Widget _body(BuildContext context, dynamic info) {
+    final wide = MediaQuery.sizeOf(context).width >= 900;
+    final chart = KeyedSubtree(key: chart_key, child: _price_chart(context, wide ? 440 : 320));
+    final side = KeyedSubtree(key: side_key, child: _side(context, info, wide));
+    final sentiment = _sentiment(context);
+    final volatility = _volatility(context, info['volatility'] as Map<String, dynamic>?);
+    if (!wide) {
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 32, children: [
+        chart,
+        side,
+        sentiment,
+        volatility,
+      ]);
+    }
+    return LayoutBuilder(
+      builder: (context, constraints) => Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 28, children: [
+        SizedBox(width: constraints.maxWidth >= 940 ? 360 : 280, child: side),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 32, children: [
+            chart,
+            sentiment,
+            volatility,
+          ]),
+        ),
+      ]),
+    );
+  }
+
+  Widget _price_chart(BuildContext context, double height) {
+    return FutureBuilder<List<Candle>>(
+      future: candles,
+      builder: (context, prices) {
+        if (prices.hasError) {
+          return ErrorBox(prices.error!, on_retry: () => setState(() {
+                candles = load_candles();
+              }));
+        }
+        if (!prices.hasData) {
+          return SizedBox(height: height, child: const Center(child: Text('Loading prices…')));
+        }
+        return FutureBuilder<List<dynamic>>(
+          future: ranges,
+          builder: (context, forecast) => PriceChart(
+            ticker: widget.ticker,
+            candles: prices.data!,
+            // kalau rentang gagal dimuat, grafik tetap tampil; errornya ada di tab Price range
+            forecast: forecast.hasData ? build_forecast(forecast.data!, prices.data!) : null,
+            height: height,
           ),
-        ], right: [
-          _StoplossPanel(widget.ticker, info['sentiment'] as Map<String, dynamic>?),
-          _volatility(context, info['volatility'] as Map<String, dynamic>?),
-          Panel(
-            title: '30-day sentiment',
-            subtitle: '−1 negative to +1 positive, as of 09:00 New York',
-            child: Loader<dynamic>(
-              refresh: refresh,
-              load: () => Api.get('$path/sentiment', {'days': '30'}),
-              builder: (context, data) {
-                final series = data['series'] as List;
-                return Chart(
-                  description: 'Daily sentiment chart for ${widget.ticker}',
-                  height: 160,
-                  bar_limit: 1,
-                  x_labels: [for (final row in series) date_label(row['day'] as String)],
-                  bars: [for (final row in series) (row['s'] as num).toDouble()],
-                  format: score,
-                );
-              },
-            ),
-          ),
+        );
+      },
+    );
+  }
+
+  Widget _side(BuildContext context, dynamic info, bool wide) {
+    Widget content(int index) => switch (index) {
+          0 => _news(wide),
+          1 => _range_tab(context),
+          _ => _StoplossPanel(widget.ticker, info['sentiment'] as Map<String, dynamic>?),
+        };
+    return Material(
+      type: MaterialType.transparency,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: [
+        Wrap(children: [
+          for (final (index, name) in side_tabs.indexed)
+            TextTab(name,
+                selected: tab == index,
+                on_tap: () => setState(() {
+                      tab = index;
+                      visited.add(index);
+                    })),
         ]),
+        for (var index = 0; index < side_tabs.length; index++)
+          if (visited.contains(index))
+            Visibility(key: ValueKey(index), visible: tab == index, maintainState: true, child: content(index)),
+      ]),
+    );
+  }
+
+  Widget _news(bool wide) {
+    final list = Loader<dynamic>(
+      refresh: refresh,
+      load: () => Api.get('/news/today', {'ticker': widget.ticker}),
+      builder: (context, data) => NewsList(data['items'] as List),
+    );
+    if (!wide) return list;
+    // daftar panjang digulir di dalam panel, supaya grafik di sebelahnya tidak ikut hilang
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxHeight: 960),
+      child: SingleChildScrollView(primary: false, padding: const EdgeInsets.only(right: 12), child: list),
+    );
+  }
+
+  Widget _range_tab(BuildContext context) {
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 16, children: [
+      _choices(context, 'Time ahead', [
+        for (final entry in horizons.entries)
+          TextTab(entry.value, selected: horizon == entry.key, on_tap: () => choose_range(new_horizon: entry.key)),
+      ]),
+      _choices(context, 'Probability', [
+        for (final option in [0.8, 0.95])
+          TextTab('${(option * 100).round()}%', selected: level == option, on_tap: () => choose_range(new_level: option)),
+      ]),
+      FutureBuilder<List<dynamic>>(
+        future: ranges,
+        builder: (context, forecast) {
+          if (forecast.hasError) return ErrorBox(forecast.error!, on_retry: choose_range);
+          if (!forecast.hasData) return const Text('Calculating the range…');
+          return FutureBuilder<List<Candle>>(
+            future: candles,
+            builder: (context, prices) => Opacity(
+              opacity: forecast.connectionState == ConnectionState.done ? 1 : 0.5,
+              child: _range_result(context, forecast.data!.last as Map<String, dynamic>, prices.data ?? const []),
+            ),
+          );
+        },
       ),
     ]);
+  }
+
+  /// Kelompok pilihan dengan nama, supaya tidak terbaca sebagai deretan tautan lepas.
+  Widget _choices(BuildContext context, String name, List<Widget> tabs) {
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+      Text(name, style: Theme.of(context).textTheme.labelSmall),
+      Wrap(children: tabs),
+    ]);
+  }
+
+  Widget _range_result(BuildContext context, Map<String, dynamic> range, List<Candle> prices) {
+    final text = Theme.of(context).textTheme;
+    final as_of = range['as_of_day'] as String;
+    final p0_day = range['p0_day'] as String?;
+    bool known(Candle candle) => p0_day == null ? candle.day.compareTo(as_of) < 0 : candle.day.compareTo(p0_day) <= 0;
+    // harga yang sudah lebih baru daripada titik awal rentang
+    final newer = prices.where((candle) => !known(candle)).toList();
+    final from_day = p0_day ?? prices.where(known).lastOrNull?.day ?? as_of;
+    final days_ahead = range['h'] as int;
+
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [
+      Semantics(
+        liveRegion: true,
+        child: Text(
+            '${newer.isEmpty ? 'In ${horizons[days_ahead]}' : '${horizons[days_ahead]} after ${short_date(from_day)}'}, '
+            '${widget.ticker} will likely (${((range['level'] as num) * 100).round()}%) '
+            'be between ${usd(range['low'] as num)} and ${usd(range['high'] as num)}.',
+            style: text.titleLarge!.copyWith(fontWeight: FontWeight.w400, height: 1.4)),
+      ),
+      if (newer.isNotEmpty)
+        Text(
+            'ⓘ A newer price exists: ${usd(newer.last.close)} on ${short_date(newer.last.day)}. '
+            'This range still starts from the close of ${short_date(from_day)}, where its forecast was made.',
+            style: text.bodyMedium),
+      if (range['low_accuracy'] == true)
+        const Text('ⓘ Ranges of 1 month and longer are less accurate than short horizons.'),
+      Tooltip(
+        message: 'Correction factor κ ${number(range['kappa'] as num)}, applied to the volatility forecast',
+        child: Text(
+            'Measured from ${usd(range['p0'] as num)}, the close of ${short_date(from_day)}. '
+            'Volatility forecast made ${short_date(as_of)} 09:00 New York (${forecast_hour_wib(as_of)} WIB).',
+            style: text.bodySmall),
+      ),
+      Text('The shaded band on the price chart shows this range.', style: text.bodySmall),
+    ]);
+  }
+
+  /// Bagian tanpa garis pemisah; jarak sudah cukup memisahkannya.
+  Widget _section(BuildContext context, String title, String subtitle, Widget child) {
+    final text = Theme.of(context).textTheme;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Semantics(header: true, child: Text(title, style: text.titleLarge)),
+      const SizedBox(height: 4),
+      Text(subtitle, style: text.bodySmall),
+      const SizedBox(height: 14),
+      child,
+    ]);
+  }
+
+  Widget _sentiment(BuildContext context) {
+    return _section(
+      context,
+      '30-day sentiment',
+      '−1 negative to +1 positive, as of 09:00 New York. Point at or tap a day to read its news.',
+      Loader<dynamic>(
+        refresh: refresh,
+        load: () => Api.get('$path/sentiment', {'days': '30'}),
+        builder: (context, data) {
+          final series = data['series'] as List;
+          return DayNewsChart(
+            ticker: widget.ticker,
+            days: [for (final row in series) row['day'] as String],
+            plot_height: 160,
+            chart: (held, on_hover, on_tap, on_exit) => Chart(
+              description: 'Daily sentiment chart for ${widget.ticker}',
+              height: 160,
+              bar_limit: 1,
+              x_labels: [for (final row in series) date_label(row['day'] as String)],
+              bars: [for (final row in series) (row['s'] as num).toDouble()],
+              format: score,
+              held: held,
+              on_hover: on_hover,
+              on_tap: on_tap,
+              on_exit: on_exit,
+            ),
+          );
+        },
+      ),
+    );
   }
 
   /// Logo dan ticker tampil langsung (tujuan animasi dari daftar saham), angka menyusul.
@@ -161,10 +377,11 @@ class _StockDetailPageState extends State<StockDetailPage> {
   Widget _volatility(BuildContext context, Map<String, dynamic>? meter) {
     final text = Theme.of(context).textTheme;
     const levels = {'low': 'Low', 'medium': 'Medium', 'high': 'High'};
-    return Panel(
-      title: 'Volatility',
-      subtitle: 'Today’s estimate',
-      child: meter == null
+    return _section(
+      context,
+      'Volatility',
+      'Today’s estimate',
+      meter == null
           ? const Text('The forecast is not available yet.')
           : Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [
               Metric('Estimated daily volatility', percent(meter['sigma_1'] as num, 2)),
@@ -189,145 +406,6 @@ class _StockDetailPageState extends State<StockDetailPage> {
               ),
             ]),
     );
-  }
-}
-
-class _RangePanel extends StatefulWidget {
-  const _RangePanel(this.path, this.ticker, this.refresh);
-
-  final String path;
-  final String ticker;
-  final int refresh;
-
-  @override
-  State<_RangePanel> createState() => _RangePanelState();
-}
-
-class _RangePanelState extends State<_RangePanel> {
-  var horizon = 5;
-  var level = 0.8;
-
-  Future<(List<dynamic>, List<dynamic>)> load() async {
-    // Satu permintaan per horizon sampai yang dipilih; tepi pita di antaranya diinterpolasi
-    final ranges = await Future.wait([
-      for (final h in horizons.keys)
-        if (h <= horizon) Api.get('${widget.path}/range', {'h': '$h', 'level': '$level'}),
-    ]);
-    final from = DateTime.now().toUtc().subtract(const Duration(days: 150));
-    final prices = await Api.get('${widget.path}/prices', {'from': from.toIso8601String().substring(0, 10)});
-    return (ranges, prices['prices'] as List);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Panel(
-      title: 'Price range',
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [
-        Wrap(spacing: 32, runSpacing: 8, children: [
-          _choices(context, 'Time ahead', [
-            for (final entry in horizons.entries)
-              TextTab(entry.value, selected: horizon == entry.key, on_tap: () => setState(() => horizon = entry.key)),
-          ]),
-          _choices(context, 'Probability', [
-            for (final option in [0.8, 0.95])
-              TextTab('${(option * 100).round()}%', selected: level == option, on_tap: () => setState(() => level = option)),
-          ]),
-        ]),
-        Loader<(List<dynamic>, List<dynamic>)>(
-          key: ValueKey('$horizon-$level'),
-          refresh: widget.refresh,
-          load: load,
-          builder: (context, data) => _result(context, data.$1, data.$2),
-        ),
-      ]),
-    );
-  }
-
-  /// Kelompok pilihan dengan nama, supaya tidak terbaca sebagai deretan tautan lepas.
-  Widget _choices(BuildContext context, String name, List<Widget> tabs) {
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-      Text(name, style: Theme.of(context).textTheme.labelSmall),
-      Wrap(children: tabs),
-    ]);
-  }
-
-  Widget _result(BuildContext context, List<dynamic> ranges, List<dynamic> prices) {
-    final text = Theme.of(context).textTheme;
-    final range = ranges.last as Map<String, dynamic>;
-    final as_of = range['as_of_day'] as String;
-    final p0 = (range['p0'] as num).toDouble();
-
-    // pita berangkat dari close sebelum hari forecast (p0_day); server lama tidak mengirim tanggalnya
-    final p0_day = range['p0_day'] as String?;
-    bool known(dynamic row) =>
-        p0_day == null ? (row['day'] as String).compareTo(as_of) < 0 : (row['day'] as String).compareTo(p0_day) <= 0;
-    var before = prices.where(known).toList();
-    final keep = history_days[range['h']]!;
-    if (before.length > keep) before = before.sublist(before.length - keep);
-    final after = prices.where((row) => !known(row)).take(range['h'] as int).toList();
-    final start = before.length - 1;
-    // harga yang sudah lebih baru daripada titik awal rentang
-    final newer = prices.where((row) => !known(row)).toList();
-    final from_day = p0_day ?? (before.isEmpty ? as_of : before.last['day'] as String);
-    final days_ahead = range['h'] as int;
-    final length = before.length + days_ahead;
-
-    final low = List<double?>.filled(length, null);
-    final high = List<double?>.filled(length, null);
-    if (start >= 0) {
-      var previous_h = 0;
-      var previous_low = p0, previous_high = p0;
-      low[start] = high[start] = p0;
-      for (final row in ranges) {
-        final h = row['h'] as int;
-        final next_low = (row['low'] as num).toDouble(), next_high = (row['high'] as num).toDouble();
-        for (var day = previous_h + 1; day <= h; day++) {
-          final ratio = (day - previous_h) / (h - previous_h);
-          low[start + day] = previous_low + (next_low - previous_low) * ratio;
-          high[start + day] = previous_high + (next_high - previous_high) * ratio;
-        }
-        previous_h = h;
-        previous_low = next_low;
-        previous_high = next_high;
-      }
-    }
-    final closes = [for (final row in [...before, ...after]) (row['close'] as num).toDouble()];
-    final labels = [
-      for (final row in [...before, ...after]) short_date(row['day'] as String),
-      for (var i = after.length; i < days_ahead; i++) 'Trading day ${i + 1}',
-    ];
-
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [
-      Semantics(
-        liveRegion: true,
-        child: Text(
-            '${newer.isEmpty ? 'In ${horizons[days_ahead]}' : '${horizons[days_ahead]} after ${short_date(from_day)}'}, '
-            '${widget.ticker} will likely (${((range['level'] as num) * 100).round()}%) '
-            'be between ${usd(range['low'] as num)} and ${usd(range['high'] as num)}.',
-            style: text.titleLarge!.copyWith(fontWeight: FontWeight.w400, height: 1.4)),
-      ),
-      if (newer.isNotEmpty)
-        Text(
-            'ⓘ A newer price exists: ${usd(newer.last['close'] as num)} on ${short_date(newer.last['day'] as String)}. '
-            'This range still starts from the close of ${short_date(from_day)}, where its forecast was made.',
-            style: text.bodyMedium),
-      if (range['low_accuracy'] == true)
-        const Text('ⓘ Ranges of 1 month and longer are less accurate than short horizons.'),
-      Chart(
-        description: '${widget.ticker} price chart with the forward range',
-        x_labels: labels,
-        bands: [Band('Range', low, high, primary_strong.withValues(alpha: 0.28))],
-        series: [Series('Close', closes, primary_strong)],
-        format: usd,
-      ),
-      Tooltip(
-        message: 'Correction factor κ ${number(range['kappa'] as num)}, applied to the volatility forecast',
-        child: Text(
-            'Measured from ${usd(p0)}, the close of ${short_date(from_day)}. '
-            'Volatility forecast made ${short_date(as_of)} 09:00 New York (${forecast_hour_wib(as_of)} WIB).',
-            style: text.bodySmall),
-      ),
-    ]);
   }
 }
 
@@ -387,10 +465,8 @@ class _StoplossPanelState extends State<_StoplossPanel> {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final sentiment = widget.sentiment;
-    return Panel(
-      title: 'Stop-loss',
-      subtitle: 'Distance follows the 1-week volatility estimate',
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [
+        Text('Distance follows the 1-week volatility estimate', style: text.bodySmall),
         Field(
           'Entry price (USD)',
           child: TextField(
@@ -412,9 +488,8 @@ class _StoplossPanelState extends State<_StoplossPanel> {
                           '${short_date(result!['p0_day'] as String)}.',
               style: text.bodySmall),
           for (final profile in result!['profiles'] as List)
-            Container(
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: border))),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
               child: Row(spacing: 12, children: [
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -441,7 +516,6 @@ class _StoplossPanelState extends State<_StoplossPanel> {
               '${widget.ticker} sentiment today: ${sentiment_labels[sentiment['badge']]!.toLowerCase()} '
               '(${articles(sentiment['n'] as num)}).',
               style: text.bodySmall),
-      ]),
-    );
+    ]);
   }
 }

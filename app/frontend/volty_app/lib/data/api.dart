@@ -154,7 +154,28 @@ class Api {
     }();
   }
 
+  static final _day_news = <String, Future<Map<String, dynamic>>>{};
+
+  /// Berita satu hari sentimen (YYYY-MM-DD), seluruh pasar atau satu saham.
+  /// null kalau server menjawab dengan hari lain (server lama mengabaikan `day`).
+  static Future<List<dynamic>?> day_news(String day, [String? ticker]) async {
+    final key = '$day ${ticker ?? ''}';
+    final request = _day_news[key] ??= () async {
+      try {
+        return await get('/news/today', {'day': day, 'ticker': ?ticker}) as Map<String, dynamic>;
+      } catch (_) {
+        _day_news.remove(key);
+        rethrow;
+      }
+    }();
+    final data = await request;
+    if (data['sentiment_day'] == day) return data['items'] as List<dynamic>;
+    _day_news.remove(key);
+    return null;
+  }
+
   static void clear_market_cache() {
+    _day_news.clear();
     _month_prices.clear();
     _month_sentiment.clear();
     _details.clear();
@@ -206,6 +227,7 @@ class Api {
           final event = jsonDecode(message as String) as Map<String, dynamic>;
           if (event['type'] == 'ping' || closed) return;
           last_event_id = event['id'] as int?;
+          if ('${event['type']}'.startsWith('news')) _day_news.clear();
           controller.add(event);
         }, onDone: reconnect, onError: (_) => reconnect(), cancelOnError: true);
       } catch (_) {

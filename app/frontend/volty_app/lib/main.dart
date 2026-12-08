@@ -179,7 +179,6 @@ class Shell extends StatelessWidget {
                 Container(
                   height: 68,
                   padding: const EdgeInsets.symmetric(horizontal: 20),
-                  decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: border))),
                   child: Row(spacing: 12, children: [
                     if (is_detail) BackButton(onPressed: () => back(context)),
                     Flexible(
@@ -237,7 +236,7 @@ class Shell extends StatelessWidget {
                 style: TextStyle(
                     fontFamily: font_family,
                     fontSize: size_meta,
-                    fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+                    fontWeight: selected ? FontWeight.w500 : FontWeight.w400,
                     color: selected ? primary_strong : ink)),
           ),
         ),

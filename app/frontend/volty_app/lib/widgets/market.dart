@@ -200,8 +200,7 @@ class SectorHeatmap extends StatelessWidget {
       required this.on_select,
       this.selected,
       this.row_height = 68,
-      this.compact = false,
-      this.dim_others = true});
+      this.compact = false});
 
   final List<dynamic> sectors;
   final ValueChanged<String> on_select;
@@ -210,9 +209,6 @@ class SectorHeatmap extends StatelessWidget {
 
   /// Petak satu baris (nama dan skor) untuk dipakai sebagai filter di atas berita.
   final bool compact;
-
-  /// false: selalu ada yang terpilih, jadi petak lain tidak boleh tampak nonaktif.
-  final bool dim_others;
 
   @override
   Widget build(BuildContext context) {
@@ -235,7 +231,7 @@ class SectorHeatmap extends StatelessWidget {
           start += size;
         }
         // satu blok utuh dipisah garis 1px, bukan petak-petak lepas
-        return ClipRRect(
+        final heatmap = ClipRRect(
           borderRadius: BorderRadius.circular(radius),
           child: Column(
           spacing: 1,
@@ -256,6 +252,8 @@ class SectorHeatmap extends StatelessWidget {
               ),
           ],
         ));
+        // fokus menggelapkan petak; sorotan terang bawaan menurunkan kontras teksnya
+        return Theme(data: Theme.of(context).copyWith(focusColor: Colors.black26), child: heatmap);
       },
     );
   }
@@ -265,54 +263,49 @@ class SectorHeatmap extends StatelessWidget {
     final name = item['sector'] as String;
     final s = item['s'] as num?;
     final arrow = s == null ? '' : (s >= 0.15 ? '↑ ' : (s <= -0.15 ? '↓ ' : '→ '));
-    final fill = s == null ? surface : (s >= 0 ? heat_positive : heat_negative);
-    // pilihan ditandai dengan meredupkan petak lain, bukan dengan bingkai
-    final tile = AnimatedOpacity(
-      duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 180),
-      curve: Curves.easeOutQuart,
-      // 0,58: petak lain mundur tapi teksnya masih terbaca
-      opacity: !dim_others || selected == null || selected == name ? 1 : 0.58,
-      child: Tooltip(
-        message: '$name: ${s == null ? 'no news' : '${score(s)}, ${articles(item['n'] as num)}'}',
-        child: Tappable(
-          on_tap: () => on_select(name),
-          selected: selected == name,
-          color: fill,
-          hover: Colors.white10,
-          corner: 0,
-          child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: 10, vertical: compact ? 4 : 6),
-            child: compact
-                // diperkecil kalau petaknya sempit (HP), tidak pernah terpotong
-                ? FittedBox(
-                    fit: BoxFit.scaleDown,
-                    // HP: nama di atas skor, supaya ukuran huruf semua petak sama
-                    child: Flex(
-                        direction: stacked ? Axis.vertical : Axis.horizontal,
-                        mainAxisSize: MainAxisSize.min,
-                        spacing: stacked ? 0 : 8,
-                        children: [
-                          Text(short_sector(name), style: text.labelMedium),
-                          Text(s == null ? '–' : '$arrow${score(s)}', style: display_style(size_meta)),
-                        ]),
-                  )
-                : FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Row(mainAxisSize: MainAxisSize.min, children: [
-                  Text(short_sector(name), style: text.labelMedium),
-                  if (!dim_others && selected == name) const Icon(Icons.arrow_drop_down, size: 18, color: ink),
-                ]),
-                Text(s == null ? '–' : '$arrow${score(s)}', style: display_style(size_heading)),
-                Text('${item['n']} news', style: text.bodySmall!.copyWith(color: ink)),
-              ]),
-            ),
-          ),
+    final is_selected = selected == name;
+    final fill = is_selected ? primary : (s == null ? surface : (s >= 0 ? heat_gain : heat_loss));
+    // centang: tanda pilihan yang tidak bergantung warna
+    final title = Row(mainAxisSize: MainAxisSize.min, spacing: 4, children: [
+      if (is_selected) const Icon(Icons.check, size: 14, color: ink),
+      Text(short_sector(name), style: text.labelMedium),
+    ]);
+    return Tooltip(
+      message: '$name: ${s == null ? 'no news' : '${score(s)}, ${articles(item['n'] as num)}'}',
+      child: Tappable(
+        on_tap: () => on_select(name),
+        selected: is_selected,
+        color: fill,
+        hover: Colors.black26,
+        corner: 0,
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: 10, vertical: compact ? 4 : 6),
+          child: compact
+              // diperkecil kalau petaknya sempit (HP), tidak pernah terpotong
+              ? FittedBox(
+                  fit: BoxFit.scaleDown,
+                  // HP: nama di atas skor, supaya ukuran huruf semua petak sama
+                  child: Flex(
+                      direction: stacked ? Axis.vertical : Axis.horizontal,
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: stacked ? 0 : 8,
+                      children: [
+                        title,
+                        Text(s == null ? '–' : '$arrow${score(s)}', style: display_style(size_meta)),
+                      ]),
+                )
+              : FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    title,
+                    Text(s == null ? '–' : '$arrow${score(s)}', style: display_style(size_heading)),
+                    Text('${item['n']} news', style: text.bodySmall!.copyWith(color: ink)),
+                  ]),
+                ),
         ),
       ),
     );
-    return tile;
   }
 }
 
@@ -368,12 +361,10 @@ class _TickerTapeState extends State<TickerTape> with SingleTickerProviderStateM
         filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
         child: Container(
       height: ticker_height,
-      // kaca: tembus pandang, tepi atas dan bawah menangkap cahaya
+      // kaca: tembus pandang, tepi bawah menangkap cahaya
       decoration: BoxDecoration(
           color: surface.withValues(alpha: 0.5),
-          border: Border(
-              top: BorderSide(color: Colors.white.withValues(alpha: 0.06)),
-              bottom: BorderSide(color: Colors.white.withValues(alpha: 0.12)))),
+          border: Border(bottom: BorderSide(color: Colors.white.withValues(alpha: 0.08)))),
       // InkWell butuh Material sendiri karena latarnya bukan Material
       child: Material(
         type: MaterialType.transparency,

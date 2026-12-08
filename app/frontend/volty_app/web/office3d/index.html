@@ -69,7 +69,7 @@
   #desk { position: absolute; left: 0; top: 0; transform-origin: 0 0; display: none; flex-direction: column; gap: 8px;
     padding: 14px 16px; background: var(--background); overflow: hidden; }
   #desk header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-  #desk h1 { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -0.013em; }
+  #desk h1 { margin: 0; font-size: 17px; font-weight: 500; letter-spacing: -0.013em; }
   #desk header label { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; }
   #total { width: 132px; text-align: right; color: var(--text); font-size: 17px; font-weight: 400; }
   .pick { display: flex; gap: 8px; position: relative; }
@@ -88,14 +88,14 @@
   .down { color: var(--loss); }
 
   .columns, .row { display: grid; grid-template-columns: minmax(0, 1fr) 82px 168px 60px 48px 28px; align-items: center; gap: 8px; }
-  .columns { color: var(--muted); font-size: 12px; font-weight: 500; padding-bottom: 4px; border-bottom: 1px solid var(--border); }
+  .columns { color: var(--muted); font-size: 12px; font-weight: 500; padding-bottom: 4px; }
   .columns span:nth-child(n+2) { text-align: right; }
   #rows { flex: 1; min-height: 0; overflow-y: auto; margin: -8px 0 0; padding: 0; list-style: none; scrollbar-width: thin;
     scrollbar-color: var(--border) transparent; }
-  .row { padding: 6px 0; border-bottom: 1px solid var(--border); }
+  .row { padding: 7px 0; }
   .name { display: flex; align-items: center; gap: 8px; min-width: 0; }
   .name > div, .last { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
-  .name strong { font-weight: 600; font-size: 14px; }
+  .name strong { font-weight: 500; font-size: 14px; }
   .name small { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .last { align-items: flex-end; font-size: 13px; }
   .last small { font-size: 12px; }
@@ -104,7 +104,7 @@
   .step { width: 26px; height: 32px; color: var(--muted); flex: none; }
   .step:hover:not(:disabled), .remove:hover:not(:disabled) { background: var(--raised); color: var(--text); }
   .shares { text-align: right; color: var(--muted); font-size: 13px; }
-  .weight { text-align: right; font-weight: 600; cursor: ew-resize; user-select: none; touch-action: none; border-radius: 6px;
+  .weight { text-align: right; font-weight: 500; cursor: ew-resize; user-select: none; touch-action: none; border-radius: 6px;
     padding: 4px 2px; color: var(--primary-text); }
   .remove { width: 28px; height: 28px; color: var(--muted); font-size: 18px; line-height: 1; }
   #empty { margin: 0; color: var(--muted); font-size: 13px; }

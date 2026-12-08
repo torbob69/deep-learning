@@ -21,9 +21,9 @@ const panel_radius = 14.0;
 const gain = Color(0xFF0ECB81);
 const loss = Color(0xFFF6465D);
 
-// peta sektor: violet = skor positif, violet tua = negatif
-const heat_positive = Color(0xFF6E56CF);
-const heat_negative = Color(0xFF291F43);
+// peta sektor: gain dan loss digelapkan supaya teks ink di atasnya tetap >= 4,5:1; violet hanya untuk pilihan
+const heat_gain = Color(0xFF1E5645);
+const heat_loss = Color(0xFF7C3440);
 
 // satu keluarga huruf, sama dengan dashboard Railway
 const font_family = 'Inter';
@@ -65,6 +65,9 @@ String short_sector(String name) => _short_sectors[name] ?? name;
 /// Jarak huruf Inter menurut ukurannya (rumus "dynamic metrics" dari pembuat Inter).
 double tracking(double size) => size * (-0.0223 + 0.185 * exp(-0.1745 * size));
 
+/// Judul besar sengaja ringan (pilihan pengguna); judul bagian dan label memakai 500.
+const title_weight = FontWeight(450);
+
 /// Angka (dan judul, dengan weight). Satu keluarga huruf dengan seluruh aplikasi.
 TextStyle display_style(double size, {FontWeight? weight, Color color = ink}) {
   return TextStyle(
@@ -73,6 +76,8 @@ TextStyle display_style(double size, {FontWeight? weight, Color color = ink}) {
       fontSize: size,
       // angka besar sengaja tidak ditebalkan; ukurannya sudah cukup. Judul memberi weight sendiri
       fontWeight: weight ?? (size >= size_heading ? FontWeight.w400 : FontWeight.w500),
+      // bobot di antara ratusan harus diminta langsung ke sumbu font variabelnya
+      fontVariations: weight == title_weight ? const [FontVariation('wght', 450)] : null,
       height: 1.2,
       letterSpacing: tracking(size),
       color: color);
@@ -130,8 +135,8 @@ ThemeData volty_theme() {
     textTheme: TextTheme(
       // headlineLarge juga dipakai kepala date picker
       headlineLarge: display_style(size_hero),
-      headlineSmall: display_style(size_title, weight: FontWeight.w600),
-      titleLarge: style(size_heading, FontWeight.w600, 1.3),
+      headlineSmall: display_style(size_title, weight: title_weight),
+      titleLarge: style(size_heading, FontWeight.w500, 1.3),
       titleMedium: style(size_body, FontWeight.w500, 1.35),
       // bodyLarge dipakai isian teks, menu, dan ListTile
       bodyLarge: style(size_body, FontWeight.w400, 1.5),

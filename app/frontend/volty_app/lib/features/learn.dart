@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../theme.dart';
 import '../widgets/common.dart';
 
 // Sumber: app/PLAN.md bagian 6 dan 10, experiment/app_eval/RESULTS.md. Jangan menambah angka tanpa sumber.
@@ -97,7 +96,6 @@ class _Topic extends StatelessWidget {
     );
     return Container(
       padding: const EdgeInsets.only(top: 24, bottom: 40),
-      decoration: const BoxDecoration(border: Border(top: BorderSide(color: border))),
       child: LayoutBuilder(builder: (context, constraints) {
         if (constraints.maxWidth < 780) {
           return Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 16, children: [heading, content]);
@@ -127,7 +125,6 @@ class _Terms extends StatelessWidget {
         for (final (term, meaning) in rows)
           Container(
             padding: const EdgeInsets.symmetric(vertical: 8),
-            decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: border))),
             child: MergeSemantics(
               child: stacked
                   ? Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 4, children: [

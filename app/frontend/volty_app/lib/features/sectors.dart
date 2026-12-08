@@ -38,10 +38,9 @@ class _SectorsPageState extends State<SectorsPage> {
           final name = selected ?? busiest.first['sector'] as String;
           final item = sectors.firstWhere((row) => row['sector'] == name, orElse: () => busiest.first);
           return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 16, children: [
-            Text('Violet is positive, dark violet negative. As of 09:00 New York, ${date_label(summary['day'] as String?)}',
+            Text('Green is positive, red negative, violet selected. As of 09:00 New York, ${date_label(summary['day'] as String?)}',
                 style: text.bodySmall),
-            SectorHeatmap(sectors,
-                selected: name, row_height: 76, dim_others: false, on_select: (value) => setState(() => selected = value)),
+            SectorHeatmap(sectors, selected: name, row_height: 76, on_select: (value) => setState(() => selected = value)),
             Wrap(spacing: 16, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
               Semantics(header: true, child: Text(name, style: text.titleLarge)),
               Text(item['s'] == null ? 'no news' : 'Sentiment ${score(item['s'] as num)}',
@@ -63,7 +62,6 @@ class _SectorsPageState extends State<SectorsPage> {
                         live: live[stock['ticker']] as Map<String, dynamic>?,
                         wide: wide,
                         show_sector: false),
-                    const Divider(height: 1),
                   ],
               ]);
             }),

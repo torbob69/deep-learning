@@ -155,7 +155,7 @@ class _RankTable extends StatelessWidget {
 
   Widget line(Widget rank, Widget stock, List<Widget> cells) => Padding(
     // 10 menyamakan tepi tabel dengan teks tab di atasnya
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
     child: Row(
       spacing: 8,
       children: [
@@ -183,7 +183,6 @@ class _RankTable extends StatelessWidget {
           for (final (label, _) in columns) Text(label, style: text.labelSmall),
         ]),
         for (final (index, (ticker, cells)) in rows.indexed) ...[
-          const Divider(height: 1),
           Tappable(
             on_tap: () => Navigator.pushNamed(context, '/stocks/$ticker'),
             hover: primary_soft,

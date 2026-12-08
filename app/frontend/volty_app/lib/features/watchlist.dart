@@ -85,7 +85,6 @@ class _WatchlistPageState extends State<WatchlistPage> {
         for (final stock in watched) ...[
           StockRow(stock as Map<String, dynamic>,
               key: ValueKey(stock['ticker']), live: live[stock['ticker']] as Map<String, dynamic>?, wide: wide),
-          const Divider(height: 1),
         ],
       ]);
     });
@@ -117,11 +116,9 @@ class _WatchlistPageState extends State<WatchlistPage> {
                     action: const SizedBox.shrink(),
                   ),
                 ),
-                const Divider(height: 1),
               ],
               for (final stock in covered) ...[
                 _suggestion(context, stock as Map<String, dynamic>, wide),
-                const Divider(height: 1),
               ],
             ]);
           }),
@@ -140,7 +137,7 @@ class _WatchlistPageState extends State<WatchlistPage> {
     return Tappable(
       on_tap: () => Navigator.pushNamed(context, '/stocks/$ticker'),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
+        padding: const EdgeInsets.symmetric(vertical: 8),
         child: _cells(
           wide: wide,
           symbol: Row(spacing: 12, children: [

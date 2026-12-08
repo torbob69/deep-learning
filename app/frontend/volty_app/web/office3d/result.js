@@ -42,7 +42,8 @@
     return logos[ticker];
   }
 
-  function draw(context, width, height, time, still) {
+  /** live (0..1) memudarkan denyut dan kilau saat layar tidak sedang dibaca. */
+  function draw(context, width, height, time, still, live = 1) {
     const tall = width < height;
     const layout = tall ? layouts.tall : layouts.wide;
     chart = layout.chart;
@@ -52,6 +53,7 @@
     const actual = result.actual ? result.actual.values : null;
     const start = metrics.start_value;
     const day = shown_day();
+    const settled = hover === null ? clamp((elapsed - replay_seconds) / 0.35) : 0;
     const done = hover === null && elapsed >= replay_seconds;
     const reveal = clamp((elapsed - replay_seconds) / reveal_seconds);
     const tone = (value) => (Math.round(value) === Math.round(start) ? '#EFEFF1' : value > start ? '#0ECB81' : '#F6465D');
@@ -65,8 +67,11 @@
       return context.measureText(value).width;
     };
 
-    text(done ? 'Median after ' + days() + ' trading days · 5,000 scenarios' : 'Day ' + Math.round(day) + ' of ' + days(),
-      edge, 62, tall ? 30 : 34, done ? '#ADADB8' : '#BAA7FF', 500);
+    context.globalAlpha = 1 - settled;
+    text('Day ' + Math.round(day) + ' of ' + days(), edge, 62, tall ? 30 : 34, '#BAA7FF', 500);
+    context.globalAlpha = settled;
+    text('Median after ' + days() + ' trading days · 5,000 scenarios', edge, 62, tall ? 30 : 34, '#ADADB8', 500);
+    context.globalAlpha = 1;
     const median = at(fan.p50, day);
     const wide = text(money(median), edge, 170, 112, tone(median), 400);
     if (tall) {
@@ -78,8 +83,11 @@
     }
     if (actual) {
       const real = at(actual, Math.min(day, actual.length - 1));
-      text('Actual ' + money(real) + (done ? ', percentile ' + Math.round(result.actual.percentile) + ' of all scenarios' : ''),
-        edge, layout.actual, tall ? 28 : 32, tone(real), 500);
+      const taken = text('Actual ' + money(real), edge, layout.actual, tall ? 28 : 32, tone(real), 500);
+      context.globalAlpha = settled;
+      text(', percentile ' + Math.round(result.actual.percentile) + ' of all scenarios',
+        edge + taken, layout.actual, tall ? 28 : 32, tone(real), 500);
+      context.globalAlpha = 1;
     }
 
     // skala dipatok dari seluruh periode, supaya pertumbuhan rentang terasa
@@ -129,7 +137,9 @@
     if (actual) stroke(actual.slice(0, days() + 1), '#0ECB81', 5, [18, 12]);
 
     // kilau berjalan di garis median, hanya setelah putaran selesai
-    if (done && !still) {
+    const shine_alpha = live * clamp((elapsed - replay_seconds) / reveal_seconds);
+    if (done && !still && shine_alpha > 0) {
+      context.globalAlpha = shine_alpha;
       const phase = ((time % 4) / 4) * 1.6 - 0.3;
       const centre = chart.left + phase * (chart.right - chart.left);
       const shine = context.createLinearGradient(centre - 130, 0, centre + 130, 0);
@@ -137,6 +147,7 @@
       shine.addColorStop(0.5, 'rgba(186, 167, 255, 1)');
       shine.addColorStop(1, 'rgba(186, 167, 255, 0)');
       stroke(fan.p50, shine, 9);
+      context.globalAlpha = 1;
     }
 
     const head = x(day);
@@ -149,7 +160,7 @@
     };
     if (!still) {
       const pulse = (time % 1.6) / 1.6;
-      context.strokeStyle = 'rgba(239, 239, 241, ' + (0.7 * (1 - pulse)) + ')';
+      context.strokeStyle = 'rgba(239, 239, 241, ' + (0.7 * (1 - pulse) * live) + ')';
       context.lineWidth = 3;
       context.beginPath(); context.arc(head, y(median), 9 + pulse * 18, 0, Math.PI * 2); context.stroke();
     }
@@ -158,20 +169,25 @@
     dot(at(fan.p5, day), '#BAA7FF', 6);
 
     // nilai tepi rentang menempel di kepala grafik
-    const flip = head > chart.right - 300;
+    // saat diputar label menggeser ke sisi kiri kepala grafik, bukan meloncat; saat dibaca langsung pindah
+    const near = clamp((head - (chart.right - 340)) / 80);
+    const flipped = hover === null ? near * near * (3 - 2 * near) : Number(head > chart.right - 300);
     const label = (title, value, offset) => {
-      const px = head + (flip ? -18 : 18);
+      context.font = '500 28px Inter, system-ui, sans-serif';
+      const px = head + 18 - flipped * (context.measureText(title + ' ' + money(value)).width + 36);
       const py = Math.max(chart.top - 4, Math.min(chart.bottom + 6, y(value) + offset));
       context.lineWidth = 7;
       context.strokeStyle = 'rgba(19, 17, 25, 0.9)';
-      context.font = '500 28px Inter, system-ui, sans-serif';
-      context.textAlign = flip ? 'right' : 'left';
       context.strokeText(title + ' ' + money(value), px, py);
-      text(title + ' ' + money(value), px, py, 28, '#EFEFF1', 500, flip ? 'right' : 'left');
+      text(title + ' ' + money(value), px, py, 28, '#EFEFF1', 500);
     };
-    if (y(at(fan.p5, day)) - y(at(fan.p95, day)) > 56) {
+    // label memudar masuk begitu rentangnya cukup lebar
+    const room = clamp((y(at(fan.p5, day)) - y(at(fan.p95, day)) - 44) / 24);
+    if (room > 0) {
+      context.globalAlpha = room;
       label('Best 5%', at(fan.p95, day), -6);
       label('Worst 5%', at(fan.p5, day), 24);
+      context.globalAlpha = 1;
     }
     text(tall ? 'Start ' + money(start) : 'Start', chart.left, chart.bottom + 44, 24);
     text('Day ' + days(), chart.right, chart.bottom + 44, 24, '#ADADB8', 400, 'right');
@@ -200,7 +216,7 @@
     const shares = metrics.risk_contribution || [];
     const tickers = result.tickers || [];
     const [risk_x, risk_y, row_y, row_gap, column] = layout.risk;
-    text('Risk contribution', risk_x, risk_y, 30, '#EFEFF1', 600);
+    text('Risk contribution', risk_x, risk_y, 30, '#EFEFF1', 500);
     text('share of the worst 5% loss', width - edge, risk_y, 24, '#ADADB8', 400, 'right');
     if (shares.every((value) => value === 0)) {
       text('No risk contribution.', risk_x, row_y + 8, 28);
@@ -221,7 +237,7 @@
         context.drawImage(image, px + shift, py - 24, 28, 28);
         context.restore();
       }
-      text(String(tickers[index] || ''), px + 40 + shift, py, 28, '#EFEFF1', 600);
+      text(String(tickers[index] || ''), px + 40 + shift, py, 28, '#EFEFF1', 500);
       if (value < 0) text('hedge', px + 140 + shift, py, 24, '#0ECB81');
       text(Math.round(value * 100 * part) + '%', two ? px + column - 40 : width - edge, py, 28, '#EFEFF1', 500, 'right');
       context.globalAlpha = 1;

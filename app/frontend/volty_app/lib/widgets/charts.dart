@@ -26,9 +26,9 @@ class Band {
   final Color color;
 }
 
-/// Garis kisi di kelipatan 1, 2, 2,5, atau 5 kali pangkat sepuluh; kira-kira empat garis.
-List<double> nice_ticks(double low, double high) {
-  final rough = (high - low) / 3;
+/// Garis kisi di kelipatan 1, 2, 2,5, atau 5 kali pangkat sepuluh; kira-kira [intervals] + 1 garis.
+List<double> nice_ticks(double low, double high, [int intervals = 3]) {
+  final rough = (high - low) / intervals;
   if (rough <= 0 || !rough.isFinite) return [low];
   final power = pow(10, (log(rough) / ln10).floor()).toDouble();
   final step = power * [1, 2, 2.5, 5, 10].firstWhere((m) => m * power >= rough);
@@ -37,7 +37,7 @@ List<double> nice_ticks(double low, double high) {
 }
 
 /// Grafik garis + pita (atau batang dari nol). Sentuh / arahkan kursor untuk membaca nilainya.
-// ponytail: CustomPainter, bukan fl_chart; ganti kalau nanti butuh zoom atau banyak jenis grafik
+// ponytail: CustomPainter, bukan fl_chart; grafik harga dengan zoom ada di price_chart.dart
 class Chart extends StatefulWidget {
   const Chart({
     super.key,
@@ -50,7 +50,19 @@ class Chart extends StatefulWidget {
     this.height = 220,
     this.bar_limit,
     this.glow = false,
+    this.on_hover,
+    this.on_tap,
+    this.on_exit,
+    this.held,
   });
+
+  /// Indeks yang disorot dan posisi x-nya di grafik.
+  final void Function(int index, double x)? on_hover;
+  final void Function(int index, double x)? on_tap;
+  final VoidCallback? on_exit;
+
+  /// Indeks yang tetap disorot walau kursor sudah pergi (popup berita terbuka).
+  final int? held;
 
   final List<String> x_labels;
   final String Function(double) format;
@@ -92,23 +104,42 @@ class _ChartState extends State<Chart> {
     final text = Theme.of(context).textTheme.bodySmall!.copyWith(fontFeatures: tabular);
     final count = widget.x_labels.length;
     if (count == 0) return Text('No data yet.', style: text);
-    final index = selected == null ? null : min(selected!, count - 1);
+    final chosen = widget.held ?? selected;
+    final index = chosen == null ? null : min(chosen, count - 1);
 
     return Semantics(
       label: '${widget.description}. Latest: ${readout(count - 1)}',
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         LayoutBuilder(builder: (context, constraints) {
-          void pick(Offset position) {
-            final left = widget.glow ? 0.0 : _ChartPainter.left;
-            final ratio = ((position.dx - left) / (constraints.maxWidth - left)).clamp(0.0, 1.0);
-            setState(() => selected = (ratio * (count - 1)).round());
+          // posisi x indeks, sama dengan yang dipakai painter
+          final start = widget.glow ? 6.0 : _ChartPainter.left;
+          final width = constraints.maxWidth - start - (widget.glow ? 10 : 0);
+          final slot = width / (widget.bars != null ? count : max(count - 1, 1));
+          final offset = widget.bars != null ? slot / 2 : 0.0;
+
+          int pick(Offset position) {
+            final at = ((position.dx - start - offset) / slot).round().clamp(0, count - 1);
+            setState(() => selected = at);
+            return at;
           }
 
           return MouseRegion(
-            onHover: (event) => pick(event.localPosition),
-            onExit: (_) => setState(() => selected = null),
+            onHover: (event) {
+              final at = pick(event.localPosition);
+              widget.on_hover?.call(at, start + at * slot + offset);
+            },
+            onExit: (_) {
+              setState(() => selected = null);
+              widget.on_exit?.call();
+            },
             child: GestureDetector(
               onTapDown: (details) => pick(details.localPosition),
+              onTapUp: widget.on_tap == null
+                  ? null
+                  : (details) {
+                      final at = pick(details.localPosition);
+                      widget.on_tap!(at, start + at * slot + offset);
+                    },
               onHorizontalDragUpdate: (details) => pick(details.localPosition),
               child: TweenAnimationBuilder<double>(
                 // garis digambar dari kiri ke kanan setiap kali datanya berganti

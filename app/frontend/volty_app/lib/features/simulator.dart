@@ -445,7 +445,7 @@ class _SimulatorPageState extends State<SimulatorPage> {
             icon: const Icon(Icons.add),
             label: const Text('Add stock')),
       _composition(context),
-      const Divider(height: 16, color: border),
+      const SizedBox(height: 8),
       Wrap(spacing: 8, children: [
         for (final entry in horizons.entries)
           TextTab(entry.value, selected: horizon == entry.key, on_tap: () => setState(() => horizon = entry.key)),

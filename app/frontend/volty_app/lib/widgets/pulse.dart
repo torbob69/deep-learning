@@ -5,6 +5,7 @@ import '../data/format.dart';
 import '../theme.dart';
 import 'charts.dart';
 import 'common.dart';
+import 'day_news.dart';
 import 'market.dart';
 
 /// (hari, rata-rata perubahan sejak hari pertama) dari semua saham, bobot sama.
@@ -113,13 +114,21 @@ class MarketPulse extends StatelessWidget {
               Flexible(child: SentimentText(label)),
             ]),
             '${articles(count)} · −1 to +1'),
-        Chart(
-          description: 'Average daily news sentiment of all stocks over 30 days',
-          height: 120,
-          x_labels: [for (final point in series) short_date(point.$1)],
-          series: [Series('Sentiment', [for (final point in series) point.$2], ink, split_zero: true)],
-          format: score,
-          glow: true,
+        DayNewsChart(
+          days: [for (final point in series) point.$1],
+          plot_height: 120,
+          chart: (held, on_hover, on_tap, on_exit) => Chart(
+            description: 'Average daily news sentiment of all stocks over 30 days',
+            height: 120,
+            x_labels: [for (final point in series) short_date(point.$1)],
+            series: [Series('Sentiment', [for (final point in series) point.$2], ink, split_zero: true)],
+            format: score,
+            glow: true,
+            held: held,
+            on_hover: on_hover,
+            on_tap: on_tap,
+            on_exit: on_exit,
+          ),
         ),
       ]),
     );

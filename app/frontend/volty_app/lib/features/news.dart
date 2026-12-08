@@ -9,6 +9,26 @@ import '../widgets/common.dart';
 import '../widgets/market.dart';
 import '../widgets/pulse.dart';
 
+const sort_names = {'latest': 'Latest', 'high': 'Score: high to low', 'low': 'Score: low to high'};
+
+/// `sentiment` null berarti semua. Urutan 'latest' memakai urutan dari server.
+List<dynamic> filter_news(List<dynamic> items, String? sentiment, String sort) {
+  final matches = [
+    for (final (index, item) in items.indexed)
+      if (sentiment == null || item['label'] == sentiment) (index, item),
+  ];
+  if (sort != 'latest') {
+    matches.sort((a, b) {
+      final first = a.$2['score'] as num? ?? 0;
+      final second = b.$2['score'] as num? ?? 0;
+      final order = sort == 'high' ? second.compareTo(first) : first.compareTo(second);
+      // List.sort tidak stabil: skor sama tetap yang terbaru dulu
+      return order != 0 ? order : a.$1.compareTo(b.$1);
+    });
+  }
+  return [for (final match in matches) match.$2];
+}
+
 /// Dua kolom: stream berita (utama) di kiri; pasar, sektor, dan daftar saham di kanan.
 class NewsPage extends StatefulWidget {
   const NewsPage({super.key});
@@ -21,6 +41,8 @@ class _NewsPageState extends State<NewsPage> {
   StreamSubscription<dynamic>? subscription;
   var refresh = 0;
   String? sector;
+  String? sentiment;
+  var sort = 'latest';
 
   @override
   void initState() {
@@ -84,7 +106,7 @@ class _NewsPageState extends State<NewsPage> {
           children: [
             Wrap(spacing: 10, crossAxisAlignment: WrapCrossAlignment.center, children: [
               Semantics(header: true, child: Text('Sector sentiment', style: text.titleLarge)),
-              Text('${short_date(data['day'] as String?)} · tap to filter · violet positive, dark negative',
+              Text(short_date(data['day'] as String?),
                   style: text.bodySmall),
             ]),
             if (sector != null)
@@ -100,19 +122,79 @@ class _NewsPageState extends State<NewsPage> {
   }
 
   Widget _stream(BuildContext context) {
-    final text = Theme.of(context).textTheme;
     return Loader<dynamic>(
       key: ValueKey(sector),
       refresh: refresh,
       load: load_news,
-      builder: (context, data) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Tooltip(
-          message: 'Sentiment day ${date_label(data['sentiment_day'] as String?)}',
-          child: Text('${sector ?? 'All sectors'} · updated ${time_wib(data['updated_at'] as String?)}', style: text.bodySmall),
+      builder: _headlines,
+    );
+  }
+
+  Widget _headlines(BuildContext context, dynamic data) {
+    final text = Theme.of(context).textTheme;
+    final items = data['items'] as List;
+    final matches = filter_news(items, sentiment, sort);
+    final total = '${items.length} ${items.length == 1 ? 'headline' : 'headlines'}';
+    final count = sentiment == null ? total : '${matches.length} of $total';
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Tooltip(
+        message: 'Sentiment day ${date_label(data['sentiment_day'] as String?)}',
+        child: Semantics(
+          liveRegion: true,
+          child: Text('${sector ?? 'All sectors'} · $count · updated ${time_wib(data['updated_at'] as String?)}',
+              style: text.bodySmall),
         ),
-        const SizedBox(height: 4),
-        NewsList(data['items'] as List, feature_first: true),
-      ]),
+      ),
+      const SizedBox(height: 4),
+      if (items.isNotEmpty) _controls(),
+      if (items.isNotEmpty && matches.isEmpty)
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 4, children: [
+            Text('No $sentiment headlines${sector == null ? '' : ' in $sector'} for this day.'),
+            TextButton(onPressed: () => setState(() => sentiment = null), child: const Text('Show all sentiments')),
+          ]),
+        )
+      else
+        // key: pilihan baru mulai lagi dari 20 berita pertama
+        NewsList(matches, key: ValueKey('$sentiment-$sort'), feature_first: sort == 'latest'),
+    ]);
+  }
+
+  Widget _controls() {
+    return Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 12,
+      children: [
+        Semantics(
+          container: true,
+          label: 'Filter by sentiment',
+          child: Wrap(children: [
+            for (final option in [null, 'positive', 'neutral', 'negative'])
+              TextTab(option == null ? 'All' : sentiment_labels[option]!,
+                  selected: sentiment == option, on_tap: () => setState(() => sentiment = option)),
+          ]),
+        ),
+        MenuAnchor(
+          menuChildren: [
+            for (final entry in sort_names.entries)
+              Semantics(
+                selected: sort == entry.key,
+                child: MenuItemButton(
+                  style: MenuItemButton.styleFrom(foregroundColor: sort == entry.key ? primary_strong : ink),
+                  onPressed: () => setState(() => sort = entry.key),
+                  child: Text(entry.value),
+                ),
+              ),
+          ],
+          builder: (context, menu, _) => TextButton.icon(
+              onPressed: () => menu.isOpen ? menu.close() : menu.open(),
+              iconAlignment: IconAlignment.end,
+              icon: const Icon(Icons.arrow_drop_down, size: 18),
+              label: Text('Sort: ${sort_names[sort]}')),
+        ),
+      ],
     );
   }
 

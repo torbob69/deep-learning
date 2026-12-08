@@ -19,7 +19,6 @@ class StockHeader extends StatelessWidget {
     final style = Theme.of(context).textTheme.labelSmall!;
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 8),
-      decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: border))),
       child: Row(spacing: wide ? 12 : 6, children: [
         const SizedBox(width: 48),
         Expanded(flex: 4, child: Text('Symbol', style: style)),
@@ -53,7 +52,7 @@ class StockRow extends StatelessWidget {
     return Tappable(
       on_tap: () => Navigator.pushNamed(context, '/stocks/$ticker'),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 5),
+        padding: const EdgeInsets.symmetric(vertical: 8),
         child: Row(spacing: wide ? 12 : 6, children: [
           WatchStar(ticker, size: 20),
           Expanded(
@@ -146,7 +145,6 @@ class _StocksPageState extends State<StocksPage> {
               if (matches.isEmpty) const Text('No stocks in this sector. Pick "All".'),
               for (final stock in matches) ...[
                 StockRow(stock as Map<String, dynamic>, live: live[stock['ticker']] as Map<String, dynamic>?, wide: wide),
-                const Divider(height: 1),
               ],
             ]);
           });

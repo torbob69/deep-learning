@@ -10,8 +10,9 @@ import 'package:volty_app/data/format.dart';
 import 'package:volty_app/features/simulator.dart';
 import 'package:volty_app/main.dart';
 import 'package:volty_app/theme.dart';
+import 'package:volty_app/widgets/charts.dart' show nice_ticks;
 import 'package:volty_app/widgets/market.dart';
-import 'package:volty_app/widgets/motion.dart';
+import 'package:volty_app/widgets/office3d_native.dart' show asset_for;
 import 'package:volty_app/widgets/search.dart';
 import 'package:volty_app/widgets/pulse.dart';
 
@@ -75,7 +76,7 @@ Object respond(String path, Map<String, String> query) {
   }
   if (path.endsWith('/range')) {
     return {
-      'as_of_day': '2026-12-04', 'p0': 150.57, 'h': int.parse(query['h']!), 'level': 0.8,
+      'as_of_day': '2026-12-04', 'p0_day': '2026-12-03', 'p0': 150.57, 'h': int.parse(query['h']!), 'level': 0.8,
       'kappa': 1.39, 'low': 131.28, 'high': 172.7, 'low_accuracy': false,
     };
   }
@@ -122,6 +123,18 @@ Future<void> settle(WidgetTester tester) async {
 
 void main() {
   draft_tests();
+  test('garis kisi grafik jatuh di angka bulat', () {
+    expect(nice_ticks(109.63, 225.59), [150, 200]);
+    expect(nice_ticks(0, 0.315), [0, 0.2]);
+    expect(nice_ticks(5, 5), [5]);
+  });
+  test('server aset adegan hanya menyajikan file adegan dan aset', () {
+    expect(asset_for('/office3d/office.js'), 'web/office3d/office.js');
+    expect(asset_for('/assets/assets/logos/NVDA.png'), 'assets/logos/NVDA.png');
+    expect(asset_for('/office3d/../pubspec.yaml'), isNull);
+    expect(asset_for('/'), isNull);
+    expect(asset_for('/AssetManifest.json'), isNull);
+  });
   setUp(() {
     Api.reset_cache();
     SharedPreferences.setMockInitialValues({});
@@ -150,7 +163,7 @@ void main() {
         [('2026-12-04', 0.25, 4)]);
   });
 
-  testWidgets('peta sektor: hanya skor positif yang berkilau, dan berhenti saat dijeda', (tester) async {
+  testWidgets('peta sektor: tanpa animasi yang berulang', (tester) async {
     await tester.pumpWidget(MaterialApp(
         home: Scaffold(
       body: SectorHeatmap(const [
@@ -159,13 +172,8 @@ void main() {
         {'sector': 'Real Estate', 'n': 0, 's': null},
       ], on_select: (_) {}),
     )));
-    expect(find.byType(Shine), findsOneWidget);
-    await tester.pump(const Duration(milliseconds: 500));
-    expect(tester.hasRunningAnimations, isTrue);
-    motion_paused.value = true;
     await tester.pumpAndSettle();
     expect(tester.hasRunningAnimations, isFalse);
-    motion_paused.value = false;
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -264,7 +272,7 @@ void main() {
     await tester.pumpWidget(const VoltyApp(initial_route: '/watchlist'));
     await settle(tester);
     expect(find.text('Your watchlist is empty'), findsOneWidget);
-    await tester.tap(find.text('Add NVDA'));
+    await tester.tap(find.byType(WatchStar).first);
     await settle(tester);
     expect(find.text('Your watchlist is empty'), findsNothing);
     expect(Api.watchlist.value, ['NVDA']);

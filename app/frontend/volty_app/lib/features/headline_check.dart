@@ -96,14 +96,23 @@ class _HeadlineCheckPageState extends State<HeadlineCheckPage> {
       if (result == null && !busy)
         Panel(
           title: 'Examples to try',
-          subtitle: 'Made up, not real news',
+          subtitle: 'Made up, not real news. Tap one to score it.',
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             for (final headline in example_headlines)
               Tappable(
-                on_tap: () => input.text = headline,
+                on_tap: () {
+                  input.text = headline;
+                  check();
+                },
                 child: Padding(padding: const EdgeInsets.symmetric(vertical: 12), child: Text(headline)),
               ),
           ]),
+        ),
+      if (result == null && !busy)
+        const Panel(
+          title: 'What you get back',
+          child: Text('A score from −1 to +1, the label the model chose with the probability of each, and, if you pick '
+              'a stock, how the headline would move that stock’s score today.'),
         ),
       if (result != null) _result(context, result!),
     ]);
@@ -117,8 +126,8 @@ class _HeadlineCheckPageState extends State<HeadlineCheckPage> {
       liveRegion: true,
       child: Panel(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [
-          Text('${const {'positive': '↑', 'negative': '↓'}[data['label']] ?? '→'} ${sentiment_labels[data['label']]}',
-              style: text.headlineLarge),
+          Text(sentiment_labels[data['label']]!,
+              style: text.headlineLarge!.copyWith(color: sentiment_color(data['label'] as String?))),
           for (final label in ['positive', 'neutral', 'negative'])
             Container(
               padding: const EdgeInsets.symmetric(vertical: 8),

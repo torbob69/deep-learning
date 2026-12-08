@@ -88,7 +88,7 @@ class _MoversPageState extends State<MoversPage> {
                     quote.ticker,
                     [
                       if (wide) ...[
-                        Sparkline(quote.closes, quote.closes.last >= quote.closes.first ? gain : loss, height: 28),
+                        Sparkline(quote.closes, muted, height: 28),
                         Text(usd(quote.close), style: price),
                         ChangeText(quote.change),
                       ] else
@@ -116,19 +116,30 @@ class _MoversPageState extends State<MoversPage> {
       builder: (context, rows) => LayoutBuilder(
         builder: (context, constraints) {
           final roomy = constraints.maxWidth >= 360;
-          return _RankTable(
-            columns: [('vs 1 year', 64), (roomy ? 'Est. daily vol.' : 'Est. vol.', roomy ? 100 : 64)],
+          final shown = (calmest ? rows.reversed : rows).take(_count).toList();
+          // kolom yang isinya sama di semua baris diganti satu kalimat
+          final same = shown.map((row) => row.$3).toSet().length == 1 ? shown.first.$3 : null;
+          final table = _RankTable(
+            columns: [if (same == null) ('vs 1 year', 64), (roomy ? 'Est. daily vol.' : 'Est. vol.', roomy ? 100 : 64)],
             rows: [
-              for (final (ticker, sigma, level) in (calmest ? rows.reversed : rows).take(_count))
+              for (final (ticker, sigma, level) in shown)
                 (
                   ticker,
                   [
-                    Text(level ?? '–', style: Theme.of(context).textTheme.bodyMedium),
+                    if (same == null) Text(level ?? '–', style: Theme.of(context).textTheme.bodyMedium),
                     Text(percent(sigma, 2), style: display_style(size_body)),
                   ],
                 ),
             ],
           );
+          if (same == null) return table;
+          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(10, 0, 10, 4),
+              child: Text('All $same compared with their own past year', style: Theme.of(context).textTheme.bodySmall),
+            ),
+            table,
+          ]);
         },
       ),
     ),

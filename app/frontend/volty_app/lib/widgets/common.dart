@@ -18,7 +18,7 @@ class PageTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (MediaQuery.sizeOf(context).width < 700 && _in_app_bar.contains(title)) return const SizedBox.shrink();
-    return Semantics(header: true, child: Text(title, style: display_style(size_hero)));
+    return Semantics(header: true, child: Text(title, style: display_style(size_hero, weight: FontWeight.w600)));
   }
 }
 
@@ -129,6 +129,13 @@ class FilterStrip extends StatelessWidget {
 
 const sentiment_labels = {'positive': 'Positive', 'neutral': 'Neutral', 'negative': 'Negative', 'no_news': 'No news'};
 
+/// Warna teks per sentimen, sama dengan warna harga naik dan turun.
+Color sentiment_color(String? label) => switch (label) {
+      'positive' => gain,
+      'negative' => loss,
+      _ => ink,
+    };
+
 /// Arah selalu ditandai panah dan teks, bukan hanya warna.
 class SentimentText extends StatelessWidget {
   const SentimentText(this.label, {super.key, this.value});
@@ -136,20 +143,17 @@ class SentimentText extends StatelessWidget {
   final String label;
   final num? value;
 
+  /// Dengan nilai: skor bertanda saja (kata sentimennya di tooltip). Tanpa nilai: katanya.
   @override
   Widget build(BuildContext context) {
-    final suffix = value != null && label != 'no_news' ? ' ${score(value!)}' : '';
-    return Text.rich(
-      TextSpan(children: [
-        if (label == 'positive') const TextSpan(text: '↑ ', style: TextStyle(color: gain)),
-        if (label == 'negative') const TextSpan(text: '↓ ', style: TextStyle(color: loss)),
-        TextSpan(text: '${sentiment_labels[label] ?? label}$suffix'),
-      ]),
-      style: Theme.of(context)
-          .textTheme
-          .labelMedium!
-          .copyWith(fontFeatures: tabular, color: label == 'no_news' ? muted : ink),
-    );
+    final name = sentiment_labels[label] ?? label;
+    final shows_score = value != null && label != 'no_news';
+    final text = Text(shows_score ? score(value!) : name,
+        semanticsLabel: shows_score ? '$name, score ${score(value!)}' : null,
+        style: Theme.of(context).textTheme.labelLarge!.copyWith(
+            fontFeatures: tabular, fontWeight: FontWeight.w500, color: label == 'no_news' ? muted : sentiment_color(label)));
+    if (!shows_score) return text;
+    return Tooltip(message: '$name · model score from −1 to +1', child: text);
   }
 }
 
@@ -306,7 +310,9 @@ class _NewsTile extends StatelessWidget {
     final messenger = ScaffoldMessenger.of(context);
     final label = await showDialog<String>(
       context: context,
-      builder: (context) => SimpleDialog(title: const Text('What should the label be?'), children: [
+      builder: (context) => SimpleDialog(
+          title: Text('Labelled ${sentiment_labels[item['label']] ?? item['label']}. What should it be?'),
+          children: [
         for (final option in ['positive', 'neutral', 'negative'])
           if (option != item['label'])
             SimpleDialogOption(
@@ -332,6 +338,8 @@ class _NewsTile extends StatelessWidget {
     final lead = tickers.first;
     void open_stock(String ticker) => Navigator.pushNamed(context, '/stocks/$ticker');
     final company = Api.directory[lead]?['name'] as String? ?? lead;
+    final label_name = sentiment_labels[item['label']] ?? '${item['label']}';
+    final tone = sentiment_color(item['label'] as String?);
 
     final post = Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [
       Tooltip(
@@ -342,18 +350,21 @@ class _NewsTile extends StatelessWidget {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(spacing: 8, children: [
             Expanded(
-              child: Wrap(spacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+              child: Wrap(spacing: 10, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
                 for (final ticker in tickers)
                   Tappable(
                     on_tap: () => open_stock(ticker),
                     child: Text('\$$ticker', style: text.labelMedium!.copyWith(color: ticker == lead ? ink : muted)),
                   ),
                 Text(time_wib(item['published_at'] as String?).replaceAll(' WIB', ''), style: text.bodySmall),
+                // tanda +/− pada skor membawa arah tanpa bergantung warna
+                Tooltip(
+                  message: '$label_name · model score from −1 to +1',
+                  child: Text(score(item['score'] as num? ?? 0),
+                      semanticsLabel: '$label_name, score ${score(item['score'] as num? ?? 0)}',
+                      style: text.labelMedium!.copyWith(fontFeatures: tabular, fontWeight: FontWeight.w600, color: tone)),
+                ),
               ]),
-            ),
-            Tooltip(
-              message: 'Model score ${score(item['score'] as num? ?? 0)} (−1 to +1)',
-              child: SentimentText(item['label'] as String),
             ),
             IconButton(
               tooltip: 'Wrong label?',
@@ -364,6 +375,7 @@ class _NewsTile extends StatelessWidget {
               onPressed: () => report(context),
             ),
           ]),
+          const SizedBox(height: 4),
           Semantics(
             link: true,
             child: Tooltip(
@@ -371,7 +383,9 @@ class _NewsTile extends StatelessWidget {
               child: Tappable(
                 on_tap: () => open_article(context, item['url'] as String?),
                 child: Text(item['title'] as String,
-                    style: featured ? display_style(size_title) : text.titleLarge!.copyWith(fontWeight: FontWeight.w500)),
+                    style: featured
+                        ? display_style(size_title, weight: FontWeight.w600, color: tone).copyWith(height: 1.3)
+                        : text.titleLarge!.copyWith(fontWeight: FontWeight.w500, height: 1.45, color: tone)),
               ),
             ),
           ),
@@ -379,7 +393,7 @@ class _NewsTile extends StatelessWidget {
       ),
     ]);
 
-    return Padding(padding: const EdgeInsets.symmetric(vertical: 14), child: post);
+    return Padding(padding: const EdgeInsets.symmetric(vertical: 18), child: post);
   }
 }
 

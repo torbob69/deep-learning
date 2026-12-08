@@ -5,6 +5,7 @@ import '../data/format.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/logo.dart';
+import '../widgets/market.dart' show WatchStar;
 import 'stocks.dart';
 
 class WatchlistPage extends StatefulWidget {
@@ -156,10 +157,7 @@ class _WatchlistPageState extends State<WatchlistPage> {
           sector: Text(info?['sector'] as String? ?? '', style: text.bodySmall),
           count: Text('$count', style: figure, textAlign: TextAlign.right),
           news_score: Text(s == null ? '–' : score(s), style: figure, textAlign: TextAlign.right),
-          action: Align(
-            alignment: Alignment.centerRight,
-            child: TextButton(onPressed: () => Api.toggle_watch(ticker), child: Text('Add $ticker')),
-          ),
+          action: Align(alignment: Alignment.centerRight, child: WatchStar(ticker, size: 20)),
         ),
       ),
     );
@@ -179,7 +177,7 @@ class _WatchlistPageState extends State<WatchlistPage> {
         SizedBox(width: 90, child: count),
         SizedBox(width: 90, child: news_score),
       ],
-      SizedBox(width: 120, child: action),
+      SizedBox(width: 48, child: action),
     ]);
   }
 }

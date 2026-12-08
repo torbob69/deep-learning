@@ -100,12 +100,12 @@ class Shell extends StatelessWidget {
     final width = MediaQuery.sizeOf(context).width;
     final phone = width < 700;
 
-    final body = Column(children: [
-      const TickerTape(),
-      Expanded(
+    // pita harga mengambang sebagai kaca; isi halaman menggulir di belakangnya
+    final body = Stack(children: [
+      Positioned.fill(
         child: SelectionArea(
           child: SingleChildScrollView(
-            padding: EdgeInsets.all(phone ? 16 : 24),
+            padding: EdgeInsets.all(phone ? 16 : 24) + const EdgeInsets.only(top: ticker_height),
             child: Center(
               // dashboard memakai seluruh lebar, halaman lain dibatasi supaya enak dibaca
               child: ConstrainedBox(constraints: BoxConstraints(maxWidth: tab == 0 ? 1400 : 1160), child: child),
@@ -113,6 +113,7 @@ class Shell extends StatelessWidget {
           ),
         ),
       ),
+      const Positioned(top: 0, left: 0, right: 0, child: TickerTape()),
     ]);
 
     if (phone) {

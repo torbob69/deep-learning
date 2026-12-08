@@ -8,7 +8,7 @@
   /* font dan warna yang sama dengan aplikasi (lib/theme.dart) */
   @font-face { font-family: Inter; src: url('../assets/assets/fonts/Inter.ttf'); font-weight: 100 900; }
   :root { --primary: #6E56CF; --primary-text: #BAA7FF; --soft: #291F43; --background: #0E0E10; --surface: #18181B;
-    --raised: #1F1F23; --text: #EFEFF1; --muted: #ADADB8; --border: #2F2F35; --gain: #26A69A; --loss: #EF5350; }
+    --raised: #1F1F23; --text: #EFEFF1; --muted: #ADADB8; --border: #2F2F35; --gain: #0ECB81; --loss: #F6465D; }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
   html, body { margin: 0; height: 100%; overflow: hidden; background: var(--background); color: var(--text);
@@ -34,13 +34,44 @@
 
   @media (max-width: 800px) { #hint { display: none; } }
 
+  /* tiket order di layar HP: dua baris per saham, sasaran sentuh lebih besar */
+  #desk.narrow { padding: 10px; gap: 6px; }
+  #desk.narrow h1 { font-size: 15px; }
+  #desk.narrow #total { width: 104px; font-size: 15px; }
+  #desk.narrow .columns, #desk.narrow .shares { display: none; }
+  #desk.narrow #rows { margin: 0; }
+  #desk.narrow .row { grid-template-columns: minmax(0, 1fr) auto 44px 36px; grid-template-areas:
+    'name last weight remove' 'amount amount amount amount'; row-gap: 4px; }
+  #desk.narrow .name { grid-area: name; }
+  #desk.narrow .last { grid-area: last; }
+  #desk.narrow .weight { grid-area: weight; padding: 10px 2px; }
+  #desk.narrow .remove { grid-area: remove; width: 36px; height: 36px; }
+  #desk.narrow .amount { grid-area: amount; }
+  #desk.narrow .step { width: 44px; height: 36px; border: 1px solid var(--border); }
+  #desk.narrow input { font-size: 16px; }
+  #desk.narrow #equal { padding: 0 8px; }
+  #desk.narrow #options li { grid-template-columns: 22px 52px 1fr auto; }
+  #desk.narrow #options li em + em { display: none; }
+  #desk.narrow footer { gap: 2px; }
+  #desk.narrow .tab { padding: 8px 7px; }
+  #desk.narrow #run { width: 100%; height: 44px; margin: 4px 0 0; }
+
+  /* mode datar (iOS): monitor yang sama sebagai halaman biasa */
+  body.flat { display: flex; flex-direction: column; }
+  body.flat #nav { order: -1; position: static; align-self: flex-start; margin: 4px 4px 0; }
+  body.flat canvas#scene { display: none; flex: 1; min-height: 0; width: 100%; object-fit: contain; cursor: default;
+    background: #131119; touch-action: none; border: 6px solid #34303f; border-radius: 12px; }
+  body.flat #desk { position: static; flex: 1; min-height: 0; border: 6px solid #34303f; border-radius: 12px; }
+  body.flat #hint { display: block; position: static; padding: 4px 8px; text-align: center; text-shadow: none; }
+  body.flat #hint:empty { display: none; }
+
   /* layar monitor: ditempel ke bidang 3D lewat matrix3d dari office.js */
   #desk { position: absolute; left: 0; top: 0; transform-origin: 0 0; display: none; flex-direction: column; gap: 8px;
     padding: 14px 16px; background: var(--background); overflow: hidden; }
   #desk header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
   #desk h1 { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -0.013em; }
   #desk header label { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; }
-  #total { width: 132px; text-align: right; color: var(--text); font-size: 17px; font-weight: 600; }
+  #total { width: 132px; text-align: right; color: var(--text); font-size: 17px; font-weight: 400; }
   .pick { display: flex; gap: 8px; position: relative; }
   #search { flex: 1; height: 38px; }
   #equal { border: 1px solid var(--border); padding: 0 12px; font-size: 13px; font-weight: 500; white-space: nowrap; }
@@ -91,7 +122,7 @@
 </style>
 </head>
 <body>
-<canvas id="scene" aria-label="Trading floor: office robots working at their desks"></canvas>
+<canvas id="scene" tabindex="0" aria-label="Trading floor. On the result screen, left and right arrows read each day."></canvas>
 
 <section id="desk" class="loading" aria-label="Your portfolio order">
   <header>
@@ -120,8 +151,17 @@
 
 <nav id="nav" aria-label="Camera"></nav>
 <div id="hint"></div>
-<script src="three.min.js"></script>
+<script src="bridge.js"></script>
 <script src="desk.js"></script>
-<script src="office.js"></script>
+<script src="result.js"></script>
+<script>
+  // ?flat=1 (iOS): tanpa 3D, jadi three.js tidak perlu dimuat
+  (location.search.includes('flat=1') ? ['flat.js'] : ['three.min.js', 'office.js']).forEach((source) => {
+    const script = document.createElement('script');
+    script.src = source;
+    script.async = false;
+    document.body.append(script);
+  });
+</script>
 </body>
 </html>

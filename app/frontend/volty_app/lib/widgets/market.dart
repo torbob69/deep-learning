@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/scheduler.dart';
@@ -194,12 +195,24 @@ class CompactStock extends StatelessWidget {
 
 /// Peta sektor: lebar petak mengikuti jumlah berita, warna mengikuti arah skor.
 class SectorHeatmap extends StatelessWidget {
-  const SectorHeatmap(this.sectors, {super.key, required this.on_select, this.selected, this.row_height = 68});
+  const SectorHeatmap(this.sectors,
+      {super.key,
+      required this.on_select,
+      this.selected,
+      this.row_height = 68,
+      this.compact = false,
+      this.dim_others = true});
 
   final List<dynamic> sectors;
   final ValueChanged<String> on_select;
   final String? selected;
   final double row_height;
+
+  /// Petak satu baris (nama dan skor) untuk dipakai sebagai filter di atas berita.
+  final bool compact;
+
+  /// false: selalu ada yang terpilih, jadi petak lain tidak boleh tampak nonaktif.
+  final bool dim_others;
 
   @override
   Widget build(BuildContext context) {
@@ -207,7 +220,13 @@ class SectorHeatmap extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         // baris berisi 3, 4, lalu 4 petak di layar lebar; 2 di layar sempit
-        final sizes = constraints.maxWidth >= 420 ? [3, 4, 4] : [2, 2, 2, 2, 2, 1];
+        final sizes = !compact
+            ? (constraints.maxWidth >= 420 ? [3, 4, 4] : [2, 2, 2, 2, 2, 1])
+            : constraints.maxWidth >= 760
+                ? [5, 6]
+                : constraints.maxWidth >= 480
+                    ? [4, 4, 3]
+                    : [3, 3, 3, 2];
         final rows = <List<dynamic>>[];
         var start = 0;
         for (final size in sizes) {
@@ -223,12 +242,15 @@ class SectorHeatmap extends StatelessWidget {
           children: [
             for (final row in rows)
               SizedBox(
-                height: row_height,
+                height: !compact ? row_height : (constraints.maxWidth >= 480 ? 40 : 46),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   spacing: 1,
                   children: [
-                    for (final item in row) Expanded(flex: (item['n'] as num).toInt() + 8, child: _tile(context, item)),
+                    for (final item in row)
+                      Expanded(
+                          flex: compact ? 1 : (item['n'] as num).toInt() + 8,
+                          child: _tile(context, item, stacked: compact && constraints.maxWidth < 480)),
                   ],
                 ),
               ),
@@ -238,7 +260,7 @@ class SectorHeatmap extends StatelessWidget {
     );
   }
 
-  Widget _tile(BuildContext context, dynamic item) {
+  Widget _tile(BuildContext context, dynamic item, {bool stacked = false}) {
     final text = Theme.of(context).textTheme;
     final name = item['sector'] as String;
     final s = item['s'] as num?;
@@ -249,7 +271,7 @@ class SectorHeatmap extends StatelessWidget {
       duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 180),
       curve: Curves.easeOutQuart,
       // 0,58: petak lain mundur tapi teksnya masih terbaca
-      opacity: selected == null || selected == name ? 1 : 0.58,
+      opacity: !dim_others || selected == null || selected == name ? 1 : 0.58,
       child: Tooltip(
         message: '$name: ${s == null ? 'no news' : '${score(s)}, ${articles(item['n'] as num)}'}',
         child: Tappable(
@@ -259,12 +281,29 @@ class SectorHeatmap extends StatelessWidget {
           hover: Colors.white10,
           corner: 0,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            child: FittedBox(
+            padding: EdgeInsets.symmetric(horizontal: 10, vertical: compact ? 4 : 6),
+            child: compact
+                // diperkecil kalau petaknya sempit (HP), tidak pernah terpotong
+                ? FittedBox(
+                    fit: BoxFit.scaleDown,
+                    // HP: nama di atas skor, supaya ukuran huruf semua petak sama
+                    child: Flex(
+                        direction: stacked ? Axis.vertical : Axis.horizontal,
+                        mainAxisSize: MainAxisSize.min,
+                        spacing: stacked ? 0 : 8,
+                        children: [
+                          Text(short_sector(name), style: text.labelMedium),
+                          Text(s == null ? '–' : '$arrow${score(s)}', style: display_style(size_meta)),
+                        ]),
+                  )
+                : FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(short_sector(name), style: text.labelMedium),
+                Row(mainAxisSize: MainAxisSize.min, children: [
+                  Text(short_sector(name), style: text.labelMedium),
+                  if (!dim_others && selected == name) const Icon(Icons.arrow_drop_down, size: 18, color: ink),
+                ]),
                 Text(s == null ? '–' : '$arrow${score(s)}', style: display_style(size_heading)),
                 Text('${item['n']} news', style: text.bodySmall!.copyWith(color: ink)),
               ]),
@@ -273,11 +312,11 @@ class SectorHeatmap extends StatelessWidget {
         ),
       ),
     );
-    if (s == null || s <= 0) return tile;
-    // hanya sektor berskor positif yang berkilau; jeda dibedakan per sektor
-    return Shine(delay: (sector_names.indexOf(name) % 5) * 0.06, child: tile);
+    return tile;
   }
 }
+
+const ticker_height = 46.0;
 
 /// Pita harga berjalan. Berhenti saat disorot dan bisa dijeda.
 class TickerTape extends StatefulWidget {
@@ -324,10 +363,21 @@ class _TickerTapeState extends State<TickerTape> with SingleTickerProviderStateM
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    return Container(
-      height: 46,
-      decoration: const BoxDecoration(color: surface, border: Border(bottom: BorderSide(color: border))),
-      child: FutureBuilder<List<Quote>>(
+    return ClipRect(
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+        child: Container(
+      height: ticker_height,
+      // kaca: tembus pandang, tepi atas dan bawah menangkap cahaya
+      decoration: BoxDecoration(
+          color: surface.withValues(alpha: 0.5),
+          border: Border(
+              top: BorderSide(color: Colors.white.withValues(alpha: 0.06)),
+              bottom: BorderSide(color: Colors.white.withValues(alpha: 0.12)))),
+      // InkWell butuh Material sendiri karena latarnya bukan Material
+      child: Material(
+        type: MaterialType.transparency,
+        child: FutureBuilder<List<Quote>>(
         future: quotes,
         initialData: latest,
         builder: (context, snapshot) {
@@ -343,7 +393,7 @@ class _TickerTapeState extends State<TickerTape> with SingleTickerProviderStateM
           return Row(
             children: [
               IconButton(
-                tooltip: motion_paused.value ? 'Play animations' : 'Pause animations',
+                tooltip: motion_paused.value ? 'Play ticker' : 'Pause ticker',
                 color: Colors.white,
                 icon: Icon(motion_paused.value ? Icons.play_arrow : Icons.pause, size: 18),
                 onPressed: () => setState(() => motion_paused.value = !motion_paused.value),
@@ -367,6 +417,9 @@ class _TickerTapeState extends State<TickerTape> with SingleTickerProviderStateM
             ],
           );
         },
+      ),
+    ),
+        ),
       ),
     );
   }

@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
 
@@ -25,6 +26,16 @@ class Band {
   final Color color;
 }
 
+/// Garis kisi di kelipatan 1, 2, 2,5, atau 5 kali pangkat sepuluh; kira-kira empat garis.
+List<double> nice_ticks(double low, double high) {
+  final rough = (high - low) / 3;
+  if (rough <= 0 || !rough.isFinite) return [low];
+  final power = pow(10, (log(rough) / ln10).floor()).toDouble();
+  final step = power * [1, 2, 2.5, 5, 10].firstWhere((m) => m * power >= rough);
+  final first = (low / step).ceil();
+  return [for (var i = first; i * step <= high + step * 1e-9; i++) i * step];
+}
+
 /// Grafik garis + pita (atau batang dari nol). Sentuh / arahkan kursor untuk membaca nilainya.
 // ponytail: CustomPainter, bukan fl_chart; ganti kalau nanti butuh zoom atau banyak jenis grafik
 class Chart extends StatefulWidget {
@@ -38,7 +49,7 @@ class Chart extends StatefulWidget {
     this.bars,
     this.height = 220,
     this.bar_limit,
-    this.quiet = false,
+    this.glow = false,
   });
 
   final List<String> x_labels;
@@ -52,8 +63,8 @@ class Chart extends StatefulWidget {
   /// Batas sumbu tetap (±) untuk grafik batang.
   final double? bar_limit;
 
-  /// Nilai di bawah grafik hanya muncul saat disorot.
-  final bool quiet;
+  /// Gaya ringkas: isian tipis di bawah garis, tanpa kisi dan sumbu angka, nilai melayang saat disorot.
+  final bool glow;
 
   @override
   State<Chart> createState() => _ChartState();
@@ -88,7 +99,8 @@ class _ChartState extends State<Chart> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         LayoutBuilder(builder: (context, constraints) {
           void pick(Offset position) {
-            final ratio = ((position.dx - _ChartPainter.left) / (constraints.maxWidth - _ChartPainter.left)).clamp(0.0, 1.0);
+            final left = widget.glow ? 0.0 : _ChartPainter.left;
+            final ratio = ((position.dx - left) / (constraints.maxWidth - left)).clamp(0.0, 1.0);
             setState(() => selected = (ratio * (count - 1)).round());
           }
 
@@ -115,20 +127,24 @@ class _ChartState extends State<Chart> {
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
           Flexible(
               child: Padding(
-                  padding: const EdgeInsets.only(left: _ChartPainter.left),
+                  padding: EdgeInsets.only(left: widget.glow ? 0 : _ChartPainter.left),
                   child: Text(widget.x_labels.first, style: text))),
           Flexible(child: Text(widget.x_labels.last, style: text, textAlign: TextAlign.right)),
         ]),
-        const SizedBox(height: 4),
-        ExcludeSemantics(
-            child: Text(widget.quiet && index == null ? '' : readout(index ?? count - 1), style: text.copyWith(color: ink))),
-        if (widget.series.length + widget.bands.length > 1)
+        if (!widget.glow)
           Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Wrap(spacing: 16, runSpacing: 4, children: [
-              for (final series in widget.series) _legend(series.name, series.color, 3, text),
-              for (final band in widget.bands) _legend(band.name, band.color, 12, text),
-            ]),
+            padding: const EdgeInsets.only(top: 6),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 20),
+              child: index != null
+                  ? ExcludeSemantics(child: Text(readout(index), style: text.copyWith(color: ink)))
+                  : widget.series.length + widget.bands.length > 1
+                      ? Wrap(spacing: 16, runSpacing: 4, children: [
+                          for (final series in widget.series) _legend(series.name, series.color, 3, text),
+                          for (final band in widget.bands) _legend(band.name, band.color, 12, text),
+                        ])
+                      : null,
+            ),
           ),
       ]),
     );
@@ -145,6 +161,82 @@ class _ChartPainter extends CustomPainter {
   _ChartPainter(this.chart, this.selected, this.style, this.reveal);
 
   static const left = 64.0;
+
+  /// Isian tipis ke arah garis dasar, garisnya sendiri, titik ujung, dan label sorotan.
+  void paint_glow(Canvas canvas, Size size, double Function(int) x, double Function(double) y, double low, double high) {
+    final series = chart.series.first;
+    final values = series.values;
+    final points = [for (var i = 0; i < values.length; i++) if (values[i] != null) i];
+    if (points.isEmpty) return;
+    final line = Path()..moveTo(x(points.first), y(values[points.first]!));
+    for (final i in points.skip(1)) {
+      line.lineTo(x(i), y(values[i]!));
+    }
+
+    // garis dasar: nol (awal periode, atau netral); isian jatuh ke sana
+    final base = low <= 0 && high >= 0 ? y(0) : size.height;
+    final area = Path.from(line)
+      ..lineTo(x(points.last), base)
+      ..lineTo(x(points.first), base)
+      ..close();
+    final dashes = Paint()..color = muted.withValues(alpha: 0.45);
+    for (var start = 0.0; start < size.width; start += 8) {
+      canvas.drawLine(Offset(start, base), Offset(min(start + 4, size.width), base), dashes);
+    }
+
+    final halves = series.split_zero
+        ? [(Rect.fromLTRB(-8, -8, size.width + 8, base), gain), (Rect.fromLTRB(-8, base, size.width + 8, size.height + 8), loss)]
+        : [(Rect.fromLTRB(-8, -8, size.width + 8, size.height + 8), series.color)];
+    canvas.save();
+    canvas.clipRect(Rect.fromLTWH(-8, -8, (size.width + 16) * reveal, size.height + 16));
+    for (final (clip, color) in halves) {
+      canvas.save();
+      canvas.clipRect(clip);
+      // pekat di tepi atas dan bawah, hilang di garis dasar, di sisi mana pun garisnya berada
+      final fade = color.withValues(alpha: 0.02);
+      final solid = color.withValues(alpha: 0.18);
+      canvas.drawPath(
+          area,
+          Paint()
+            ..shader = ui.Gradient.linear(
+                Offset.zero, Offset(0, size.height), [solid, fade, solid], [0, (base / size.height).clamp(0.0, 1.0), 1]));
+      final stroke = Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeJoin = StrokeJoin.round
+        ..strokeCap = StrokeCap.round;
+      canvas.drawPath(line, stroke..strokeWidth = 2);
+      canvas.restore();
+    }
+    canvas.restore();
+
+    final at = selected != null && values[selected!] != null ? selected! : points.last;
+    if (reveal < 1 && selected == null) return;
+    final value = values[at]!;
+    final color = series.split_zero ? (value >= 0 ? gain : loss) : series.color;
+    final dot = Offset(x(at), y(value));
+    canvas.drawCircle(dot, 3.5, Paint()..color = color);
+
+    if (selected == null) return;
+    canvas.drawLine(Offset(dot.dx, 0), Offset(dot.dx, size.height), Paint()..color = ink.withValues(alpha: 0.25));
+    final label = TextPainter(
+        text: TextSpan(text: '${chart.x_labels[at]}  ${chart.format(value)}', style: style.copyWith(color: ink)),
+        textDirection: TextDirection.ltr)
+      ..layout(maxWidth: size.width);
+    final box_width = label.width + 16;
+    final left_edge = (dot.dx - box_width / 2).clamp(0.0, max(0.0, size.width - box_width)).toDouble();
+    // label pindah ke bawah kalau titiknya di dekat tepi atas
+    final top = dot.dy < label.height + 22 ? dot.dy + 12 : dot.dy - label.height - 20;
+    final box = RRect.fromRectAndRadius(Rect.fromLTWH(left_edge, top, box_width, label.height + 8), const Radius.circular(6));
+    canvas.drawRRect(box, Paint()..color = surface_violet);
+    canvas.drawRRect(
+        box,
+        Paint()
+          ..color = border
+          ..style = PaintingStyle.stroke);
+    label.paint(canvas, Offset(left_edge + 8, top + 4));
+    label.dispose();
+  }
 
   final Chart chart;
   final int? selected;
@@ -172,18 +264,24 @@ class _ChartPainter extends CustomPainter {
     }
 
     final count = chart.x_labels.length;
-    final width = size.width - left;
+    // gaya ringkas tidak punya sumbu angka; sisakan ruang untuk titik ujung
+    final start = chart.glow ? 6.0 : left;
+    final width = size.width - start - (chart.glow ? 10 : 0);
     final slot = width / (chart.bars != null ? count : max(count - 1, 1));
-    double x(int i) => left + i * slot + (chart.bars != null ? slot / 2 : 0);
+    double x(int i) => start + i * slot + (chart.bars != null ? slot / 2 : 0);
     double y(double value) => size.height - 8 - (value - low) / (high - low) * (size.height - 16);
+
+    if (chart.glow) {
+      paint_glow(canvas, size, x, y, low, high);
+      return;
+    }
 
     final grid = Paint()
       ..color = border
       ..strokeWidth = 0.7;
-    // batang butuh garis nol, jadi jumlah garisnya genap
-    final lines = chart.bars != null ? 2 : 3;
-    for (var i = 0; i <= lines; i++) {
-      final value = low + (high - low) * i / lines;
+    // batang butuh garis nol; selain itu garis jatuh di angka bulat, bukan di tepi data
+    final ticks = chart.bars != null ? [low, 0.0, high] : nice_ticks(low, high);
+    for (final value in ticks) {
       canvas.drawLine(Offset(left, y(value)), Offset(size.width, y(value)), grid);
       final label = TextPainter(text: TextSpan(text: chart.format(value), style: style), textDirection: TextDirection.ltr)
         ..layout(maxWidth: left - 4);

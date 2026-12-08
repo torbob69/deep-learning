@@ -163,24 +163,13 @@ class _StockDetailPageState extends State<StockDetailPage> {
     const levels = {'low': 'Low', 'medium': 'Medium', 'high': 'High'};
     return Panel(
       title: 'Volatility',
-      subtitle: 'Today’s estimate against this stock’s past year',
+      subtitle: 'Today’s estimate',
       child: meter == null
           ? const Text('The forecast is not available yet.')
           : Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [
               Metric('Estimated daily volatility', percent(meter['sigma_1'] as num, 2)),
               if (meter['level'] != null)
-                Semantics(
-                  label: 'Volatility level ${levels[meter['level']]}',
-                  child: ExcludeSemantics(
-                    child: Wrap(spacing: 20, children: [
-                      for (final entry in levels.entries)
-                        Text(entry.value,
-                            style: text.titleMedium!.copyWith(
-                                color: entry.key == meter['level'] ? ink : muted,
-                                fontWeight: entry.key == meter['level'] ? FontWeight.w500 : FontWeight.w400)),
-                    ]),
-                  ),
-                ),
+                Text('${levels[meter['level']]} compared with ${widget.ticker}’s past year', style: text.titleMedium),
               Loader<dynamic>(
                 refresh: refresh,
                 load: () => Api.get('$path/volatility'),
@@ -234,14 +223,15 @@ class _RangePanelState extends State<_RangePanel> {
     return Panel(
       title: 'Price range',
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [
-        Wrap(children: [
-          for (final entry in horizons.entries)
-            TextTab(entry.value, selected: horizon == entry.key, on_tap: () => setState(() => horizon = entry.key)),
-        ]),
-        Wrap(spacing: 8, runSpacing: 8, children: [
-          for (final option in [0.8, 0.95])
-            TextTab('${(option * 100).round()}% probability',
-                selected: level == option, on_tap: () => setState(() => level = option)),
+        Wrap(spacing: 32, runSpacing: 8, children: [
+          _choices(context, 'Time ahead', [
+            for (final entry in horizons.entries)
+              TextTab(entry.value, selected: horizon == entry.key, on_tap: () => setState(() => horizon = entry.key)),
+          ]),
+          _choices(context, 'Probability', [
+            for (final option in [0.8, 0.95])
+              TextTab('${(option * 100).round()}%', selected: level == option, on_tap: () => setState(() => level = option)),
+          ]),
         ]),
         Loader<(List<dynamic>, List<dynamic>)>(
           key: ValueKey('$horizon-$level'),
@@ -253,18 +243,32 @@ class _RangePanelState extends State<_RangePanel> {
     );
   }
 
+  /// Kelompok pilihan dengan nama, supaya tidak terbaca sebagai deretan tautan lepas.
+  Widget _choices(BuildContext context, String name, List<Widget> tabs) {
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+      Text(name, style: Theme.of(context).textTheme.labelSmall),
+      Wrap(children: tabs),
+    ]);
+  }
+
   Widget _result(BuildContext context, List<dynamic> ranges, List<dynamic> prices) {
     final text = Theme.of(context).textTheme;
     final range = ranges.last as Map<String, dynamic>;
     final as_of = range['as_of_day'] as String;
     final p0 = (range['p0'] as num).toDouble();
 
-    // Harga acuan p0 = close terakhir sebelum hari forecast dibuat
-    var before = prices.where((row) => (row['day'] as String).compareTo(as_of) < 0).toList();
+    // pita berangkat dari close sebelum hari forecast (p0_day); server lama tidak mengirim tanggalnya
+    final p0_day = range['p0_day'] as String?;
+    bool known(dynamic row) =>
+        p0_day == null ? (row['day'] as String).compareTo(as_of) < 0 : (row['day'] as String).compareTo(p0_day) <= 0;
+    var before = prices.where(known).toList();
     final keep = history_days[range['h']]!;
     if (before.length > keep) before = before.sublist(before.length - keep);
-    final after = prices.where((row) => (row['day'] as String).compareTo(as_of) >= 0).take(range['h'] as int).toList();
+    final after = prices.where((row) => !known(row)).take(range['h'] as int).toList();
     final start = before.length - 1;
+    // harga yang sudah lebih baru daripada titik awal rentang
+    final newer = prices.where((row) => !known(row)).toList();
+    final from_day = p0_day ?? (before.isEmpty ? as_of : before.last['day'] as String);
     final days_ahead = range['h'] as int;
     final length = before.length + days_ahead;
 
@@ -289,7 +293,7 @@ class _RangePanelState extends State<_RangePanel> {
     }
     final closes = [for (final row in [...before, ...after]) (row['close'] as num).toDouble()];
     final labels = [
-      for (final row in [...before, ...after]) date_label(row['day'] as String),
+      for (final row in [...before, ...after]) short_date(row['day'] as String),
       for (var i = after.length; i < days_ahead; i++) 'Trading day ${i + 1}',
     ];
 
@@ -297,10 +301,16 @@ class _RangePanelState extends State<_RangePanel> {
       Semantics(
         liveRegion: true,
         child: Text(
-            'In ${horizons[days_ahead]}, ${widget.ticker} will likely (${((range['level'] as num) * 100).round()}%) '
+            '${newer.isEmpty ? 'In ${horizons[days_ahead]}' : '${horizons[days_ahead]} after ${short_date(from_day)}'}, '
+            '${widget.ticker} will likely (${((range['level'] as num) * 100).round()}%) '
             'be between ${usd(range['low'] as num)} and ${usd(range['high'] as num)}.',
             style: text.titleLarge!.copyWith(fontWeight: FontWeight.w400, height: 1.4)),
       ),
+      if (newer.isNotEmpty)
+        Text(
+            'ⓘ A newer price exists: ${usd(newer.last['close'] as num)} on ${short_date(newer.last['day'] as String)}. '
+            'This range still starts from the close of ${short_date(from_day)}, where its forecast was made.',
+            style: text.bodyMedium),
       if (range['low_accuracy'] == true)
         const Text('ⓘ Ranges of 1 month and longer are less accurate than short horizons.'),
       Chart(
@@ -310,10 +320,13 @@ class _RangePanelState extends State<_RangePanel> {
         series: [Series('Close', closes, primary_strong)],
         format: usd,
       ),
-      Text(
-          'Forecast made ${date_label(as_of)} 09:00 New York / ${forecast_hour_wib(as_of)} WIB. '
-          'Reference price ${usd(p0)}, correction factor κ ${number(range['kappa'] as num)}.',
-          style: text.bodySmall),
+      Tooltip(
+        message: 'Correction factor κ ${number(range['kappa'] as num)}, applied to the volatility forecast',
+        child: Text(
+            'Measured from ${usd(p0)}, the close of ${short_date(from_day)}. '
+            'Volatility forecast made ${short_date(as_of)} 09:00 New York (${forecast_hour_wib(as_of)} WIB).',
+            style: text.bodySmall),
+      ),
     ]);
   }
 }
@@ -383,14 +396,21 @@ class _StoplossPanelState extends State<_StoplossPanel> {
           child: TextField(
             controller: price,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: const InputDecoration(hintText: 'Empty = reference price'),
+            decoration: const InputDecoration(hintText: 'Empty = latest close'),
             onSubmitted: (_) => calculate(),
           ),
         ),
         FilledButton(onPressed: busy ? null : calculate, child: Text(busy ? 'Calculating…' : 'Calculate stop-loss')),
         if (error != null) ErrorBox(error!),
         if (result != null) ...[
-          Text('Entry price ${usd(result!['entry_price'] as num)}', style: text.bodySmall),
+          Text(
+              price.text.trim().isNotEmpty
+                  ? 'Entry price ${usd(result!['entry_price'] as num)}'
+                  : result!['p0_day'] == null
+                      ? 'Entry price ${usd(result!['entry_price'] as num)}: the close before the latest forecast.'
+                      : 'Entry price ${usd(result!['entry_price'] as num)}: the close of '
+                          '${short_date(result!['p0_day'] as String)}.',
+              style: text.bodySmall),
           for (final profile in result!['profiles'] as List)
             Container(
               padding: const EdgeInsets.symmetric(vertical: 12),
@@ -406,8 +426,12 @@ class _StoplossPanelState extends State<_StoplossPanel> {
                 ),
                 Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
                   Text(usd(profile['stop_price'] as num),
-                      style: text.titleLarge!.copyWith(fontFeatures: tabular)),
-                  Text('−${percent(profile['distance'] as num)}', style: text.bodySmall),
+                      style: text.titleLarge!.copyWith(fontFeatures: tabular, fontWeight: FontWeight.w400)),
+                  // jarak dibatasi 3% sampai 25% (core/stoploss.py); tanpa penjelasan dua profil tampak kembar
+                  Text(
+                      '−${percent(profile['distance'] as num)}'
+                      '${(profile['distance'] as num) >= 0.25 ? ' (maximum)' : (profile['distance'] as num) <= 0.03 ? ' (minimum)' : ''}',
+                      style: text.bodySmall),
                 ]),
               ]),
             ),

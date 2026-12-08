@@ -51,57 +51,74 @@ class _NewsPageState extends State<NewsPage> {
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(builder: (context, constraints) {
-      final stream = _stream(context);
-      final aside = Loader<Map<String, dynamic>>(refresh: refresh, load: load_sectors, builder: _aside);
-      if (constraints.maxWidth < 900) {
-        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 24, children: [stream, aside]);
-      }
-      return Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 32, children: [
-        Expanded(flex: 11, child: stream),
-        Expanded(flex: 9, child: aside),
-      ]);
-    });
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 20, children: [
+      const PageTitle('Today’s News'),
+      // filter di atas dan hasilnya langsung di bawahnya, tanpa bolak-balik menggulir
+      Loader<Map<String, dynamic>>(refresh: refresh, load: load_sectors, builder: _sectors),
+      LayoutBuilder(builder: (context, constraints) {
+        final stream = _stream(context);
+        final aside = Loader<Map<String, dynamic>>(refresh: refresh, load: load_sectors, builder: _aside);
+        if (constraints.maxWidth < 900) {
+          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 24, children: [stream, aside]);
+        }
+        return Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 32, children: [
+          Expanded(flex: 11, child: stream),
+          Expanded(flex: 9, child: aside),
+        ]);
+      }),
+    ]);
+  }
+
+  Widget _sectors(BuildContext context, Map<String, dynamic> data) {
+    final sectors = data['sectors'] as List;
+    if (sectors.isEmpty) return const SizedBox.shrink();
+    final text = Theme.of(context).textTheme;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: [
+      ConstrainedBox(
+        // tinggi tetap, supaya tombol "show all" tidak mendorong petak saat muncul
+        constraints: const BoxConstraints(minHeight: 40),
+        child: Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 12,
+          children: [
+            Wrap(spacing: 10, crossAxisAlignment: WrapCrossAlignment.center, children: [
+              Semantics(header: true, child: Text('Sector sentiment', style: text.titleLarge)),
+              Text('${short_date(data['day'] as String?)} · tap to filter · violet positive, dark negative',
+                  style: text.bodySmall),
+            ]),
+            if (sector != null)
+              TextButton.icon(
+                  onPressed: () => setState(() => sector = null),
+                  icon: const Icon(Icons.close, size: 18),
+                  label: Text('$sector · show all')),
+          ],
+        ),
+      ),
+      SectorHeatmap(sectors, selected: sector, on_select: toggle, compact: true),
+    ]);
   }
 
   Widget _stream(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: [
-      const PageTitle('Today’s News'),
-      if (sector != null)
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton.icon(
-              onPressed: () => setState(() => sector = null),
-              icon: const Icon(Icons.close, size: 18),
-              label: Text('$sector · show all')),
+    return Loader<dynamic>(
+      key: ValueKey(sector),
+      refresh: refresh,
+      load: load_news,
+      builder: (context, data) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Tooltip(
+          message: 'Sentiment day ${date_label(data['sentiment_day'] as String?)}',
+          child: Text('${sector ?? 'All sectors'} · updated ${time_wib(data['updated_at'] as String?)}', style: text.bodySmall),
         ),
-      Loader<dynamic>(
-        key: ValueKey(sector),
-        refresh: refresh,
-        load: load_news,
-        builder: (context, data) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 4, children: [
-          Tooltip(
-            message: 'Sentiment day ${date_label(data['sentiment_day'] as String?)}',
-            child: Text('Updated ${time_wib(data['updated_at'] as String?)}', style: text.bodySmall),
-          ),
-          NewsList(data['items'] as List, feature_first: true),
-        ]),
-      ),
-    ]);
+        const SizedBox(height: 4),
+        NewsList(data['items'] as List, feature_first: true),
+      ]),
+    );
   }
 
   Widget _aside(BuildContext context, Map<String, dynamic> data) {
-    final sectors = data['sectors'] as List;
-    final day = short_date(data['day'] as String?);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 20, children: [
       MarketPulse(refresh: refresh),
-      if (sectors.isNotEmpty)
-        Panel(
-          title: 'Sector sentiment',
-          subtitle: '$day · violet positive, dark negative',
-          child: SectorHeatmap(sectors, selected: sector, on_select: toggle),
-        ),
       _StockBox(refresh, data['most_covered'] as List),
     ]);
   }

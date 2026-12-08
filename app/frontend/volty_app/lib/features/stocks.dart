@@ -24,7 +24,7 @@ class StockHeader extends StatelessWidget {
         const SizedBox(width: 48),
         Expanded(flex: 4, child: Text('Symbol', style: style)),
         if (wide && show_sector) Expanded(flex: 3, child: Text('Sector', style: style)),
-        if (wide) SizedBox(width: 90, child: Text('News, 8h', style: style)),
+        if (wide) SizedBox(width: 90, child: Text('News, 8h', style: style, semanticsLabel: 'News score, last 8 hours')),
         Expanded(
           flex: wide ? 4 : 3,
           child: Row(spacing: 8, children: [
@@ -75,7 +75,7 @@ class StockRow extends StatelessWidget {
               width: 90,
               child: live == null || live!['badge'] == 'no_news'
                   ? Text('–', style: text.bodySmall)
-                  : SentimentText(live!['badge'] as String),
+                  : SentimentText(live!['badge'] as String, value: live!['s_live'] as num?),
             ),
           Expanded(
             flex: wide ? 4 : 3,
@@ -87,7 +87,8 @@ class StockRow extends StatelessWidget {
                 if (closes.length < 2) return const SizedBox(height: 32);
                 final quote = Quote(ticker, closes);
                 return Row(spacing: 8, children: [
-                  Expanded(child: Sparkline(closes, closes.last >= closes.first ? gain : loss, height: 28)),
+                  // netral: tren 1 bulan tidak boleh berlawanan warna dengan perubahan harian di sebelahnya
+                  Expanded(child: Sparkline(closes, muted, height: 28)),
                   SizedBox(
                     width: wide ? 92 : 68,
                     child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
@@ -119,7 +120,6 @@ class StocksPage extends StatefulWidget {
 }
 
 class _StocksPageState extends State<StocksPage> {
-  var search = '';
   String? sector;
 
   Future<(List<dynamic>, Map<String, dynamic>)> load() async => (await Api.stocks(), await load_live());
@@ -128,10 +128,6 @@ class _StocksPageState extends State<StocksPage> {
   Widget build(BuildContext context) {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 16, children: [
       const PageTitle('Markets'),
-      TextField(
-        decoration: const InputDecoration(hintText: 'Search ticker, name, or sector', prefixIcon: Icon(Icons.search)),
-        onChanged: (value) => setState(() => search = value.trim().toLowerCase()),
-      ),
       FilterStrip([
         TextTab('All', selected: sector == null, on_tap: () => setState(() => sector = null)),
         for (final name in sector_names)
@@ -141,17 +137,13 @@ class _StocksPageState extends State<StocksPage> {
         load: load,
         builder: (context, data) {
           final (stocks, live) = data;
-          final matches = stocks
-              .where((s) =>
-                  (sector == null || s['sector'] == sector) &&
-                  '${s['ticker']} ${s['name']} ${s['sector']}'.toLowerCase().contains(search))
-              .toList();
+          final matches = stocks.where((s) => sector == null || s['sector'] == sector).toList();
           return LayoutBuilder(builder: (context, constraints) {
             final wide = constraints.maxWidth >= 760;
             return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Text('${matches.length} stocks', style: Theme.of(context).textTheme.bodySmall),
               StockHeader(wide: wide),
-              if (matches.isEmpty) const Text('No matching stocks. Change your search or pick "All".'),
+              if (matches.isEmpty) const Text('No stocks in this sector. Pick "All".'),
               for (final stock in matches) ...[
                 StockRow(stock as Map<String, dynamic>, live: live[stock['ticker']] as Map<String, dynamic>?, wide: wide),
                 const Divider(height: 1),

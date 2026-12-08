@@ -18,8 +18,8 @@ const radius = 10.0;
 const panel_radius = 14.0;
 
 // Warna hanya untuk arah harga, grafik, dan panah sentimen; teks lainnya putih.
-const gain = Color(0xFF26A69A);
-const loss = Color(0xFFEF5350);
+const gain = Color(0xFF0ECB81);
+const loss = Color(0xFFF6465D);
 
 // peta sektor: violet = skor positif, violet tua = negatif
 const heat_positive = Color(0xFF6E56CF);
@@ -65,14 +65,14 @@ String short_sector(String name) => _short_sectors[name] ?? name;
 /// Jarak huruf Inter menurut ukurannya (rumus "dynamic metrics" dari pembuat Inter).
 double tracking(double size) => size * (-0.0223 + 0.185 * exp(-0.1745 * size));
 
-/// Judul dan angka besar. Satu keluarga huruf dengan seluruh aplikasi.
+/// Angka (dan judul, dengan weight). Satu keluarga huruf dengan seluruh aplikasi.
 TextStyle display_style(double size, {FontWeight? weight, Color color = ink}) {
   return TextStyle(
       fontFamily: font_family,
       fontFeatures: tabular,
       fontSize: size,
-      // angka kecil di daftar cukup medium; judul dan angka utama semibold
-      fontWeight: weight ?? (size >= size_heading ? FontWeight.w600 : FontWeight.w500),
+      // angka besar sengaja tidak ditebalkan; ukurannya sudah cukup. Judul memberi weight sendiri
+      fontWeight: weight ?? (size >= size_heading ? FontWeight.w400 : FontWeight.w500),
       height: 1.2,
       letterSpacing: tracking(size),
       color: color);
@@ -130,7 +130,7 @@ ThemeData volty_theme() {
     textTheme: TextTheme(
       // headlineLarge juga dipakai kepala date picker
       headlineLarge: display_style(size_hero),
-      headlineSmall: display_style(size_title),
+      headlineSmall: display_style(size_title, weight: FontWeight.w600),
       titleLarge: style(size_heading, FontWeight.w600, 1.3),
       titleMedium: style(size_body, FontWeight.w500, 1.35),
       // bodyLarge dipakai isian teks, menu, dan ListTile

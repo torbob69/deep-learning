@@ -64,25 +64,33 @@ class MarketPulse extends StatelessWidget {
     ]);
   }
 
+  /// Angka besar di kiri, keterangan di kanan.
+  Widget _figure(BuildContext context, Widget figure, String note) {
+    // Wrap: di layar sempit keterangan turun ke baris bawah
+    return Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 12,
+      children: [figure, Text(note, style: Theme.of(context).textTheme.bodySmall)],
+    );
+  }
+
   Widget _trend(BuildContext context, List<Quote> quotes) {
-    final small = Theme.of(context).textTheme.bodySmall;
     final series = average_change(quotes);
     final last = series.last.$2;
     final color = last >= 0 ? gain : loss;
     return Panel(
       title: 'Market, past month',
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 8, children: [
-        Text.rich(TextSpan(children: [
-          TextSpan(text: '${last >= 0 ? '↑' : '↓'} ${percent(last.abs(), 2)}  ', style: display_style(size_title, color: color)),
-          TextSpan(text: '${quotes.length}-stock average', style: small),
-        ])),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
+        _figure(context, Text('${last >= 0 ? '↑' : '↓'} ${percent(last.abs(), 2)}', style: display_style(size_hero, color: color)),
+            '${quotes.length}-stock average'),
         Chart(
           description: 'Average price change of ${quotes.length} stocks over the past month',
-          height: 130,
+          height: 132,
           x_labels: [for (final point in series) short_date(point.$1)],
           series: [Series('Average', [for (final point in series) point.$2], color)],
           format: (value) => percent(value),
-          quiet: true,
+          glow: true,
         ),
       ]),
     );
@@ -93,23 +101,25 @@ class MarketPulse extends StatelessWidget {
       return const Panel(title: 'News sentiment, 30 days', child: Text('No sentiment data yet.'));
     }
     final (_, last, count) = series.last;
-    final small = Theme.of(context).textTheme.bodySmall;
+    // ambang yang sama dengan label berita
+    final label = last >= 0.15 ? 'positive' : (last <= -0.15 ? 'negative' : 'neutral');
     return Panel(
       title: 'News sentiment, 30 days',
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 8, children: [
-        Text.rich(TextSpan(children: [
-          TextSpan(text: '${score(last)}  ', style: display_style(size_title)),
-          TextSpan(
-              text: '${articles(count)} · scale −1 to +1',
-              style: small),
-        ])),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
+        _figure(
+            context,
+            Row(mainAxisSize: MainAxisSize.min, spacing: 10, children: [
+              Text(score(last), style: display_style(size_hero)),
+              Flexible(child: SentimentText(label)),
+            ]),
+            '${articles(count)} · −1 to +1'),
         Chart(
           description: 'Average daily news sentiment of all stocks over 30 days',
-          height: 110,
+          height: 120,
           x_labels: [for (final point in series) short_date(point.$1)],
           series: [Series('Sentiment', [for (final point in series) point.$2], ink, split_zero: true)],
           format: score,
-          quiet: true,
+          glow: true,
         ),
       ]),
     );

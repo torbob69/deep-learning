@@ -12,8 +12,10 @@ const _topics = <(String, List<Object>)>[
       'A DeBERTa-v3-base model, fine-tuned by our team, scores each English headline from −1 (negative) to +1 (positive).',
       'The daily score of a stock is the average of its relevant headlines, weighted by model confidence. A day runs from '
           '09:00 to 09:00 New York time.',
-      'Badges:',
+      'A stock’s daily and 8-hour sentiment is coloured and named by its score:',
       [('Positive', 'at +0.15 or higher'), ('Negative', 'at −0.15 or lower'), ('Neutral', 'in between')],
+      'A single headline in the news list takes the colour of the model’s own label instead, so a headline scored '
+          '−0.30 can still be neutral.',
     ],
   ),
   (
@@ -22,7 +24,8 @@ const _topics = <(String, List<Object>)>[
       'Volatility is how much a price moves, not which way. Chronos-2 forecasts it from past volatility and daily sentiment, '
           'and a weekly correction factor (κ) removes its downward bias.',
       'The price range says where the price will likely be. It assumes no direction.',
-      'In our check on app data (12 Jan to early Dec 2026), the 80% range contained the real price 82–86% of the time and '
+      'In our check on app data (12 Jan to early Dec 2026), starting each range from the close before the forecast, '
+          'the 80% range contained the real price 82–86% of the time and '
           'the 95% range about 94–96%. The windows overlap and stocks move together, so treat these as indicative.',
     ],
   ),

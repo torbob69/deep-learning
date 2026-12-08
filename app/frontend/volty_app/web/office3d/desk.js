@@ -51,7 +51,7 @@
   function changed() {
     error_box.textContent = '';
     window.dispatchEvent(new CustomEvent('desk-changed', { detail: draft }));
-    window.parent.postMessage({ type: 'office-draft', data: JSON.stringify(draft) }, window.location.origin);
+    window.office.send({ type: 'office-draft', data: JSON.stringify(draft) });
   }
 
   // porsi satu saham diubah, sisanya menyesuaikan sehingga total modal tetap
@@ -93,7 +93,8 @@
     });
     empty.hidden = draft.holdings.length > 0;
     search.disabled = busy || draft.holdings.length >= max_stocks;
-    search.placeholder = draft.holdings.length >= max_stocks ? 'Ten stocks is the limit' : 'Add a stock: ticker or company';
+    search.placeholder = draft.holdings.length >= max_stocks ? 'Ten stocks is the limit'
+      : root.classList.contains('narrow') ? 'Add a stock' : 'Add a stock: ticker or company';
   }
 
   function holding_row(holding, index) {
@@ -300,7 +301,7 @@
 
   run_button.addEventListener('click', () => {
     error_box.textContent = '';
-    window.parent.postMessage({ type: 'office-run' }, window.location.origin);
+    window.office.send({ type: 'office-run' });
   });
 
   const yesterday = new Date(Date.now() - 864e5);

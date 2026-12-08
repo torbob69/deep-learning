@@ -7,13 +7,16 @@
   const hint = document.getElementById('hint');
   const nav = document.getElementById('nav');
   const desk = window.desk;
+  const replay = window.result_screen;
   const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const state = { running: false, progress: 0, started: 0, raw: '', result: null, error: '', form: false };
   let clock = 0;
   let market = [];
   let wall_dirty = true;
   let own_dirty = true;
-  const fail = () => window.parent.postMessage({ type: 'office-failed' }, window.location.origin);
+  const fail = () => window.office.send({ type: 'office-failed' });
+  // layar HP: monitor dan layar dinding versi tegak. Dilihat dari lebar saja, karena keyboard mengubah tinggi
+  const portrait = window.innerWidth < 600;
 
   let renderer;
   try {
@@ -30,7 +33,7 @@
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x0e0e10);
   scene.fog = new THREE.Fog(0x0e0e10, 18, 34);
-  const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100);
+  const camera = new THREE.PerspectiveCamera(portrait ? 46 : 34, 1, 0.1, 100);
 
   scene.add(new THREE.HemisphereLight(0xcfc6f5, 0x14121c, 0.95));
   const sun = new THREE.DirectionalLight(0xffffff, 0.7);
@@ -89,7 +92,7 @@
   const last = (stock) => stock.closes[stock.closes.length - 1];
   const move = (stock, days) => last(stock) / stock.closes[Math.max(0, stock.closes.length - 1 - days)] - 1;
   const signed = (value) => (value >= 0 ? '+' : '−') + Math.abs(value * 100).toFixed(1) + '%';
-  const tone = (value) => (value >= 0 ? '#26A69A' : '#EF5350');
+  const tone = (value) => (value >= 0 ? '#0ECB81' : '#F6465D');
   const returns = (stock) => stock.closes.slice(1).map((close, i) => close / stock.closes[i] - 1);
   const average = (values) => values.reduce((a, b) => a + b, 0) / values.length;
   const deviation = (values) => {
@@ -175,7 +178,7 @@
       market.slice(0, 40).forEach((stock, i) => {
         const x = 8 + (i % 8) * 48.5, y = 42 + Math.floor(i / 8) * 40;
         const change = move(stock, 1);
-        context.fillStyle = (change >= 0 ? 'rgba(38, 166, 154, ' : 'rgba(239, 83, 80, ') +
+        context.fillStyle = (change >= 0 ? 'rgba(14, 203, 129, ' : 'rgba(246, 70, 93, ') +
           (0.2 + Math.min(1, Math.abs(change) * 18) * 0.65) + ')';
         context.fillRect(x, y, 46, 37);
         words(context, stock.ticker, x + 23, y + 16, 12, '#EFEFF1', 600, 'center');
@@ -222,112 +225,17 @@
     panels[index % panels.length](context, index * 7, cursor);
   }
 
-  const money = (value) => '$' + Math.round(value).toLocaleString('en-US');
-  const share_text = (value) => (value * 100).toFixed(1) + '%';
-
-  // seluruh hasil simulasi ada di layar ini; di halaman tidak ada salinannya
-  function draw_result(context, width, height, result) {
-    const metrics = result.metrics;
-    const fan = result.fan;
-    const days = fan.p50.length - 1;
-    const text = (value, x, y, size, color, weight, align) => {
-      context.fillStyle = color || '#ADADB8';
-      context.font = (weight || 400) + ' ' + size + 'px Inter, system-ui, sans-serif';
-      context.textAlign = align || 'left';
-      context.fillText(value, x, y);
-      context.textAlign = 'left';
-    };
-
-    text('Median result of 5,000 scenarios', 50, 66, 36, '#ADADB8', 500);
-    const median = money(metrics.median_final);
-    text(median, 50, 176, 108, metrics.median_final >= metrics.start_value ? '#26A69A' : '#EF5350', 500);
-    const after = 50 + context.measureText(median).width + 34;
-    text('from ' + money(metrics.start_value) + ' invested', after, 138, 32);
-    text('over ' + days + ' trading days', after, 178, 32);
-    if (result.actual) {
-      const values = result.actual.values;
-      text('Actual result ' + money(values[values.length - 1]) + ', percentile ' + Math.round(result.actual.percentile) +
-        ' of all scenarios', 50, 232, 30, '#EFEFF1', 500);
-    }
-
-    [['Chance of loss', metrics.prob_loss, 'ends below the start'], ['VaR 95%', metrics.var_95, 'worst 5% line'],
-      ['CVaR 95%', metrics.cvar_95, 'average of worst 5%'], ['Max drawdown', metrics.median_max_drawdown, 'median scenario']]
-      .forEach((item, index) => {
-        const x = 50 + index * 322;
-        text(item[0], x, 300, 30);
-        text(share_text(item[1]), x, 366, 58, '#EFEFF1', 500);
-        text(item[2], x, 404, 26);
-      });
-
-    context.strokeStyle = '#2F2F35';
-    context.lineWidth = 2;
-    context.beginPath();
-    context.moveTo(50, 436);
-    context.lineTo(width - 50, 436);
-    context.stroke();
-
-    // kipas skenario di kiri
-    const actual = result.actual ? result.actual.values : null;
-    const all = fan.p5.concat(fan.p95, actual || []);
-    const low = Math.min.apply(null, all);
-    const high = Math.max.apply(null, all);
-    const left = 178, right = 880, top = 478, bottom = height - 100;
-    const x = (i) => left + (i / days) * (right - left);
-    const y = (value) => bottom - ((value - low) / (high - low || 1)) * (bottom - top);
-    [low, (low + high) / 2, high].forEach((value) => {
-      context.beginPath();
-      context.moveTo(left, y(value));
-      context.lineTo(right, y(value));
-      context.stroke();
-      text(money(value), 50, y(value) + 9, 26);
-    });
-    [[fan.p5, fan.p95, 'rgba(186, 167, 255, 0.22)'], [fan.p25, fan.p75, 'rgba(186, 167, 255, 0.42)']].forEach((band) => {
-      context.beginPath();
-      band[1].forEach((value, i) => (i === 0 ? context.moveTo(x(i), y(value)) : context.lineTo(x(i), y(value))));
-      for (let i = band[0].length - 1; i >= 0; i--) context.lineTo(x(i), y(band[0][i]));
-      context.closePath();
-      context.fillStyle = band[2];
-      context.fill();
-    });
-    const stroke = (values, color, dash) => {
-      context.beginPath();
-      context.setLineDash(dash);
-      values.forEach((value, i) => (i === 0 ? context.moveTo(x(i), y(value)) : context.lineTo(x(i), y(value))));
-      context.strokeStyle = color;
-      context.lineWidth = 5;
-      context.stroke();
-      context.setLineDash([]);
-    };
-    stroke(fan.p50, '#EFEFF1', []);
-    if (actual) stroke(actual, '#26A69A', [18, 12]);
-    text('Start', left, height - 62, 26);
-    text('Day ' + days, right, height - 62, 26, '#ADADB8', 400, 'right');
-    text('Shaded: 50% and 90% ranges · line: median' + (actual ? ' · dashed: actual' : ''), 50, height - 22, 26);
-
-    // kontribusi risiko di kanan
-    const tickers = result.tickers || [];
-    const shares = metrics.risk_contribution || [];
-    text('Risk contribution', 930, 490, 32, '#EFEFF1', 500);
-    text('share of the worst 5% loss', 930, 526, 26);
-    if (shares.every((value) => value === 0)) {
-      text('No risk contribution.', 930, 580, 28);
-      return;
-    }
-    shares.slice(0, 10).forEach((value, index) => {
-      const row = 578 + index * 38;
-      text(String(tickers[index] || ''), 930, row, 28, '#EFEFF1', 500);
-      if (value < 0) text('hedge', 1060, row, 26, '#26A69A');
-      text(Math.round(value * 100) + '%', width - 50, row, 28, '#EFEFF1', 400, 'right');
-    });
-    if (shares.some((value) => value < 0)) text('Hedge: rises when the portfolio falls.', 930, height - 62, 26);
-  }
-
   // layar dinding: progres asli selama berjalan, hasil setelah selesai
-  const wall = screen(6.2, 4.6, 1350, 1000, (context, width, height, time) => {
+  // digambar di koordinat virtual tapi teksturnya 80%, supaya unggahan saat diputar tidak berat
+  const board = portrait ? { width: 800, height: 1300, mesh_width: 3.4, mesh_height: 5.5, y: 3.6 }
+    : { width: 1350, height: 1000, mesh_width: 6.2, mesh_height: 4.6, y: 3.5 };
+  const wall = screen(board.mesh_width, board.mesh_height, board.width * 0.8, board.height * 0.8, (context, pixels_x, pixels_y, time) => {
+    const width = board.width, height = board.height;
+    context.setTransform(0.8, 0, 0, 0.8, 0, 0);
     context.fillStyle = '#131119';
     context.fillRect(0, 0, width, height);
     if (state.result && !state.running) {
-      draw_result(context, width, height, state.result);
+      replay.draw(context, width, height, time, still);
       return;
     }
     // angka di layar naik halus selama 3 detik, tidak pernah mendahului progres asli
@@ -359,9 +267,9 @@
     }
   });
   wall.mesh.material.map.anisotropy = renderer.capabilities.getMaxAnisotropy();
-  const frame_back = box(6.55, 4.95, 0.16, metal, 0, 3.5, -4.9);
+  const frame_back = box(board.mesh_width + 0.35, board.mesh_height + 0.35, 0.16, metal, 0, board.y, -4.9);
   frame_back.receiveShadow = false;
-  wall.mesh.position.set(0, 3.5, -4.81);
+  wall.mesh.position.set(0, board.y, -4.81);
   scene.add(wall.mesh);
   box(0.25, 1.1, 0.25, metal, -2.6, 0.55, -4.9);
   box(0.25, 1.1, 0.25, metal, 2.6, 0.55, -4.9);
@@ -451,10 +359,10 @@
   ];
   const looks = [
     { accent: 0xbaa7ff, shirt: cloth.white, jacket: cloth.navy, tie: tie_violet },
-    { accent: 0x26a69a, shirt: cloth.lilac, tie: tie_dark },
+    { accent: 0x0ecb81, shirt: cloth.lilac, tie: tie_dark },
     { accent: 0xbaa7ff, shirt: cloth.white, tie: tie_violet },
-    { accent: 0xef5350, shirt: cloth.white, jacket: cloth.plum, tie: tie_violet },
-    { accent: 0x26a69a, shirt: cloth.slate, tie: tie_dark },
+    { accent: 0xf6465d, shirt: cloth.white, jacket: cloth.plum, tie: tie_violet },
+    { accent: 0x0ecb81, shirt: cloth.slate, tie: tie_dark },
     { accent: 0xbaa7ff, shirt: cloth.white, jacket: cloth.slate, tie: tie_dark },
   ];
   const bots = [];
@@ -516,9 +424,9 @@
   scene.add(runner.group);
 
   // meja pengguna: monitor besar yang menjadi tiket order
-  const monitor_width = 3.4;
-  const monitor_height = 2.2;
-  const monitor_center = new THREE.Vector3(0, 2.05, 4.2);
+  const monitor_height = portrait ? 3.4 : 2.2;
+  const monitor_width = portrait ? monitor_height * Math.max(0.52, Math.min(0.78, canvas.clientWidth / canvas.clientHeight * 1.12)) : 3.4;
+  const monitor_center = new THREE.Vector3(0, 0.95 + monitor_height / 2, 4.2);
   const own_desk = new THREE.Group();
   own_desk.position.set(0, 0, 4.85);
   scene.add(own_desk);
@@ -553,30 +461,36 @@
   let desk_width = 0;
   let desk_height = 0;
   let watching = 0;
+  let peek = 0;
 
   function pose(name) {
     const half = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
     if (name === 'desk') {
       // kamera tegak lurus ke monitor, jadi isian tampil sebagai persegi yang tajam
-      const distance = Math.max(monitor_height / (2 * half * 0.76), monitor_width / (2 * half * camera.aspect * 0.94));
-      const y = monitor_center.y + 0.18 * half * distance;
+      const distance = Math.max(monitor_height / (2 * half * (portrait ? 0.86 : 0.76)),
+        monitor_width / (2 * half * camera.aspect * (portrait ? 0.97 : 0.94)));
+      const y = monitor_center.y + (portrait ? 0.08 : 0.18) * half * distance;
       return { position: new THREE.Vector3(0, y, monitor_center.z + distance), target: new THREE.Vector3(0, y, monitor_center.z) };
     }
     if (name === 'wall') {
       // ruang tambahan di atas untuk tombol kamera
-      const distance = Math.max(3.2 / (half * camera.aspect), 2.65 / half);
-      return { position: new THREE.Vector3(0, 3.65, -4.81 + distance), target: new THREE.Vector3(0, 3.65, -4.81) };
+      const distance = Math.max((board.mesh_width / 2 + 0.1) / (half * camera.aspect), (board.mesh_height / 2 + 0.35) / half);
+      const y = board.y + 0.15;
+      return { position: new THREE.Vector3(0, y, -4.81 + distance), target: new THREE.Vector3(0, y, -4.81) };
     }
     if (name === 'station') {
-      const distance = Math.max(1.12 / (half * camera.aspect), 0.52 / half);
       const station = stations[watching];
       station.updateMatrixWorld();
+      // di layar tegak satu monitor saja yang muat; ketuk lagi untuk monitor sebelahnya
+      const side = portrait ? (peek === 0 ? -0.5 : 0.5) * (Math.abs(station.rotation.y) > Math.PI / 2 ? 1.32 : 1) : 0;
+      const distance = portrait ? 0.54 / (half * camera.aspect) : Math.max(1.12 / (half * camera.aspect), 0.52 / half);
+
       return {
-        position: station.localToWorld(new THREE.Vector3(0, 1.5, -0.86 + distance)),
-        target: station.localToWorld(new THREE.Vector3(0, 1.22, -0.86)),
+        position: station.localToWorld(new THREE.Vector3(side, 1.5, -0.86 + distance)),
+        target: station.localToWorld(new THREE.Vector3(side, 1.22, -0.86)),
       };
     }
-    const distance = camera.aspect < 1.15 ? 16 : 12.4;
+    const distance = portrait ? 17 : camera.aspect < 1.15 ? 16 : 12.4;
     const sway = still || drag !== null ? 0 : Math.sin(clock * 0.18) * 0.07;
     const angle = azimuth + sway;
     return {
@@ -589,6 +503,7 @@
     const items = [['desk', 'Your desk', state.form], ['floor', 'Floor', true], ['wall', 'Result', Boolean(state.result)]]
       .filter((item) => item[2]);
     nav.hidden = items.length < 2;
+    if (view === 'wall' && !still) items.push(['replay', 'Replay', true]);
     const key = view + items.map((item) => item[0]).join();
     // tombol hanya dibangun ulang saat berubah, supaya fokus keyboard tidak hilang
     if (nav.dataset.key !== key) {
@@ -598,8 +513,12 @@
         button.type = 'button';
         button.className = 'tab';
         button.textContent = item[1];
-        button.setAttribute('aria-pressed', item[0] === view);
-        button.addEventListener('click', () => go(item[0]));
+        if (item[0] !== 'replay') button.setAttribute('aria-pressed', item[0] === view);
+        button.addEventListener('click', () => {
+          if (item[0] !== 'replay') return go(item[0]);
+          replay.replay();
+          wall_dirty = true;
+        });
         return button;
       }));
     }
@@ -611,6 +530,11 @@
     if (name !== view) {
       from.position.copy(shown.position);
       from.target.copy(shown.target);
+      // meninggalkan layar di tengah putaran tidak boleh menyisakan grafik setengah jadi
+      if (view === 'wall' && state.result) {
+        replay.finish();
+        wall_dirty = true;
+      }
       view = name;
       blend = still ? 1 : 0;
       if (desk.root.contains(document.activeElement)) document.activeElement.blur();
@@ -627,7 +551,7 @@
     camera.position.copy(shown.position);
     camera.lookAt(shown.target);
     camera.updateMatrixWorld();
-    scene.fog.far = view === 'floor' ? 36 : 54;
+    scene.fog.far = view === 'floor' && !portrait ? 36 : 54;
   }
 
   // tempelkan elemen HTML ke empat sudut bidang monitor (homografi persegi -> segiempat)
@@ -666,6 +590,7 @@
     desk_width = Math.round(desk_height * monitor_width / monitor_height);
     desk.root.style.width = desk_width + 'px';
     desk.root.style.height = desk_height + 'px';
+    desk.root.classList.toggle('narrow', desk_width < 520);
   }
 
   function animate_bots(time) {
@@ -715,6 +640,10 @@
     lift.visible = raised > 0;
     // pegawai yang layarnya sedang dilihat tidak boleh menghalangi pandangan
     bots.forEach((bot, index) => { bot.group.visible = !(view === 'station' && index === watching && blend > 0.5); });
+    // layar dinding tegak menjulur sampai ke meja belakang
+    const clear = portrait && view === 'wall' && blend > 0.5;
+    stations.forEach((station) => { station.visible = !clear; });
+    runner.group.visible = !clear;
     // unggah tekstur dicicil satu per satu supaya gerak tidak tersendat
     if (paint_all || still) {
       monitors.forEach((monitor) => monitor.redraw(time));
@@ -723,7 +652,12 @@
       monitors[next_monitor].redraw(time);
       next_monitor = (next_monitor + 1) % monitors.length;
     }
-    if (wall_dirty || (state.running && frame % 2 === 1)) {
+    let wall_moving = state.running && frame % 2 === 1;
+    if (state.result && !state.running && view === 'wall' && blend === 1 && !still) {
+      // waktu putaran maju tiap frame, tekstur diunggah tiap dua frame (kilau dan denyut tiga)
+      wall_moving = frame % (replay.advance(step) ? 2 : 3) === 1;
+    }
+    if (wall_dirty || wall_moving) {
       wall.redraw(time);
       wall_dirty = false;
     }
@@ -746,13 +680,60 @@
     requestAnimationFrame(render);
   }
 
+  function ray_from(event) {
+    const bounds = canvas.getBoundingClientRect();
+    const ray = new THREE.Raycaster();
+    ray.setFromCamera(new THREE.Vector2(
+      ((event.clientX - bounds.left) / bounds.width) * 2 - 1,
+      -((event.clientY - bounds.top) / bounds.height) * 2 + 1), camera);
+    return ray;
+  }
+
+  const reading = () => view === 'wall' && blend === 1 && state.result && !state.running;
+  let scrubbing = false;
+
+  function scrub(event) {
+    const hit = ray_from(event).intersectObject(wall.mesh)[0];
+    const changed = hit ? replay.point(hit.uv.x * board.width, (1 - hit.uv.y) * board.height) : replay.point(null);
+    canvas.style.cursor = hit ? 'crosshair' : '';
+    if (!changed) return;
+    wall_dirty = true;
+    if (still) redraw_once();
+  }
+
+  canvas.addEventListener('pointerleave', () => {
+    if (!reading() || !replay.point(null)) return;
+    wall_dirty = true;
+    if (still) redraw_once();
+  });
+
+  canvas.addEventListener('keydown', (event) => {
+    if (!reading()) return;
+    const direction = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+    if (direction) replay.step(direction);
+    else if (event.key === 'Escape') replay.point(null);
+    else return;
+    event.preventDefault();
+    wall_dirty = true;
+    if (still) redraw_once();
+  });
+
   canvas.addEventListener('pointerdown', (event) => {
+    // menyentuh layar hasil berarti membaca, bukan memutar kamera
+    if (reading() && ray_from(event).intersectObject(wall.mesh)[0]) {
+      scrubbing = true;
+      canvas.setPointerCapture(event.pointerId);
+      scrub(event);
+      return;
+    }
     drag = event.clientX;
     moved = 0;
     canvas.classList.add('dragging');
     canvas.setPointerCapture(event.pointerId);
   });
   canvas.addEventListener('pointermove', (event) => {
+    if (reading() && (drag === null || scrubbing)) return scrub(event);
+    canvas.style.cursor = '';
     if (drag === null) return;
     const delta = event.clientX - drag;
     drag = event.clientX;
@@ -763,17 +744,24 @@
     if (still) redraw_once();
   });
   canvas.addEventListener('pointerup', (event) => {
+    if (scrubbing) {
+      scrubbing = false;
+      return;
+    }
     drag = null;
     canvas.classList.remove('dragging');
     if (moved > 6) return;
     if (view === 'wall') return go(state.form ? 'desk' : 'floor');
-    if (view === 'station') return go('floor');
-    const bounds = canvas.getBoundingClientRect();
-    const pointer = new THREE.Vector2(
-      ((event.clientX - bounds.left) / bounds.width) * 2 - 1,
-      -((event.clientY - bounds.top) / bounds.height) * 2 + 1);
-    const ray = new THREE.Raycaster();
-    ray.setFromCamera(pointer, camera);
+    if (view === 'station') {
+      if (!portrait || peek === 1) return go('floor');
+      from.position.copy(shown.position);
+      from.target.copy(shown.target);
+      peek = 1;
+      blend = still ? 1 : 0;
+      if (still) redraw_once();
+      return;
+    }
+    const ray = ray_from(event);
     if (state.result && !state.running && ray.intersectObject(wall.mesh)[0]) return go('wall');
     if (state.form && view === 'floor' && ray.intersectObject(own_desk, true)[0]) return go('desk');
     const hit = ray.intersectObjects(stations, true)[0];
@@ -781,16 +769,9 @@
     let node = hit.object;
     while (stations.indexOf(node) < 0) node = node.parent;
     watching = stations.indexOf(node);
+    peek = 0;
     go('station');
   });
-
-  function parse(raw) {
-    try {
-      return raw ? JSON.parse(raw) : null;
-    } catch (error) {
-      return null;
-    }
-  }
 
   function on_status(data) {
     const was_running = state.running;
@@ -804,8 +785,12 @@
     let next = null;
     if (raw !== state.raw) {
       state.raw = raw;
-      const result = parse(raw);
+      const result = window.office.parse(raw);
       state.result = result && result.metrics && result.fan ? result : null;
+      if (state.result) {
+        replay.load(state.result);
+        if (still) replay.finish();
+      }
       wall_dirty = true;
       if (state.result) next = 'wall';
     }
@@ -817,16 +802,14 @@
     go(next || view);
   }
 
-  window.addEventListener('message', (event) => {
-    if (event.origin !== window.location.origin || !event.data) return;
-    const data = event.data;
+  window.office.on((data) => {
     if (data.type === 'simulation') on_status(data);
     if (data.type === 'desk') {
-      const loaded = parse(data.data);
+      const loaded = window.office.parse(data.data);
       if (loaded) desk.load(loaded);
     }
     if (data.type === 'market') {
-      const list = parse(data.data);
+      const list = window.office.parse(data.data);
       if (!Array.isArray(list) || !list.length) return;
       market = list;
       desk.set_market(list);
@@ -842,6 +825,8 @@
   });
 
   window.addEventListener('resize', () => {
+    // berpindah antara tegak dan lebar butuh adegan lain; aplikasi mengirim ulang isian dan hasil
+    if ((window.innerWidth < 600) !== portrait) return window.location.reload();
     resize();
     if (still) redraw_once();
   });
@@ -861,5 +846,5 @@
   render_nav();
   if (still) redraw_once(); else requestAnimationFrame(loop);
   // aplikasi baru memindahkan hasil ke layar ini setelah adegan terbukti jalan
-  window.parent.postMessage({ type: 'office-ready' }, window.location.origin);
+  window.office.send({ type: 'office-ready' });
 })();

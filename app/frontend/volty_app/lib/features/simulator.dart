@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 
 import '../data/api.dart';
@@ -66,6 +65,8 @@ class _SimulatorPageState extends State<SimulatorPage> {
   List<String> result_tickers = [];
   var scene_ready = false;
   var scene_failed = false;
+  // tinggi adegan dikunci per lebar, supaya keyboard HP tidak mengecilkan monitor saat mengetik
+  var stage_size = Size.zero;
   String? market;
   Timer? scene_timeout;
 
@@ -80,9 +81,9 @@ class _SimulatorPageState extends State<SimulatorPage> {
   @override
   void initState() {
     super.initState();
-    if (!kIsWeb) return;
+    if (!scene_supported) return;
     // kalau adegan tidak pernah siap (WebGL atau skrip gagal), isian biasa yang dipakai
-    scene_timeout = Timer(const Duration(seconds: 8), () {
+    scene_timeout = Timer(const Duration(seconds: 25), () {
       if (mounted && !scene_ready) setState(() => scene_failed = true);
     });
     load_market();
@@ -248,7 +249,7 @@ class _SimulatorPageState extends State<SimulatorPage> {
   /// Di web, bot di adegan 3D bekerja sebentar lagi sebelum hasil ditampilkan.
   Future<void> show_result(Map<String, dynamic> data) async {
     stop_watching();
-    if (kIsWeb && !MediaQuery.disableAnimationsOf(context)) {
+    if (scene_supported && scene_animated && !MediaQuery.disableAnimationsOf(context)) {
       setState(() => progress = 100);
       await Future<void>.delayed(const Duration(seconds: 3));
     }
@@ -288,48 +289,53 @@ class _SimulatorPageState extends State<SimulatorPage> {
   Widget build(BuildContext context) {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 16, children: [
       const PageTitle('Simulator'),
-      LayoutBuilder(builder: (context, constraints) {
-        final wide = constraints.maxWidth >= 900;
-        // di web lebar seluruh interaksi (isian, progres, hasil) ada di dalam adegan 3D
-        if (wide && kIsWeb && !scene_failed) return _stage(context, in_world: true);
-
-        final form = Panel(
-          key: form_key,
-          title: 'Your portfolio',
-          child: Loader<List<dynamic>>(load: Api.stocks, builder: _form),
-        );
-        final output = [
-          if (kIsWeb && !scene_failed) _stage(context, in_world: false),
-          if (running)
-            Semantics(
-              liveRegion: true,
-              child: Row(spacing: 12, children: [
-                const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
-                Flexible(child: Text('Running simulation… $progress%')),
-              ]),
-            ),
-          if (result != null) SimulationResult(result!, result_tickers),
-        ];
-        if (wide) {
-          return Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 32, children: [
-            SizedBox(width: 460, child: form),
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 16, children: output)),
-          ]);
-        }
-        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 16, children: [
-          // isian selebar halaman penuh terasa kosong dan susah dibaca
-          Align(
-              alignment: Alignment.topLeft,
-              child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 720), child: form)),
-          ...output,
-        ]);
-      }),
+      // di web, Android, dan iOS seluruh interaksi (isian, progres, hasil) ada di dalam monitor adegan
+      if (scene_supported && !scene_failed) _stage(context) else _plain(context),
     ]);
   }
 
-  Widget _stage(BuildContext context, {required bool in_world}) {
+  /// Cadangan kalau adegan tidak bisa ditampilkan.
+  Widget _plain(BuildContext context) {
+    final form = Panel(
+      key: form_key,
+      title: 'Your portfolio',
+      child: Loader<List<dynamic>>(load: Api.stocks, builder: _form),
+    );
+    final output = [
+      if (running)
+        Semantics(
+          liveRegion: true,
+          child: Row(spacing: 12, children: [
+            const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
+            Flexible(child: Text('Running simulation… $progress%')),
+          ]),
+        ),
+      if (result != null) SimulationResult(result!, result_tickers),
+    ];
+    return LayoutBuilder(builder: (context, constraints) {
+      if (constraints.maxWidth >= 900) {
+        return Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 32, children: [
+          SizedBox(width: 460, child: form),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 16, children: output)),
+        ]);
+      }
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 16, children: [
+        // isian selebar halaman penuh terasa kosong dan susah dibaca
+        Align(alignment: Alignment.topLeft, child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 720), child: form)),
+        ...output,
+      ]);
+    });
+  }
+
+  Widget _stage(BuildContext context) {
+    final screen = MediaQuery.sizeOf(context);
+    final insets = MediaQuery.paddingOf(context);
     // tinggi tetap selama dipakai, supaya adegan tidak melompat saat hasil keluar
-    final height = in_world ? (MediaQuery.sizeOf(context).height - 230).clamp(520.0, 700.0) : 360.0;
+    // HP: sisa layar setelah app bar, pita harga, bar bawah, dan jarak tepi
+    final height = screen.width < 700
+        ? (screen.height - insets.vertical - 190).clamp(440.0, 900.0)
+        : (screen.height - 230).clamp(520.0, 700.0);
+    if (screen.width != stage_size.width || height > stage_size.height) stage_size = Size(screen.width, height);
     final summary = result == null ? null : result_summary(result!);
     return Semantics(
       liveRegion: true,
@@ -337,14 +343,13 @@ class _SimulatorPageState extends State<SimulatorPage> {
       child: ClipRRect(
         borderRadius: BorderRadius.circular(radius),
         child: SizedBox(
-          height: height,
+          height: stage_size.height,
           child: Office3d(
             key: stage_key,
             running: running,
             progress: progress,
             result: result == null ? null : {...result!, 'tickers': result_tickers},
             error: error?.toString(),
-            with_form: in_world,
             draft: draft,
             market: market,
             on_ready: () => setState(() => scene_ready = true),

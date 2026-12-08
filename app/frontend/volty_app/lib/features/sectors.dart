@@ -41,7 +41,7 @@ class _SectorsPageState extends State<SectorsPage> {
             Text('Violet is positive, dark violet negative. As of 09:00 New York, ${date_label(summary['day'] as String?)}',
                 style: text.bodySmall),
             SectorHeatmap(sectors,
-                selected: name, row_height: 76, on_select: (value) => setState(() => selected = value)),
+                selected: name, row_height: 76, dim_others: false, on_select: (value) => setState(() => selected = value)),
             Wrap(spacing: 16, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
               Semantics(header: true, child: Text(name, style: text.titleLarge)),
               Text(item['s'] == null ? 'no news' : 'Sentiment ${score(item['s'] as num)}',

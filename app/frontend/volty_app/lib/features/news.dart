@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:ui' show ImageFilter;
 
 import 'package:material_ui/material_ui.dart';
 
@@ -182,15 +181,18 @@ class _NewsPageState extends State<NewsPage> {
           ]),
         ),
         MenuAnchor(
-          // latar menu dikosongkan; permukaan kacanya digambar sendiri supaya isi di belakangnya terburamkan
-          style: const MenuStyle(
-            backgroundColor: WidgetStatePropertyAll(Colors.transparent),
-            surfaceTintColor: WidgetStatePropertyAll(Colors.transparent),
-            shadowColor: WidgetStatePropertyAll(Colors.transparent),
-            side: WidgetStatePropertyAll(BorderSide.none),
-            padding: WidgetStatePropertyAll(EdgeInsets.zero),
-          ),
-          menuChildren: [_sort_menu()],
+          menuChildren: [
+            for (final entry in sort_names.entries)
+              Semantics(
+                selected: sort == entry.key,
+                child: MenuItemButton(
+                  style: MenuItemButton.styleFrom(
+                      foregroundColor: sort == entry.key ? primary_strong : ink, minimumSize: const Size(160, 40)),
+                  onPressed: () => setState(() => sort = entry.key),
+                  child: Text(entry.value),
+                ),
+              ),
+          ],
           builder: (context, menu, _) => TextButton.icon(
               onPressed: () => menu.isOpen ? menu.close() : menu.open(),
               iconAlignment: IconAlignment.end,
@@ -198,38 +200,6 @@ class _NewsPageState extends State<NewsPage> {
               label: Text('Sort: ${sort_names[sort]}')),
         ),
       ],
-    );
-  }
-
-  /// Kaca yang sama dengan saran pencarian.
-  Widget _sort_menu() {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(radius),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
-        child: Material(
-          color: surface.withValues(alpha: 0.62),
-          shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(radius), side: BorderSide(color: Colors.white.withValues(alpha: 0.12))),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6),
-            child: IntrinsicWidth(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                for (final entry in sort_names.entries)
-                  Semantics(
-                    selected: sort == entry.key,
-                    child: MenuItemButton(
-                      style: MenuItemButton.styleFrom(
-                          foregroundColor: sort == entry.key ? primary_strong : ink, minimumSize: const Size(160, 40)),
-                      onPressed: () => setState(() => sort = entry.key),
-                      child: Text(entry.value),
-                    ),
-                  ),
-              ]),
-            ),
-          ),
-        ),
-      ),
     );
   }
 

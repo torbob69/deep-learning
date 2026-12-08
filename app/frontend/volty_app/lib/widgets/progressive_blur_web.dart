@@ -43,3 +43,39 @@ class ProgressiveBlur extends StatelessWidget {
   Widget build(BuildContext context) => HtmlElementView.fromTagName(
       tagName: 'div', hitTestBehavior: PlatformViewHitTestBehavior.transparent, onElementCreated: _build);
 }
+
+/// Kaca untuk lapisan yang muncul di atas halaman (laci, menu, popup). Memakai CSS karena
+/// BackdropFilter Flutter web tidak melihat apa pun di bawah elemen HTML (bar bawah, adegan 3D).
+class GlassBlur extends StatelessWidget {
+  const GlassBlur({super.key, required this.corners, required this.child, this.sigma = 18});
+
+  final BorderRadius corners;
+  final double sigma;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(children: [
+      Positioned.fill(
+        child: IgnorePointer(
+          child: HtmlElementView.fromTagName(
+            tagName: 'div',
+            hitTestBehavior: PlatformViewHitTestBehavior.transparent,
+            onElementCreated: (element) {
+              final host = element as web.HTMLElement;
+              host.style
+                ..width = '100%'
+                ..height = '100%'
+                ..pointerEvents = 'none'
+                ..borderRadius = '${corners.topLeft.x}px ${corners.topRight.x}px '
+                    '${corners.bottomRight.x}px ${corners.bottomLeft.x}px';
+              host.style.setProperty('backdrop-filter', 'blur(${sigma}px)');
+              host.style.setProperty('-webkit-backdrop-filter', 'blur(${sigma}px)');
+            },
+          ),
+        ),
+      ),
+      child,
+    ]);
+  }
+}

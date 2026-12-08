@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:math';
-import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -10,6 +9,7 @@ import '../data/format.dart';
 import '../theme.dart';
 import 'common.dart';
 import 'skeleton.dart';
+import 'progressive_blur.dart';
 
 typedef PickDay = void Function(int index, double x);
 
@@ -257,11 +257,9 @@ class _DayNewsState extends State<_DayNews> {
       container: true,
       label: 'News of ${date_label(widget.day)}',
       // kaca yang sama dengan saran pencarian, supaya grafik di belakangnya tetap terasa
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(radius),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
-          child: Material(
+      child: GlassBlur(
+        corners: BorderRadius.circular(radius),
+        child: Material(
             color: surface.withValues(alpha: 0.62),
             shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(radius), side: BorderSide(color: Colors.white.withValues(alpha: 0.12))),
@@ -308,7 +306,6 @@ class _DayNewsState extends State<_DayNews> {
               ),
             ]),
           ),
-        ),
       ),
     );
   }

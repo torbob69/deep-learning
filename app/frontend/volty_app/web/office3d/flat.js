@@ -78,6 +78,7 @@
     }
     if (data.type !== 'simulation') return;
     state.running = data.running === true;
+    document.body.style.paddingBottom = Math.max(0, Number(data.inset) || 0) + 'px';
     desk.set_status(state.running, typeof data.error === 'string' ? data.error : '');
     hint.textContent = state.running ? 'Running 5,000 scenarios… ' + (Number(data.progress) || 0) + '%' : '';
     const raw = typeof data.result === 'string' ? data.result : '';

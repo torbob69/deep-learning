@@ -15,6 +15,7 @@ class Office3d extends OfficeScene {
       {super.key,
       required super.running,
       required super.progress,
+      super.inset,
       super.result,
       super.error,
       super.draft,

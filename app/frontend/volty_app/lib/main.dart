@@ -105,6 +105,8 @@ class Shell extends StatelessWidget {
   Widget build(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
     final phone = width < 700;
+    // Simulator di HP: adegan memenuhi layar tanpa jarak tepi dan diteruskan sampai di belakang bar
+    final immersive = phone && tab == 5;
 
     // pita harga mengambang sebagai kaca; isi halaman menggulir di belakangnya
     final body = Stack(children: [
@@ -113,8 +115,10 @@ class Shell extends StatelessWidget {
           // Builder: di HP bar bawah menimpa isi, tingginya terbaca dari dalam Scaffold
           child: Builder(
             builder: (context) => SingleChildScrollView(
-              padding: EdgeInsets.all(phone ? 16 : 24) +
-                  EdgeInsets.only(top: ticker_height, bottom: phone ? MediaQuery.paddingOf(context).bottom : 0),
+              padding: immersive
+                  ? const EdgeInsets.only(top: ticker_height + 8)
+                  : EdgeInsets.all(phone ? 16 : 24) +
+                      EdgeInsets.only(top: ticker_height, bottom: phone ? MediaQuery.paddingOf(context).bottom : 0),
               child: Center(
                 // dashboard memakai seluruh lebar, halaman lain dibatasi supaya enak dibaca
                 child: ConstrainedBox(constraints: BoxConstraints(maxWidth: tab == 0 ? 1400 : 1160), child: child),
@@ -273,13 +277,16 @@ class Shell extends StatelessWidget {
   void _more(BuildContext context) {
     showModalBottomSheet<void>(
       context: context,
+      backgroundColor: surface,
       showDragHandle: true,
       builder: (sheet) => SafeArea(
-        child: ListView(shrinkWrap: true, children: [
+        child: ListView(shrinkWrap: true, padding: const EdgeInsets.only(bottom: 8), children: [
           for (var i = 0; i < destinations.length; i++)
             if (!_phone_tabs.contains(i))
               ListTile(
                 selected: i == tab,
+                selectedColor: primary_strong,
+                leading: Icon(destination_icons[i], size: 22),
                 title: Text(destinations[i].$2),
                 onTap: () {
                   Navigator.pop(sheet);

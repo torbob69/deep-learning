@@ -1,4 +1,3 @@
-import 'dart:ui';
 
 import 'package:material_ui/material_ui.dart';
 
@@ -143,7 +142,7 @@ class _GlobalSearchState extends State<GlobalSearch> {
     );
   }
 
-  /// Panel kaca: latar halaman terlihat buram di belakang saran.
+  /// Panel saran pencarian.
   Widget _panel(BuildContext context, AutocompleteOnSelected<SearchHit> on_selected, List<SearchHit> hits, double width) {
     final text = Theme.of(context).textTheme;
     final highlighted = AutocompleteHighlightedOption.of(context);
@@ -151,15 +150,12 @@ class _GlobalSearchState extends State<GlobalSearch> {
       alignment: Alignment.topLeft,
       child: Padding(
         padding: const EdgeInsets.only(top: 6),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(radius),
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
-            child: Material(
-              color: surface.withValues(alpha: 0.62),
+        child: Material(
+              color: surface,
+              clipBehavior: Clip.antiAlias,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(radius),
-                side: BorderSide(color: Colors.white.withValues(alpha: 0.12)),
+                side: const BorderSide(color: border),
               ),
               child: ConstrainedBox(
                 constraints: BoxConstraints(maxWidth: width, maxHeight: 420),
@@ -178,9 +174,9 @@ class _GlobalSearchState extends State<GlobalSearch> {
                         ),
                       InkWell(
                         onTap: () => on_selected(hit),
-                        hoverColor: Colors.white10,
+                        hoverColor: surface_violet,
                         child: Container(
-                          color: index == highlighted ? Colors.white10 : null,
+                          color: index == highlighted ? surface_violet : null,
                           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                           child: Row(spacing: 10, children: [
                             if (hit.ticker != null) StockLogo(hit.ticker!, size: 26),
@@ -199,8 +195,6 @@ class _GlobalSearchState extends State<GlobalSearch> {
                 ),
               ),
             ),
-          ),
-        ),
       ),
     );
   }

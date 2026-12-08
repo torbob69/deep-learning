@@ -8,6 +8,7 @@ abstract class OfficeScene extends StatefulWidget {
       {super.key,
       required this.running,
       required this.progress,
+      this.inset = 0,
       this.result,
       this.error,
       this.draft,
@@ -19,6 +20,9 @@ abstract class OfficeScene extends StatefulWidget {
 
   final bool running;
   final int progress;
+
+  /// Piksel di tepi bawah adegan yang tertutup bar navigasi.
+  final double inset;
 
   /// Hasil dari backend; kalau ada, ditampilkan di layar dinding.
   final Map<String, dynamic>? result;
@@ -69,6 +73,7 @@ mixin OfficeBridge<T extends OfficeScene> on State<T> {
         'result': widget.result == null ? '' : jsonEncode(widget.result),
         'error': widget.error ?? '',
         'form': true,
+        'inset': widget.inset,
       });
 
   void send_desk() {

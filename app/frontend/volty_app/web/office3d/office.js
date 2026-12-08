@@ -11,6 +11,7 @@
   const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const state = { running: false, progress: 0, started: 0, raw: '', result: null, error: '', form: false };
   let clock = 0;
+  let bar_inset = 0;
   let market = [];
   let wall_dirty = true;
   // fase diakumulasi, bukan time * kecepatan, supaya ganti tempo tidak pernah melompat
@@ -604,15 +605,19 @@
     const half = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
     if (name === 'desk') {
       // kamera tegak lurus ke monitor, jadi isian tampil sebagai persegi yang tajam
-      const distance = Math.max(monitor_height / (2 * half * (portrait ? 0.86 : 0.76)),
+      // di HP bagian bawah adegan tertutup bar: monitor harus muat di atasnya
+      const covered = bar_inset / (canvas.clientHeight || 1);
+      const distance = Math.max(monitor_height / (2 * half * (portrait ? 0.89 - covered : 0.76)),
         monitor_width / (2 * half * camera.aspect * (portrait ? 0.97 : 0.94)));
-      const y = monitor_center.y + (portrait ? 0.08 : 0.18) * half * distance;
+      const y = monitor_center.y + (portrait ? 0.09 - covered : 0.18) * half * distance;
       return { position: new THREE.Vector3(0, y, monitor_center.z + distance), target: new THREE.Vector3(0, y, monitor_center.z) };
     }
     if (name === 'wall') {
       // ruang tambahan di atas untuk tombol kamera
-      const distance = Math.max((board.mesh_width / 2 + 0.1) / (half * camera.aspect), (board.mesh_height / 2 + 0.35) / half);
-      const y = board.y + 0.15;
+      const covered = bar_inset / (canvas.clientHeight || 1);
+      const distance = Math.max((board.mesh_width / 2 + 0.1) / (half * camera.aspect),
+        (board.mesh_height / 2 + 0.35) / (half * (1 - covered)));
+      const y = board.y + 0.15 - covered * half * distance;
       return { position: new THREE.Vector3(0, y, -4.81 + distance), target: new THREE.Vector3(0, y, -4.81) };
     }
     if (name === 'station') {
@@ -1531,6 +1536,11 @@
     state.running = data.running === true;
     state.progress = Math.max(0, Math.min(100, Number(data.progress) || 0));
     state.form = data.form === true;
+    const inset = Math.max(0, Number(data.inset) || 0);
+    if (inset !== bar_inset) {
+      bar_inset = inset;
+      resize();
+    }
     if (state.running && !was_running) {
       state.started = clock;
       motion.share = 0;

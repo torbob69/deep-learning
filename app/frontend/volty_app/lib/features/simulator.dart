@@ -288,10 +288,16 @@ class _SimulatorPageState extends State<SimulatorPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 16, children: [
-      const PageTitle('Simulator'),
+    // di HP halaman ini tanpa jarak tepi (lihat Shell), jadi judul dan form cadangan memberi jaraknya sendiri
+    final phone = MediaQuery.sizeOf(context).width < 700;
+    final side = EdgeInsets.symmetric(horizontal: phone ? 16 : 0);
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: phone ? 8 : 16, children: [
+      Padding(padding: side, child: const PageTitle('Simulator')),
       // di web, Android, dan iOS seluruh interaksi (isian, progres, hasil) ada di dalam monitor adegan
-      if (scene_supported && !scene_failed) _stage(context) else _plain(context),
+      if (scene_supported && !scene_failed)
+        _stage(context)
+      else
+        Padding(padding: side + EdgeInsets.only(bottom: phone ? 24 : 0), child: _plain(context)),
     ]);
   }
 
@@ -330,11 +336,13 @@ class _SimulatorPageState extends State<SimulatorPage> {
 
   Widget _stage(BuildContext context) {
     final screen = MediaQuery.sizeOf(context);
-    final insets = MediaQuery.paddingOf(context);
+    final phone = screen.width < 700;
+    // inset asli layar; di sini MediaQuery sudah dipotong SafeArea milik Shell
+    final insets = MediaQueryData.fromView(View.of(context)).padding;
     // tinggi tetap selama dipakai, supaya adegan tidak melompat saat hasil keluar
-    // HP: sisa layar setelah pita harga, judul, bar bawah, dan jarak tepi
-    final height = screen.width < 700
-        ? (screen.height - insets.vertical - 238).clamp(440.0, 900.0)
+    // HP: sampai tepi bawah layar, di bawah pita harga (46) dan judul (48), plus dua jarak 8
+    final height = phone
+        ? (screen.height - insets.top - 110).clamp(440.0, 1100.0)
         : (screen.height - 230).clamp(520.0, 700.0);
     if (screen.width != stage_size.width || height > stage_size.height) stage_size = Size(screen.width, height);
     final summary = result == null ? null : result_summary(result!);
@@ -342,11 +350,13 @@ class _SimulatorPageState extends State<SimulatorPage> {
       liveRegion: true,
       label: running ? 'Running simulation' : summary,
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(radius),
+        borderRadius: BorderRadius.circular(phone ? 0 : radius),
         child: SizedBox(
           height: stage_size.height,
           child: Office3d(
             key: stage_key,
+            // bagian bawah adegan yang tertutup bar: monitor berhenti di atasnya
+            inset: phone ? 56 + insets.bottom + 24 : 0,
             running: running,
             progress: progress,
             result: result == null ? null : {...result!, 'tickers': result_tickers},

@@ -85,6 +85,20 @@ def test_store_articles_is_idempotent(db):
 
 
 @needs_db
+def test_articles_sharing_a_url_are_both_stored(db):
+    from worker.news import store_articles
+
+    seed_stocks(db)
+    published = datetime(2026, 12, 2, 15, 0, tzinfo=timezone.utc)
+    first = article("1", "Apple unveils new chip", ["AAPL"], published)
+    second = article("2", "Microsoft raises dividend", ["MSFT"], published)
+    second["url"] = first["url"]
+    new_count, _ = store_articles([first, second])
+    assert new_count == 2
+    assert count(db, "select count(*) from headlines") == 2
+
+
+@needs_db
 def test_wednesday_article_is_stored_with_thursday_sentiment_day(db):
     from worker.news import store_articles
 

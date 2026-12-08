@@ -581,3 +581,27 @@
 ## 2026-12-08 (push putaran ketiga)
 
 - Frontend dan dokumen di-commit terpisah lalu di-push ke origin/torbob atas permintaan pengguna, tanpa co-author. Tidak ikut: app/anti-slop/.
+
+## 2026-12-08 (bintang watchlist kuning)
+
+- File: lib/theme.dart, lib/widgets/market.dart, DESIGN.md. Belum di-commit.
+
+## 2026-12-08 (popup berita harian berefek kaca)
+
+- File: lib/widgets/day_news.dart, DESIGN.md. Belum di-commit.
+
+## 2026-12-08 (bar bawah HP: blur bertingkat)
+
+- Bar bawah tanpa latar pekat; blur menguat ke bawah dengan tepi atas memudar; isi menggulir di belakangnya.
+- File: lib/main.dart, DESIGN.md.
+- Terbuka: belum dilihat di browser/HP; kinerja blur di HP belum diukur; belum di-commit.
+
+## 2026-12-08 (blur bertingkat sungguhan di bar HP; skeleton loading)
+
+- Bar bawah HP memakai progressive blur (web: CSS backdrop-filter + mask; app: lapisan tipis). Semua spinner dan teks "Loading" diganti kerangka.
+- File: lib/widgets/{progressive_blur*, skeleton}.dart (baru), main.dart, common, market, pulse, compare, day_news, features/*, web/office3d/index.html, tes, DESIGN.md.
+- Terbuka: blur di Android/iOS dan HP asli belum dilihat; belum di-commit.
+
+## 2026-12-08 (push putaran keempat)
+
+- Frontend dan dokumen di-commit terpisah lalu di-push ke origin/torbob atas permintaan pengguna, tanpa co-author. Tidak ikut: app/anti-slop/.

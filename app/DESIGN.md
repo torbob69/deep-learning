@@ -80,7 +80,7 @@ A market dashboard for Indonesian retail investors, read at night when the US ma
 - Panel order: search (left aligned, max 420px), price ticker, content (max 1400px on News, 1160px elsewhere).
 
 **Phone (< 700px)**
-- No app bar: the ticker is at the top, the page title sits under it with the search button beside it (the stock page puts back on its own row above the name, and search after the star). Bottom bar with icons only (Phosphor; names stay as tooltips and screen-reader labels) and a "More" sheet. Search opens in a dialog.
+- No app bar: the ticker is at the top, the page title sits under it with the search button beside it (the stock page puts back on its own row above the name, and search after the star). Bottom bar with icons only (Phosphor; names stay as tooltips and screen-reader labels) and a "More" sheet. The bar has no fill or line of its own: content scrolls behind it under a true progressive blur that starts at nothing 48px above the icons and grows downwards (web: stacked CSS backdrop-filter layers with gradient masks; app: thin stepped layers), with only a light tint (at most 55%) so the blur stays visible. Search opens in a dialog.
 
 **Pages:** News, Markets, Sectors, Movers, Watchlist, Simulator, Check, Learn, and stock detail.
 
@@ -92,12 +92,13 @@ A market dashboard for Indonesian retail investors, read at night when the US ma
 - **Buttons:** 40px high, 8px corners, 15px medium. Primary solid violet, secondary outlined. No ripple.
 - **Fields:** outlined 1px, label above. No floating labels, switches or chips. Forms at most 720px.
 - **Stock lists** are tables with column headers. Sparklines are neutral grey, so a month trend never contradicts the coloured daily change beside it. The 8-hour news column shows the signed score.
+- **Watchlist star:** filled yellow `#FFC83D` when watched, grey outline otherwise (user decision).
 - **Company logos** are circles (`assets/logos`; trademarks of their owners, used only to identify the stock).
 - **News item:** two lines. Tickers, time, the signed model score in the sentiment colour, flag button; then the headline (17px, lead 22px, line height 1.45) in the same colour: green positive, red negative, white neutral. No sentiment word, arrow or chip in the list; the word lives in the score's tooltip and the correction dialog. Company and source live in tooltips.
 - **Charts on News:** line trends with a faint fill to the dashed zero line (no glow), an end dot, no grid or value axis, and a floating label on hover. Other charts keep their grid, with ticks on round numbers, and one line below: values while hovering, otherwise the legend.
 - **Sector heatmap:** one block split by 1px lines, no animation, no dimming, never a border. Selection is the violet fill.
 - **Price ticker:** frosted glass (blur 18, 50% surface, light top and bottom edge) floating over the content, on every page.
-- **Search:** pages, stocks and today's news. Its suggestion panel, the ticker and the News sort menu are the only glass surfaces (blur 22, 62% surface, 12% white edge).
+- **Search:** pages, stocks and today's news. Its suggestion panel, the ticker, the News sort menu and the day news popup and the phone bottom bar are the only glass surfaces (blur 22, 62% surface, 12% white edge).
 - **Copy:** explain only what a number cannot say by itself. No filler subtitles. Do explain what would otherwise look like a bug: stop-loss distances capped at 25% or floored at 3%, and which close each figure is measured from (`p0_day`): the price range from the close before the forecast, with a warning when a newer price exists; stop-loss from the latest close. Internal terms such as κ go in tooltips.
 - **Disclaimer:** no persistent banner; the sentence lives in Learn > Limitations. This differs from PLAN.md section 5.
 
@@ -107,7 +108,7 @@ Wide (900px and up): on the left one large price chart with the forecast band, t
 
 - **Price chart** (`lib/widgets/price_chart.dart`, own CustomPainter): candlesticks (rising hollow, falling filled) with volume, 1W/1M/3M/6M, MA 20/50, crosshair with price and date tags, OHLC legend that follows it, wheel or pinch zoom, drag pan, double click reset, keyboard arrows.
 - **Compare** (`lib/widgets/compare.dart`): the "Compare" button in the stock header picks up to 3 other stocks. While comparing, the candlestick chart is replaced by percent change since the first visible day (1W to 6M) with a table (last, 1 day, range change, daily volatility, sentiment), then 30-day sentiment and estimated daily volatility lines for the same stocks; comparing uses one full-width panel: the tabbed side panel and the single-stock blocks are hidden meanwhile. Line colours: violet (this stock), white, amber `#F0B95A`, sky `#5BB8E8`; never green or red, always with the ticker beside the colour.
-- **Day news popup** (`lib/widgets/day_news.dart`): hovering or tapping a day on a sentiment chart (stock page and News) lists that day's headlines. Needs `GET /news/today?day=`; never show another day's news.
+- **Day news popup** (`lib/widgets/day_news.dart`): hovering or tapping a day on a sentiment chart (stock page and News) lists that day's headlines on a glass card. Needs `GET /news/today?day=`; never show another day's news.
 
 ### Headline Check
 
@@ -132,6 +133,8 @@ The whole task happens inside one three.js trading floor (`web/office3d`) of fix
 - The plain Flutter form and text result are only the fallback when the scene cannot load.
 
 ## 7. Motion
+
+- Loading shows a skeleton shaped like the content (`lib/widgets/skeleton.dart`), pulsing gently; never a spinner or a "Loading…" line. Static with reduced motion.
 
 - No looping decoration on the data pages.
 - Otherwise motion marks a change of state: content fades in, tab colour, watch star scales, detail page fades in with the logo, charts draw once.

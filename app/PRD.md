@@ -120,6 +120,15 @@ Semua respons JSON, angka persen dalam pecahan (0,025 = 2,5%), tanggal `YYYY-MM-
   "score": -0.84, "confidence": 0.88, "inference_ms": 142,
   "stock": { "ticker": "NVDA", "s_today": 0.28, "n_today": 3, "s_with_headline": 0.01 } }
 
+// GET /news/today?day=2026-12-03&ticker=NVDA&sector=Technology   (semua parameter opsional)
+// day = sentiment_day (YYYY-MM-DD, tanggal tidak valid → 422); tanpa day = hari sentimen yang sedang berjalan.
+// Hari tanpa headline (termasuk akhir pekan dan libur bursa) → "items": []. updated_at = fetch berita terakhir,
+// bukan milik day. Terbaru dulu, dibatasi 300 baris pasangan headline-ticker.
+{ "sentiment_day": "2026-12-03", "updated_at": "2026-12-04T15:00:00Z",
+  "items": [ { "id": 7, "title": "...", "url": "https://...", "source": "fiscal.ai",
+               "published_at": "2026-12-02T20:00:00Z", "label": "positive", "score": 0.5,
+               "confidence": 0.8, "tickers": ["NVDA"] } ] }
+
 // GET /stocks/NVDA/range?h=5&level=0.8
 { "ticker": "NVDA", "as_of_day": "2026-12-04", "p0": 185.0, "p0_day": "2026-12-03", "h": 5, "level": 0.8,
   "kappa": 1.21, "sigma_h": 0.0559, "low": 172.2, "high": 198.7, "low_accuracy": false }

@@ -484,3 +484,46 @@
 
 - Backend, frontend, dokumen, dan laporan evaluasi label di-commit terpisah lalu di-push ke origin/torbob atas permintaan pengguna, tanpa co-author.
 - Tidak ikut: app/anti-slop/. Terbuka: API perlu `docker compose up -d --build api`.
+
+## 2026-12-08 (lima perbaikan: 3D, halaman saham, grafik, Check, garis)
+
+- Sub-agent Sonnet: adegan 3D diperhalus; halaman saham jadi tab + grafik candlestick; popup berita per hari; /news/today menerima `day`; Check didesain ulang. Garis horizontal dihapus di semua halaman.
+- File: web/office3d/{office, result}.js + index.html, lib/widgets/{price_chart, day_news}.dart (baru), charts, pulse, common, market, lib/features/*, data/api.dart, main.dart, tes, backend read.py + test_api.py, PRD.md, DESIGN.md.
+- Terbuka: API perlu `docker compose up -d --build api`; adegan 3D di aplikasi terukur median 30 ms per frame (dulu 17), penyebab belum diketahui; popup berita belum dilihat dengan data asli; belum di-commit.
+
+## 2026-12-08 (filter berita, warna sektor, Check; 3D tertunda)
+
+- News: filter sentimen dan urut skor. Petak sektor hijau/merah diredam (#1E5645/#7C3440), ungu saat dipilih. Check: tanpa placeholder dan slot kosong.
+- Terbuka: tiket order tanpa fade dan aktivitas bot (agen 3D gagal karena batas pemakaian); ketebalan teks menunggu pilihan dari scratchpad; DESIGN.md/PRODUCT.md belum diperbarui; belum di-commit.
+
+## 2026-12-08 (ketebalan C, dokumen diperbarui, agen 3D dilanjutkan)
+
+- Judul 450, judul bagian/label 500, headline biasa 400, tidak ada 600. DESIGN.md dan PRODUCT.md disesuaikan (petak sektor hijau/merah, Check, filter News).
+- File: lib/theme.dart, widgets/common.dart, features/headline_check.dart, main.dart, web/office3d/{index.html, result.js}, DESIGN.md, PRODUCT.md.
+- Terbuka: tiket order tanpa fade dan aktivitas bot sedang dikerjakan sub-agent; belum di-commit.
+
+## 2026-12-08 (keterangan petak sektor dihapus)
+
+- Teks "tap to filter · green positive..." di News dihapus. File: lib/features/news.dart. Belum di-commit.
+
+## 2026-12-08 (bot beraktivitas saat menganggur, tiket tanpa fade)
+
+- Sub-agent Sonnet: tiket order tanpa transisi dan tanpa salinan ganda; bot punya aktivitas acak sendiri-sendiri, termasuk berjalan dan mengobrol.
+- File: web/office3d/{office.js, index.html}, DESIGN.md.
+- Terbuka: belum dilihat di GPU/HP asli; satu senggolan lengan sesaat masih ada; belum di-commit.
+
+## 2026-12-08 (Check: jeda anti-spam)
+
+- Penilaian headline berjeda minimum 1,5 s dengan animasi kata, lalu jeda 3 s sebelum boleh kirim lagi (tombol, pintasan, contoh).
+- File: lib/features/headline_check.dart, test/check_test.dart.
+- Terbuka: belum di-commit.
+
+## 2026-12-08 (saran fitur tambahan)
+- Memberi daftar saran fitur gaya aplikasi saham (kalender earnings, status bursa WIB, compare, portofolio lokal, 52 minggu, korelasi, track record rentang, konversi rupiah); belum ada yang diputuskan.
+- Files changed: MEMORY.md
+- Open: user pilih fitur; yang menyentuh "di luar scope" PRD (rupiah, akurasi) perlu persetujuan sebelum PRD diubah.
+
+## 2026-12-08 (commit terpisah dan push, putaran kedua)
+
+- Backend, frontend, dan dokumen di-commit terpisah lalu di-push ke origin/torbob atas permintaan pengguna, tanpa co-author.
+- Tidak ikut: app/anti-slop/. Terbuka: API perlu `docker compose up -d --build api`.

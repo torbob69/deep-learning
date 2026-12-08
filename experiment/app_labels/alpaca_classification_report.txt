@@ -1,0 +1,134 @@
+LAPORAN KLASIFIKASI DeBERTa PADA HEADLINE ALPACA
+============================================================
+Model            : deberta-v3-base_E_combined_seed45_cw_ls0.1
+Jendela berita   : 2026-04-29 s/d 2026-12-07 (UTC)
+Saham            : 50
+Artikel diambil  : 15179  (unik per source_id: 15179)
+
+Distribusi prediksi pada SEMUA headline Alpaca unik
+  negative :   1643  (10.8%)
+  neutral  :  11430  (75.3%)
+  positive :   2106  (13.9%)
+
+Perbandingan dengan label pembanding (labels_100.csv)
+  Headline berlabel yang ditemukan di hasil Alpaca: 100 dari 100
+  Label pembanding dibuat AI (annotator = claude), BUKAN manusia.
+  human_verified kosong di semua baris.
+
+              precision    recall  f1-score   support
+
+    negative      0.500     0.444     0.471         9
+     neutral      0.880     0.857     0.868        77
+    positive      0.588     0.714     0.645        14
+
+    accuracy                          0.800       100
+   macro avg      0.656     0.672     0.661       100
+weighted avg      0.805     0.800     0.801       100
+
+Confusion matrix (baris = label pembanding, kolom = prediksi):
+              pred  neg  pred  neu  pred  pos
+label  neg          4         5         0
+label  neu          4        66         7
+label  pos          0         4        10
+
+Daftar headline berlabel yang cocok:
+  [neutral  | pred neutral  0.821] PepsiCo Launches 2026 IMPACT Edition of Greenhouse Program in Asia Pacific
+  [neutral  | pred neutral  0.806] Project Farma Expands PMIS Offering with Oracle Primavera Cloud
+  [neutral  | pred neutral  0.747] TP-Link and Home Depot Announce Partnership for Exclusive Tapo Smart Home Camera Bundles
+  [neutral  | pred negative 0.655] Hong Kong Monetary Authority Issues Alert Regarding Fraudulent Mastercard Website   <-- beda
+  [positive | pred positive 0.954] UBS Raises Price Target for Newmont Corporation
+  [neutral  | pred neutral  0.811] Visier Launches Integration with Microsoft Viva Glint
+  [neutral  | pred neutral  0.819] Suki Integrates 'Ask' Feature with Oracle Health
+  [neutral  | pred neutral  0.808] Duke Energy Files for 13% Residential Rate Increase in Indiana
+  [positive | pred positive 0.901] Lockheed Martin Awarded $200.8 Million U.S. Navy Contract for Training Support Services
+  [neutral  | pred neutral  0.650] Citigroup Adjusts Price Target on Starbucks to $112
+  [neutral  | pred neutral  0.805] Walmart Debuts Program to Streamline Distribution Network
+  [neutral  | pred positive 0.564] Verizon Enhances 'Unlimited Ultimate' Plan with New Value-Added Features   <-- beda
+  [neutral  | pred positive 0.467] Coca-Cola India Expands Festive Brand Experiences Across Maharashtra   <-- beda
+  [neutral  | pred neutral  0.720] Boeing Recognized as 2026 Partner of the Year by Washington State Association of College Trustees
+  [neutral  | pred neutral  0.817] Maverick Medical AI Integrates CodeAgent with Microsoft Dragon Copilot
+  [neutral  | pred neutral  0.830] Chevron Reports Second Quarter 2026 Financial Results
+  [neutral  | pred neutral  0.820] Goldman Sachs & Co. LLC Acts as Financial Advisor to CBIZ
+  [neutral  | pred neutral  0.821] Bush's Beans Launches Limited-Edition Summer Flavors at Walmart
+  [neutral  | pred neutral  0.808] Goldman Sachs Alternatives Leads $65 Million Series C Funding for Sage
+  [neutral  | pred negative 0.961] Bernstein Research Adjusts Price Target for Merck KGaA   <-- beda
+  [neutral  | pred negative 0.484] BMO Capital Adjusts Price Target on NextEra Energy to $96   <-- beda
+  [neutral  | pred neutral  0.823] Duke Energy Foundation Launches $175,000 Main Street Revitalization Grant Program in South Carolina
+  [positive | pred neutral  0.620] Boeing Awarded $197.3 Million US Special Operations Aircraft Contract   <-- beda
+  [neutral  | pred neutral  0.791] Cadence and Intel Foundry Expand Collaboration for 14A Process Technology
+  [neutral  | pred positive 0.463] Intel QAT Technology Reduces VMware vMotion Migration Time by 25%   <-- beda
+  [neutral  | pred neutral  0.782] Quisitive Expands Manufacturing Focus with New Leadership
+  [neutral  | pred neutral  0.821] Johnson & Johnson to Participate in the Deutsche Bank 2026 Healthcare Summit
+  [neutral  | pred neutral  0.815] Premio Inc. Joins Intel U.S. Channel Board of Advisors
+  [neutral  | pred neutral  0.828] Apple Announces New Music Venue 'Apple Music Hall' in London
+  [neutral  | pred negative 0.635] Goldman Sachs Adjusts Price Target on Nike to $38   <-- beda
+  [neutral  | pred positive 0.511] Goldman Sachs Adjusts Price Target on Booking Holdings to $225   <-- beda
+  [neutral  | pred neutral  0.728] Amazon Announces €15 Billion Investment in France
+  [positive | pred positive 0.950] TD Cowen Upgrades Starbucks to Buy and Raises Price Target
+  [neutral  | pred neutral  0.812] Perspective Therapeutics Enters Cancer Clinical Trial Collaboration With Merck
+  [positive | pred positive 0.957] BMO Capital Maintains Buy Rating and $93 Price Target for NextEra Energy
+  [neutral  | pred neutral  0.822] Walmart Partners with P&G and Matthew 25: Ministries for Disaster Relief in West Virginia
+  [neutral  | pred neutral  0.674] ConocoPhillips Joins Agreement to Advance Pathways Carbon Capture Project
+  [neutral  | pred neutral  0.738] Broadcom Expands Wi-Fi 8 Portfolio with New Integrated SoC Trio
+  [positive | pred neutral  0.815] NextEra Energy Resources Selected for 'Project Star' Infrastructure Initiative   <-- beda
+  [positive | pred positive 0.957] BofA Securities Raises Walmart Price Target to $139
+  [neutral  | pred neutral  0.808] Meta Announces Unified 'Meta Account' System for Simplified Cross-Platform Management
+  [negative | pred neutral  0.823] Consortium Led by Stripe and Advent International Abandons Acquisition Pursuit of PayPal   <-- beda
+  [neutral  | pred neutral  0.821] Denny's Partners with The Coca-Cola Company for 'Match Day Getaway' Sweepstakes
+  [neutral  | pred neutral  0.826] Eli Lilly Enters Asset Sale Agreement with Sangamo Therapeutics
+  [neutral  | pred neutral  0.824] Bank of America Convenes Global Leaders for Breakthrough Technology Dialogue
+  [neutral  | pred positive 0.954] NUE Power Corp. Upgrades to the OTCQB Venture Market   <-- beda
+  [neutral  | pred neutral  0.819] Taiwan's PTI to Invest $400 Million in Packaging Venture with Broadcom
+  [neutral  | pred neutral  0.819] Out of the Woods XL Tote Trio Launches at Costco
+  [negative | pred negative 0.980] JPMorgan Chase and Citigroup Sued by HY Energy Over Funds Transfer
+  [neutral  | pred neutral  0.791] Eli Lilly Funds Vanderbilt Health AI Project for Alzheimer's Care
+  [negative | pred neutral  0.782] Lockheed Martin F-35 Aircraft Crashes Near San Diego   <-- beda
+  [neutral  | pred positive 0.520] McDonald's UK & Ireland Expands Permanent McCrispy Menu   <-- beda
+  [neutral  | pred positive 0.885] Botim Money and Mastercard Expand Strategic Partnership in the UAE   <-- beda
+  [neutral  | pred neutral  0.821] Visa Collaborates with Brale for Stablecoin Settlement Proof of Concept
+  [positive | pred neutral  0.540] Barclays Adjusts Price Target on Nucor to $306 From $295   <-- beda
+  [neutral  | pred neutral  0.451] Barclays Adjusts Occidental Petroleum Price Target to $75
+  [neutral  | pred neutral  0.813] Meta Expands Louisiana Data Center Infrastructure and Energy Agreements
+  [neutral  | pred neutral  0.830] Boeing, Lockheed, and Honeywell CEOs Meet with President Trump to Discuss Weapons Production
+  [neutral  | pred neutral  0.792] Intel Joins OCUDU Ecosystem Foundation to Support Open Source RAN
+  [neutral  | pred neutral  0.818] Nemetschek Group to Showcase AI-Driven AEC/O Workflows at AIA Conference 2026
+  [neutral  | pred neutral  0.823] JPMorgan Chase and Citigroup Assisting PayPo with Potential IPO
+  [neutral  | pred neutral  0.813] Disney+ Launches Star Wars Day Platform Takeover
+  [positive | pred positive 0.951] NVIDIA Recognized as a Leader in Gartner Supply Chain Top 25
+  [neutral  | pred neutral  0.814] Apple Opposes EU Efforts to Force Google to Share AI Access
+  [neutral  | pred neutral  0.686] TD Cowen Adjusts Price Target on Johnson & Johnson to $300
+  [neutral  | pred neutral  0.820] Fly By Jing Launches Exclusive Hot Sauce Gift Set at Walmart
+  [neutral  | pred neutral  0.817] Johnson & Johnson Declares Cash Dividend for Shareholders
+  [neutral  | pred neutral  0.827] Tesla and SpaceX Announce 'Terafab' Semiconductor Fabrication Project in Texas
+  [negative | pred negative 0.980] Attorneys Investigate Netflix Over Data Privacy Practices
+  [negative | pred neutral  0.812] Bank of America Withdraws from Moonshot AI Hong Kong IPO Talks   <-- beda
+  [negative | pred negative 0.978] Meta Platforms Experiences Global Service Outage
+  [positive | pred neutral  0.751] Eli Lilly Successfully Challenges SkinnyRx Advertising Claims   <-- beda
+  [neutral  | pred neutral  0.822] Duke Energy Updates 2026 Earnings Guidance and Outlines Long-Term Growth Strategy
+  [neutral  | pred neutral  0.776] McDonald's Korea Launches New Caramel Popcorn McFlurry
+  [positive | pred positive 0.576] Bernstein Adjusts Price Target on Freeport-McMoRan to $58.50 From $53.50
+  [neutral  | pred neutral  0.726] Mayo Clinic and Microsoft Announce Strategic Collaboration for Healthcare AI
+  [positive | pred positive 0.957] Eli Lilly Announces Positive Phase 3 Results for Retatrutide
+  [neutral  | pred neutral  0.822] Apple Plans to Integrate Apple Maps Into Ford's Universal Electric Vehicle Platform in 2027
+  [neutral  | pred neutral  0.807] Mastercard and Masraff Launch AI-Powered Expense Management Solution in Turkey
+  [negative | pred neutral  0.509] U.S. Supreme Court Denies Eli Lilly's Petition for Certiorari in False Claims Act Case   <-- beda
+  [neutral  | pred neutral  0.811] McDonald's Korea Launches Seasonal Wasabi Seafood Burgers
+  [neutral  | pred neutral  0.811] Indosat Ooredoo Hutchison and NVIDIA Partner to Launch Zankore AI Platform
+  [neutral  | pred neutral  0.806] Oracle Partners with Saudi Telecoms Operator STC for Sovereign AI
+  [neutral  | pred neutral  0.819] Kreate Launches HDX Vista Stack and Defender Storage Collections at The Home Depot
+  [neutral  | pred neutral  0.824] NVIDIA CEO Jensen Huang Confirms $200 Billion CPU Market Forecast Includes China
+  [neutral  | pred neutral  0.788] Mastercard Partners with VEON to Expand Financial Services in Emerging Markets
+  [neutral  | pred neutral  0.824] Lockheed Martin Launches '25Forward' Initiative
+  [positive | pred positive 0.510] UBS Adjusts Price Target on Nucor to $256 From $224
+  [neutral  | pred neutral  0.819] Meta Releases New Open-Weight AI Model and Collaborates with Apple
+  [neutral  | pred neutral  0.826] Amazon Announces 2027 Fulfillment Fee Adjustments for Marketplace Sellers
+  [neutral  | pred neutral  0.821] AMD Ventures Participates in $140 Million Funding Round for Quantum Startup Riverlane
+  [neutral  | pred neutral  0.821] Merck Files Japanese Marketing Application for Zepzelca
+  [positive | pred positive 0.950] RBC Forecasts Eli Lilly Q3 Sales Beat and FY26 Guidance Upgrade
+  [neutral  | pred neutral  0.811] Chevron Expands Stake in Venezuelan Joint Ventures
+  [negative | pred negative 0.542] Jefferies Adjusts Price Target on Newmont to $149 From $155
+  [neutral  | pred neutral  0.646] Edible Garden Expands Fresh Herb Distribution to Walmart in Mid-Atlantic Region
+  [neutral  | pred neutral  0.811] Headwater Gold Identifies 'Meridian Zone' at Newmont-Funded Lodestar Project
+  [neutral  | pred neutral  0.792] Mastercard Partners with NordVPN to Offer Cybersecurity Benefits to Cardholders
+  [negative | pred neutral  0.825] German Antitrust Authority Issues Preliminary Assessment on PayPal Merchant Terms   <-- beda
+  [neutral  | pred neutral  0.818] ConocoPhillips Explores Potential Sale of Permian Basin Assets

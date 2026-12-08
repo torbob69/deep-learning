@@ -6,6 +6,7 @@ import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/logo.dart';
 import '../widgets/market.dart';
+import '../widgets/skeleton.dart';
 
 /// Judul kolom tabel saham; lebarnya harus sama dengan StockRow.
 class StockHeader extends StatelessWidget {
@@ -83,7 +84,7 @@ class StockRow extends StatelessWidget {
               builder: (context, snapshot) {
                 if (snapshot.hasError) return Text('price failed to load', style: text.bodySmall, textAlign: TextAlign.right);
                 final closes = [for (final row in snapshot.data ?? const []) (row['close'] as num).toDouble()];
-                if (closes.length < 2) return const SizedBox(height: 32);
+                if (closes.length < 2) return snapshot.hasData ? const SizedBox(height: 32) : Skeleton.block(28);
                 final quote = Quote(ticker, closes);
                 return Row(spacing: 8, children: [
                   // netral: tren 1 bulan tidak boleh berlawanan warna dengan perubahan harian di sebelahnya
@@ -133,6 +134,7 @@ class _StocksPageState extends State<StocksPage> {
           TextTab(short_sector(name), selected: sector == name, on_tap: () => setState(() => sector = name)),
       ]),
       Loader<(List<dynamic>, Map<String, dynamic>)>(
+        skeleton: Skeleton.rows(8),
         load: load,
         builder: (context, data) {
           final (stocks, live) = data;

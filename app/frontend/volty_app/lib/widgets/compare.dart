@@ -9,6 +9,7 @@ import 'charts.dart';
 import 'common.dart';
 import 'logo.dart';
 import 'price_chart.dart';
+import 'skeleton.dart';
 
 const max_compare = 3;
 
@@ -150,6 +151,7 @@ class _CompareViewState extends State<CompareView> {
   Widget build(BuildContext context) {
     return Loader<(List<List<Candle>>, List<dynamic>)>(
       key: ValueKey(widget.tickers.join(',')),
+      skeleton: Skeleton.block(widget.height),
       load: load,
       builder: (context, data) => _content(context, data.$1, data.$2),
     );
@@ -219,6 +221,7 @@ class _CompareViewState extends State<CompareView> {
       _table(context, candles, infos, lines),
       Loader<(List<List<dynamic>>, List<List<dynamic>>)>(
         key: ValueKey('extra-${widget.tickers.join(',')}'),
+        skeleton: Skeleton.block(170),
         load: load_extra,
         builder: (context, data) => _extra(context, data.$1, data.$2, days),
       ),

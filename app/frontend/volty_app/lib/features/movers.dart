@@ -6,6 +6,7 @@ import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/logo.dart';
 import '../widgets/market.dart';
+import '../widgets/skeleton.dart';
 
 const _count = 10;
 
@@ -69,6 +70,7 @@ class _MoversPageState extends State<MoversPage> {
       ('Top losers', losers, () => setState(() => losers = true)),
     ],
     Loader<List<Quote>>(
+      skeleton: Skeleton.rows(8),
       load: load_quotes,
       builder: (context, quotes) {
         final sorted = [...quotes]..sort((a, b) => b.change.compareTo(a.change));
@@ -112,6 +114,7 @@ class _MoversPageState extends State<MoversPage> {
       ('Calmest', calmest, () => setState(() => calmest = true)),
     ],
     Loader<List<(String, double, String?)>>(
+      skeleton: Skeleton.rows(8),
       load: load_volatility,
       builder: (context, rows) => LayoutBuilder(
         builder: (context, constraints) {

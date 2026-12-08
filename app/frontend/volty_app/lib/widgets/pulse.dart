@@ -7,6 +7,7 @@ import 'charts.dart';
 import 'common.dart';
 import 'day_news.dart';
 import 'market.dart';
+import 'skeleton.dart';
 
 /// (hari, rata-rata perubahan sejak hari pertama) dari semua saham, bobot sama.
 List<(String, double)> average_change(List<Quote> quotes) {
@@ -60,8 +61,9 @@ class MarketPulse extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 16, children: [
-      Loader<List<Quote>>(refresh: refresh, load: load_quotes, builder: _trend),
-      Loader<List<(String, double, int)>>(refresh: refresh, load: load_sentiment, builder: _sentiment),
+      Loader<List<Quote>>(refresh: refresh, load: load_quotes, builder: _trend, skeleton: Skeleton.block(170)),
+      Loader<List<(String, double, int)>>(
+          refresh: refresh, load: load_sentiment, builder: _sentiment, skeleton: Skeleton.block(170)),
     ]);
   }
 

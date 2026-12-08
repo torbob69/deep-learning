@@ -12,6 +12,7 @@ import '../widgets/day_news.dart';
 import '../widgets/logo.dart';
 import '../widgets/market.dart';
 import '../widgets/price_chart.dart';
+import '../widgets/skeleton.dart';
 
 const horizons = {1: '1 day', 5: '1 week', 10: '2 weeks', 21: '1 month', 63: '3 months'};
 const profile_labels = {'conservative': 'Conservative', 'moderate': 'Moderate', 'aggressive': 'Aggressive'};
@@ -103,7 +104,11 @@ class _StockDetailPageState extends State<StockDetailPage> {
   Widget build(BuildContext context) {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 20, children: [
       _hero(context),
-      Loader<dynamic>(refresh: refresh, load: load_info, builder: (context, info) => _body(context, info)),
+      Loader<dynamic>(
+          refresh: refresh,
+          load: load_info,
+          builder: (context, info) => _body(context, info),
+          skeleton: Skeleton.block(420)),
     ]);
   }
 
@@ -155,7 +160,7 @@ class _StockDetailPageState extends State<StockDetailPage> {
               }));
         }
         if (!prices.hasData) {
-          return SizedBox(height: height, child: const Center(child: Text('Loading prices…')));
+          return Skeleton.block(height);
         }
         return FutureBuilder<List<dynamic>>(
           future: ranges,
@@ -199,6 +204,7 @@ class _StockDetailPageState extends State<StockDetailPage> {
   Widget _news(bool wide) {
     final list = Loader<dynamic>(
       refresh: refresh,
+      skeleton: Skeleton.news(3),
       load: () => Api.get('/news/today', {'ticker': widget.ticker}),
       builder: (context, data) => NewsList(data['items'] as List),
     );
@@ -224,7 +230,7 @@ class _StockDetailPageState extends State<StockDetailPage> {
         future: ranges,
         builder: (context, forecast) {
           if (forecast.hasError) return ErrorBox(forecast.error!, on_retry: choose_range);
-          if (!forecast.hasData) return const Text('Calculating the range…');
+          if (!forecast.hasData) return Skeleton.lines(4);
           return FutureBuilder<List<Candle>>(
             future: candles,
             builder: (context, prices) => Opacity(
@@ -301,6 +307,7 @@ class _StockDetailPageState extends State<StockDetailPage> {
       '−1 negative to +1 positive, as of 09:00 New York. Point at or tap a day to read its news.',
       Loader<dynamic>(
         refresh: refresh,
+        skeleton: Skeleton.block(180),
         load: () => Api.get('$path/sentiment', {'days': '30'}),
         builder: (context, data) {
           final series = data['series'] as List;
@@ -419,6 +426,7 @@ class _StockDetailPageState extends State<StockDetailPage> {
                 Text('${levels[meter['level']]} compared with ${widget.ticker}’s past year', style: text.titleMedium),
               Loader<dynamic>(
                 refresh: refresh,
+                skeleton: Skeleton.block(150),
                 load: () => Api.get('$path/volatility'),
                 builder: (context, data) {
                   final series = data['series'] as List;

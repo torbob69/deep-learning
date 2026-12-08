@@ -11,6 +11,7 @@ import '../theme.dart';
 import 'common.dart';
 import 'logo.dart';
 import 'motion.dart';
+import 'skeleton.dart';
 
 class Quote {
   Quote(this.ticker, this.closes, [this.days = const []]);
@@ -122,7 +123,7 @@ class WatchStar extends StatelessWidget {
             transitionBuilder: (child, animation) =>
                 ScaleTransition(scale: Tween(begin: 0.6, end: 1.0).animate(animation), child: child),
             child: Icon(watched ? Icons.star : Icons.star_border,
-                key: ValueKey(watched), size: size, color: watched ? primary_strong : muted),
+                key: ValueKey(watched), size: size, color: watched ? star_color : muted),
           ),
           onPressed: () => Api.toggle_watch(ticker),
         );
@@ -374,12 +375,10 @@ class _TickerTapeState extends State<TickerTape> with SingleTickerProviderStateM
         builder: (context, snapshot) {
           final data = snapshot.data;
           if (data == null) {
-            return Center(
-              child: Text(
-                snapshot.hasError ? 'Prices could not be loaded' : 'Loading prices…',
-                style: text.bodySmall!.copyWith(color: Colors.white),
-              ),
-            );
+            if (snapshot.hasError) {
+              return Center(child: Text('Prices could not be loaded', style: text.bodySmall!.copyWith(color: Colors.white)));
+            }
+            return Padding(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13), child: Skeleton.block(18));
           }
           return Row(
             children: [

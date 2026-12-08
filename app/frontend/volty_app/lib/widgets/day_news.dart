@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math';
+import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -8,6 +9,7 @@ import '../data/api.dart';
 import '../data/format.dart';
 import '../theme.dart';
 import 'common.dart';
+import 'skeleton.dart';
 
 typedef PickDay = void Function(int index, double x);
 
@@ -254,49 +256,59 @@ class _DayNewsState extends State<_DayNews> {
     return Semantics(
       container: true,
       label: 'News of ${date_label(widget.day)}',
-      child: Material(
-        color: surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius), side: const BorderSide(color: border)),
-        clipBehavior: Clip.antiAlias,
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Padding(
-            padding: const EdgeInsets.only(left: 14, right: 4, top: 4),
-            child: Row(children: [
-              Expanded(child: Text(date_label(widget.day), style: text.titleMedium)),
-              IconButton(
-                  tooltip: 'Close (Esc)',
-                  iconSize: 18,
-                  color: muted,
-                  icon: const Icon(Icons.close),
-                  onPressed: widget.on_close),
+      // kaca yang sama dengan saran pencarian, supaya grafik di belakangnya tetap terasa
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(radius),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+          child: Material(
+            color: surface.withValues(alpha: 0.62),
+            shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(radius), side: BorderSide(color: Colors.white.withValues(alpha: 0.12))),
+            clipBehavior: Clip.antiAlias,
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Padding(
+                padding: const EdgeInsets.only(left: 14, right: 4, top: 4),
+                child: Row(children: [
+                  Expanded(child: Text(date_label(widget.day), style: text.titleMedium)),
+                  IconButton(
+                      tooltip: 'Close (Esc)',
+                      iconSize: 18,
+                      color: muted,
+                      icon: const Icon(Icons.close),
+                      onPressed: widget.on_close),
+                ]),
+              ),
+              Flexible(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(6, 0, 6, 8),
+                  child: FutureBuilder<List<dynamic>?>(
+                    future: news,
+                    builder: (context, snapshot) {
+                      Widget note(String value) =>
+                          Padding(padding: const EdgeInsets.fromLTRB(8, 4, 8, 8), child: Text(value, style: text.bodySmall));
+                      if (snapshot.hasError) {
+                        return Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          child: ErrorBox(snapshot.error!, on_retry: () => setState(() {
+                                news = load();
+                              })),
+                        );
+                      }
+                      if (snapshot.connectionState != ConnectionState.done) {
+                        return Padding(padding: const EdgeInsets.all(8), child: Skeleton.lines(4));
+                      }
+                      final items = snapshot.data;
+                      if (items == null) return note('News for this day is not available');
+                      if (items.isEmpty) return note('No news on this day.');
+                      return _list(context, items, note);
+                    },
+                  ),
+                ),
+              ),
             ]),
           ),
-          Flexible(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(6, 0, 6, 8),
-              child: FutureBuilder<List<dynamic>?>(
-                future: news,
-                builder: (context, snapshot) {
-                  Widget note(String value) =>
-                      Padding(padding: const EdgeInsets.fromLTRB(8, 4, 8, 8), child: Text(value, style: text.bodySmall));
-                  if (snapshot.hasError) {
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                      child: ErrorBox(snapshot.error!, on_retry: () => setState(() {
-                            news = load();
-                          })),
-                    );
-                  }
-                  if (snapshot.connectionState != ConnectionState.done) return note('Loading news…');
-                  final items = snapshot.data;
-                  if (items == null) return note('News for this day is not available');
-                  if (items.isEmpty) return note('No news on this day.');
-                  return _list(context, items, note);
-                },
-              ),
-            ),
-          ),
-        ]),
+        ),
       ),
     );
   }
@@ -321,7 +333,7 @@ class _DayNewsState extends State<_DayNews> {
           link: true,
           child: InkWell(
             borderRadius: BorderRadius.circular(8),
-            hoverColor: surface_violet,
+            hoverColor: Colors.white10,
             onTap: () => open_article(context, item['url'] as String?),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),

@@ -5,6 +5,7 @@ import '../data/format.dart';
 import '../widgets/common.dart';
 import '../widgets/market.dart';
 import 'stocks.dart';
+import '../widgets/skeleton.dart';
 
 /// Peta 11 sektor; pilih satu untuk melihat saham di dalamnya.
 class SectorsPage extends StatefulWidget {
@@ -29,6 +30,7 @@ class _SectorsPageState extends State<SectorsPage> {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 16, children: [
       const PageTitle('Sectors'),
       Loader<(Map<String, dynamic>, List<dynamic>, Map<String, dynamic>)>(
+        skeleton: Column(spacing: 24, children: [Skeleton.block(230), Skeleton.rows(4)]),
         load: load,
         builder: (context, data) {
           final (summary, stocks, live) = data;

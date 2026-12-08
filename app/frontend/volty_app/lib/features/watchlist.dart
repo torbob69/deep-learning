@@ -7,6 +7,7 @@ import '../widgets/common.dart';
 import '../widgets/logo.dart';
 import '../widgets/market.dart' show WatchStar;
 import 'stocks.dart';
+import '../widgets/skeleton.dart';
 
 class WatchlistPage extends StatefulWidget {
   const WatchlistPage({super.key});
@@ -26,6 +27,7 @@ class _WatchlistPageState extends State<WatchlistPage> {
       Padding(
         padding: const EdgeInsets.only(top: 12),
         child: Loader<(List<dynamic>, Map<String, dynamic>)>(
+          skeleton: Skeleton.rows(3),
           load: load,
           builder: (context, data) {
             final (stocks, live) = data;
@@ -93,6 +95,7 @@ class _WatchlistPageState extends State<WatchlistPage> {
   /// Saran diambil dari data: saham yang paling banyak diberitakan.
   Widget _suggestions(List<String> list) {
     return Loader<dynamic>(
+      skeleton: Skeleton.rows(4),
       load: () => Api.get('/sectors/today'),
       builder: (context, data) {
         final covered = (data['most_covered'] as List).where((stock) => !list.contains(stock['ticker'])).toList();

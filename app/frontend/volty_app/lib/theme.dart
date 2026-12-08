@@ -20,6 +20,7 @@ const panel_radius = 14.0;
 // Warna hanya untuk arah harga, grafik, dan panah sentimen; teks lainnya putih.
 const gain = Color(0xFF0ECB81);
 const loss = Color(0xFFF6465D);
+const star_color = Color(0xFFFFC83D); // bintang watchlist yang aktif
 
 // garis perbandingan saham; hijau dan merah tidak dipakai karena sudah berarti naik/turun
 const compare_colors = [primary_strong, ink, Color(0xFFF0B95A), Color(0xFF5BB8E8)];

@@ -16,6 +16,7 @@ import 'package:volty_app/widgets/market.dart';
 import 'package:volty_app/widgets/price_chart.dart' show Candle, PriceChart;
 import 'package:volty_app/widgets/office3d_native.dart' show asset_for;
 import 'package:volty_app/widgets/search.dart';
+import 'package:volty_app/widgets/skeleton.dart';
 import 'package:volty_app/widgets/pulse.dart';
 
 const news = {
@@ -125,6 +126,15 @@ Future<void> settle(WidgetTester tester) async {
 
 void main() {
   draft_tests();
+  testWidgets('selagi memuat tampil kerangka, bukan lingkaran berputar', (tester) async {
+    await tester.pumpWidget(const VoltyApp(initial_route: '/stocks'));
+    expect(find.byType(Skeleton), findsWidgets);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    await settle(tester);
+    expect(find.byType(Skeleton), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 60));
+  });
   testWidgets('detail saham: grafik di kiri, panel bertab di kanan', (tester) async {
     tester.view.physicalSize = const Size(1280, 900);
     tester.view.devicePixelRatio = 1;
@@ -372,7 +382,8 @@ void main() {
 
     await tester.tap(find.text('Movers').first);
     await tester.pump();
-    expect(find.text('Loading prices…'), findsNothing);
+    // halaman baru boleh memuat; yang tidak boleh berkerangka lagi adalah pita harganya
+    expect(find.descendant(of: find.byType(TickerTape), matching: find.byType(Skeleton)), findsNothing);
     await settle(tester);
     expect(price_requests, 3);
     await tester.pumpWidget(const SizedBox());

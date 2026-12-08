@@ -16,6 +16,7 @@ import 'widgets/brand.dart';
 import 'widgets/common.dart';
 import 'widgets/logo.dart';
 import 'widgets/market.dart';
+import 'widgets/progressive_blur.dart';
 import 'widgets/search.dart';
 
 Future<void> main() async {
@@ -109,11 +110,15 @@ class Shell extends StatelessWidget {
     final body = Stack(children: [
       Positioned.fill(
         child: SelectionArea(
-          child: SingleChildScrollView(
-            padding: EdgeInsets.all(phone ? 16 : 24) + const EdgeInsets.only(top: ticker_height),
-            child: Center(
-              // dashboard memakai seluruh lebar, halaman lain dibatasi supaya enak dibaca
-              child: ConstrainedBox(constraints: BoxConstraints(maxWidth: tab == 0 ? 1400 : 1160), child: child),
+          // Builder: di HP bar bawah menimpa isi, tingginya terbaca dari dalam Scaffold
+          child: Builder(
+            builder: (context) => SingleChildScrollView(
+              padding: EdgeInsets.all(phone ? 16 : 24) +
+                  EdgeInsets.only(top: ticker_height, bottom: phone ? MediaQuery.paddingOf(context).bottom : 0),
+              child: Center(
+                // dashboard memakai seluruh lebar, halaman lain dibatasi supaya enak dibaca
+                child: ConstrainedBox(constraints: BoxConstraints(maxWidth: tab == 0 ? 1400 : 1160), child: child),
+              ),
             ),
           ),
         ),
@@ -141,17 +146,16 @@ class Shell extends StatelessWidget {
               child: body,
             ),
           ),
-          bottomNavigationBar: Material(
-            color: surface,
-            child: SafeArea(
-              child: Row(children: [
-                for (final index in _phone_tabs)
-                  Expanded(
-                      child: _bar_item(
-                          destinations[index].$2, destination_icons[index], index == tab, () => go(context, index))),
-                Expanded(child: _bar_item('More', Icons.more_horiz, !_phone_tabs.contains(tab), () => _more(context))),
-              ]),
-            ),
+          // isi halaman lewat di belakang bar, jadi blur-nya punya sesuatu untuk diburamkan
+          extendBody: true,
+          bottomNavigationBar: _GlassBar(
+            child: Row(children: [
+              for (final index in _phone_tabs)
+                Expanded(
+                    child: _bar_item(
+                        destinations[index].$2, destination_icons[index], index == tab, () => go(context, index))),
+              Expanded(child: _bar_item('More', Icons.more_horiz, !_phone_tabs.contains(tab), () => _more(context))),
+            ]),
           ),
         ),
       );
@@ -284,6 +288,51 @@ class Shell extends StatelessWidget {
               ),
         ]),
       ),
+    );
+  }
+}
+
+/// Bar bawah HP: blur yang menguat bertahap ke bawah, tepi atasnya memudar tanpa garis.
+class _GlassBar extends StatelessWidget {
+  const _GlassBar({required this.child});
+
+  // daerah di atas ikon tempat blur mulai muncul
+  static const fade = 48.0;
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final height = fade + 56 + MediaQuery.paddingOf(context).bottom;
+    return SizedBox(
+      height: height,
+      child: Stack(children: [
+        const Positioned.fill(child: IgnorePointer(child: ProgressiveBlur())),
+        Positioned.fill(
+          child: IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  stops: const [0, 0.55, 1],
+                  colors: [
+                    background.withValues(alpha: 0),
+                    background.withValues(alpha: 0.28),
+                    background.withValues(alpha: 0.55),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          child: Material(type: MaterialType.transparency, child: SafeArea(child: child)),
+        ),
+      ]),
     );
   }
 }

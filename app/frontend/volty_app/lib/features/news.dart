@@ -9,6 +9,7 @@ import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/market.dart';
 import '../widgets/pulse.dart';
+import '../widgets/skeleton.dart';
 
 // urutan menurut skor sentimen; kuncinya dipakai filter_news
 const sort_names = {'latest': 'Latest', 'low': 'Ascending', 'high': 'Descending'};
@@ -78,10 +79,12 @@ class _NewsPageState extends State<NewsPage> {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 20, children: [
       const PageTitle('Today’s News'),
       // filter di atas dan hasilnya langsung di bawahnya, tanpa bolak-balik menggulir
-      Loader<Map<String, dynamic>>(refresh: refresh, load: load_sectors, builder: _sectors),
+      Loader<Map<String, dynamic>>(
+          refresh: refresh, load: load_sectors, builder: _sectors, skeleton: Skeleton.block(81)),
       LayoutBuilder(builder: (context, constraints) {
         final stream = _stream(context);
-        final aside = Loader<Map<String, dynamic>>(refresh: refresh, load: load_sectors, builder: _aside);
+        final aside = Loader<Map<String, dynamic>>(
+            refresh: refresh, load: load_sectors, builder: _aside, skeleton: Skeleton.block(280));
         if (constraints.maxWidth < 900) {
           return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 24, children: [stream, aside]);
         }
@@ -134,6 +137,7 @@ class _NewsPageState extends State<NewsPage> {
       refresh: refresh,
       load: load_news,
       builder: _headlines,
+      skeleton: Skeleton.news(),
     );
   }
 
@@ -300,6 +304,7 @@ class _StockBoxState extends State<_StockBox> {
           Loader<List<Widget>>(
             key: ValueKey('$tab-${tab == 4 ? watched.join() : ''}'),
             refresh: widget.refresh,
+            skeleton: Skeleton.rows(5),
             load: load,
             builder: (context, rows) => rows.isEmpty
                 ? Padding(

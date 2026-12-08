@@ -12,6 +12,7 @@ import '../widgets/logo.dart';
 import '../widgets/market.dart' show load_quotes;
 import '../widgets/office3d.dart';
 import 'stock_detail.dart' show horizons;
+import '../widgets/skeleton.dart';
 
 // Tanggal pertama yang sudah punya forecast dan κ hasil hitungan (backend menolak yang lebih awal)
 final earliest_backtest = DateTime(2026, 1, 12);
@@ -299,15 +300,15 @@ class _SimulatorPageState extends State<SimulatorPage> {
     final form = Panel(
       key: form_key,
       title: 'Your portfolio',
-      child: Loader<List<dynamic>>(load: Api.stocks, builder: _form),
+      child: Loader<List<dynamic>>(load: Api.stocks, builder: _form, skeleton: Skeleton.rows(3)),
     );
     final output = [
       if (running)
         Semantics(
           liveRegion: true,
-          child: Row(spacing: 12, children: [
-            const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
-            Flexible(child: Text('Running simulation… $progress%')),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
+            Text('Running simulation… $progress%'),
+            Skeleton.block(180),
           ]),
         ),
       if (result != null) SimulationResult(result!, result_tickers),
@@ -333,7 +334,7 @@ class _SimulatorPageState extends State<SimulatorPage> {
     // tinggi tetap selama dipakai, supaya adegan tidak melompat saat hasil keluar
     // HP: sisa layar setelah pita harga, judul, bar bawah, dan jarak tepi
     final height = screen.width < 700
-        ? (screen.height - insets.vertical - 190).clamp(440.0, 900.0)
+        ? (screen.height - insets.vertical - 238).clamp(440.0, 900.0)
         : (screen.height - 230).clamp(520.0, 700.0);
     if (screen.width != stage_size.width || height > stage_size.height) stage_size = Size(screen.width, height);
     final summary = result == null ? null : result_summary(result!);

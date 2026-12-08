@@ -117,8 +117,12 @@
   #error::before { content: '⚠ '; color: var(--muted); }
   #run { margin-left: auto; height: 40px; padding: 0 18px; background: var(--primary); color: #fff; font-weight: 500; }
   #run:hover:not(:disabled) { filter: brightness(1.12); }
-  #desk.loading::after { content: 'Connecting to market data…'; position: absolute; inset: 0; display: grid; place-items: center;
-    background: var(--background); color: var(--muted); }
+  /* kerangka selagi data pasar dimuat */
+  #desk.loading::after { content: ''; position: absolute; inset: 0; background: var(--background)
+    repeating-linear-gradient(to bottom, transparent 0 18px, var(--raised) 18px 50px, transparent 50px 62px) content-box;
+    padding: 20px; box-sizing: border-box; animation: pulse 1.8s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: 0.75; } }
+  @media (prefers-reduced-motion: reduce) { #desk.loading::after { animation: none; } }
 </style>
 </head>
 <body>

@@ -10,6 +10,7 @@ import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/logo.dart';
 import '../widgets/motion.dart';
+import '../widgets/skeleton.dart';
 
 // contoh karangan tanpa nama perusahaan, supaya tidak terbaca sebagai berita sungguhan
 const example_headlines = [
@@ -222,6 +223,7 @@ class _HeadlineCheckPageState extends State<HeadlineCheckPage> {
     final stock = Field(
       'Related stock (optional)',
       child: Loader<List<dynamic>>(
+        skeleton: Skeleton.block(40),
         load: Api.stocks,
         builder: (context, stocks) =>
             TickerField(stocks: stocks, value: ticker, optional: true, on_selected: (value) => ticker = value),

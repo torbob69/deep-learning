@@ -6,6 +6,7 @@ import '../data/format.dart';
 import '../theme.dart';
 import 'logo.dart';
 import 'motion.dart';
+import 'skeleton.dart';
 
 /// Tombol yang di HP menempel pada judul halaman (HP tidak punya bar atas).
 class TitleActions extends InheritedWidget {
@@ -228,12 +229,15 @@ class ErrorBox extends StatelessWidget {
   }
 }
 
-/// Memuat data, tampilkan spinner / error / isi. Ganti `key` untuk memuat ulang dari nol.
+/// Memuat data, tampilkan kerangka / error / isi. Ganti `key` untuk memuat ulang dari nol.
 class Loader<T> extends StatefulWidget {
-  const Loader({super.key, required this.load, required this.builder, this.refresh = 0});
+  const Loader({super.key, required this.load, required this.builder, this.refresh = 0, this.skeleton});
 
   final Future<T> Function() load;
   final Widget Function(BuildContext context, T data) builder;
+
+  /// Bentuk kerangka selagi dimuat; standarnya beberapa baris teks.
+  final Widget? skeleton;
 
   /// Naikkan untuk memuat ulang tanpa menghilangkan isi yang sedang tampil.
   final int refresh;
@@ -264,9 +268,7 @@ class _LoaderState<T> extends State<Loader<T>> {
           });
         }
         if (!snapshot.hasData) {
-          return const Padding(
-              padding: EdgeInsets.all(24),
-              child: Center(child: SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))));
+          return Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: widget.skeleton ?? Skeleton.lines());
         }
         return FadeIn(child: widget.builder(context, snapshot.data as T));
       },

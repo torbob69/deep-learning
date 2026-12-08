@@ -80,11 +80,11 @@ A market dashboard for Indonesian retail investors, read at night when the US ma
 - Panel order: search (left aligned, max 420px), price ticker, content (max 1400px on News, 1160px elsewhere).
 
 **Phone (< 700px)**
-- No app bar: the ticker is at the top, the page title sits under it with the search button beside it (the stock page puts back on its own row above the name, and search after the star). Bottom bar with icons only (Phosphor; names stay as tooltips and screen-reader labels) and a "More" sheet. The bar has no fill or line of its own: content scrolls behind it under a true progressive blur that starts at nothing 48px above the icons and grows downwards (web: stacked CSS backdrop-filter layers with gradient masks; app: thin stepped layers), with only a light tint (at most 55%) so the blur stays visible. Search opens in a dialog.
+- No app bar: the ticker is at the top, the page title sits under it with the search button beside it (the stock page puts back on its own row above the name, and search after the star). Bottom bar with icons only (Phosphor; names stay as tooltips and screen-reader labels) and a plain solid "More" sheet with the same icons (the user rejected glass there). The bar has no fill or line of its own: content scrolls behind it under a true progressive blur that starts at nothing 48px above the icons and grows downwards (web: stacked CSS backdrop-filter layers with gradient masks; app: thin stepped layers), with only a light tint (at most 55%) so the blur stays visible. Search opens in a dialog.
 
 **Pages:** News, Markets, Sectors, Movers, Watchlist, Simulator, Check, Learn, and stock detail.
 
-**News:** title, then the sector heatmap across the full width as the filter (compact tiles, name and score), then two columns. Left: the news stream, with sentiment tabs (All, Positive, Neutral, Negative) and a glass sort menu (Latest, Ascending, Descending, by sentiment score). Right: market trend, news sentiment trend, tabbed stocks panel.
+**News:** title, then the sector heatmap across the full width as the filter (compact tiles, name and score), then two columns. Left: the news stream, with sentiment tabs (All, Positive, Neutral, Negative) and a plain sort menu (Latest, Ascending, Descending, by sentiment score). Right: market trend, news sentiment trend, tabbed stocks panel.
 
 ## 5. Components
 
@@ -98,7 +98,7 @@ A market dashboard for Indonesian retail investors, read at night when the US ma
 - **Charts on News:** line trends with a faint fill to the dashed zero line (no glow), an end dot, no grid or value axis, and a floating label on hover. Other charts keep their grid, with ticks on round numbers, and one line below: values while hovering, otherwise the legend.
 - **Sector heatmap:** one block split by 1px lines, no animation, no dimming, never a border. Selection is the violet fill.
 - **Price ticker:** frosted glass (blur 18, 50% surface, light top and bottom edge) floating over the content, on every page.
-- **Search:** pages, stocks and today's news. Its suggestion panel, the ticker, the News sort menu and the day news popup and the phone bottom bar are the only glass surfaces (blur 22, 62% surface, 12% white edge).
+- **Search:** pages, stocks and today's news. Its suggestion panel is solid. Glass is left only on the price ticker, the day news popup and the phone bottom bar.
 - **Copy:** explain only what a number cannot say by itself. No filler subtitles. Do explain what would otherwise look like a bug: stop-loss distances capped at 25% or floored at 3%, and which close each figure is measured from (`p0_day`): the price range from the close before the forecast, with a warning when a newer price exists; stop-loss from the latest close. Internal terms such as κ go in tooltips.
 - **Disclaimer:** no persistent banner; the sentence lives in Learn > Limitations. This differs from PLAN.md section 5.
 
@@ -122,6 +122,7 @@ The whole task happens inside one three.js trading floor (`web/office3d`) of fix
 - **Order ticket:** real HTML mapped onto your monitor. Type to add a stock; edit amounts by typing, +/- 500 or arrow keys; drag a weight sideways to move capital while the total stays; edit the total to rescale; "Split equally". No bars.
 - **Your monitor** retracts into the desk when you leave it.
 - **Colleagues** are robots dressed as office workers (shirt, tie, jacket, headset, ID badge, chair).
+- **Phone:** the scene fills the screen edge to edge from under the title to the bottom of the screen, running behind the bottom bar so the progressive blur has something to blur; the app tells the scene how much is covered (`inset`) and the monitor and wall screen fit above it.
 - **Idle life:** each colleague has its own randomly timed activities (typing, reading, glancing and chatting, swivelling, stretching, sipping, papers, one at a time standing up and walking). A running simulation raises the pace; changes ease both ways. Nothing passes through anything, nothing pops.
 - **No transition on the order ticket:** it rides the monitor fully opaque; never two copies of it.
 - **Their screens** show detail computed from real closing prices: watch list, price chart, correlation, market board, returns table, daily closes. No invented numbers.
@@ -151,6 +152,7 @@ The whole task happens inside one three.js trading floor (`web/office3d`) of fix
 Check this list before proposing any change. Each line is something the user rejected.
 
 **Look**
+- The glass effect on the "More" sheet and on dropdown menus (sort, search suggestions): use a plain background.
 - Anything that reads as "vibecoded": generic components, tacky or neon colour.
 - Progress bars and gauge meters.
 - Many rounded card boxes.

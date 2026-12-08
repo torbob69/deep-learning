@@ -605,3 +605,41 @@
 ## 2026-12-08 (push putaran keempat)
 
 - Frontend dan dokumen di-commit terpisah lalu di-push ke origin/torbob atas permintaan pengguna, tanpa co-author. Tidak ikut: app/anti-slop/.
+
+## 2026-12-08 (laci More berefek kaca)
+
+- File: lib/main.dart, DESIGN.md. Belum di-commit.
+
+## 2026-12-08 (Simulator HP memenuhi layar)
+
+- Adegan selebar dan setinggi sisa layar; bar bawah pekat khusus halaman ini.
+- File: lib/main.dart, lib/features/simulator.dart, DESIGN.md.
+- Terbuka: belum dilihat di browser/HP; belum di-commit.
+
+## 2026-12-08 (kaca More diperjelas; bar Simulator ikut blur)
+
+- Laci More lebih tembus; adegan Simulator diteruskan ke belakang bar dengan inset supaya monitor tidak tertutup.
+- File: lib/main.dart, features/simulator.dart, widgets/office3d_{base,web,native}.dart, web/office3d/{office, flat}.js, DESIGN.md.
+- Terbuka: Android/iOS dan HP asli belum dilihat; belum di-commit.
+
+## 2026-12-08 (kaca menu/popup tidak buram di web)
+
+- Penyebab: BackdropFilter Flutter web tidak memburamkan isi di bawah elemen HTML. Laci More, menu urutan, dan popup berita memakai GlassBlur (CSS di web).
+- File: lib/widgets/progressive_blur_{web,native}.dart, main.dart, features/news.dart, widgets/day_news.dart.
+- Terbuka: belum di-commit.
+
+## 2026-12-08 (laci More kembali berlatar biasa)
+
+- Pengguna tidak suka efek kaca; laci More kembali ke bottom sheet bawaan berwarna surface.
+- File: lib/main.dart, DESIGN.md.
+- Terbuka: kaca di menu urutan, popup berita, pita harga, dan pencarian masih ada; belum di-commit.
+
+## 2026-12-08 (dropdown kembali berlatar biasa)
+
+- Menu urutan News dan saran pencarian tanpa efek kaca.
+- File: lib/features/news.dart, lib/widgets/search.dart, DESIGN.md.
+- Terbuka: kaca masih di pita harga, popup berita, dan bar bawah HP; belum di-commit.
+
+## 2026-12-08 (push putaran kelima)
+
+- Frontend dan dokumen di-commit terpisah lalu di-push ke origin/torbob atas permintaan pengguna, tanpa co-author. Tidak ikut: app/anti-slop/.

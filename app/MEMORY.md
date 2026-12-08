@@ -655,3 +655,4 @@
 - Migration `0002` menghapus unique pada `headlines.url`; tes regresi ditambahkan (143 tes backend lolos di Postgres sementara); dokumen disesuaikan.
 - Files changed: `backend/db/versions/0002_headline_url_not_unique.py`, `backend/tests/test_pipeline.py`, `ARCHITECTURE.md`, `ERD.md`, `PLAN.md`, `PRD.md`.
 - Open: migration BELUM diterapkan ke DB live (akan jalan saat container api di-rebuild; backup dulu). Setelah itu tarik ulang berita (`python -m worker.news alpaca <start>`) dan hitung ulang `sentiment_daily` yang terdampak.
+- 18:46 WIB (diizinkan pemilik): backup `backups/volty_20261208_184609.dump`, migration 0002 diterapkan, tarik ulang sejak 2026-12-06T11:00 UTC (5 artikel pulih), `sentiment_daily` 7 Des dihitung ulang (AMZN 0.21/n=5 menjadi 0.14/n=7). 16 berita baru terbit 18:31–18:32 WIB, jadi jeda 10:02–18:31 berasal dari sumber. Open item di atas selesai, kecuali riwayat sebelum 6 Des.

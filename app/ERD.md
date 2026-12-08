@@ -27,7 +27,7 @@ erDiagram
     bigint id PK
     text provider UK
     text source_id UK
-    text url UK
+    text url
     text title
     text title_norm
     text summary
@@ -167,7 +167,7 @@ Hampir semua tabel lain terhubung ke sini lewat `ticker`.
 ### 3.2 `headlines`: satu baris per berita
 Dibuat saat worker mengambil berita (tiap 30 menit). Contoh berita masuk sebagai satu baris pada fetch Kamis sekitar 16:30.
 - `provider` mencatat asal berita: `alpaca` (live, sejak 29 Apr 2026) atau `finnhub` (backfill 10 Des 2025 – 28 Apr 2026, dan cadangan). ID artikel hanya unik di dalam satu provider, jadi yang unik adalah pasangan `(provider, source_id)`.
-- `url` juga **unik**. Kalau berita yang sama terambil lagi, dari provider mana pun, database menolaknya (dedup URL).
+- `url` **tidak unik**, karena artikel berbeda bisa berbagi URL. Berita yang sama dari provider lain ditangani oleh dedup judul di bawah.
 - `title_norm` adalah judul yang dinormalisasi. Kalau ada baris lain dengan `title_norm` sama dalam 48 jam, baris yang lebih baru ditandai `is_duplicate = true` (dedup judul).
 - `published_at` adalah waktu terbit asli (UTC). `sentiment_day` adalah hasil aturan 6.1: terbit Kamis 16:20, setelah batas 09:00 Kamis, jadi `sentiment_day` = **Jumat**.
 

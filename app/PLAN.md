@@ -152,7 +152,7 @@ Di aplikasi, label yang dipakai adalah **"Sentimen harian per 09:00 New York"** 
    - Headline yang tidak menyebut sama sekali tetap disimpan, tapi tidak masuk ke skor.
    - Satu headline boleh dihitung untuk lebih dari satu saham, misalnya "Apple and Microsoft beat earnings".
 2. **Dedup:**
-   - URL sama → buang.
+   - Artikel yang sama dari provider yang sama (ID sama) → tidak disimpan lagi. URL yang sama saja bukan duplikat.
    - Judul yang sama persis setelah dinormalisasi (huruf kecil, tanpa tanda baca, tanpa nama media di akhir seperti " - Reuters") dalam 48 jam → buang, simpan yang terbit paling awal.
 
 **Contoh relevansi untuk NVDA:**

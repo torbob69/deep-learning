@@ -643,3 +643,15 @@
 ## 2026-12-08 (push putaran kelima)
 
 - Frontend dan dokumen di-commit terpisah lalu di-push ke origin/torbob atas permintaan pengguna, tanpa co-author. Tidak ikut: app/anti-slop/.
+
+## 2026-12-08: Analisa "Updated 18:18" vs berita terbaru 10:02
+- Bukan bug tampilan: `updated_at` = `finished_at` fetch_news sukses terakhir, bukan waktu berita terbaru. Cek langsung ke Alpaca (50 ticker): tidak ada artikel setelah 10:02 WIB.
+- Files changed: hanya `MEMORY.md`.
+- Open: usul ganti label jadi "Checked ..." (belum dikerjakan); Finnhub belum dicek, dan fallback hanya jalan saat Alpaca error, bukan saat hasilnya kosong.
+- Cek lanjutan: jendela 10:03–18:20 WIB hanya berisi 0–1 artikel per hari pada 23 Nov–8 Des, jadi jeda ini pola normal. Finnhub punya berita lebih baru (Yahoo, SeekingAlpha, ChartMill), tetapi bukan Benzinga sehingga dibuang `fetch_finnhub_window`.
+- Bug backend ditemukan: `headlines.url unique` + `on conflict do nothing` membuang artikel berbeda yang berbagi URL (5 dari 73 dalam 48 jam). Mengoreksi klaim "tidak ada yang terlewat". Bukan penyebab jeda: artikel terlewat terbaru juga 10:02. Belum diperbaiki.
+
+## 2026-12-08: Perbaikan artikel hilang karena URL kembar
+- Migration `0002` menghapus unique pada `headlines.url`; tes regresi ditambahkan (143 tes backend lolos di Postgres sementara); dokumen disesuaikan.
+- Files changed: `backend/db/versions/0002_headline_url_not_unique.py`, `backend/tests/test_pipeline.py`, `ARCHITECTURE.md`, `ERD.md`, `PLAN.md`, `PRD.md`.
+- Open: migration BELUM diterapkan ke DB live (akan jalan saat container api di-rebuild; backup dulu). Setelah itu tarik ulang berita (`python -m worker.news alpaca <start>`) dan hitung ulang `sentiment_daily` yang terdampak.

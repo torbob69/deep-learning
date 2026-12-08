@@ -97,7 +97,7 @@ Keduanya memakai codebase yang sama, jadi logika bisnis hanya ditulis sekali.
 
 ### 4.1 Fetch berita (worker, tiap 30 menit)
 1. Ambil headline baru dari **Alpaca News API** sejak fetch terakhir, untuk 50 ticker sekaligus (parameter `symbols` berisi banyak ticker, ikuti `next_page_token` sampai habis). Kalau Alpaca gagal setelah retry, pakai Finnhub `/company-news` per ticker dan simpan hanya `source = Benzinga`.
-2. Simpan headline dengan `provider` (`alpaca` / `finnhub`), abaikan yang `(provider, source_id)` atau URL-nya sudah ada.
+2. Simpan headline dengan `provider` (`alpaca` / `finnhub`), abaikan yang `(provider, source_id)`-nya sudah ada. URL boleh sama antar artikel.
 3. Tentukan hari sentimen (6.1), relevansi dan dedup (6.2).
 4. Skor headline baru dengan DeBERTa-v3 (6.3).
 5. Hitung sentimen live 8 jam terakhir (S_live, N_live) untuk saham yang terdampak (6.4). Rangkuman harian **tidak** disentuh di sini, karena baru dihitung saat hari sentimen ditutup jam 09:00.
@@ -259,7 +259,7 @@ kappa_fits      sim_jobs        events        pipeline_runs
 | id | bigserial PK | |
 | provider | text | `alpaca` / `finnhub` |
 | source_id | text | ID artikel dari provider; unique `(provider, source_id)` |
-| url | text unique | dedup URL, juga lintas provider |
+| url | text | tautan artikel; tidak unik, artikel berbeda bisa berbagi URL |
 | title | text | |
 | title_norm | text | judul ternormalisasi untuk dedup |
 | summary | text | |

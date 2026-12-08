@@ -69,7 +69,7 @@ Setiap kebutuhan punya kriteria terima (KT) yang bisa diuji.
 
 ### 4.1 Pipeline berita (worker, tiap 30 menit) — F2
 - Ambil berita Alpaca sejak fetch terakhir untuk 50 ticker; simpan dengan `provider`, `source_id`, `url`, `published_at` (UTC).
-- Hitung `sentiment_day` (6.1), relevansi per ticker via alias (6.2), dedup URL + judul ternormalisasi 48 jam (6.2), skor DeBERTa (6.3).
+- Hitung `sentiment_day` (6.1), relevansi per ticker via alias (6.2), dedup `(provider, source_id)` + judul ternormalisasi 48 jam (6.2), skor DeBERTa (6.3).
 - Hitung S_live/N_live 8 jam untuk ticker yang terdampak, tulis event `news.updated`.
 - **KT:** fetch dua kali berturut-turut tidak menambah baris; berita Rabu 09:00 NY mendapat `sentiment_day` Kamis; berita yang tidak menyebut alias tersimpan dengan `is_relevant = false`; satu headline yang menyebut Apple dan Microsoft punya 2 baris `headline_stocks`.
 

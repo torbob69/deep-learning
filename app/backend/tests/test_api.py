@@ -45,7 +45,7 @@ def data(monkeypatch):
     monkeypatch.setattr(q, "active_tickers", lambda conn: sorted(fake.stocks))
     monkeypatch.setattr(q, "latest_sentiment_day", lambda conn: AS_OF)
     monkeypatch.setattr(q, "sector_rows", lambda conn, day: fake.sector_rows)
-    monkeypatch.setattr(q, "last_prices", lambda conn, t, c: [(AS_OF, 185.0), (date(2026, 12, 3), 180.0)])
+    monkeypatch.setattr(q, "last_prices", lambda conn, t, c: [(AS_OF, fake.close), (date(2026, 12, 3), 180.0)][:c])
     monkeypatch.setattr(q, "price_rows", lambda conn, t, s, e: [(AS_OF, 1, 2, 0.5, 1.5, 100)])
     monkeypatch.setattr(q, "sentiment_rows", lambda conn, t, days: [(AS_OF, 0.1, 2)])
     monkeypatch.setattr(q, "sigma_rows", lambda conn, t, s, e: [(AS_OF, 0.0213)])
@@ -149,6 +149,32 @@ def test_stoploss_defaults_entry_to_last_close_and_validates(client, data):
     assert client.post("/stoploss", json={"ticker": "NVDA", "entry_price": -1}).status_code == 422
     assert client.post("/stoploss", json={"ticker": "NVDA", "entry_price": 0}).status_code == 422
     assert client.post("/stoploss", json={"entry_price": 5}).status_code == 422
+
+
+@pytest.mark.parametrize("price_day", [date(2026, 12, 1), date(2026, 12, 3), AS_OF, date(2026, 12, 7)])
+def test_stoploss_uses_latest_close_and_range_keeps_forecast_close(client, data, monkeypatch, price_day):
+    fill_forecast(data)
+    monkeypatch.setattr(queries, "last_prices", lambda conn, t, c: [(price_day, 130.87)])
+    header = client.get("/stocks/NVDA").json()["price"]
+    price_range = client.get("/stocks/NVDA/range").json()
+    stop = client.post("/stoploss", json={"ticker": "NVDA"}).json()
+    assert (stop["p0_day"], stop["entry_price"]) == (header["day"], header["close"])
+    assert stop["p0_day"] == price_day.isoformat()
+    # the range ignores newer prices: it starts from the close before the forecast day
+    assert (price_range["p0_day"], price_range["p0"]) == ("2026-12-03", data.close)
+    assert price_range["as_of_day"] == stop["as_of_day"] == "2026-12-04"
+
+
+def test_range_and_stoploss_without_prices(client, data, monkeypatch):
+    fill_forecast(data)
+    monkeypatch.setattr(queries, "last_prices", lambda conn, t, c: [])
+    monkeypatch.setattr(queries, "close_before", lambda conn, t, d: None)
+    for response in (client.get("/stocks/NVDA/range"), client.post("/stoploss", json={"ticker": "NVDA"})):
+        assert response.status_code == 404
+        assert response.json() == {"detail": "harga belum tersedia"}
+    body = client.post("/stoploss", json={"ticker": "NVDA", "entry_price": 185}).json()
+    assert body["p0_day"] is None
+    assert body["profiles"][0]["hit_prob_1m"] is None
 
 
 def test_stoploss_without_forecast_is_404(client):

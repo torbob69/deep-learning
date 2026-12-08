@@ -249,8 +249,16 @@ def test_stoploss_hit_probability(client, monkeypatch):
     monkeypatch.setattr(queries, "latest_as_of_day", lambda conn, t: date(2026, 12, 4))
     monkeypatch.setattr(queries, "kappa_fits", lambda conn: [])
     monkeypatch.setattr(queries, "forecast_q50", lambda conn, t, d, max_h: {h: 0.02 for h in range(1, max_h + 1)})
-    monkeypatch.setattr(queries, "close_before", lambda conn, t, d: (date(2026, 12, 3), 100.0))
-    monkeypatch.setattr(queries, "history_rows", lambda conn, t, d, count: rows)
+    market = {"close": 100.0}
+    history_before = []
+
+    def history_rows(conn, ticker, before_day, count):
+        history_before.append(before_day)
+        return rows
+
+    # a close newer than the forecast: paths start from it, the z pool still stops before as_of_day
+    monkeypatch.setattr(queries, "last_prices", lambda conn, t, c: [(date(2026, 12, 7), market["close"])])
+    monkeypatch.setattr(queries, "history_rows", history_rows)
     first = client.post("/stoploss", json={"ticker": "NVDA"}).json()
     probabilities = [p["hit_prob_1m"] for p in first["profiles"]]
     assert 0 <= probabilities[2] <= probabilities[1] <= probabilities[0] <= 1
@@ -258,6 +266,10 @@ def test_stoploss_hit_probability(client, monkeypatch):
     assert client.post("/stoploss", json={"ticker": "NVDA"}).json() == first
     above_market = client.post("/stoploss", json={"ticker": "NVDA", "entry_price": 200.0}).json()
     assert above_market["profiles"][0]["hit_prob_1m"] == 1.0
+    assert set(history_before) == {date(2026, 12, 4)}
+    market["close"] = 50.0
+    fallen = client.post("/stoploss", json={"ticker": "NVDA", "entry_price": 100.0}).json()
+    assert fallen["profiles"][0]["hit_prob_1m"] == 1.0
 
 
 def event(event_id, event_type, **data):

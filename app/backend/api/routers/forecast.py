@@ -42,11 +42,12 @@ def load_sigmas(conn, ticker, h):
     return as_of_day, kappa, sigmas
 
 
-def previous_close(conn, ticker, as_of_day):
-    row = queries.close_before(conn, ticker, as_of_day)
-    if row is None:
-        raise HTTPException(status_code=404, detail="harga belum tersedia")
-    return float(row[1])
+def latest_close(conn, ticker):
+    # same row as price.close in GET /stocks/{ticker}; it can be on or after as_of_day
+    rows = queries.last_prices(conn, ticker, 1)
+    if not rows:
+        return None, None
+    return rows[0][0], float(rows[0][1])
 
 
 @router.get("/stocks/{ticker}/range")
@@ -57,18 +58,21 @@ def stock_range(ticker: str = Depends(ticker_path), h: int = Query(default=5),
     if level not in (0.8, 0.95):
         raise HTTPException(status_code=422, detail="level harus 0.8 atau 0.95")
     as_of_day, kappa, sigmas = load_sigmas(conn, ticker, h)
-    p0 = previous_close(conn, ticker, as_of_day)
+    # the range stays anchored to the close the forecast was made from; its coverage was measured that way
+    row = queries.close_before(conn, ticker, as_of_day)
+    if row is None:
+        raise HTTPException(status_code=404, detail="harga belum tersedia")
+    p0_day, p0 = row[0], float(row[1])
     low, high = price_range(p0, sigmas, level)
-    return {"ticker": ticker, "as_of_day": as_of_day, "p0": p0, "h": h, "level": level,
+    return {"ticker": ticker, "as_of_day": as_of_day, "p0": p0, "p0_day": p0_day, "h": h, "level": level,
             "kappa": kappa, "sigma_h": cumulative_sigma(sigmas), "low": round(low, 2),
             "high": round(high, 2), "low_accuracy": h >= LOW_ACCURACY_FROM}
 
 
-def add_hit_probabilities(conn, ticker, as_of_day, sigmas, profiles):
+def add_hit_probabilities(conn, ticker, as_of_day, sigmas, market_price, profiles):
     for profile in profiles:
         profile["hit_prob_1m"] = None
-    last = queries.close_before(conn, ticker, as_of_day)
-    if last is None:
+    if market_price is None:
         return
     try:
         z = z_pool([queries.history_rows(conn, ticker, as_of_day, HISTORY_ROWS)])
@@ -78,17 +82,20 @@ def add_hit_probabilities(conn, ticker, as_of_day, sigmas, profiles):
     log_paths = simulate_log_paths(z, daily_sigmas, HIT_SCENARIOS, seed=0)[:, :, 0]
     # paths start at the market price (last close), which may differ from the user's entry price
     for profile in profiles:
-        profile["hit_prob_1m"] = stop_touch_probability(log_paths, float(last[1]), profile["stop_price"])
+        profile["hit_prob_1m"] = stop_touch_probability(log_paths, market_price, profile["stop_price"])
 
 
 @router.post("/stoploss")
 def stoploss(body: StoplossRequest, conn=Depends(get_conn)):
     ratelimit.stoploss_global.check("all")
     as_of_day, _, sigmas = load_sigmas(conn, body.ticker, MODEL_DAYS)
+    p0_day, market_price = latest_close(conn, body.ticker)
     p0 = body.entry_price
     if p0 is None:
-        p0 = previous_close(conn, body.ticker, as_of_day)
+        p0 = market_price
+    if p0 is None:
+        raise HTTPException(status_code=404, detail="harga belum tersedia")
     profiles = stop_profiles(p0, sigmas[:5])
-    add_hit_probabilities(conn, body.ticker, as_of_day, sigmas, profiles)
-    return {"ticker": body.ticker, "as_of_day": as_of_day, "entry_price": p0,
+    add_hit_probabilities(conn, body.ticker, as_of_day, sigmas, market_price, profiles)
+    return {"ticker": body.ticker, "as_of_day": as_of_day, "p0_day": p0_day, "entry_price": p0,
             "sigma_5": cumulative_sigma(sigmas[:5]), "profiles": profiles}

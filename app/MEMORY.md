@@ -527,3 +527,57 @@
 
 - Backend, frontend, dan dokumen di-commit terpisah lalu di-push ke origin/torbob atas permintaan pengguna, tanpa co-author.
 - Tidak ikut: app/anti-slop/. Terbuka: API perlu `docker compose up -d --build api`.
+
+## 2026-12-08 (fitur Compare saham)
+
+- Tombol Compare di halaman saham: sampai 3 pembanding, grafik perubahan persen dan tabel.
+- File: lib/widgets/compare.dart (baru), lib/features/stock_detail.dart, lib/theme.dart, test/app_test.dart, DESIGN.md.
+- Terbuka: belum dilihat di browser; fitur belum ada di PRD.md; belum di-commit.
+
+## 2026-12-08 (Compare: sentimen dan volatilitas)
+
+- Mode perbandingan menambah grafik sentimen 30 hari dan volatilitas harian per saham.
+- File: lib/widgets/compare.dart, lib/features/stock_detail.dart, test/app_test.dart, DESIGN.md.
+- Terbuka: belum dilihat di browser; belum di-commit.
+
+## 2026-12-08 (Compare: satu panel)
+
+- Saat membandingkan, panel bertab disembunyikan; tampilan perbandingan selebar halaman.
+- File: lib/features/stock_detail.dart, test/app_test.dart, DESIGN.md. Belum di-commit.
+
+## 2026-12-08 (News: judul sektor tidak bergeser)
+
+- Judul dan tombol "show all" disamakan tingginya. File: lib/features/news.dart, test/app_test.dart. Belum di-commit.
+
+## 2026-12-08 (tampilan HP: tanpa bar atas, bar bawah ikon)
+
+- Bar atas dihapus di HP; tombol cari di samping judul; bar bawah hanya ikon.
+- File: lib/main.dart, lib/widgets/common.dart, lib/features/{stock_detail, simulator}.dart, test/app_test.dart, DESIGN.md.
+- Terbuka: belum dilihat di browser/HP; belum di-commit.
+
+## 2026-12-08 (HP: ikon cari disembunyikan saat mencari)
+
+- File: lib/main.dart, test/app_test.dart. Belum di-commit.
+
+## 2026-12-08 (News: menu urutan berefek kaca)
+
+- Menu urutan jadi kaca buram; pilihannya Latest, Ascending, Descending.
+- File: lib/features/news.dart, test/news_test.dart, DESIGN.md. Belum di-commit.
+
+## 2026-12-08 (HP: tombol kembali di atas nama saham)
+
+- File: lib/features/stock_detail.dart, test/app_test.dart, DESIGN.md. Belum di-commit.
+
+## 2026-12-08 (News: baris status tinggal waktu pembaruan)
+
+- "All sectors · N headlines" dihapus; tinggal "Updated ...".
+- File: lib/features/news.dart, test/news_test.dart. Belum di-commit.
+
+## 2026-12-08 (detail saham: panel ditukar)
+
+- Grafik di kiri, panel bertab di kanan.
+- File: lib/features/stock_detail.dart, test/app_test.dart, DESIGN.md. Belum di-commit.
+
+## 2026-12-08 (push putaran ketiga)
+
+- Frontend dan dokumen di-commit terpisah lalu di-push ke origin/torbob atas permintaan pengguna, tanpa co-author. Tidak ikut: app/anti-slop/.

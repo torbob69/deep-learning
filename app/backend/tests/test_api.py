@@ -237,6 +237,26 @@ def test_news_today_groups_tickers(client, data):
     assert client.get("/news/today?ticker=bad;x").status_code == 422
 
 
+def test_news_today_day_parameter(client, monkeypatch):
+    calls = []
+
+    def fake_news_rows(conn, day, sector, ticker):
+        calls.append((day, sector, ticker))
+        return []
+
+    monkeypatch.setattr(queries, "news_rows", fake_news_rows)
+    assert client.get("/news/today").json()["sentiment_day"] == "2026-12-07"
+    body = client.get("/news/today?day=2026-12-03&ticker=nvda&sector=Technology").json()
+    assert body["sentiment_day"] == "2026-12-03"
+    assert body["items"] == []
+    assert body["updated_at"].startswith("2026-12-04T15:00")
+    assert calls == [(date(2026, 12, 7), None, None), (date(2026, 12, 3), "Technology", "NVDA")]
+    for bad in ("bad", "2026-13-01", "2026-02-30", "03-12-2026", "", "2026-12-03;drop"):
+        response = client.get("/news/today", params={"day": bad})
+        assert response.status_code == 422, bad
+    assert len(calls) == 2
+
+
 def fake_scores(monkeypatch, label="negative", score=-0.84):
     calls = []
 

@@ -33,10 +33,12 @@ def get_stocks(conn=Depends(get_conn)):
 @router.get("/news/today")
 def news_today(sector: Optional[str] = Query(default=None, pattern=SECTOR_PATTERN),
                ticker: Optional[str] = Query(default=None, pattern=TICKER_PATTERN),
+               day: Optional[date] = Query(default=None),
                conn=Depends(get_conn)):
     if ticker is not None:
         ticker = ticker.upper()
-    day = queries.current_news_day(conn, utc_now())
+    if day is None:
+        day = queries.current_news_day(conn, utc_now())
     items = []
     if day is not None:
         by_id = {}

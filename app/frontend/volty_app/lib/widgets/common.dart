@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../data/api.dart';
 import '../data/format.dart';
 import '../theme.dart';
+import 'glass.dart';
 import 'logo.dart';
 import 'motion.dart';
 import 'skeleton.dart';
@@ -411,8 +412,8 @@ class _NewsTile extends StatelessWidget {
   }
 }
 
-/// Pemilih saham dengan pencarian.
-class TickerField extends StatelessWidget {
+/// Pemilih saham dengan pencarian. Daftarnya kaca, sama dengan saran pencarian.
+class TickerField extends StatefulWidget {
   const TickerField(
       {super.key,
       required this.stocks,
@@ -429,30 +430,128 @@ class TickerField extends StatelessWidget {
   final ValueChanged<String?> on_selected;
 
   @override
+  State<TickerField> createState() => _TickerFieldState();
+}
+
+class _TickerFieldState extends State<TickerField> {
+  // pilihan kosong = "No stock" (hanya kalau optional)
+  static const no_stock = '';
+
+  late final controller = TextEditingController(text: widget.value ?? '');
+  final focus = FocusNode();
+  String? selected;
+
+  @override
+  void initState() {
+    super.initState();
+    selected = widget.value;
+    focus.addListener(() {
+      // teks yang bukan pilihan dikembalikan ke pilihan terakhir saat fokus hilang
+      if (!focus.hasFocus && controller.text != (selected ?? '')) controller.text = selected ?? '';
+    });
+  }
+
+  @override
+  void didUpdateWidget(TickerField old) {
+    super.didUpdateWidget(old);
+    if (old.value != widget.value && widget.value != selected) {
+      selected = widget.value;
+      controller.text = widget.value ?? '';
+    }
+  }
+
+  @override
+  void dispose() {
+    controller.dispose();
+    focus.dispose();
+    super.dispose();
+  }
+
+  Iterable<String> options(TextEditingValue value) {
+    final needle = value.text.trim().toLowerCase();
+    // kolom berisi pilihan saat ini atau kosong: tampilkan semuanya, seperti menu dropdown
+    final all = needle.isEmpty || value.text == selected;
+    return [
+      if (widget.optional) no_stock,
+      for (final stock in widget.stocks)
+        if (all || '${stock['ticker']} ${stock['name']}'.toLowerCase().contains(needle)) stock['ticker'] as String,
+    ];
+  }
+
+  void pick(String ticker) {
+    selected = ticker == no_stock ? null : ticker;
+    controller.text = selected ?? '';
+    focus.unfocus();
+    widget.on_selected(selected);
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return DropdownMenu<String>(
-      initialSelection: value ?? (optional ? '' : null),
-      hintText: label,
-      expandedInsets: EdgeInsets.zero,
-      menuHeight: 320,
-      enableFilter: true,
-      requestFocusOnTap: true,
-      onSelected: (ticker) => on_selected(ticker == '' ? null : ticker),
-      filterCallback: (entries, query) {
-        final needle = query.toLowerCase();
-        return entries
-            .where((e) => '${e.value} ${Api.directory[e.value]?['name'] ?? e.label}'.toLowerCase().contains(needle))
-            .toList();
-      },
-      dropdownMenuEntries: [
-        if (optional) const DropdownMenuEntry(value: '', label: 'No stock'),
-        for (final stock in stocks)
-          DropdownMenuEntry(
-              value: stock['ticker'] as String,
-              label: stock['ticker'] as String,
-              leadingIcon: StockLogo(stock['ticker'] as String, size: 28),
-              labelWidget: Text('${stock['ticker']} · ${stock['name']}')),
-      ],
+    final text = Theme.of(context).textTheme;
+    return LayoutBuilder(
+      builder: (context, constraints) => RawAutocomplete<String>(
+        textEditingController: controller,
+        focusNode: focus,
+        displayStringForOption: (ticker) => ticker,
+        optionsBuilder: options,
+        onSelected: pick,
+        fieldViewBuilder: (context, controller, focus, submit) => Semantics(
+          label: widget.label,
+          child: TextField(
+            controller: controller,
+            focusNode: focus,
+            onSubmitted: (_) => submit(),
+            decoration: InputDecoration(
+              hintText: widget.label,
+              suffixIcon: const Icon(Icons.arrow_drop_down, color: muted),
+            ),
+          ),
+        ),
+        optionsViewBuilder: (context, on_selected, tickers) {
+          final highlighted = AutocompleteHighlightedOption.of(context);
+          final list = tickers.toList();
+          return Align(
+            alignment: Alignment.topLeft,
+            child: Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: GlassSurface(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: constraints.maxWidth, maxHeight: 320),
+                  child: ListView.builder(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    shrinkWrap: true,
+                    itemCount: list.length,
+                    itemBuilder: (context, index) {
+                      final ticker = list[index];
+                      return InkWell(
+                        onTap: () => on_selected(ticker),
+                        hoverColor: surface_violet,
+                        child: Container(
+                          color: index == highlighted ? surface_violet : null,
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                          child: Row(spacing: 10, children: [
+                            if (ticker != no_stock) StockLogo(ticker, size: 28),
+                            // dua baris seperti saran pencarian: ticker selalu terbaca di kolom sempit
+                            Expanded(
+                              child: ticker == no_stock
+                                  ? Text('No stock', style: text.labelLarge)
+                                  : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                      Text(ticker, style: text.labelLarge),
+                                      Text(Api.directory[ticker]?['name'] as String? ?? '',
+                                          style: text.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+                                    ]),
+                            ),
+                          ]),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
+      ),
     );
   }
 }

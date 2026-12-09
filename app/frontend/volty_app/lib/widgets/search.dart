@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../data/api.dart';
 import '../theme.dart';
 import 'common.dart';
+import 'glass.dart';
 import 'logo.dart';
 
 /// Satu hasil pencarian: halaman, saham, atau berita hari ini.
@@ -150,13 +151,7 @@ class _GlobalSearchState extends State<GlobalSearch> {
       alignment: Alignment.topLeft,
       child: Padding(
         padding: const EdgeInsets.only(top: 6),
-        child: Material(
-              color: surface,
-              clipBehavior: Clip.antiAlias,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(radius),
-                side: const BorderSide(color: border),
-              ),
+        child: GlassSurface(
               child: ConstrainedBox(
                 constraints: BoxConstraints(maxWidth: width, maxHeight: 420),
                 child: ListView.builder(

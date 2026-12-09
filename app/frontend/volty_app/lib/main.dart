@@ -15,6 +15,7 @@ import 'features/watchlist.dart';
 import 'theme.dart';
 import 'widgets/brand.dart';
 import 'widgets/common.dart';
+import 'widgets/glass.dart';
 import 'widgets/logo.dart';
 import 'widgets/market.dart';
 import 'widgets/progressive_blur.dart';
@@ -277,23 +278,37 @@ class Shell extends StatelessWidget {
   void _more(BuildContext context) {
     showModalBottomSheet<void>(
       context: context,
-      backgroundColor: surface,
-      showDragHandle: true,
-      builder: (sheet) => SafeArea(
-        child: ListView(shrinkWrap: true, padding: const EdgeInsets.only(bottom: 8), children: [
-          for (var i = 0; i < destinations.length; i++)
-            if (!_phone_tabs.contains(i))
-              ListTile(
-                selected: i == tab,
-                selectedColor: primary_strong,
-                leading: Icon(destination_icons[i], size: 22),
-                title: Text(destinations[i].$2),
-                onTap: () {
-                  Navigator.pop(sheet);
-                  go(context, i);
-                },
-              ),
-        ]),
+      // kaca seperti menu dropdown: panelnya polos, permukaannya digambar GlassSurface
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      builder: (sheet) => GlassSurface(
+        corners: BorderRadius.vertical(top: Radius.circular(radius)),
+        child: SafeArea(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Container(
+              width: 32,
+              height: 4,
+              margin: const EdgeInsets.symmetric(vertical: 10),
+              decoration: BoxDecoration(color: muted.withValues(alpha: 0.6), borderRadius: BorderRadius.circular(2)),
+            ),
+            Flexible(
+              child: ListView(shrinkWrap: true, padding: const EdgeInsets.only(bottom: 8), children: [
+                for (var i = 0; i < destinations.length; i++)
+                  if (!_phone_tabs.contains(i))
+                    ListTile(
+                      selected: i == tab,
+                      selectedColor: primary_strong,
+                      leading: Icon(destination_icons[i], size: 22),
+                      title: Text(destinations[i].$2),
+                      onTap: () {
+                        Navigator.pop(sheet);
+                        go(context, i);
+                      },
+                    ),
+              ]),
+            ),
+          ]),
+        ),
       ),
     );
   }

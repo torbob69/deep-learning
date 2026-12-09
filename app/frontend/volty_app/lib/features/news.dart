@@ -6,6 +6,7 @@ import '../data/api.dart';
 import '../data/format.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/glass.dart';
 import '../widgets/market.dart';
 import '../widgets/pulse.dart';
 import '../widgets/skeleton.dart';
@@ -180,21 +181,16 @@ class _NewsPageState extends State<NewsPage> {
                   selected: sentiment == option, on_tap: () => setState(() => sentiment = option)),
           ]),
         ),
-        MenuAnchor(
-          menuChildren: [
+        GlassMenuButton(
+          items: (close) => [
             for (final entry in sort_names.entries)
-              Semantics(
-                selected: sort == entry.key,
-                child: MenuItemButton(
-                  style: MenuItemButton.styleFrom(
-                      foregroundColor: sort == entry.key ? primary_strong : ink, minimumSize: const Size(160, 40)),
-                  onPressed: () => setState(() => sort = entry.key),
-                  child: Text(entry.value),
-                ),
-              ),
+              GlassMenuItem(entry.value, selected: sort == entry.key, on_tap: () {
+                setState(() => sort = entry.key);
+                close();
+              }),
           ],
-          builder: (context, menu, _) => TextButton.icon(
-              onPressed: () => menu.isOpen ? menu.close() : menu.open(),
+          button: (context, toggle) => TextButton.icon(
+              onPressed: toggle,
               iconAlignment: IconAlignment.end,
               icon: const Icon(Icons.arrow_drop_down, size: 18),
               label: Text('Sort: ${sort_names[sort]}')),

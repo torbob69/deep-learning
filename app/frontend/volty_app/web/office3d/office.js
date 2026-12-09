@@ -582,7 +582,8 @@
 
   // kamera: meja (isi order), lantai (lihat tim bekerja), layar dinding (baca hasil)
   let azimuth = 0.36;
-  let view = 'floor';
+  // opens on the main screen: starting from the floor overview showed a few frames of it before the first status arrived
+  let view = 'desk';
   let blend = 1;
   const from = { position: new THREE.Vector3(), target: new THREE.Vector3() };
   const shown = { position: new THREE.Vector3(), target: new THREE.Vector3() };
@@ -707,7 +708,14 @@
       from_speed[key].set(0, 0, 0);
     });
     blend = 1;
+    show_scene();
     if (still) redraw_once();
+  }
+
+  // hidden until the first status has placed the camera, so no frame from a wrong pose is ever visible;
+  // the timeout keeps the scene usable if the app never sends one
+  function show_scene() {
+    canvas.style.visibility = '';
   }
 
   const previous_shown = new THREE.Vector3();
@@ -1620,12 +1628,14 @@
   });
 
   resize();
-  const start = pose('floor');
+  const start = pose(view);
   shown.position.copy(start.position);
   shown.target.copy(start.target);
   from.position.copy(start.position);
   from.target.copy(start.target);
   render_nav();
+  canvas.style.visibility = 'hidden';
+  setTimeout(show_scene, 800);
   if (still) redraw_once(); else requestAnimationFrame(loop);
   // aplikasi baru memindahkan hasil ke layar ini setelah adegan terbukti jalan
   window.office.send({ type: 'office-ready' });

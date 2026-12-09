@@ -14,6 +14,7 @@ import 'package:volty_app/widgets/charts.dart' show nice_ticks;
 import 'package:volty_app/widgets/compare.dart';
 import 'package:volty_app/widgets/market.dart';
 import 'package:volty_app/widgets/motion.dart';
+import 'package:volty_app/widgets/glass.dart' show GlassSurface;
 import 'package:volty_app/widgets/intraday_chart.dart' show IntradayChart;
 import 'package:volty_app/widgets/price_chart.dart' show Candle;
 import 'package:volty_app/widgets/office3d_native.dart' show asset_for;
@@ -491,6 +492,7 @@ void main() {
     await settle(tester);
     await tester.tap(find.byTooltip('More'));
     await settle(tester);
+    expect(find.byType(GlassSurface), findsOneWidget);
     await tester.tap(find.text('Learn'));
     await settle(tester);
     expect(find.text('How it works'), findsOneWidget);

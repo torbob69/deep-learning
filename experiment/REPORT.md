@@ -1381,3 +1381,48 @@ Script: `chronos_scripts/sentiment_signal.py`. Independent of Chronos-2: pooled 
 - The direction of sentiment carries almost no information about the next day's volatility surprise. Its strength (\|S\|) and, most of all, a **spike in headline count relative to the stock's usual level** carry two to three times more, but every correlation is below 0.08 (under 1% of the variance), so the achievable gain from news features is small whatever the feature.
 - N relative to the stock's own mean and \|S\| were **not** fed to Chronos-2; the covariates used in 9.3 to 9.13 are S and ln(1+N). Whether the relative count would raise the QLIKE gain beyond the 1 to 2% of S is untested.
 - N does not pass through the sentiment model, and it is the strongest feature, so the DeBERTa score is not the main bottleneck. The scenario E model scores about 0.56 macro-F1 on FiQA (0.87 in domain), so noise in the score on real headlines cannot be ruled out. Comparing with another scorer (for example FinBERT-tone) was not done.
+
+---
+
+## 10. Future Experiments: Sentiment Model (Proposed, Not Run)
+
+Nothing in this section has been run. External figures come from model pages and preprints and were not verified by us.
+
+### 10.1 Laya (Decision Model)
+
+Laya (`convaiinnovations/laya`, https://huggingface.co/convaiinnovations/laya) takes a text, a question and a list of options and returns a probability per option, which maps directly to our score `s = p_pos - p_neg`. It uses a ModernBERT-large backbone with a small decision head, about 421M parameters in total. It is still a transformer encoder. Its reported accuracy without fine-tuning is low (0.362 on a typed-decisions benchmark, against 0.766 for the fine-tuned variant, not financial data), so it is a base to fine-tune rather than a zero-shot model. We found no results on Financial PhraseBank, FiQA or financial tweets.
+
+| Run | Setup | Question it answers |
+|---|---|---|
+| L0 | Laya zero-shot, options positive / negative / neutral | Is a decision model usable without training? |
+| L1 | Laya fine-tuned on the scenario E data | Does it beat E-DeBERTa? |
+| L2 | ModernBERT-large with a plain classification head, same recipe | Does any gain come from the decision head, or only from the larger backbone? |
+
+**Fair comparison:** the same scenario E splits (no re-splitting); PB test, TW test and FiQA; `avg3` against E-DeBERTa (0.770, seed 45); seeds 42, 43 and 45 for both the new models and the DeBERTa baseline; training time, inference time per headline and memory.
+
+**To check first:** the licence on the official model page (Apache 2.0 was seen only on mirror and third-party listings), whether the `laya` package supports fine-tuning, and whether the GPU can hold it.
+
+**Parameter counts** (our models counted from the saved scenario E files, all weights including embeddings; Laya from its model page):
+
+| Model | Parameters | Laya is |
+|---|---|---|
+| bert-base-uncased | 109.5M | 3.8x larger |
+| finbert-pretrain | 109.8M | 3.8x |
+| finbert-tone | 109.8M | 3.8x |
+| roberta-base | 124.6M | 3.4x |
+| deberta-v3-base (current model) | 184.4M | 2.3x |
+| Laya | about 421M | - |
+
+### 10.2 Other Candidates
+
+| Candidate | Why try it | Note |
+|---|---|---|
+| TF-IDF + logistic regression or linear SVM | Non-deep-learning floor | Cheap, CPU only |
+| TextCNN or BiLSTM with GloVe / fastText | Classic non-transformer deep learning | Cheap |
+| Mamba (pretrained, then fine-tuned) | The main modern non-transformer (state space model) | Setup on Windows may be difficult |
+| Small LLM (about 1 to 4B), zero-shot then LoRA | May transfer better to FiQA, our weakest set | Transformer; much larger and slower; may have seen the public datasets in pretraining |
+| Kev (open-weight decision model on Qwen3.5) | Open decision model, zero-shot comparator | Sources disagree on its sizes; download page and licence not confirmed |
+
+Not planned: **Jev** (closed, paid API, headlines would leave the machine) and **Next-Concept Modeling** (arXiv:2610.14162, a text generation framework with a transformer generator; no classification experiment found in the parts read), which can be cited as related work only.
+
+**Expectation to state honestly:** with the small training set, no non-transformer is expected to beat E-DeBERTa; their value is to justify the choice. A better sentiment classifier also does not imply a better volatility forecast (9.14).

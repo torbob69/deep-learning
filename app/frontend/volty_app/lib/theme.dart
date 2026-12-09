@@ -3,9 +3,9 @@ import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 
 // Token dari app/DESIGN.md: gelap ala Twitch
-const primary = Color(0xFF6E56CF); // isi tombol
-const primary_strong = Color(0xFFBAA7FF); // teks, garis grafik, dan fokus di atas gelap
-const primary_soft = Color(0xFF291F43);
+const primary = Color(0xFF5E35B1); // isi tombol
+const primary_strong = Color(0xFF9D7BEA); // teks, garis grafik, dan fokus di atas gelap
+const primary_soft = Color(0xFF201540);
 const background = Color(0xFF0E0E10);
 // latar sidebar, sedikit lebih gelap daripada panel utama yang menumpang di atasnya
 const shell = Color(0xFF070708);
@@ -18,16 +18,20 @@ const radius = 10.0;
 const panel_radius = 14.0;
 
 // Warna hanya untuk arah harga, grafik, dan panah sentimen; teks lainnya putih.
-const gain = Color(0xFF0ECB81);
-const loss = Color(0xFFF6465D);
+// Hijau dan merah sama dengan petak peta sektor. Isi (petak, badan lilin, batang, volume) memakai gain/loss;
+// teks, garis, dan panah di atas gelap memakai gain_text/loss_text, warna yang sama dengan lebih terang (>= 4,5:1)
+const gain = Color(0xFF1E5645);
+const loss = Color(0xFF7C3440);
+const gain_text = Color(0xFF55C4A2);
+const loss_text = Color(0xFFE7556E);
 const star_color = Color(0xFFFFC83D); // bintang watchlist yang aktif
 
 // garis perbandingan saham; hijau dan merah tidak dipakai karena sudah berarti naik/turun
 const compare_colors = [primary_strong, ink, Color(0xFFF0B95A), Color(0xFF5BB8E8)];
 
-// peta sektor: gain dan loss digelapkan supaya teks ink di atasnya tetap >= 4,5:1; violet hanya untuk pilihan
-const heat_gain = Color(0xFF1E5645);
-const heat_loss = Color(0xFF7C3440);
+// peta sektor: warna gelap supaya teks ink di atasnya tetap >= 4,5:1; violet hanya untuk pilihan
+const heat_gain = gain;
+const heat_loss = loss;
 
 // satu keluarga huruf, sama dengan dashboard Railway
 const font_family = 'Inter';

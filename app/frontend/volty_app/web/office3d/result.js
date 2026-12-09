@@ -56,7 +56,7 @@
     const settled = hover === null ? clamp((elapsed - replay_seconds) / 0.35) : 0;
     const done = hover === null && elapsed >= replay_seconds;
     const reveal = clamp((elapsed - replay_seconds) / reveal_seconds);
-    const tone = (value) => (Math.round(value) === Math.round(start) ? '#EFEFF1' : value > start ? '#0ECB81' : '#F6465D');
+    const tone = (value) => (Math.round(value) === Math.round(start) ? '#EFEFF1' : value > start ? '#55C4A2' : '#E7556E');
     const text = (value, x, y, size, color, weight, align) => {
       context.fillStyle = color || '#ADADB8';
       // layar HP mengecilkan kanvas lebih jauh, jadi huruf kecilnya dinaikkan
@@ -68,7 +68,7 @@
     };
 
     context.globalAlpha = 1 - settled;
-    text('Day ' + Math.round(day) + ' of ' + days(), edge, 62, tall ? 30 : 34, '#BAA7FF', 500);
+    text('Day ' + Math.round(day) + ' of ' + days(), edge, 62, tall ? 30 : 34, '#9D7BEA', 500);
     context.globalAlpha = settled;
     text('Median after ' + days() + ' trading days · 5,000 scenarios', edge, 62, tall ? 30 : 34, '#ADADB8', 500);
     context.globalAlpha = 1;
@@ -116,7 +116,7 @@
       const order = from_end ? points.slice().reverse() : points;
       order.forEach((d, i) => context[i === 0 && !from_end ? 'moveTo' : 'lineTo'](x(d), y(at(values, d))));
     };
-    [['p5', 'p95', 'rgba(186, 167, 255, 0.2)'], ['p25', 'p75', 'rgba(186, 167, 255, 0.4)']].forEach((band) => {
+    [['p5', 'p95', 'rgba(157, 123, 234, 0.2)'], ['p25', 'p75', 'rgba(157, 123, 234, 0.4)']].forEach((band) => {
       context.beginPath();
       trace(fan[band[1]]);
       trace(fan[band[0]], true);
@@ -134,7 +134,7 @@
       context.setLineDash([]);
     };
     stroke(fan.p50, '#EFEFF1', 5);
-    if (actual) stroke(actual.slice(0, days() + 1), '#0ECB81', 5, [18, 12]);
+    if (actual) stroke(actual.slice(0, days() + 1), '#55C4A2', 5, [18, 12]);
 
     // kilau berjalan di garis median, hanya setelah putaran selesai
     const shine_alpha = live * clamp((elapsed - replay_seconds) / reveal_seconds);
@@ -143,9 +143,9 @@
       const phase = ((time % 4) / 4) * 1.6 - 0.3;
       const centre = chart.left + phase * (chart.right - chart.left);
       const shine = context.createLinearGradient(centre - 130, 0, centre + 130, 0);
-      shine.addColorStop(0, 'rgba(186, 167, 255, 0)');
-      shine.addColorStop(0.5, 'rgba(186, 167, 255, 1)');
-      shine.addColorStop(1, 'rgba(186, 167, 255, 0)');
+      shine.addColorStop(0, 'rgba(157, 123, 234, 0)');
+      shine.addColorStop(0.5, 'rgba(157, 123, 234, 1)');
+      shine.addColorStop(1, 'rgba(157, 123, 234, 0)');
       stroke(fan.p50, shine, 9);
       context.globalAlpha = 1;
     }
@@ -165,8 +165,8 @@
       context.beginPath(); context.arc(head, y(median), 9 + pulse * 18, 0, Math.PI * 2); context.stroke();
     }
     dot(median, '#EFEFF1', 9);
-    dot(at(fan.p95, day), '#BAA7FF', 6);
-    dot(at(fan.p5, day), '#BAA7FF', 6);
+    dot(at(fan.p95, day), '#9D7BEA', 6);
+    dot(at(fan.p5, day), '#9D7BEA', 6);
 
     // nilai tepi rentang menempel di kepala grafik
     // saat diputar label menggeser ke sisi kiri kepala grafik, bukan meloncat; saat dibaca langsung pindah
@@ -238,7 +238,7 @@
         context.restore();
       }
       text(String(tickers[index] || ''), px + 40 + shift, py, 28, '#EFEFF1', 500);
-      if (value < 0) text('hedge', px + 140 + shift, py, 24, '#0ECB81');
+      if (value < 0) text('hedge', px + 140 + shift, py, 24, '#55C4A2');
       text(Math.round(value * 100 * part) + '%', two ? px + column - 40 : width - edge, py, 28, '#EFEFF1', 500, 'right');
       context.globalAlpha = 1;
     });

@@ -79,7 +79,7 @@ class _NewsPageState extends State<NewsPage> {
       const PageTitle('Today’s News'),
       // filter di atas dan hasilnya langsung di bawahnya, tanpa bolak-balik menggulir
       Loader<Map<String, dynamic>>(
-          refresh: refresh, load: load_sectors, builder: _sectors, skeleton: Skeleton.block(81)),
+          refresh: refresh, load: load_sectors, builder: _sectors, skeleton: Skeleton.block(200)),
       LayoutBuilder(builder: (context, constraints) {
         final stream = _stream(context);
         final aside = Loader<Map<String, dynamic>>(
@@ -246,14 +246,14 @@ class _StockBoxState extends State<_StockBox> {
       ];
     }
     if (tab == 4) {
-      final quotes = await load_quotes();
+      final quotes = await load_live_quotes();
       return [
         for (final quote in quotes)
           if (Api.watchlist.value.contains(quote.ticker))
             CompactStock(quote.ticker, value: ChangeText(quote.change), note: usd(quote.close)),
       ];
     }
-    final sorted = [...await load_quotes()]..sort((a, b) => b.change.compareTo(a.change));
+    final sorted = [...await load_live_quotes()]..sort((a, b) => b.change.compareTo(a.change));
     return [
       for (final quote in (tab == 0 ? sorted : sorted.reversed).take(8))
         CompactStock(quote.ticker, value: ChangeText(quote.change), note: usd(quote.close)),

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/api.dart';
 import '../data/format.dart';
+import '../data/live.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/logo.dart';
@@ -71,11 +72,12 @@ class _MoversPageState extends State<MoversPage> {
     ],
     Loader<List<Quote>>(
       skeleton: Skeleton.rows(8),
-      load: load_quotes,
-      builder: (context, quotes) {
+      load: load_live_quotes,
+      builder: (context, quotes) => LiveBuilder(builder: (context) {
         final sorted = [...quotes]..sort((a, b) => b.change.compareTo(a.change));
         final shown = (losers ? sorted.reversed : sorted).take(_count);
-        return LayoutBuilder(
+        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: [
+          LayoutBuilder(
           builder: (context, constraints) {
             final wide = constraints.maxWidth >= 520;
             final price = Theme.of(context).textTheme.bodyMedium!.copyWith(fontFeatures: tabular);
@@ -103,8 +105,10 @@ class _MoversPageState extends State<MoversPage> {
               ],
             );
           },
-        );
-      },
+          ),
+          const LiveNote(),
+        ]);
+      }),
     ),
   );
 

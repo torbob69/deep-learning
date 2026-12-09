@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/api.dart';
 import '../data/format.dart';
+import '../data/live.dart';
 import '../theme.dart';
 import 'common.dart';
 import 'logo.dart';
@@ -14,14 +15,27 @@ import 'motion.dart';
 import 'skeleton.dart';
 
 class Quote {
-  Quote(this.ticker, this.closes, [this.days = const []]);
+  Quote(this.ticker, this.closes, [this.days = const [], this.live_prices = false]);
 
   final String ticker;
   final List<double> closes;
   final List<String> days;
 
-  double get close => closes.last;
-  double get change => closes.last / closes[closes.length - 2] - 1;
+  /// Harga dan perubahan memakai harga live (IEX) kalau ada. Dimatikan untuk layar 3D simulator,
+  /// yang harus tetap memakai close harian.
+  final bool live_prices;
+
+  LiveQuote? get live => live_prices ? LivePrices.quotes.value[ticker] : null;
+  double get close => live?.price ?? closes.last;
+  double get change => live?.change ?? closes.last / closes[closes.length - 2] - 1;
+
+  Quote with_live() => Quote(ticker, closes, days, true);
+}
+
+/// Seperti load_quotes, tetapi harga dan perubahan mengikuti harga live. Sparkline tetap harian.
+Future<List<Quote>> load_live_quotes() async {
+  final quotes = await load_quotes();
+  return [for (final quote in quotes) quote.with_live()];
 }
 
 /// Harga semua saham; saham yang gagal dimuat dilewati.
@@ -194,7 +208,7 @@ class CompactStock extends StatelessWidget {
   }
 }
 
-/// Peta sektor: lebar petak mengikuti jumlah berita, warna mengikuti arah skor.
+/// Peta sektor: luas petak mengikuti kekuatan skor, warna mengikuti arahnya, disusun seperti puzzle.
 class SectorHeatmap extends StatelessWidget {
   const SectorHeatmap(this.sectors,
       {super.key,
@@ -208,51 +222,63 @@ class SectorHeatmap extends StatelessWidget {
   final String? selected;
   final double row_height;
 
-  /// Petak satu baris (nama dan skor) untuk dipakai sebagai filter di atas berita.
+  /// Petak ringkas (nama dan skor) untuk dipakai sebagai filter di atas berita.
   final bool compact;
+
+  // ditambah dasar supaya sektor berskor nol tetap terbaca dan bisa diklik
+  static double _weight(dynamic item) => 0.25 + ((item['s'] as num?)?.abs() ?? 0);
+
+  /// Treemap: daftar dibelah dua yang bobotnya hampir sama, lalu kotaknya dibelah mengikuti perbandingan itu.
+  static List<(dynamic, Rect)> _split(List<dynamic> items, Rect rect) {
+    if (items.length == 1) return [(items.first, rect)];
+    final total = items.fold(0.0, (sum, item) => sum + _weight(item));
+    var cut = 1;
+    var first = _weight(items.first);
+    while (cut < items.length - 1 && (first + _weight(items[cut]) - total / 2).abs() < (first - total / 2).abs()) {
+      first += _weight(items[cut]);
+      cut++;
+    }
+    // dibelah ke samping selagi kotaknya cukup lebar, supaya petak tidak jadi pilar tipis yang teksnya mengecil
+    final sideways = rect.width >= rect.height * 2.2;
+    final at = sideways ? rect.left + rect.width * first / total : rect.top + rect.height * first / total;
+    return [
+      ..._split(items.sublist(0, cut),
+          sideways ? Rect.fromLTRB(rect.left, rect.top, at, rect.bottom) : Rect.fromLTRB(rect.left, rect.top, rect.right, at)),
+      ..._split(items.sublist(cut),
+          sideways ? Rect.fromLTRB(at, rect.top, rect.right, rect.bottom) : Rect.fromLTRB(rect.left, at, rect.right, rect.bottom)),
+    ];
+  }
+
+  double height_for(double width) {
+    if (compact) return width >= 480 ? 200 : 250;
+    return row_height * (width >= 420 ? 4 : 6);
+  }
 
   @override
   Widget build(BuildContext context) {
-    final sorted = [...sectors]..sort((a, b) => (b['n'] as num).compareTo(a['n'] as num));
+    if (sectors.isEmpty) return const SizedBox.shrink();
+    final sorted = [...sectors]..sort((a, b) => _weight(b).compareTo(_weight(a)));
     return LayoutBuilder(
       builder: (context, constraints) {
-        // baris berisi 3, 4, lalu 4 petak di layar lebar; 2 di layar sempit
-        final sizes = !compact
-            ? (constraints.maxWidth >= 420 ? [3, 4, 4] : [2, 2, 2, 2, 2, 1])
-            : constraints.maxWidth >= 760
-                ? [5, 6]
-                : constraints.maxWidth >= 480
-                    ? [4, 4, 3]
-                    : [3, 3, 3, 2];
-        final rows = <List<dynamic>>[];
-        var start = 0;
-        for (final size in sizes) {
-          if (start >= sorted.length) break;
-          rows.add(sorted.sublist(start, min(start + size, sorted.length)));
-          start += size;
-        }
+        final size = Size(constraints.maxWidth, height_for(constraints.maxWidth));
         // satu blok utuh dipisah garis 1px, bukan petak-petak lepas
         final heatmap = ClipRRect(
           borderRadius: BorderRadius.circular(radius),
-          child: Column(
-          spacing: 1,
-          children: [
-            for (final row in rows)
-              SizedBox(
-                height: !compact ? row_height : (constraints.maxWidth >= 480 ? 40 : 46),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  spacing: 1,
-                  children: [
-                    for (final item in row)
-                      Expanded(
-                          flex: compact ? 1 : (item['n'] as num).toInt() + 8,
-                          child: _tile(context, item, stacked: compact && constraints.maxWidth < 480)),
-                  ],
+          child: SizedBox.fromSize(
+            size: size,
+            child: Stack(children: [
+              for (final (item, rect) in _split(sorted, Offset.zero & size))
+                Positioned(
+                  left: rect.left,
+                  top: rect.top,
+                  // sisi dalam dikurangi 1 untuk garis pemisah
+                  width: rect.width - (rect.right < size.width - 0.5 ? 1 : 0),
+                  height: rect.height - (rect.bottom < size.height - 0.5 ? 1 : 0),
+                  child: _tile(context, item, stacked: compact && rect.width < 170),
                 ),
-              ),
-          ],
-        ));
+            ]),
+          ),
+        );
         // fokus menggelapkan petak; sorotan terang bawaan menurunkan kontras teksnya
         return Theme(data: Theme.of(context).copyWith(focusColor: Colors.black26), child: heatmap);
       },
@@ -279,13 +305,15 @@ class SectorHeatmap extends StatelessWidget {
         color: fill,
         hover: Colors.black26,
         corner: 0,
-        child: Padding(
+        child: _Shine(
+          active: fill == heat_gain,
+          child: Padding(
           padding: EdgeInsets.symmetric(horizontal: 10, vertical: compact ? 4 : 6),
           child: compact
               // diperkecil kalau petaknya sempit (HP), tidak pernah terpotong
               ? FittedBox(
                   fit: BoxFit.scaleDown,
-                  // HP: nama di atas skor, supaya ukuran huruf semua petak sama
+                  // petak sempit: nama di atas skor
                   child: Flex(
                       direction: stacked ? Axis.vertical : Axis.horizontal,
                       mainAxisSize: MainAxisSize.min,
@@ -304,10 +332,87 @@ class SectorHeatmap extends StatelessWidget {
                     Text('${item['n']} news', style: text.bodySmall!.copyWith(color: ink)),
                   ]),
                 ),
+          ),
         ),
       ),
     );
   }
+}
+
+/// Kilau yang menyapu petak hijau sesekali. Diam saat gerak dikurangi atau dijeda lewat pita harga.
+class _Shine extends StatefulWidget {
+  const _Shine({required this.active, required this.child});
+
+  final bool active;
+  final Widget child;
+
+  @override
+  State<_Shine> createState() => _ShineState();
+}
+
+class _ShineState extends State<_Shine> with SingleTickerProviderStateMixin {
+  late final controller = AnimationController(vsync: this, duration: const Duration(milliseconds: 3600));
+
+  @override
+  void initState() {
+    super.initState();
+    motion_paused.addListener(sync);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    sync();
+  }
+
+  @override
+  void didUpdateWidget(_Shine old) {
+    super.didUpdateWidget(old);
+    sync();
+  }
+
+  bool get moving => widget.active && !motion_paused.value && !MediaQuery.disableAnimationsOf(context);
+
+  void sync() {
+    if (!moving) {
+      controller.reset();
+    } else if (!controller.isAnimating) {
+      controller.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    motion_paused.removeListener(sync);
+    controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+        animation: controller,
+        child: widget.child,
+        builder: (context, child) {
+          // menyapu pada sepertiga awal putaran, sisanya diam
+          final x = -2.5 + 5 * Curves.easeInOut.transform((controller.value * 3).clamp(0, 1));
+          return DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: widget.active && controller.value > 0
+                  ? LinearGradient(
+                      begin: Alignment(x - 0.7, -0.6),
+                      end: Alignment(x + 0.7, 0.6),
+                      colors: [
+                        Colors.white.withValues(alpha: 0),
+                        Colors.white.withValues(alpha: 0.18),
+                        Colors.white.withValues(alpha: 0),
+                      ],
+                    )
+                  : null,
+            ),
+            child: child,
+          );
+        },
+      );
 }
 
 const ticker_height = 46.0;
@@ -330,11 +435,12 @@ class _TickerTapeState extends State<TickerTape> with SingleTickerProviderStateM
   late final Ticker ticker = createTicker(step);
   var last = Duration.zero;
   var hovered = false;
-  late final quotes = load_quotes().then((value) => latest = value);
+  late final quotes = load_live_quotes().then((value) => latest = value);
 
   @override
   void initState() {
     super.initState();
+    LivePrices.start();
     ticker.start();
   }
 
@@ -349,6 +455,7 @@ class _TickerTapeState extends State<TickerTape> with SingleTickerProviderStateM
 
   @override
   void dispose() {
+    LivePrices.stop();
     ticker.dispose();
     scroll.dispose();
     super.dispose();
@@ -396,14 +503,25 @@ class _TickerTapeState extends State<TickerTape> with SingleTickerProviderStateM
                     // bisa diseret dengan mouse, bukan hanya sentuhan
                     behavior: ScrollConfiguration.of(context)
                         .copyWith(dragDevices: PointerDeviceKind.values.toSet(), scrollbars: false),
-                    child: ListView.builder(
-                      controller: scroll,
-                      scrollDirection: Axis.horizontal,
-                      itemBuilder: (context, index) => _item(context, data[index % data.length]),
+                    child: ValueListenableBuilder<Map<String, LiveQuote>>(
+                      valueListenable: LivePrices.quotes,
+                      builder: (context, _, _) => ListView.builder(
+                        controller: scroll,
+                        scrollDirection: Axis.horizontal,
+                        itemBuilder: (context, index) => _item(context, data[index % data.length]),
+                      ),
                     ),
                   ),
                 ),
               ),
+              if (MediaQuery.sizeOf(context).width >= 700)
+                ValueListenableBuilder<Map<String, LiveQuote>>(
+                  valueListenable: LivePrices.quotes,
+                  builder: (context, _, _) => Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: Text(LivePrices.note(), style: text.bodySmall!.copyWith(color: Colors.white70)),
+                  ),
+                ),
             ],
           );
         },
@@ -431,7 +549,7 @@ class _TickerTapeState extends State<TickerTape> with SingleTickerProviderStateM
             ),
             Text(
               '${up ? '↑' : '↓'} ${percent(quote.change.abs(), 2)}',
-              style: display_style(size_meta, color: up ? gain : loss),
+              style: display_style(size_meta, color: up ? gain_text : loss_text),
             ),
           ],
         ),

@@ -81,7 +81,7 @@ class MarketPulse extends StatelessWidget {
   Widget _trend(BuildContext context, List<Quote> quotes) {
     final series = average_change(quotes);
     final last = series.last.$2;
-    final color = last >= 0 ? gain : loss;
+    final color = last >= 0 ? gain_text : loss_text;
     return Panel(
       title: 'Market, past month',
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [

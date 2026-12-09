@@ -4,19 +4,24 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/api.dart';
 import '../data/format.dart';
+import '../data/live.dart';
 import '../theme.dart';
 import '../widgets/charts.dart';
 import '../widgets/common.dart';
 import '../widgets/compare.dart';
 import '../widgets/day_news.dart';
+import '../widgets/intraday_chart.dart';
 import '../widgets/logo.dart';
+import '../widgets/order_ticket.dart';
 import '../widgets/market.dart';
 import '../widgets/price_chart.dart';
 import '../widgets/skeleton.dart';
 
 const horizons = {1: '1 day', 5: '1 week', 10: '2 weeks', 21: '1 month', 63: '3 months'};
 const profile_labels = {'conservative': 'Conservative', 'moderate': 'Moderate', 'aggressive': 'Aggressive'};
-const side_tabs = ['News', 'Price range', 'Stop-loss'];
+const side_tabs = ['News', 'Price range', 'Stop-loss', 'Trade'];
+// rentang di chart ikut menentukan horizon forecast (hari bursa)
+const preset_horizons = {'1D': 1, '1W': 5, '1M': 21, '3M': 63};
 
 class StockDetailPage extends StatefulWidget {
   const StockDetailPage(this.ticker, {super.key});
@@ -38,9 +43,15 @@ class _StockDetailPageState extends State<StockDetailPage> {
   final visited = {0};
   var horizon = 5;
   var level = 0.8;
+  // grafik 5 menit live (1D) atau lilin harian; kedua sumber tidak dicampur dalam satu garis
+  var intraday = true;
+  // isian tiket order dari saran stop-loss; objek baru tiap kali supaya tiket mengisi ulang
+  OrderDraft? order_draft;
+  var daily_preset = '3M';
 
   late Future<List<Candle>> candles = load_candles();
   late Future<List<dynamic>> ranges = load_ranges();
+  late Future<List<dynamic>> day_ranges = load_day_ranges();
 
   // supaya zoom, tab, dan isian tidak hilang saat tata letak berganti lebar <-> sempit
   final chart_key = GlobalKey();
@@ -55,6 +66,7 @@ class _StockDetailPageState extends State<StockDetailPage> {
           refresh++;
           candles = load_candles();
           ranges = load_ranges();
+          day_ranges = load_day_ranges();
         }));
   }
 
@@ -87,11 +99,25 @@ class _StockDetailPageState extends State<StockDetailPage> {
       ..ignore();
   }
 
+  /// Rentang hari ini (h = 1) untuk grafik 1D, dua tingkat keyakinan.
+  Future<List<dynamic>> load_day_ranges() {
+    return Future.wait<dynamic>([
+      for (final option in [0.8, 0.95]) Api.get('$path/range', {'h': '1', 'level': '$option'}),
+    ])
+      ..ignore();
+  }
+
   Future<void> choose_compare() async {
     await Api.stocks();
     if (!mounted) return;
     final picked = await pick_compare(context, widget.ticker, compared);
     if (picked != null && mounted) setState(() => compared = picked);
+  }
+
+  /// Tab rentang di chart menggeser horizon forecast; tidak memuat ulang kalau horizonnya sama.
+  void use_preset(String preset) {
+    final next = preset_horizons[preset];
+    if (next != null && next != horizon) choose_range(new_horizon: next);
   }
 
   void choose_range({int? new_horizon, double? new_level}) => setState(() {
@@ -151,6 +177,21 @@ class _StockDetailPageState extends State<StockDetailPage> {
   }
 
   Widget _price_chart(BuildContext context, double height) {
+    // harga live memperbarui grafik ini sendiri; halaman tidak dimuat ulang oleh event harga
+    if (intraday) {
+      return IntradayChart(
+        ticker: widget.ticker,
+        ranges: day_ranges,
+        height: height,
+        on_daily: (preset) {
+          setState(() {
+            intraday = false;
+            daily_preset = preset;
+          });
+          use_preset(preset);
+        },
+      );
+    }
     return FutureBuilder<List<Candle>>(
       future: candles,
       builder: (context, prices) {
@@ -164,13 +205,21 @@ class _StockDetailPageState extends State<StockDetailPage> {
         }
         return FutureBuilder<List<dynamic>>(
           future: ranges,
-          builder: (context, forecast) => PriceChart(
-            ticker: widget.ticker,
-            candles: prices.data!,
-            // kalau rentang gagal dimuat, grafik tetap tampil; errornya ada di tab Price range
-            forecast: forecast.hasData ? build_forecast(forecast.data!, prices.data!) : null,
-            height: height,
-          ),
+          builder: (context, forecast) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 4, children: [
+            PriceChart(
+              ticker: widget.ticker,
+              candles: prices.data!,
+              // kalau rentang gagal dimuat, grafik tetap tampil; errornya ada di tab Price range
+              forecast: forecast.hasData ? build_forecast(forecast.data!, prices.data!) : null,
+              height: height,
+              initial_preset: daily_preset,
+              on_intraday: () => setState(() => intraday = true),
+              on_preset: (preset) {
+                setState(() => daily_preset = preset);
+                use_preset(preset);
+              },
+            ),
+          ]),
         );
       },
     );
@@ -180,7 +229,14 @@ class _StockDetailPageState extends State<StockDetailPage> {
     Widget content(int index) => switch (index) {
           0 => _news(wide),
           1 => _range_tab(context),
-          _ => _StoplossPanel(widget.ticker, info['sentiment'] as Map<String, dynamic>?),
+          2 => _StoplossPanel(widget.ticker, info['sentiment'] as Map<String, dynamic>?, on_stop_order: (price) {
+              setState(() {
+                order_draft = OrderDraft(side: 'sell', type: 'stop', price: price);
+                tab = 3;
+                visited.add(3);
+              });
+            }),
+          _ => OrderTicket(ticker: widget.ticker, draft: order_draft),
         };
     return Material(
       type: MaterialType.transparency,
@@ -344,7 +400,7 @@ class _StockDetailPageState extends State<StockDetailPage> {
           // HP: tombol kembali di baris sendiri di atas nama saham
           ?TitleActions.of(context)?.back,
           Row(spacing: 12, children: [
-            Hero(tag: 'logo-${widget.ticker}', child: StockLogo(widget.ticker, size: 48)),
+            StockLogo(widget.ticker, size: 48),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Semantics(header: true, child: Text(widget.ticker, style: text.headlineSmall)),
@@ -380,7 +436,19 @@ class _StockDetailPageState extends State<StockDetailPage> {
           value,
           if (note.isNotEmpty) Text(note, style: text.bodySmall),
         ]);
+    return LiveBuilder(builder: (context) {
+    final live = LivePrices.quotes.value[widget.ticker];
+    final live_change = live?.change;
     return Wrap(spacing: 40, runSpacing: 12, children: [
+      if (live != null)
+        figure(
+          'Last price, ${LivePrices.note_for(live)}',
+          Wrap(spacing: 10, crossAxisAlignment: WrapCrossAlignment.center, children: [
+            Text(usd(live.price), style: text.headlineLarge),
+            if (live_change != null) ChangeText(live_change, size: size_heading),
+          ]),
+          live.prev_close == null ? '' : 'vs previous close ${usd(live.prev_close!)}',
+        ),
       if (price != null)
         figure(
           'Close, ${date_label(price['day'] as String)}',
@@ -409,6 +477,7 @@ class _StockDetailPageState extends State<StockDetailPage> {
         },
       ),
     ]);
+    });
   }
 
   Widget _volatility(BuildContext context, Map<String, dynamic>? meter) {
@@ -448,10 +517,13 @@ class _StockDetailPageState extends State<StockDetailPage> {
 }
 
 class _StoplossPanel extends StatefulWidget {
-  const _StoplossPanel(this.ticker, this.sentiment);
+  const _StoplossPanel(this.ticker, this.sentiment, {this.on_stop_order});
 
   final String ticker;
   final Map<String, dynamic>? sentiment;
+
+  /// Memasang harga stop sebagai order jual stop di tab Trade.
+  final void Function(double price)? on_stop_order;
 
   @override
   State<_StoplossPanel> createState() => _StoplossPanelState();
@@ -535,11 +607,19 @@ class _StoplossPanelState extends State<_StoplossPanel> {
                     if (profile['hit_prob_1m'] != null)
                       Text('Chance of being hit within 1 month: ${percent(profile['hit_prob_1m'] as num, 0)}',
                           style: text.bodySmall),
+                    if (widget.on_stop_order != null)
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextButton(
+                            onPressed: () => widget.on_stop_order!((profile['stop_price'] as num).toDouble()),
+                            child: const Text('Set as stop order')),
+                      ),
                   ]),
                 ),
                 Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
                   Text(usd(profile['stop_price'] as num),
                       style: text.titleLarge!.copyWith(fontFeatures: tabular, fontWeight: FontWeight.w400)),
+
                   // jarak dibatasi 3% sampai 25% (core/stoploss.py); tanpa penjelasan dua profil tampak kembar
                   Text(
                       '−${percent(profile['distance'] as num)}'

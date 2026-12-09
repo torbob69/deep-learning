@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'data/api.dart';
 import 'features/headline_check.dart';
+import 'features/home.dart';
 import 'features/learn.dart';
 import 'features/movers.dart';
 import 'features/news.dart';
@@ -26,7 +27,8 @@ Future<void> main() async {
 }
 
 const destinations = [
-  ('/', 'News'),
+  ('/', 'Home'),
+  ('/news', 'News'),
   ('/stocks', 'Markets'),
   ('/sectors', 'Sectors'),
   ('/movers', 'Movers'),
@@ -40,7 +42,7 @@ const destinations = [
 final _searching = ValueNotifier(false);
 
 // menu yang muat di bar bawah HP; sisanya lewat laci "More"
-const _phone_tabs = [0, 1, 3, 5];
+const _phone_tabs = [0, 2, 5, 6];
 
 class VoltyApp extends StatelessWidget {
   const VoltyApp({super.key, this.initial_route});
@@ -51,26 +53,24 @@ class VoltyApp extends StatelessWidget {
     final name = settings.name ?? '/';
     final detail = RegExp(r'^/stocks/([A-Za-z][A-Za-z.\-]{0,9})$').firstMatch(name);
     final (int tab, Widget page) = switch (name) {
-      _ when detail != null => (1, StockDetailPage(detail.group(1)!.toUpperCase())),
-      '/stocks' => (1, const StocksPage()),
-      '/sectors' => (2, const SectorsPage()),
-      '/movers' => (3, const MoversPage()),
-      '/watchlist' => (4, const WatchlistPage()),
-      '/simulator' => (5, const SimulatorPage()),
-      '/check' => (6, const HeadlineCheckPage()),
-      '/learn' => (7, const LearnPage()),
-      _ => (0, const NewsPage()),
+      _ when detail != null => (2, StockDetailPage(detail.group(1)!.toUpperCase())),
+      '/news' => (1, const NewsPage()),
+      '/stocks' => (2, const StocksPage()),
+      '/sectors' => (3, const SectorsPage()),
+      '/movers' => (4, const MoversPage()),
+      '/watchlist' => (5, const WatchlistPage()),
+      '/simulator' => (6, SimulatorPage(initial_holdings: settings.arguments as List<(String, double)>?)),
+      '/check' => (7, const HeadlineCheckPage()),
+      '/learn' => (8, const LearnPage()),
+      // /practice lama dan alamat tak dikenal membuka Beranda
+      _ => (0, const HomePage()),
     };
-    // halaman detail memudar masuk supaya logo bisa terbang dari daftar; pindah menu tetap instan
-    final duration = detail == null ? Duration.zero : const Duration(milliseconds: 380);
+    // semua perpindahan halaman instan
     return PageRouteBuilder<void>(
       settings: settings,
-      transitionDuration: duration,
-      reverseTransitionDuration: duration,
+      transitionDuration: Duration.zero,
+      reverseTransitionDuration: Duration.zero,
       pageBuilder: (_, _, _) => Shell(tab: tab, is_detail: detail != null, child: page),
-      transitionsBuilder: (context, animation, _, child) => MediaQuery.disableAnimationsOf(context)
-          ? child
-          : FadeTransition(opacity: CurvedAnimation(parent: animation, curve: Curves.easeOutQuart), child: child),
     );
   }
 
@@ -99,14 +99,14 @@ class Shell extends StatelessWidget {
     Navigator.pushNamedAndRemoveUntil(context, destinations[index].$1, (_) => false);
   }
 
-  void back(BuildContext context) => Navigator.canPop(context) ? Navigator.pop(context) : go(context, 1);
+  void back(BuildContext context) => Navigator.canPop(context) ? Navigator.pop(context) : go(context, 2);
 
   @override
   Widget build(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
     final phone = width < 700;
     // Simulator di HP: adegan memenuhi layar tanpa jarak tepi dan diteruskan sampai di belakang bar
-    final immersive = phone && tab == 5;
+    final immersive = phone && tab == 6;
 
     // pita harga mengambang sebagai kaca; isi halaman menggulir di belakangnya
     final body = Stack(children: [
@@ -116,12 +116,12 @@ class Shell extends StatelessWidget {
           child: Builder(
             builder: (context) => SingleChildScrollView(
               padding: immersive
-                  ? const EdgeInsets.only(top: ticker_height + 8)
+                  ? const EdgeInsets.only(top: ticker_height + 16)
                   : EdgeInsets.all(phone ? 16 : 24) +
                       EdgeInsets.only(top: ticker_height, bottom: phone ? MediaQuery.paddingOf(context).bottom : 0),
               child: Center(
                 // dashboard memakai seluruh lebar, halaman lain dibatasi supaya enak dibaca
-                child: ConstrainedBox(constraints: BoxConstraints(maxWidth: tab == 0 ? 1400 : 1160), child: child),
+                child: ConstrainedBox(constraints: BoxConstraints(maxWidth: tab <= 1 ? 1400 : 1160), child: child),
               ),
             ),
           ),
@@ -238,7 +238,7 @@ class Shell extends StatelessWidget {
                 style: Theme.of(context)
                     .textTheme
                     .labelLarge!
-                    .copyWith(color: selected ? primary_strong : muted, fontWeight: selected ? FontWeight.w500 : FontWeight.w400)),
+                    .copyWith(color: selected ? Colors.white : muted, fontWeight: selected ? FontWeight.w500 : FontWeight.w400)),
           ),
         ]),
       ),

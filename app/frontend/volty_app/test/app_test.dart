@@ -13,7 +13,9 @@ import 'package:volty_app/theme.dart';
 import 'package:volty_app/widgets/charts.dart' show nice_ticks;
 import 'package:volty_app/widgets/compare.dart';
 import 'package:volty_app/widgets/market.dart';
-import 'package:volty_app/widgets/price_chart.dart' show Candle, PriceChart;
+import 'package:volty_app/widgets/motion.dart';
+import 'package:volty_app/widgets/intraday_chart.dart' show IntradayChart;
+import 'package:volty_app/widgets/price_chart.dart' show Candle;
 import 'package:volty_app/widgets/office3d_native.dart' show asset_for;
 import 'package:volty_app/widgets/search.dart';
 import 'package:volty_app/widgets/skeleton.dart';
@@ -46,6 +48,48 @@ Object respond(String path, Map<String, String> query) {
     ];
   }
   if (path == '/news/today') return news;
+  if (path == '/paper/account') {
+    return {
+      'cash': 99000.0, 'initial_cash': 100000.0, 'equity': 100040.0, 'pnl': 40.0, 'realized_pnl': 0.0,
+      'positions': [
+        {'ticker': 'NVDA', 'qty': 10, 'avg_cost': 100.0, 'price': 104.0, 'price_source': 'IEX', 'value': 1040.0, 'unrealized': 40.0}
+      ],
+      'open_orders': 1, 'notify': 'ab' * 16, 'market_open': true, 'note': 'Virtual money for education.',
+    };
+  }
+  if (path == '/paper/orders') {
+    return {
+      'orders': [
+        {'id': 'o1', 'ticker': 'NVDA', 'side': 'sell', 'type': 'stop', 'qty': 10, 'limit_price': null, 'stop_price': 95.0,
+         'status': 'open', 'reason': null, 'fill_price': null, 'fill_bar_ts': null, 'created_at': '2026-07-17T14:00:00+00:00'}
+      ]
+    };
+  }
+  if (path == '/paper/trades') {
+    return {
+      'trades': [
+        {'ticker': 'NVDA', 'side': 'buy', 'qty': 10, 'price': 100.0, 'bar_ts': '2026-07-17T13:30:00+00:00',
+         'realized_pnl': null, 'executed_at': '2026-07-17T13:36:00+00:00'}
+      ]
+    };
+  }
+  if (path == '/stocks/live-prices') {
+    return {
+      'items': [
+        {'ticker': 'NVDA', 'price': 104.0, 'ts': '2026-07-17T19:55:00+00:00', 'session_day': '2026-07-17',
+         'prev_close': 100.0, 'prev_close_day': '2026-07-16', 'stale': false}
+      ]
+    };
+  }
+  if (path == '/stocks/NVDA/intraday') {
+    return {
+      'bars': [
+        for (var i = 0; i < 20; i++)
+          {'ts': DateTime.utc(2026, 7, 17, 13, 30).add(Duration(minutes: 5 * i)).toIso8601String(),
+           'open': 100 + i * 0.1, 'high': 101 + i * 0.1, 'low': 99.5 + i * 0.1, 'close': 100.5 + i * 0.1, 'volume': 5000 + i}
+      ]
+    };
+  }
   if (path == '/sectors/today') {
     return {
       'day': '2026-12-04',
@@ -141,7 +185,7 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(const VoltyApp(initial_route: '/stocks/NVDA'));
     await settle(tester);
-    expect(tester.getTopLeft(find.text('Stop-loss')).dx, greaterThan(tester.getTopRight(find.byType(PriceChart)).dx));
+    expect(tester.getTopLeft(find.text('Stop-loss')).dx, greaterThan(tester.getTopRight(find.byType(IntradayChart)).dx));
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 60));
   });
@@ -167,7 +211,7 @@ void main() {
     tester.view.physicalSize = const Size(360, 800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    for (final route in ['/', '/stocks', '/stocks/NVDA', '/learn']) {
+    for (final route in ['/', '/news', '/stocks', '/stocks/NVDA', '/learn']) {
       await tester.pumpWidget(VoltyApp(initial_route: route));
       await settle(tester);
       expect(find.byType(AppBar), findsNothing);
@@ -185,12 +229,26 @@ void main() {
       await tester.pump(const Duration(seconds: 60));
     }
   });
+  testWidgets('HP: judul Simulator sejajar dengan judul halaman lain', (tester) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final corners = <Offset>[];
+    for (final (route, title) in [('/movers', 'Movers'), ('/simulator', 'Simulator')]) {
+      await tester.pumpWidget(VoltyApp(key: ValueKey(route), initial_route: route));
+      await settle(tester);
+      corners.add(tester.getTopLeft(find.text(title).first));
+    }
+    expect(corners[1], corners[0]);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('News: judul sektor tidak bergeser saat sektor dipilih', (tester) async {
     for (final width in [360.0, 1280.0]) {
       tester.view.physicalSize = Size(width, 900);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
-      await tester.pumpWidget(const VoltyApp(initial_route: '/'));
+      await tester.pumpWidget(const VoltyApp(initial_route: '/news'));
       await settle(tester);
       final title = find.text('Sector sentiment');
       final before = tester.getTopLeft(title).dy;
@@ -287,15 +345,34 @@ void main() {
         [('2026-12-04', 0.25, 4)]);
   });
 
-  testWidgets('peta sektor: tanpa animasi yang berulang', (tester) async {
+  testWidgets('peta sektor: petak mengikuti kekuatan skor, kilau bisa dijeda', (tester) async {
     await tester.pumpWidget(MaterialApp(
         home: Scaffold(
       body: SectorHeatmap(const [
-        {'sector': 'Health Care', 'n': 2, 's': 0.3},
-        {'sector': 'Energy', 'n': 4, 's': -0.03},
+        {'sector': 'Health Care', 'n': 9, 's': 0.1},
+        {'sector': 'Energy', 'n': 1, 's': -0.8},
         {'sector': 'Real Estate', 'n': 0, 's': null},
+        {'sector': 'Financials', 'n': 2, 's': 0.4},
+        {'sector': 'Utilities', 'n': 2, 's': 0.2},
       ], on_select: (_) {}),
     )));
+    Size tile(String name) => tester.getSize(find.ancestor(of: find.text(name), matching: find.byType(InkWell)).first);
+    double area(String name) => tile(name).width * tile(name).height;
+    // luas sebanding bobot (0,25 + |skor|); garis 1px memberi sedikit selisih
+    expect(area('Energy') / area('Financials'), closeTo(1.05 / 0.65, 0.07));
+    expect(area('Financials'), greaterThan(area('Health')));
+    // seperti puzzle: tinggi petak tidak hanya satu-dua macam, dan blok terisi penuh setinggi 4 x 68
+    final names = ['Energy', 'Financials', 'Utilities', 'Health', 'Real Estate'];
+    expect({for (final name in names) tile(name).height.round()}.length, greaterThan(2));
+    final boxes = [
+      for (final name in names) tester.getRect(find.ancestor(of: find.text(name), matching: find.byType(InkWell)).first)
+    ];
+    final block = boxes.reduce((a, b) => a.expandToInclude(b));
+    expect(block.size, const Size(800, 272));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(tester.hasRunningAnimations, isTrue);
+    motion_paused.value = true;
+    addTearDown(() => motion_paused.value = false);
     await tester.pumpAndSettle();
     expect(tester.hasRunningAnimations, isFalse);
     await tester.pumpWidget(const SizedBox());
@@ -350,7 +427,7 @@ void main() {
   });
 
   for (final width in [320.0, 360.0, 800.0, 1000.0, 1280.0, 1600.0]) {
-    for (final route in ['/', '/stocks', '/stocks/NVDA', '/sectors', '/movers', '/watchlist', '/simulator', '/check', '/learn']) {
+    for (final route in ['/', '/stocks', '/stocks/NVDA', '/sectors', '/movers', '/watchlist', '/simulator', '/check', '/learn', '/news', '/practice']) {
       testWidgets('$route tampil tanpa error di lebar $width', (tester) async {
         tester.view.physicalSize = Size(width, 800);
         tester.view.devicePixelRatio = 1;

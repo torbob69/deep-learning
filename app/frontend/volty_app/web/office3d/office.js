@@ -72,7 +72,7 @@
   sun.shadow.camera.left = sun.shadow.camera.bottom = -9;
   sun.shadow.camera.right = sun.shadow.camera.top = 9;
   scene.add(sun);
-  const glow = new THREE.PointLight(0x6e56cf, 0.9, 14);
+  const glow = new THREE.PointLight(0x5e35b1, 0.9, 14);
   glow.position.set(0, 3.2, -3.4);
   scene.add(glow);
 
@@ -125,7 +125,7 @@
   const last = (stock) => stock.closes[stock.closes.length - 1];
   const move = (stock, days) => last(stock) / stock.closes[Math.max(0, stock.closes.length - 1 - days)] - 1;
   const signed = (value) => (value >= 0 ? '+' : '−') + Math.abs(value * 100).toFixed(1) + '%';
-  const tone = (value) => (value >= 0 ? '#0ECB81' : '#F6465D');
+  const tone = (value) => (value >= 0 ? '#55C4A2' : '#E7556E');
   const returns = (stock) => stock.closes.slice(1).map((close, i) => close / stock.closes[i] - 1);
   const average = (values) => values.reduce((a, b) => a + b, 0) / values.length;
   const deviation = (values) => {
@@ -162,7 +162,7 @@
       words(context, '1D', 386, 28, 15, '#ADADB8', 500, 'right');
       pick(offset, 7).forEach((stock, i) => {
         const y = 62 + i * 27;
-        if (i === cursor % 7) { context.fillStyle = '#291F43'; context.fillRect(6, y - 19, 388, 26); }
+        if (i === cursor % 7) { context.fillStyle = '#201540'; context.fillRect(6, y - 19, 388, 26); }
         words(context, stock.ticker, 14, y, 18, '#EFEFF1', 600);
         words(context, last(stock).toFixed(2), 262, y, 18, '#EFEFF1', 400, 'right');
         words(context, signed(move(stock, 1)), 386, y, 18, tone(move(stock, 1)), 500, 'right');
@@ -200,7 +200,7 @@
         words(context, row.ticker, 108 + i * 62, 54, 14, '#ADADB8', 500, 'center');
         set.forEach((column, j) => {
           const value = correlation(returns(row), returns(column));
-          context.fillStyle = 'rgba(110, 86, 207, ' + (0.12 + Math.max(0, value) * 0.85) + ')';
+          context.fillStyle = 'rgba(94, 53, 177, ' + (0.12 + Math.max(0, value) * 0.85) + ')';
           context.fillRect(79 + j * 62, 62 + i * 34, 58, 30);
           words(context, value.toFixed(2), 108 + j * 62, 83 + i * 34, 15, '#EFEFF1', 500, 'center');
         });
@@ -211,8 +211,8 @@
       market.slice(0, 40).forEach((stock, i) => {
         const x = 8 + (i % 8) * 48.5, y = 42 + Math.floor(i / 8) * 40;
         const change = move(stock, 1);
-        context.fillStyle = (change >= 0 ? 'rgba(14, 203, 129, ' : 'rgba(246, 70, 93, ') +
-          (0.2 + Math.min(1, Math.abs(change) * 18) * 0.65) + ')';
+        context.fillStyle = (change >= 0 ? 'rgba(30, 86, 69, ' : 'rgba(124, 52, 64, ') +
+          (0.55 + Math.min(1, Math.abs(change) * 18) * 0.45) + ')';
         context.fillRect(x, y, 46, 37);
         words(context, stock.ticker, x + 23, y + 16, 12, '#EFEFF1', 600, 'center');
         words(context, signed(change), x + 23, y + 30, 11, '#EFEFF1', 400, 'center');
@@ -296,7 +296,7 @@
         const noise = Math.sin(i * 0.9 + p * 7 + (state.running ? motion.noise : 0)) * 10;
         context.lineTo(56 + (i / 40) * (width - 112), origin + spread + noise);
       }
-      context.strokeStyle = Math.abs(drift) < 0.12 ? '#EFEFF1' : 'rgba(186, 167, 255, 0.38)';
+      context.strokeStyle = Math.abs(drift) < 0.12 ? '#EFEFF1' : 'rgba(157, 123, 234, 0.38)';
       context.lineWidth = Math.abs(drift) < 0.12 ? 6 : 3;
       context.stroke();
     }
@@ -334,7 +334,7 @@
   const trousers = material(0x23202c);
   const shoe = material(0x121016);
   const cloth = { white: material(0xe9e7f2), lilac: material(0xb9aee6), slate: material(0x7d8296), navy: material(0x2b3050), plum: material(0x3b2d57) };
-  const tie_violet = material(0x6e56cf);
+  const tie_violet = material(0x5e35b1);
   const tie_dark = material(0x1f1b2e);
 
   function pivot(parent, x, y, z) {
@@ -444,12 +444,12 @@
     'Sorting for VaR 95%', 'Measuring drawdowns', 'Splitting risk by stock',
   ];
   const looks = [
-    { accent: 0xbaa7ff, shirt: cloth.white, jacket: cloth.navy, tie: tie_violet },
+    { accent: 0x9d7bea, shirt: cloth.white, jacket: cloth.navy, tie: tie_violet },
     { accent: 0x0ecb81, shirt: cloth.lilac, tie: tie_dark },
-    { accent: 0xbaa7ff, shirt: cloth.white, tie: tie_violet },
+    { accent: 0x9d7bea, shirt: cloth.white, tie: tie_violet },
     { accent: 0xf6465d, shirt: cloth.white, jacket: cloth.plum, tie: tie_violet },
     { accent: 0x0ecb81, shirt: cloth.slate, tie: tie_dark },
-    { accent: 0xbaa7ff, shirt: cloth.white, jacket: cloth.slate, tie: tie_dark },
+    { accent: 0x9d7bea, shirt: cloth.white, jacket: cloth.slate, tie: tie_dark },
   ];
   const bots = [];
 
@@ -692,6 +692,21 @@
       if (desk.root.contains(document.activeElement)) document.activeElement.blur();
     }
     render_nav();
+    if (still) redraw_once();
+  }
+
+  // the first status picks the opening view; the camera starts there instead of flying down from the floor overview
+  let opened = false;
+
+  function jump_to_view() {
+    const goal = pose(view);
+    ['position', 'target'].forEach((key) => {
+      shown[key].copy(goal[key]);
+      from[key].copy(goal[key]);
+      speed[key].set(0, 0, 0);
+      from_speed[key].set(0, 0, 0);
+    });
+    blend = 1;
     if (still) redraw_once();
   }
 
@@ -1566,6 +1581,10 @@
     wall_dirty = true;
     if (!next && ((view === 'wall' && !state.result) || (view === 'desk' && !state.form))) next = 'floor';
     go(next || view);
+    if (!opened) {
+      opened = true;
+      jump_to_view();
+    }
   }
 
   window.office.on((data) => {

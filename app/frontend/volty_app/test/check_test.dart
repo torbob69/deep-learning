@@ -80,7 +80,7 @@ void main() {
     expect(find.text('+0.28'), findsOneWidget);
     expect(find.text('+0.01'), findsOneWidget);
     expect(find.text('Made-up example, not real news'), findsOneWidget);
-    expect(field_color(tester), loss);
+    expect(field_color(tester), loss_text);
     // hasil mengambil tempat contoh; contoh pindah ke bawah bidang tulis
     expect(tester.getTopLeft(find.text('−0.84')).dx, greaterThan(tester.getTopRight(field).dx));
     expect(tester.getTopLeft(find.text('Made-up examples')).dy, greaterThan(tester.getBottomLeft(field).dy));

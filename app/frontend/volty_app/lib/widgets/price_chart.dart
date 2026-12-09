@@ -135,16 +135,32 @@ String compact(num value) {
   return number(value, 0);
 }
 
-const range_days = {'1W': 5, '1M': 21, '3M': 63, '6M': 126};
+// forecast berhenti di 63 hari bursa, jadi rentang terpanjang adalah 3M
+const range_days = {'1W': 5, '1M': 21, '3M': 63};
 
 /// Grafik harga: lilin + volume, crosshair, zoom (roda / cubit), geser, klik ganda untuk kembali.
 class PriceChart extends StatefulWidget {
-  const PriceChart({super.key, required this.ticker, required this.candles, this.forecast, this.height = 420});
+  const PriceChart(
+      {super.key,
+      required this.ticker,
+      required this.candles,
+      this.forecast,
+      this.height = 420,
+      this.on_intraday,
+      this.initial_preset,
+      this.on_preset});
 
   final String ticker;
   final List<Candle> candles;
   final Forecast? forecast;
   final double height;
+
+  /// Kalau diisi, rentang "1D" muncul di barisnya dan membuka grafik 5 menit.
+  final VoidCallback? on_intraday;
+  final String? initial_preset;
+
+  /// Dipanggil saat pengguna mengetuk salah satu rentang (1W ... 3M).
+  final void Function(String preset)? on_preset;
 
   @override
   State<PriceChart> createState() => PriceChartState();
@@ -157,7 +173,7 @@ class PriceChartState extends State<PriceChart> with SingleTickerProviderStateMi
   late final glide = AnimationController(vsync: this, duration: const Duration(milliseconds: 220), value: 1);
   final focus = FocusNode();
 
-  var preset = '3M';
+  late var preset = widget.initial_preset ?? '3M';
   var custom = false;
   late ChartWindow target = preset_window();
   late ChartWindow origin = target;
@@ -338,8 +354,12 @@ class PriceChartState extends State<PriceChart> with SingleTickerProviderStateMi
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 4, children: [
       Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: 16, children: [
         Wrap(children: [
+          if (widget.on_intraday != null) TextTab('1D', selected: false, on_tap: widget.on_intraday!),
           for (final name in range_days.keys)
-            TextTab(name, selected: !custom && preset == name, on_tap: () => choose(name)),
+            TextTab(name, selected: !custom && preset == name, on_tap: () {
+            choose(name);
+            widget.on_preset?.call(name);
+          }),
         ]),
         Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
           if (custom)
@@ -398,7 +418,7 @@ class PriceChartState extends State<PriceChart> with SingleTickerProviderStateMi
     if (at < widget.candles.length) {
       final candle = widget.candles[at];
       final change = day_change(at);
-      final tone = candle.close >= candle.open ? gain : loss;
+      final tone = candle.close >= candle.open ? gain_text : loss_text;
       children.addAll([
         pair('O', number(candle.open), tone),
         pair('H', number(candle.high), tone),
@@ -406,7 +426,7 @@ class PriceChartState extends State<PriceChart> with SingleTickerProviderStateMi
         pair('C', number(candle.close), tone),
         if (change != null)
           Text('${change >= 0 ? '↑' : '↓'} ${percent(change.abs(), 2)}',
-              style: style.copyWith(color: change >= 0 ? gain : loss)),
+              style: style.copyWith(color: change >= 0 ? gain_text : loss_text)),
         pair('Vol', compact(candle.volume)),
         for (final (length, values) in lines)
           if (values[at] != null) pair('MA $length${length == 50 ? ' (dashed)' : ''}', number(values[at]!)),
@@ -625,7 +645,7 @@ class _PricePainter extends CustomPainter {
       final candle = candles[i];
       // naik = badan berongga, turun = badan penuh: arahnya terbaca tanpa warna
       final up = candle.close >= candle.open;
-      final color = up ? gain : loss;
+      final color = up ? gain_text : loss_text;
       final paint = Paint()..color = color;
       final top = y(max(candle.open, candle.close)), base = y(min(candle.open, candle.close));
       final rect = Rect.fromLTRB(x(i) - body / 2, top, x(i) + body / 2, max(base, top + 1));
@@ -639,12 +659,12 @@ class _PricePainter extends CustomPainter {
               ..style = PaintingStyle.stroke
               ..strokeWidth = 1.2);
       } else {
-        canvas.drawRect(rect, paint);
+        canvas.drawRect(rect, Paint()..color = up ? gain : loss);
+        canvas.drawRect(rect, paint..style = PaintingStyle.stroke);
       }
       if (most_volume > 0) {
         final tall = candle.volume / most_volume * volume_height;
-        canvas.drawRect(Rect.fromLTRB(x(i) - body / 2, bottom - tall, x(i) + body / 2, bottom),
-            Paint()..color = color.withValues(alpha: 0.4));
+        canvas.drawRect(Rect.fromLTRB(x(i) - body / 2, bottom - tall, x(i) + body / 2, bottom), Paint()..color = up ? gain : loss);
       }
     }
 
@@ -670,7 +690,7 @@ class _PricePainter extends CustomPainter {
     }
     final latest = candles.last;
     final previous = candles.length > 1 ? candles[candles.length - 2].close : latest.open;
-    final tone = latest.close >= previous ? gain : loss;
+    final tone = latest.close >= previous ? gain_text : loss_text;
     if (latest.close >= low && latest.close <= high) {
       dashed(canvas, Offset(0, y(latest.close)), Offset(width, y(latest.close)),
           Paint()..color = tone.withValues(alpha: 0.8));

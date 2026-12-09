@@ -145,8 +145,8 @@ const sentiment_labels = {'positive': 'Positive', 'neutral': 'Neutral', 'negativ
 
 /// Warna teks per sentimen, sama dengan warna harga naik dan turun.
 Color sentiment_color(String? label) => switch (label) {
-      'positive' => gain,
-      'negative' => loss,
+      'positive' => gain_text,
+      'negative' => loss_text,
       _ => ink,
     };
 
@@ -182,7 +182,7 @@ class ChangeText extends StatelessWidget {
   Widget build(BuildContext context) {
     final up = change >= 0;
     return Text('${up ? '↑' : '↓'} ${percent(change.abs(), 2)}',
-        style: display_style(size, color: up ? gain : loss));
+        style: display_style(size, color: up ? gain_text : loss_text));
   }
 }
 

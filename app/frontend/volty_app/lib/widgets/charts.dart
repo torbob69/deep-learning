@@ -216,7 +216,7 @@ class _ChartPainter extends CustomPainter {
     }
 
     final halves = series.split_zero
-        ? [(Rect.fromLTRB(-8, -8, size.width + 8, base), gain), (Rect.fromLTRB(-8, base, size.width + 8, size.height + 8), loss)]
+        ? [(Rect.fromLTRB(-8, -8, size.width + 8, base), gain_text), (Rect.fromLTRB(-8, base, size.width + 8, size.height + 8), loss_text)]
         : [(Rect.fromLTRB(-8, -8, size.width + 8, size.height + 8), series.color)];
     canvas.save();
     canvas.clipRect(Rect.fromLTWH(-8, -8, (size.width + 16) * reveal, size.height + 16));
@@ -244,7 +244,7 @@ class _ChartPainter extends CustomPainter {
     final at = selected != null && values[selected!] != null ? selected! : points.last;
     if (reveal < 1 && selected == null) return;
     final value = values[at]!;
-    final color = series.split_zero ? (value >= 0 ? gain : loss) : series.color;
+    final color = series.split_zero ? (value >= 0 ? gain_text : loss_text) : series.color;
     final dot = Offset(x(at), y(value));
     canvas.drawCircle(dot, 3.5, Paint()..color = color);
 
@@ -375,8 +375,8 @@ class _ChartPainter extends CustomPainter {
       final zero = y(0);
       canvas.drawLine(Offset(left, zero), Offset(size.width, zero), Paint()..color = muted);
       for (final (clip, color) in [
-        (Rect.fromLTRB(0, 0, size.width, zero), gain),
-        (Rect.fromLTRB(0, zero, size.width, size.height), loss),
+        (Rect.fromLTRB(0, 0, size.width, zero), gain_text),
+        (Rect.fromLTRB(0, zero, size.width, size.height), loss_text),
       ]) {
         canvas.save();
         canvas.clipRect(clip);

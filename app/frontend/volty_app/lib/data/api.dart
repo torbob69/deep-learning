@@ -29,6 +29,12 @@ const _backend_messages = {
   'harga asli belum cukup': 'Not enough actual prices for this horizon. Pick an earlier date.',
   'kappa belum tersedia': 'No forecast correction yet for this date. Pick a later start date.',
   'start_date di luar rentang': 'The start date is out of range.',
+  'pasar sedang tutup': 'The market is closed. Orders can be placed 09:30–16:00 New York, Monday to Friday.',
+  'harga live belum tersedia': 'There is no fresh live price yet. Try again in a minute.',
+  'jumlah saham tidak cukup': 'You do not hold enough shares for this order.',
+  'saldo tidak cukup': 'Not enough virtual cash for this order.',
+  'terlalu banyak order yang menunggu': 'Too many waiting orders (the limit is 20). Cancel one first.',
+  'order tidak ditemukan': 'The order was not found or is already finished.',
 };
 
 String english_error(String message) {
@@ -66,13 +72,12 @@ class Api {
     watchlist.value = prefs.getStringList('watchlist') ?? [];
   }
 
-  static Future<dynamic> get(String path, [Map<String, String>? query]) =>
-      _send(() => client.get(Uri.parse('$api_url$path').replace(queryParameters: query)));
+  static Future<dynamic> get(String path, [Map<String, String>? query, Map<String, String>? headers]) =>
+      _send(() => client.get(Uri.parse('$api_url$path').replace(queryParameters: query), headers: headers));
 
-  static Future<dynamic> post(String path, Map<String, dynamic> body) => _send(() => client.post(
-      Uri.parse('$api_url$path'),
-      headers: {'Content-Type': 'application/json'},
-      body: jsonEncode(body)));
+  static Future<dynamic> post(String path, Map<String, dynamic> body, [Map<String, String>? headers]) =>
+      _send(() => client.post(Uri.parse('$api_url$path'),
+          headers: {'Content-Type': 'application/json', ...?headers}, body: jsonEncode(body)));
 
   static Future<dynamic> _send(Future<http.Response> Function() request) async {
     http.Response response;
@@ -197,52 +202,146 @@ class Api {
     await prefs.setStringList('watchlist', next);
   }
 
-  /// Event dari /ws. Menyambung ulang sendiri dengan jeda 1, 2, 4 ... 30 detik.
-  static Stream<Map<String, dynamic>> events(List<String> topics) {
-    WebSocketChannel? channel;
-    Timer? retry;
-    var closed = false;
-    var delay = 1;
-    int? last_event_id;
+  /// Naik tiap kali koneksi WebSocket bersama tersambung (termasuk sesudah putus): tanda untuk mengisi lubang lewat REST.
+  static final connections = ValueNotifier<int>(0);
+
+  /// Selesai saat koneksi bersama sudah berlangganan, atau setelah [timeout].
+  static Future<void> when_ready([Duration timeout = const Duration(seconds: 3)]) => _Hub.ready(timeout);
+
+  /// Event dari /ws lewat satu koneksi bersama; topik dihitung per pendengar.
+  static Stream<Map<String, dynamic>> events(List<String> topics) => _Hub.listen(topics);
+}
+
+class _Listener {
+  _Listener(this.topics, this.controller);
+
+  final Set<String> topics;
+  final StreamController<Map<String, dynamic>> controller;
+}
+
+/// Satu koneksi untuk seluruh aplikasi. Topik yang diminta server adalah gabungan topik semua pendengar;
+/// koneksi ditutup saat pendengar terakhir pergi. Menyambung ulang dengan jeda 1, 2, 4 ... 30 detik.
+class _Hub {
+  static final listeners = <_Listener>[];
+  static WebSocketChannel? channel;
+  static Timer? retry, resubscribe;
+  static var delay = 1;
+  static var generation = 0;
+  static var connected = false;
+  static int? last_event_id;
+  static Set<String> sent = {};
+  static var ready_signal = Completer<void>();
+
+  static Set<String> wanted() => {for (final listener in listeners) ...listener.topics};
+
+  static Stream<Map<String, dynamic>> listen(List<String> topics) {
     late final StreamController<Map<String, dynamic>> controller;
-
-    Future<void> connect() async {
-      void reconnect() {
-        if (closed || (retry?.isActive ?? false)) return;
-        retry = Timer(Duration(seconds: delay), connect);
-        delay = min(delay * 2, 30);
-      }
-
-      try {
-        final socket = WebSocketChannel.connect(Uri.parse('${api_url.replaceFirst('http', 'ws')}/ws'));
-        channel = socket;
-        await socket.ready;
-        if (closed) {
-          socket.sink.close();
-          return;
-        }
-        socket.sink.add(jsonEncode({'action': 'subscribe', 'topics': topics, 'last_event_id': ?last_event_id}));
-        socket.stream.listen((message) {
-          delay = 1;
-          final event = jsonDecode(message as String) as Map<String, dynamic>;
-          if (event['type'] == 'ping' || closed) return;
-          last_event_id = event['id'] as int?;
-          if ('${event['type']}'.startsWith('news')) _day_news.clear();
-          controller.add(event);
-        }, onDone: reconnect, onError: (_) => reconnect(), cancelOnError: true);
-      } catch (_) {
-        reconnect();
-      }
-    }
-
+    late final _Listener listener;
     controller = StreamController<Map<String, dynamic>>(
-      onListen: connect,
+      onListen: () {
+        listeners.add(listener);
+        sync();
+      },
       onCancel: () {
-        closed = true;
-        retry?.cancel();
-        channel?.sink.close();
+        listeners.remove(listener);
+        sync();
       },
     );
+    listener = _Listener(topics.toSet(), controller);
     return controller.stream;
+  }
+
+  static Future<void> ready(Duration timeout) async {
+    if (connected) return;
+    await ready_signal.future.timeout(timeout, onTimeout: () {});
+  }
+
+  static void sync() {
+    if (listeners.isEmpty) {
+      close();
+    } else if (channel == null && !(retry?.isActive ?? false)) {
+      connect();
+    } else if (connected && !setEquals(wanted(), sent)) {
+      // beberapa pendengar bisa berganti sekaligus saat pindah halaman; server membatasi 10 pesan per menit
+      resubscribe?.cancel();
+      resubscribe = Timer(const Duration(milliseconds: 300), send_topics);
+    }
+  }
+
+  static void close() {
+    generation++;
+    retry?.cancel();
+    resubscribe?.cancel();
+    channel?.sink.close();
+    channel = null;
+    connected = false;
+    sent = {};
+    delay = 1;
+    if (ready_signal.isCompleted) ready_signal = Completer<void>();
+  }
+
+  static void send_topics() {
+    final topics = wanted();
+    if (channel == null || !connected || topics.isEmpty) return;
+    sent = topics;
+    channel!.sink.add(jsonEncode({'action': 'subscribe', 'topics': topics.toList(), 'last_event_id': ?last_event_id}));
+  }
+
+  static void reconnect(int mine) {
+    if (mine != generation) return;
+    connected = false;
+    channel = null;
+    if (ready_signal.isCompleted) ready_signal = Completer<void>();
+    if (listeners.isEmpty) return;
+    retry?.cancel();
+    retry = Timer(Duration(seconds: delay), connect);
+    delay = min(delay * 2, 30);
+  }
+
+  static Future<void> connect() async {
+    final mine = ++generation;
+    try {
+      final socket = WebSocketChannel.connect(Uri.parse('${api_url.replaceFirst('http', 'ws')}/ws'));
+      channel = socket;
+      await socket.ready;
+      if (mine != generation) {
+        socket.sink.close();
+        return;
+      }
+      connected = true;
+      send_topics();
+      if (!ready_signal.isCompleted) ready_signal.complete();
+      Api.connections.value++;
+      socket.stream.listen(dispatch_message, onDone: () => reconnect(mine), onError: (_) => reconnect(mine), cancelOnError: true);
+    } catch (_) {
+      reconnect(mine);
+    }
+  }
+
+  static String? topic_of(Map<String, dynamic> event) {
+    final type = '${event['type']}';
+    if (type.startsWith('sim.')) return 'sim:${(event['data'] as Map?)?['job_id']}';
+    return switch (type) {
+      'news.updated' => 'news',
+      'forecast.updated' => 'forecast',
+      'price.updated' => 'price',
+      // payload cuma token acak; datanya diambil lewat REST dengan X-Client-Id
+      'account.updated' => 'account:${(event['data'] as Map?)?['account']}',
+      _ => null,
+    };
+  }
+
+  static void dispatch_message(dynamic message) {
+    delay = 1;
+    final event = jsonDecode(message as String) as Map<String, dynamic>;
+    if (event['type'] == 'ping') return;
+    last_event_id = event['id'] as int?;
+    if ('${event['type']}'.startsWith('news')) Api._day_news.clear();
+    final topic = topic_of(event);
+    for (final listener in [...listeners]) {
+      if (topic != null && listener.topics.contains(topic) && !listener.controller.isClosed) {
+        listener.controller.add(event);
+      }
+    }
   }
 }

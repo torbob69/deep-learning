@@ -47,14 +47,19 @@ class _Holding {
 }
 
 class SimulatorPage extends StatefulWidget {
-  const SimulatorPage({super.key});
+  const SimulatorPage({super.key, this.initial_holdings});
+
+  /// Dari akun latihan: (ticker, USD), paling banyak 10.
+  final List<(String, double)>? initial_holdings;
 
   @override
   State<SimulatorPage> createState() => _SimulatorPageState();
 }
 
 class _SimulatorPageState extends State<SimulatorPage> {
-  final holdings = [_Holding('NVDA', '5000'), _Holding('AAPL', '3000'), _Holding('XOM', '2000')];
+  late final holdings = widget.initial_holdings == null
+      ? [_Holding('NVDA', '5000'), _Holding('AAPL', '3000'), _Holding('XOM', '2000')]
+      : [for (final row in widget.initial_holdings!) _Holding(row.$1, row.$2.toStringAsFixed(0))];
   var horizon = 21;
   var backtest = false;
   DateTime? start_date;
@@ -340,9 +345,9 @@ class _SimulatorPageState extends State<SimulatorPage> {
     // inset asli layar; di sini MediaQuery sudah dipotong SafeArea milik Shell
     final insets = MediaQueryData.fromView(View.of(context)).padding;
     // tinggi tetap selama dipakai, supaya adegan tidak melompat saat hasil keluar
-    // HP: sampai tepi bawah layar, di bawah pita harga (46) dan judul (48), plus dua jarak 8
+    // HP: sampai tepi bawah layar, di bawah pita harga (46) dan judul (48), plus jarak 16 dan 8
     final height = phone
-        ? (screen.height - insets.top - 110).clamp(440.0, 1100.0)
+        ? (screen.height - insets.top - 118).clamp(440.0, 1100.0)
         : (screen.height - 230).clamp(520.0, 700.0);
     if (screen.width != stage_size.width || height > stage_size.height) stage_size = Size(screen.width, height);
     final summary = result == null ? null : result_summary(result!);
@@ -517,7 +522,7 @@ class SimulationResult extends StatelessWidget {
           FittedBox(
               child: Text(usd(metrics['median_final'] as num, 0),
                   style: display_style(size_hero,
-                      color: (metrics['median_final'] as num) >= (metrics['start_value'] as num) ? gain : loss))),
+                      color: (metrics['median_final'] as num) >= (metrics['start_value'] as num) ? gain_text : loss_text))),
           Text(
               'Over $days trading days, the median portfolio is ${usd(metrics['median_final'] as num, 0)} from '
               '${usd(metrics['start_value'] as num, 0)} invested, with a ${percent(metrics['prob_loss'] as num, 0)} chance of loss.',

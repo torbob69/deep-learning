@@ -4,13 +4,14 @@ import '../theme.dart';
 
 /// Ikon di sidebar (assets/fonts/Phosphor.ttf), urutannya sama dengan `destinations`.
 const destination_icons = [
+  IconData(0xe2c2, fontFamily: 'Phosphor'), // house
   IconData(0xe344, fontFamily: 'Phosphor'), // newspaper
   IconData(0xe156, fontFamily: 'Phosphor'), // chart-line-up
-  IconData(0xe464, fontFamily: 'Phosphor'), // squares-four
-  IconData(0xe098, fontFamily: 'Phosphor'), // arrows-down-up
+  IconData(0xe15a, fontFamily: 'Phosphor'), // chart-pie-slice
+  IconData(0xed62, fontFamily: 'Phosphor'), // ranking
   IconData(0xe46a, fontFamily: 'Phosphor'), // star
-  IconData(0xe79e, fontFamily: 'Phosphor'), // flask
-  IconData(0xe184, fontFamily: 'Phosphor'), // check-circle
+  IconData(0xe39c, fontFamily: 'Phosphor'), // path
+  IconData(0xe238, fontFamily: 'Phosphor'), // file-magnifying-glass
   IconData(0xe0e6, fontFamily: 'Phosphor'), // book-open
 ];
 

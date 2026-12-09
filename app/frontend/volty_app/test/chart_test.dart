@@ -58,6 +58,48 @@ Object respond(Uri url, {bool ignores_day = false}) {
     };
   }
   if (path == '/stocks/live-sentiment') return {'items': []};
+  if (path == '/paper/account') {
+    return {
+      'cash': 99000.0, 'initial_cash': 100000.0, 'equity': 100040.0, 'pnl': 40.0, 'realized_pnl': 0.0,
+      'positions': [
+        {'ticker': 'NVDA', 'qty': 10, 'avg_cost': 100.0, 'price': 104.0, 'price_source': 'IEX', 'value': 1040.0, 'unrealized': 40.0}
+      ],
+      'open_orders': 1, 'notify': 'ab' * 16, 'market_open': true, 'note': 'Virtual money for education.',
+    };
+  }
+  if (path == '/paper/orders') {
+    return {
+      'orders': [
+        {'id': 'o1', 'ticker': 'NVDA', 'side': 'sell', 'type': 'stop', 'qty': 10, 'limit_price': null, 'stop_price': 95.0,
+         'status': 'open', 'reason': null, 'fill_price': null, 'fill_bar_ts': null, 'created_at': '2026-07-17T14:00:00+00:00'}
+      ]
+    };
+  }
+  if (path == '/paper/trades') {
+    return {
+      'trades': [
+        {'ticker': 'NVDA', 'side': 'buy', 'qty': 10, 'price': 100.0, 'bar_ts': '2026-07-17T13:30:00+00:00',
+         'realized_pnl': null, 'executed_at': '2026-07-17T13:36:00+00:00'}
+      ]
+    };
+  }
+  if (path == '/stocks/live-prices') {
+    return {
+      'items': [
+        {'ticker': 'NVDA', 'price': 104.0, 'ts': '2026-07-17T19:55:00+00:00', 'session_day': '2026-07-17',
+         'prev_close': 100.0, 'prev_close_day': '2026-07-16', 'stale': false}
+      ]
+    };
+  }
+  if (path == '/stocks/NVDA/intraday') {
+    return {
+      'bars': [
+        for (var i = 0; i < 20; i++)
+          {'ts': DateTime.utc(2026, 7, 17, 13, 30).add(Duration(minutes: 5 * i)).toIso8601String(),
+           'open': 100 + i * 0.1, 'high': 101 + i * 0.1, 'low': 99.5 + i * 0.1, 'close': 100.5 + i * 0.1, 'volume': 5000 + i}
+      ]
+    };
+  }
   if (path == '/stocks/NVDA') {
     return {
       'price': {'day': day_of(199), 'close': 101.0, 'change': 0.01},
@@ -131,6 +173,9 @@ Future<void> press(WidgetTester tester, Finder finder) async {
   await tester.tap(finder);
   await settle(tester);
 }
+
+/// Halaman saham membuka tab 1D (5 menit); lilin harian ada di rentang lain.
+Future<void> to_daily(WidgetTester tester) => press(tester, find.text('1W'));
 
 PriceChartState chart_state(WidgetTester tester) => tester.state<PriceChartState>(find.byType(PriceChart));
 
@@ -301,11 +346,44 @@ void main() {
     await unmount(tester);
   });
 
+  testWidgets('rentang di chart menentukan horizon forecast', (tester) async {
+    screen(tester, const Size(1280, 900));
+    await tester.pumpWidget(const VoltyApp(initial_route: '/stocks/NVDA'));
+    await settle(tester);
+    await to_daily(tester);
+    expect(chart_state(tester).widget.forecast!.h, 5);
+    await press(tester, find.text('1M'));
+    expect(chart_state(tester).widget.forecast!.h, 21);
+    await press(tester, find.text('3M'));
+    expect(chart_state(tester).widget.forecast!.h, 63);
+    expect(find.text('6M'), findsNothing);
+    // panel Price range menunjukkan horizon yang sama
+    await press(tester, find.text('Price range'));
+    expect(find.textContaining('3 months after'), findsOneWidget);
+    await unmount(tester);
+  });
+
+  testWidgets('saran stop-loss bisa dipasang sebagai order stop di tab Trade', (tester) async {
+    screen(tester, const Size(1280, 900));
+    await tester.pumpWidget(const VoltyApp(initial_route: '/stocks/NVDA'));
+    await settle(tester);
+    await press(tester, find.text('Stop-loss'));
+    await press(tester, find.text('Set as stop order'));
+    // tab Trade terbuka dengan jual + stop, harga stop terisi, dan jumlah = seluruh posisi
+    expect(find.text('Sell NVDA'), findsOneWidget);
+    expect(find.widgetWithText(TextField, '75.75'), findsOneWidget);
+    expect(find.widgetWithText(TextField, '10'), findsOneWidget);
+    expect(find.textContaining('A stop-loss: waits until the price falls'), findsOneWidget);
+    expect(find.textContaining('virtual money'), findsWidgets);
+    await unmount(tester);
+  });
+
   for (final width in [320.0, 899.0, 900.0, 1100.0, 1600.0]) {
     testWidgets('halaman saham: tiga tab di lebar $width', (tester) async {
       screen(tester, Size(width, 900));
       await tester.pumpWidget(const VoltyApp(initial_route: '/stocks/NVDA'));
       await settle(tester);
+      await to_daily(tester);
 
       final chart = tester.getTopLeft(find.byType(PriceChart));
       final tabs = tester.getTopLeft(find.text('Price range'));

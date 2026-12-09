@@ -611,3 +611,72 @@ Dataset eksperimen volatilitas dibangun dengan **aturan yang sama dengan aplikas
 - Notifikasi berita penting untuk saham di watchlist.
 - Dedup dengan sentence embedding.
 - Halaman `/eval` untuk sesi user testing (wawancara, pelabelan buta dengan Cohen's kappa, tugas skenario, kuesioner kegunaan).
+
+---
+
+## 13. Suggested features (belum masuk scope)
+
+Usulan tambahan. Belum ada yang wajib; kalau satu disetujui, pindahkan ke §5 dan ke `PRD.md` / `TIMELINE.md`. Semua usulan ada di bawah fitur wajib (F1–F5) dalam urutan potong kalau waktu mepet.
+
+### 13.1 Akun Demo (paper trading) — disetujui untuk dikerjakan
+
+User belajar beli/jual saham dengan uang virtual. Tidak ada uang sungguhan dan tidak ada order ke broker.
+
+**Beda dengan Simulator (6.10):** Simulator menghitung *sebaran* hasil dari 5.000 skenario masa depan sebelum membeli. Akun Demo berjalan di *waktu nyata* dengan harga sungguhan dan memberi satu hasil: untung/rugi user. Keduanya terhubung lewat tombol "Cek risiko portofolio ini" yang mengisi Simulator dengan isi akun demo.
+
+**Sumber harga sekarang vs yang dibutuhkan**
+
+| | Sekarang | Untuk Akun Demo |
+|---|---|---|
+| Sumber | yfinance, harian (`prices_daily`), diambil job 09:00 NY | **Alpaca Market Data WebSocket**, feed IEX gratis, key yang sama dengan Alpaca News |
+| Kebaruan | Close kemarin | Bar 1 menit selama jam bursa |
+
+Batas paket gratis Alpaca: 1 koneksi, data IEX saja (sekitar 2–3% volume pasar, harga bisa sedikit beda dari broker), trades/quotes maksimal 30 simbol, **minute bars tanpa batas simbol**. Karena itu yang di-subscribe adalah **bars untuk 50 saham**, bukan trades.
+
+**Alur data**
+
+```
+Alpaca WS (wss://stream.data.alpaca.markets/v2/iex, 1 koneksi, key di backend)
+  → worker: upsert live_quotes → NOTIFY 'quotes'
+  → api: teruskan ke /ws kanal "quotes" → Flutter
+```
+
+- Flutter tidak pernah tersambung langsung ke Alpaca (key tidak boleh ada di aplikasi).
+- Worker hanya membuka koneksi selama sesi reguler (dari `pandas_market_calendars`), reconnect dengan backoff, dan menutupnya setelah bursa tutup.
+- Cadangan kalau WebSocket gagal: REST `GET /v2/stocks/snapshots?symbols=...&feed=iex` tiap 30 detik (1 request untuk 50 saham).
+- Tabel baru `live_quotes(ticker PK, price, session_day, session_open, updated_at)`: `price` = close bar menit terakhir, `session_open` = open bar pertama sesi itu.
+- Endpoint baru `GET /quotes` → harga terakhir 50 saham + status pasar (`open` / `closed`, jam buka berikutnya dalam UTC).
+
+**Aturan order (meniru aplikasi saham AS di Indonesia: order di luar jam bursa masuk antrean)**
+
+| Kondisi | Yang terjadi |
+|---|---|
+| Pasar buka | Order langsung terisi di `price` terbaru dari `live_quotes` |
+| Pasar tutup (siang WIB, akhir pekan, libur) | Order disimpan berstatus **"Menunggu pasar buka"**; user bisa membatalkan |
+| Sesi berikutnya sudah buka | Order antre terisi di **harga open sesi pertama setelah order dibuat**: `prices_daily.open` kalau barisnya sudah ada, selain itu `live_quotes.session_open` |
+
+- Hanya market order, hanya beli/jual (tanpa short, margin, atau limit order).
+- Beli berdasarkan nominal USD → lembar pecahan (4 desimal). Jual maksimal sebanyak yang dimiliki.
+- Saldo awal $10.000, tanpa biaya broker, tombol "Reset akun".
+- Opsional: pasang stop dari Smart Stop-Loss ke posisi. Terpicu kalau `price` ≤ stop saat pasar buka; kalau harga open sudah di bawah stop, jual di harga open.
+
+**Penyimpanan:** di perangkat (shared_preferences), tanpa login (login tetap di luar scope). Akibatnya data hilang kalau aplikasi di-uninstall atau cache browser dihapus, dan tidak sinkron antara web dan APK. Pengisian order antre dihitung di aplikasi saat dibuka, memakai `GET /quotes` dan `/stocks/{ticker}/prices`.
+
+**Layar:** saldo kas, nilai portofolio, untung/rugi per posisi dan total, form beli/jual, daftar order (terisi / antre / batal), label "Pasar tutup · harga penutupan terakhir" atau "Live (IEX) · diperbarui HH:MM WIB".
+
+**Perlu diubah kalau dikerjakan:** disclaimer di atas menjadi "Aplikasi tidak mengeksekusi order nyata; Akun Demo memakai uang virtual."
+
+**Perkiraan:** backend 1,5–2 hari (stream worker, `live_quotes`, `GET /quotes`, kanal `quotes` di `/ws`, cadangan REST), frontend sekitar 2 hari.
+
+### 13.2 Usulan lain
+
+| Fitur | Isi | Biaya |
+|---|---|---|
+| Kalender earnings | Badge "Earnings 3 hari lagi, rentang bisa terlalu sempit". Chronos-2 tidak tahu jadwal laporan keuangan. | Finnhub `/calendar/earnings`, 1 tabel kecil, 1 endpoint |
+| Status bursa dalam WIB | "Buka 21:30 WIB · 3 jam lagi" / "Libur". Dipakai juga oleh Akun Demo. | Hampir nol (`pandas_market_calendars`) |
+| Skrining saham | Filter berdasarkan level volatilitas, sentimen, sektor. | Frontend saja |
+| High/low 52 minggu, rata-rata volume | Angka standar halaman detail saham. | Dari `prices_daily` |
+| Bandingkan 2–3 saham | Berdampingan: grafik harga, **sentimen harian (S, N)**, **volatilitas historis dan forecast σ**, rentang harga. | Frontend saja, endpoint sudah ada |
+| Heatmap korelasi di hasil Simulator | Menjelaskan kontribusi risiko ("NVDA dan AMD bergerak bareng"). | Tambah ke output simulator |
+| Konversi rupiah *(di luar scope PRD, perlu persetujuan)* | Tampilan "≈ Rp" dari kurs harian `IDR=X`. | Kecil |
+| Track record rentang per saham *(mirip `/eval`, perlu persetujuan)* | "60 hari terakhir harga berada di dalam rentang 80% sebanyak 78% dari waktu." | Dari `vol_forecasts` + `prices_daily` |

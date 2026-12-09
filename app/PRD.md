@@ -31,6 +31,7 @@ volty membantu investor ritel Indonesia yang membeli saham AS memahami **berita*
 | F3 | Volatilitas & Rentang Harga | job harian 09:00 NY: harga → σ → κ → Chronos-2; endpoint range dan meter |
 | F4 | Smart Stop-Loss | `POST /stoploss` (+ peluang tersentuh dari simulasi 1 saham) |
 | F5 | Simulator Portofolio | `sim_jobs` + worker + WebSocket progress |
+| — | Akun latihan uang virtual (Tahap 4 harga live): order market/limit/stop di buku catatan sendiri, dicocokkan worker dengan bar 5 menit | `/paper/*`, `worker/trading.py` |
 | — | Backfill | sekali saat setup: harga, berita, forecast walk-forward, `kappa_fits` |
 
 ### Boleh disederhanakan kalau waktu mepet (urutan dipangkas dari atas)
@@ -55,7 +56,7 @@ Login/akun, notifikasi, halaman `/eval`, LoRA/fine-tune Chronos-2, tabel `models
 | Hari sentimen | batas 09:00 `America/New_York` | PLAN 6.1 |
 | Berita live | Alpaca News API (semua artikel yang terukur 2-7 Des 2026 bersumber `fiscal.ai`, bukan Benzinga). Cadangan: Finnhub, hanya `source = Benzinga` | PLAN 4 |
 | Berita backfill | Finnhub Benzinga 2025-12-10 s/d 2026-04-28, Alpaca sejak 2026-04-29 | PLAN 4, ARCH 4.7 |
-| Harga | yfinance `auto_adjust=True`, sejak 2018 | PLAN 4 |
+| Harga | yfinance `auto_adjust=True`, sejak 2018. Harga live (bar 5 menit Alpaca IEX) hanya untuk tampilan, tidak masuk `prices_daily`/`vol_daily`/σ | PLAN 4, ARCH 4.1b |
 | Daftar saham | `backend/data/stocks.csv` (50 ticker, 11 sektor, alias dipisah `|`) | PLAN 4 |
 | Arsitektur | FastAPI `api` + `worker`, PostgreSQL (data + antrean `sim_jobs` + `LISTEN/NOTIFY`), WebSocket, Docker Compose, Cloudflare Tunnel | ARCH 1 |
 
@@ -92,7 +93,7 @@ Urutan di ARCH 4.2: fetch terakhir → tutup `sentiment_daily` (baris s = 0, n =
 
 ### 4.6 Rentang harga dan meter volatilitas — F3, PLAN 6.7–6.8
 - σ̂(h) = κ × q50(h) dari forecast `as_of_day` terbaru; untuk h > 21, σ̂ = rata-rata σ 1 tahun terakhir.
-- H ∈ {1, 5, 10, 21, 63}, level ∈ {0,80, 0,95}; P0 rentang = close hari bursa sebelum `as_of_day`, tanggalnya dikirim sebagai `p0_day`. Stop-loss berbeda: default `entry_price` dan harga awal jalur peluang tersentuh memakai close terakhir di database (sama dengan `price.close` di `GET /stocks/{ticker}`), dan `p0_day`-nya adalah tanggal close itu.
+- H ∈ {1, 5, 10, 21, 63}, level ∈ {0,80, 0,95}; P0 rentang = close hari bursa sebelum `as_of_day`, tanggalnya dikirim sebagai `p0_day`. Stop-loss berbeda: default `entry_price` dan harga awal jalur peluang tersentuh memakai harga live terakhir kalau segar (`price_source = live`, `p0_day` = hari sesinya, `price_ts` = waktu bar), kalau tidak close terakhir di database (sama dengan `price.close` di `GET /stocks/{ticker}`, `price_source = close`, `fallback_reason` = `stale` atau `none`). `entry_price` dari pengguna selalu diutamakan; σ hari pertama dipakai penuh.
 - Respons menyertakan `as_of_day`, `kappa`, dan catatan `low_accuracy: true` untuk H ≥ 21 (coverage 1 bulan di test hanya 72%).
 - **KT:** dengan q50 = 2,07%, κ = 1,21, P0 = 185, H = 5, level 0,80 → $172,2 – $198,7.
 
@@ -133,8 +134,26 @@ Semua respons JSON, angka persen dalam pecahan (0,025 = 2,5%), tanggal `YYYY-MM-
 { "ticker": "NVDA", "as_of_day": "2026-12-04", "p0": 185.0, "p0_day": "2026-12-03", "h": 5, "level": 0.8,
   "kappa": 1.21, "sigma_h": 0.0559, "low": 172.2, "high": 198.7, "low_accuracy": false }
 
+// GET /stocks/live-prices  (harga live hanya untuk tampilan; sumber IEX, bukan SIP)
+{ "source": "IEX", "market_open": true, "session_day": "2026-12-09", "as_of": "2026-12-09T15:00:03Z",
+  "items": [ { "ticker": "NVDA", "price": 190.0, "ts": "2026-12-09T14:55:00Z", "session_day": "2026-12-09",
+               "prev_close": 185.0, "prev_close_day": "2026-12-08", "change": 0.027, "stale": false, "source": "IEX" } ] }
+
+// GET /stocks/NVDA/intraday?from=2026-12-09T14:30:00Z
+{ "ticker": "NVDA", "source": "IEX", "interval": "5m", "market_open": true, "session_day": "2026-12-09",
+  "as_of": "...", "bars": [ { "ts": "2026-12-09T14:30:00Z", "open": 1, "high": 1, "low": 1, "close": 1, "volume": 1 } ] }
+
+// GET /paper/account   (header X-Client-Id; akun dibuat otomatis, saldo awal 100000; uang virtual, bukan saran investasi)
+{ "cash": 99000.0, "initial_cash": 100000.0, "equity": 100040.0, "pnl": 40.0, "realized_pnl": 0.0, "notify": "<token acak>",
+  "positions": [ { "ticker": "NVDA", "qty": 10, "avg_cost": 100.0, "price": 104.0, "value": 1040.0, "unrealized": 40.0 } ],
+  "market_open": true }
+
+// POST /paper/orders   { "ticker": "NVDA", "side": "buy", "type": "market" | "limit" | "stop", "qty": 5, "limit_price": 98.5 }
+{ "id": "...", "status": "filled" | "open" | "rejected", "fill_price": 104.0, "fill_bar_ts": "2026-12-09T15:30:00Z", "reason": null }
+
 // POST /stoploss   { "ticker": "NVDA", "entry_price": 185.0 }
-{ "ticker": "NVDA", "as_of_day": "2026-12-04", "p0_day": "2026-12-03", "entry_price": 185.0, "sigma_5": 0.0559,
+{ "ticker": "NVDA", "as_of_day": "2026-12-04", "p0_day": "2026-12-03", "entry_price": 185.0,
+  "price_source": "close", "price_ts": null, "fallback_reason": "none", "sigma_5": 0.0559,
   "profiles": [ { "profile": "moderate", "k": 2.0, "distance": 0.1118, "stop_price": 164.31, "hit_prob_1m": 0.24 } ] }
 
 // POST /simulations   { "client_id": "uuid", "type": "forward" | "backtest",

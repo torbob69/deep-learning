@@ -656,3 +656,101 @@
 - Files changed: `backend/db/versions/0002_headline_url_not_unique.py`, `backend/tests/test_pipeline.py`, `ARCHITECTURE.md`, `ERD.md`, `PLAN.md`, `PRD.md`.
 - Open: migration BELUM diterapkan ke DB live (akan jalan saat container api di-rebuild; backup dulu). Setelah itu tarik ulang berita (`python -m worker.news alpaca <start>`) dan hitung ulang `sentiment_daily` yang terdampak.
 - 18:46 WIB (diizinkan pemilik): backup `backups/volty_20261208_184609.dump`, migration 0002 diterapkan, tarik ulang sejak 2026-12-06T11:00 UTC (5 artikel pulih), `sentiment_daily` 7 Des dihitung ulang (AMZN 0.21/n=5 menjadi 0.14/n=7). 16 berita baru terbit 18:31–18:32 WIB, jadi jeda 10:02–18:31 berasal dari sumber. Open item di atas selesai, kecuali riwayat sebelum 6 Des.
+
+## 2026-12-08: Judul Simulator tidak sejajar di HP
+- Jarak atas mode immersive disamakan dengan halaman lain (`ticker_height + 16`); tinggi adegan ikut disesuaikan (110 menjadi 118).
+- Files changed: `lib/main.dart`, `lib/features/simulator.dart`, `test/app_test.dart` (103 tes lolos, analyze bersih).
+- Open: belum dicek visual di browser/HP asli; belum di-commit.
+
+## 2026-12-08: Teks menu aktif di sidebar desktop jadi putih
+- Teks item aktif sidebar `Colors.white` (ikon tetap ungu). Halaman pembanding warna ungu dibuat di scratchpad; menunggu pilihan pemilik.
+- Files changed: `lib/main.dart` (103 tes lolos).
+- Open: terapkan ungu pilihan ke `lib/theme.dart`, `web/office3d/*`, `DESIGN.md`; belum di-commit.
+
+## 2026-12-08: Ungu diganti ke opsi "Iris gelap"
+- #6E56CF/#BAA7FF/#291F43 menjadi #5E35B1/#9D7BEA/#201540 (tema, adegan 3D, DESIGN.md).
+- Files changed: `lib/theme.dart`, `web/office3d/{index.html,office.js,result.js}`, `DESIGN.md` (103 tes lolos, analyze bersih).
+- Open: favicon, ikon PWA, dan SVG di `brand/` masih ungu lama yang berbeda; belum dicek visual; belum di-commit.
+
+## 2026-12-08: Usulan animasi (/impeccable animate)
+- Hanya audit dari kode; usul: berita baru dari WebSocket masuk dengan fade, filter sektor tanpa kedip skeleton, durasi grafik dan transisi detail dipendekkan, contoh headline hormati reduced motion.
+- Files changed: hanya `MEMORY.md`.
+- Open: menunggu pilihan pemilik.
+
+## 2026-12-08: Animasi logo terbang dihapus
+- `Hero` pada logo (daftar Markets ke detail saham) dihapus atas permintaan pemilik; halaman detail tetap memudar masuk.
+- Files changed: `lib/features/{stocks,stock_detail}.dart`, `lib/main.dart`, `DESIGN.md`.
+- Open: belum di-commit.
+
+## 2026-12-08: Peta sektor berukuran sesuai skor dan berkilau
+- Luas petak mengikuti |skor| (dasar 0,35), urut dari terkuat, tinggi total tetap; berlaku di News dan Sectors. Petak hijau berkilau tiap 3,6 detik; diam saat reduced motion atau ticker dijeda.
+- Files changed: `lib/widgets/market.dart`, `test/app_test.dart`, `DESIGN.md`.
+- Open: belum dicek visual; belum di-commit.
+- Fade saat membuka/keluar halaman saham dihapus (`lib/main.dart`, `DESIGN.md`). Tinggi baris peta sektor sekarang murni sebanding bobot (dasar 0,5) supaya luas tidak terbalik.
+- Peta sektor jadi treemap (belah dua berdasarkan bobot); tinggi blok News 200 px (HP 250), dasar bobot 0,25, Sectors 4 x row_height.
+
+## 2026-12-09 (PLAN §13 Suggested features)
+- Menambah PLAN.md §13: Akun Demo (paper trading) via Alpaca Market Data WebSocket (IEX, minute bars 50 saham), order di luar jam bursa antre dan terisi di harga open sesi berikutnya; plus daftar usulan lain (earnings, status bursa WIB, compare harga+sentimen+volatilitas, dll.).
+- Files changed: PLAN.md, MEMORY.md
+- Open: belum dipindah ke PRD.md/TIMELINE.md/ARCHITECTURE.md (tabel `live_quotes`, `GET /quotes`, kanal `quotes`); disclaimer PLAN perlu diubah kalau Akun Demo jadi dikerjakan.
+
+## 2026-12-09: Tahap 1 harga live (worker)
+- Migrasi `0003` (`prices_intraday`), job `fetch_prices` (scheduler sendiri, 5 menit, gerbang kalender NYSE + poll 16:05, upsert menimpa, event `price.updated`), purge, `last_price_update` di `/health`. Jalur harian tidak diubah.
+- Files changed: `backend/db/versions/0003_prices_intraday.py`, `backend/worker/{live_prices,calendar,main,daily,news_sources}.py`, `backend/api/{queries,main}.py`, `backend/tests/{test_live_prices,test_api}.py`, `ARCHITECTURE.md`, `ERD.md`, `PRD.md` (145 tes lolos di Postgres sementara).
+- Open: belum diterapkan ke DB/container live (butuh backup, rebuild api untuk migrasi, rebuild worker); belum dicoba ke Alpaca asli (cek akses `feed=iex`); belum di-commit. Tahap 2 menunggu persetujuan.
+
+## 2026-12-09: Tahap 1 diterapkan ke live + Tahap 2 (event dan endpoint)
+- Live: backup `backups/volty_20261209_210723.dump`, migrasi 0003 diterapkan (rebuild api), worker di-rebuild; api di-rebuild lagi untuk Tahap 2. Worker di-rebuild lagi untuk perbaikan filter sesi reguler.
+- Tahap 2: topik/event `price` di ws (tanpa replay), `GET /stocks/live-prices`, `GET /stocks/{ticker}/intraday`, field `live` di `GET /stocks/{ticker}` (`price` tidak berubah), `/stoploss` memakai harga live segar (`price_source`, `fallback_reason`), limiter global `live_global`/`intraday_global`.
+- Bug Tahap 1 ditemukan lewat data nyata: Alpaca mengembalikan bar pre-market/after-hours (bar 16:00 NY ada); kini `regular_session_only` membuangnya.
+- Verifikasi data nyata (sesi 8 Des, NVDA/AAPL/XOM/CAT): IEX tidak membuat bar untuk interval tanpa transaksi (CAT 77 dari 79 bar SIP); volume IEX hanya 2-6% dari SIP; selisih high maks 0,2-0,5%, low maks 0,13-0,16%. Range h=1 NVDA: as_of_day = 2026-12-09, p0_day = 2026-12-08 (benar).
+- Files changed: `backend/api/{ws,main,queries,ratelimit}.py`, `backend/api/routers/{live,read,forecast}.py`, `backend/worker/{calendar,live_prices}.py`, `backend/tests/{test_live_api,test_live_prices,test_api,test_simulations}.py`, `ARCHITECTURE.md`, `PRD.md` (155 tes lolos di Postgres sementara).
+- Open: poll nyata pertama belum diamati (bursa buka 21:30 WIB); syarat penggunaan data Alpaca untuk menampilkan harga di API publik belum dicek; belum di-commit; Tahap 3 menunggu persetujuan.
+- Update 21:36 WIB: poll nyata pertama terverifikasi (11.546 bar 4-8 Des untuk 50 ticker saja sesi reguler, lalu bar 09:30 NY hari ini; `/stocks/live-prices` stale=false, prev_close = close harian 8 Des, `prices_daily` tidak berubah). Item "poll nyata belum diamati" selesai.
+- Catatan: halaman Today kosong setelah 21:00 WIB karena batas hari sentimen 09:00 NY (bukan bug); menunggu pilihan pemilik (label / fallback backend / tab).
+
+## 2026-12-09: Tahap 3 (Flutter harga live)
+- Satu koneksi WebSocket bersama dengan topik gabungan per pendengar (`Api.events` tetap sama untuk pemanggil); `LivePrices` store (REST `/stocks/live-prices` + event `price`, isi lubang saat reconnect); tab 1D baru (`IntradayChart`: candle 5 menit IEX, pita h=1 80%/95%, garis "Previous close", label sumber); `PriceChart` dapat tab "1D" dan `initial_preset`; pita harga, Movers, Markets/Watchlist, panel News, dan angka "Last price" memakai harga live; halaman detail tidak lagi dimuat ulang oleh event harga (hanya `news`/`forecast`). Simulator 3D tetap `load_quotes()` harian.
+- Files changed: `lib/data/{api,live}.dart`, `lib/widgets/{intraday_chart,price_chart,market}.dart`, `lib/features/{stock_detail,movers,news,stocks}.dart`, `test/{live_test,app_test,chart_test}.dart`, `DESIGN.md`, `ARCHITECTURE.md` (109 tes lolos, analyze bersih, build web OK, dicek di browser dengan data live).
+- Tidak dikerjakan: candle harian "sementara" dari bar IEX (opsional; tidak dicampur ke grafik harian). Panel News (Movers/Watchlist kecil) memakai harga live saat dimuat, tidak ikut berubah tiap event.
+- Catatan: `dart format` sempat dijalankan ke `lib/features/stocks.dart` (gaya file ditulis ulang, hanya format) dan `movers.dart` (dikembalikan dari git lalu diedit ulang tanpa format). Perubahan format di `stocks.dart` ikut di diff.
+- Open: belum di-commit; belum dilihat di HP/APK; hub WS belum punya tes otomatis (hanya diuji lewat browser).
+
+## 2026-12-09: Polling harga tiap 1 menit + ikon navigasi
+- `fetch_prices` kini jalan tiap menit (detik ke-15, jam 09-16 NY, gerbang kalender tetap); bar tetap 5 menit, bar berjalan ditimpa. Terverifikasi di live: event `price.updated` tiap menit (15:00-15:03 UTC), run 7-20 detik. Satu poll = satu request Alpaca (batas gratis 200/menit).
+- Ikon sidebar/bar HP (Phosphor, `lib/widgets/brand.dart`): Sectors chart-pie-slice, Movers ranking, Simulator path, Check file-magnifying-glass (News newspaper, Markets chart-line-up, Watchlist star, Learn book-open tetap).
+- Files changed: `backend/worker/main.py`, `ARCHITECTURE.md`, `ERD.md`, `lib/widgets/brand.dart` (109 tes lolos, analyze bersih, worker dan build web diperbarui).
+- Open: ikon belum dilihat di browser; belum di-commit. Event kini terbit tiap menit walau harga tidak berubah (tidak ada filter perubahan).
+
+## 2026-12-09: Tab rentang menentukan horizon forecast
+- 1D=h1, 1W=h5, 1M=h21, 3M=h63, 6M=h63 (model maksimal 63 hari bursa; catatan tampil di 6M). Tab di chart dan "Time ahead" di panel Price range saling sinkron; tidak memuat ulang kalau horizon sama.
+- Files changed: `lib/features/stock_detail.dart`, `lib/widgets/price_chart.dart`, `test/chart_test.dart`, `DESIGN.md` (110 tes lolos, analyze bersih, build web diperbarui).
+- Open: belum dilihat di browser; belum di-commit.
+
+## 2026-12-09: Tab 6M dihapus dari chart saham
+- Tab chart sekarang 1D, 1W, 1M, 3M (`chart_ranges`); catatan 6M dihapus. 6M tetap ada di fitur Compare (tidak terkait forecast).
+- Files changed: `lib/widgets/{price_chart,intraday_chart}.dart`, `lib/features/stock_detail.dart`, `test/chart_test.dart`, `DESIGN.md` (110 tes lolos, analyze bersih, build web diperbarui).
+
+## 2026-12-09: Compare ikut tanpa 6M
+- `range_days` tinggal 1W, 1M, 3M (dipakai chart harga, 1D, dan Compare); `chart_ranges` dihapus. Dugaan maksud "update compare" = ikut hapus 6M (tidak dikonfirmasi pemilik).
+- Files changed: `lib/widgets/{price_chart,intraday_chart}.dart`, `DESIGN.md` (110 tes lolos, analyze bersih, build web diperbarui).
+
+## 2026-12-09: Tahap 4 akun latihan uang virtual (kode selesai, BELUM di-deploy)
+- Backend: migrasi `0004` (`paper_accounts/orders/positions/trades`), `worker/trading.py` (aturan isi limit/stop, `apply_fill` dengan kunci akun + Decimal, `match_orders` per order dalam savepoint, dipanggil setelah tiap poll harga), router `/paper/*` (header `X-Client-Id`; market diisi di api pada bar terakhir, 409 kalau pasar tutup/harga basi), topik WS `account:{token}` (event `account.updated` hanya berisi token acak, tanpa replay), purge event `account.updated` 1 hari.
+- Frontend: halaman `/practice` + nav "Practice" (ikon wallet), tab "Trade" di halaman saham, tombol "Set as stop order" di saran stop-loss, "Simulate these positions" membuka Simulator (maks 10 saham, lewat argumen rute: hilang kalau halaman di-refresh), `Api.get/post` menerima header, topik `account:` di hub bersama.
+- Files changed: `backend/db/versions/0004_paper_trading.py`, `backend/worker/{trading,live_prices,daily}.py`, `backend/api/{ws,main,deps,schemas,ratelimit}.py`, `backend/api/routers/paper.py`, `backend/tests/test_paper.py`; `lib/data/{api,paper}.dart`, `lib/features/{practice,stock_detail,simulator}.dart`, `lib/main.dart`, `lib/widgets/brand.dart`, `test/{practice_test,chart_test,app_test}.dart`; `ARCHITECTURE.md`, `ERD.md`, `PRD.md`, `DESIGN.md` (backend 165 tes lolos di Postgres sementara, Flutter 122 tes lolos, analyze bersih).
+- Review keamanan (skill security-audit, mode panduan): IDOR, race saldo, uang, bocor WS, CSRF aman. Diperbaiki: satu order beracun tidak lagi menghentikan pencocokan semua klien (savepoint). Sengaja DITUNDA atas permintaan pemilik (akan memakai OAuth): pembuatan akun otomatis oleh GET dan tanpa batas pembuatan akun, rate limit khusus akun, retensi tabel paper. Saat ini `client_id` adalah satu-satunya kredensial akun.
+- Setelah review agen backend: `match_orders(engine)` kini satu transaksi per order (bukan satu transaksi besar dengan savepoint), `GET /paper/account` membaca tanpa `for update`; tes rollback diperkuat (165 tes lolos). Harga market kini ditolak kalau poll harga terakhir > 3 menit atau bar bukan dari sesi hari ini (pilihan pemilik; masih tertinggal ~1 menit dari Alpaca). Temuan lain agen (harga limit/stop float dibulatkan, saham nonaktif, tes lemah) belum dikerjakan.
+- Open: migrasi 0004 belum diterapkan ke DB live (butuh backup + rebuild api dan worker); belum dilihat di browser; belum di-commit. Order GTC tanpa kedaluwarsa; tombol reset akun tidak ada; syarat penggunaan data Alpaca untuk API publik belum dicek.
+
+## 2026-12-09: Tahap 4 di-deploy ke container live
+- Setelah review agen backend + perbaikan: harga limit/stop kini `Decimal` dengan maksimal 4 desimal (lebih dari itu ditolak 422, tidak dibulatkan diam-diam); tiga assertion tes yang lemah diperbaiki (dibandingkan per id, alasan penolakan, status isi). 166 tes backend lolos, 122 tes Flutter lolos.
+- Live (permintaan pemilik): backup `backups/volty_20261209_225605.dump`, rebuild api (migrasi 0004 terpasang), rebuild worker, build web diperbarui. Smoke test dengan akun sementara: akun dibuat 100000, beli market 1 AAPL terisi di bar 15:55 UTC, limit menunggu, harga 5 desimal ditolak 422, poll worker `fills: 0` tanpa error; baris uji dihapus.
+- Open: belum di-commit; `client_id` masih satu-satunya kredensial akun (OAuth direncanakan pemilik); pembuatan akun otomatis tanpa batas dan rate limit akun ditunda; belum ada retensi tabel paper; harga market tertinggal sekitar 1 menit dari Alpaca (batas poll 3 menit); syarat penggunaan data Alpaca untuk API publik belum dicek; tampilan Practice belum dilihat di browser.
+
+## 2026-12-09: Warna, Home trading, simulator tanpa intro (tiga agen paralel)
+- Warna: `gain` #1E5645 / `loss` #7C3440 (sama dengan petak sector) untuk isi; `gain_text` #55C4A2 / `loss_text` #E7556E (sebelumnya #CA818D, pink pucat, diperbaiki atas permintaan pemilik) untuk teks, panah, garis; adegan 3D dan CSS ikut. Kontras dihitung agen/koordinator, bukan alat MCP. Candle turun dan batang volume (warna isi gelap, sekitar 2,2:1 terhadap latar) di bawah 3:1 untuk grafis; diberi outline tint.
+- Home: menu Practice dihapus; `/` = Home (dashboard portofolio: saldo aktif, total portofolio, untung-rugi, donut alokasi, posisi dengan Sell, order menunggu, riwayat, watchlist, movers, pulse, berita); News pindah ke `/news`; bar HP = Home, Markets, Watchlist, Simulator + More; `/practice` redirect ke Home; tiket order jadi bottom sheet (HP) / dialog (lebar) di `lib/widgets/order_ticket.dart`; `practice.dart` dihapus, `practice_test.dart` jadi `home_test.dart`. Tidak ada "P/L hari ini" (tidak ada nilai awal hari) dan tidak ada riwayat nilai portofolio.
+- Simulator: kamera tidak lagi meluncur dari tampilan lantai ke layar utama; pesan status pertama langsung melompat ke pose `desk` (`jump_to_view` di `web/office3d/office.js`), perpindahan kamera berikutnya tetap beranimasi.
+- Files changed: `lib/theme.dart`, `lib/widgets/*`, `lib/features/{home,stock_detail,simulator,...}.dart`, `lib/main.dart`, `web/office3d/{office.js,result.js,index.html}`, tes, `DESIGN.md` (132 tes Flutter lolos, analyze bersih, build web diperbarui).
+- Open: tampilan Home, warna baru, dan kamera simulator belum dilihat di browser/HP (tidak ada yang memeriksa visual); kamera di webview Android tidak diuji.

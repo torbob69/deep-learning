@@ -6,11 +6,13 @@ name: volty
 description: "Dense dark market app: Stockbit character, Railway-style web shell, one violet, Inter, flat surfaces with soft corners."
 
 colors:
-  primary: "#6E56CF"        # filled buttons, logo, positive sector tile
-  primary-text: "#BAA7FF"   # active menu/tab, links, chart lines, input focus
-  primary-soft: "#291F43"   # negative sector tile, soft fills
-  gain: "#0ECB81"           # price up, positive arrow
-  loss: "#F6465D"           # price down, negative sentiment
+  primary: "#5E35B1"        # filled buttons, logo, positive sector tile
+  primary-text: "#9D7BEA"   # active menu/tab, links, chart lines, input focus
+  primary-soft: "#201540"   # negative sector tile, soft fills
+  gain: "#1E5645"           # fills: sector tiles, candle bodies, volume and bars (same as the sector heatmap)
+  loss: "#7C3440"           # fills for losses
+  gain-text: "#55C4A2"      # text, arrows, lines and wicks on dark; same hue as gain, lighter (>= 4.5:1)
+  loss-text: "#E7556E"      # same for losses (5.0:1 on surface, 4.6:1 on raised); more saturated than a pale pink on purpose
   background: "#0E0E10"     # phone screens
   shell: "#070708"          # web window, sidebar and main panel
   surface: "#18181B"        # selected sidebar item, menus, dialogs
@@ -37,7 +39,7 @@ radius:
 motion:
   tab: 150ms
   content: 220ms
-  detail-page: 380ms
+  page-change: instant
   chart-draw: 900ms
   easing: "ease-out-quart"
 
@@ -82,7 +84,7 @@ A market dashboard for Indonesian retail investors, read at night when the US ma
 **Phone (< 700px)**
 - No app bar: the ticker is at the top, the page title sits under it with the search button beside it (the stock page puts back on its own row above the name, and search after the star). Bottom bar with icons only (Phosphor; names stay as tooltips and screen-reader labels) and a plain solid "More" sheet with the same icons (the user rejected glass there). The bar has no fill or line of its own: content scrolls behind it under a true progressive blur that starts at nothing 48px above the icons and grows downwards (web: stacked CSS backdrop-filter layers with gradient masks; app: thin stepped layers), with only a light tint (at most 55%) so the blur stays visible. Search opens in a dialog.
 
-**Pages:** News, Markets, Sectors, Movers, Watchlist, Simulator, Check, Learn, and stock detail.
+**Pages:** Home, News, Markets, Sectors, Movers, Watchlist, Simulator, Check, Learn, and stock detail. Phone bottom bar: Home, Markets, Watchlist, Simulator, More (News, Sectors, Movers, Check and Learn live under More). News is at `/news`; Home is `/`; `/practice` and unknown paths open Home.
 
 **News:** title, then the sector heatmap across the full width as the filter (compact tiles, name and score), then two columns. Left: the news stream, with sentiment tabs (All, Positive, Neutral, Negative) and a plain sort menu (Latest, Ascending, Descending, by sentiment score). Right: market trend, news sentiment trend, tabbed stocks panel.
 
@@ -96,7 +98,7 @@ A market dashboard for Indonesian retail investors, read at night when the US ma
 - **Company logos** are circles (`assets/logos`; trademarks of their owners, used only to identify the stock).
 - **News item:** two lines. Tickers, time, the signed model score in the sentiment colour, flag button; then the headline (17px, lead 22px, line height 1.45) in the same colour: green positive, red negative, white neutral. No sentiment word, arrow or chip in the list; the word lives in the score's tooltip and the correction dialog. Company and source live in tooltips.
 - **Charts on News:** line trends with a faint fill to the dashed zero line (no glow), an end dot, no grid or value axis, and a floating label on hover. Other charts keep their grid, with ticks on round numbers, and one line below: values while hovering, otherwise the legend.
-- **Sector heatmap:** one block split by 1px lines, no animation, no dimming, never a border. Selection is the violet fill.
+- **Sector heatmap:** one block split by 1px lines, no dimming, never a border. Selection is the violet fill. Tiles are laid out as a treemap, like puzzle pieces (user request): area follows the strength of the score (absolute value, with a floor so zero stays readable). The block is full width and 200px high on News (250px on phones). Positive tiles get a shine that sweeps every few seconds (user request); it stops with reduced motion or the ticker's pause button.
 - **Price ticker:** frosted glass (blur 18, 50% surface, light top and bottom edge) floating over the content, on every page.
 - **Search:** pages, stocks and today's news. Its suggestion panel is solid. Glass is left only on the price ticker, the day news popup and the phone bottom bar.
 - **Copy:** explain only what a number cannot say by itself. No filler subtitles. Do explain what would otherwise look like a bug: stop-loss distances capped at 25% or floored at 3%, and which close each figure is measured from (`p0_day`): the price range from the close before the forecast, with a warning when a newer price exists; stop-loss from the latest close. Internal terms such as κ go in tooltips.
@@ -106,7 +108,10 @@ A market dashboard for Indonesian retail investors, read at night when the US ma
 
 Wide (900px and up): on the left one large price chart with the forecast band, then 30-day sentiment, then volatility; on the right a panel with tabs News, Price range, Stop-loss (user decision). Narrow: chart first, then tabs.
 
-- **Price chart** (`lib/widgets/price_chart.dart`, own CustomPainter): candlesticks (rising hollow, falling filled) with volume, 1W/1M/3M/6M, MA 20/50, crosshair with price and date tags, OHLC legend that follows it, wheel or pinch zoom, drag pan, double click reset, keyboard arrows.
+- **Price chart** (`lib/widgets/price_chart.dart`, own CustomPainter): candlesticks (rising hollow, falling filled) with volume, 1W/1M/3M (plus 1D, see below), MA 20/50, crosshair with price and date tags, OHLC legend that follows it, wheel or pinch zoom, drag pan, double click reset, keyboard arrows.
+- **1D chart** (`lib/widgets/intraday_chart.dart`, default tab): live 5-minute IEX candles of the latest session on a fixed 09:30-16:00 New York axis (missing bars stay empty: IEX makes no bar for an interval without trades), with the h = 1 range as two bands (80% darker, 95% paler) around a dashed "Previous close" line; the "Likely range" toggle hides the bands so the candles fill the axis. The legend shows the day so far, marked provisional. A footer states the source ("IEX 5-minute bars, last bar from 10:15 New York") and that IEX volume is a small share of the market. The other tabs (1W to 3M, same ranges as the price chart) open the daily candles and never contain IEX bars. The tab also sets the forecast horizon of the band: 1D = 1 day, 1W = 5, 1M = 21, 3M = 63 trading days; it stays in sync with "Time ahead" in the Price range tab. Only this widget listens to price events; the page itself does not reload on them.
+- **Live prices**: the ticker tape, Markets and Watchlist rows, Movers and the "Last price" figure use the last IEX bar and the change against the previous close (outside market hours: the last session, labelled "last session 8 Dec"). The tape ends with "IEX · 09:40 NY". Sparklines stay daily. The 3D Simulator keeps using daily closes only.
+- **Home** (`/`, `lib/features/home.dart`): the trading dashboard, portfolio first, in the spirit of Stockbit and Binance. A hero shows total portfolio value, profit/loss since the start with arrow, signed amount and percent, active balance (cash), invested amount, market open/closed with the IEX note, and Buy/Sell. The disclaimer ("virtual money, for education, not investment advice, no slippage or fees, IEX 5-minute bars") sits directly under the figures. Then an allocation donut (cash and the 5 largest positions, rest as Other), positions with a per-row Sell and "Simulate these positions" (opens the Simulator with up to 10 holdings, largest first), waiting orders with Cancel, recent trades, watchlist, top movers, market pulse and news highlights. Wide: two columns; phone: one column. Values follow live prices and the page reloads on `account:{token}` signals. A new account shows the 100,000 balance and "Buy your first stock". There is no "today's P/L" because no start-of-day portfolio value exists. Orders open from `lib/widgets/order_ticket.dart`: a bottom sheet on phones, a dialog on wide screens. A market order shows "Bought 5 NVDA at $104.00 (5-minute bar from 10:15 New York)". The Buy/Sell button is disabled while the market is closed, with the opening hours stated. The stock page has a **Trade** tab with the same ticket, and each stop-loss profile has "Set as stop order", which opens the Trade tab with sell, stop, the stop price and the whole position filled in. Account updates arrive as a signal on the `account:{token}` WebSocket topic and the page reloads over REST.
 - **Compare** (`lib/widgets/compare.dart`): the "Compare" button in the stock header picks up to 3 other stocks. While comparing, the candlestick chart is replaced by percent change since the first visible day (1W to 6M) with a table (last, 1 day, range change, daily volatility, sentiment), then 30-day sentiment and estimated daily volatility lines for the same stocks; comparing uses one full-width panel: the tabbed side panel and the single-stock blocks are hidden meanwhile. Line colours: violet (this stock), white, amber `#F0B95A`, sky `#5BB8E8`; never green or red, always with the ticker beside the colour.
 - **Day news popup** (`lib/widgets/day_news.dart`): hovering or tapping a day on a sentiment chart (stock page and News) lists that day's headlines on a glass card. Needs `GET /news/today?day=`; never show another day's news.
 
@@ -118,7 +123,7 @@ Composer on the left (text area, optional stock, button, on one `surface` fill),
 
 The whole task happens inside one three.js trading floor (`web/office3d`) of fixed height. There is no form or result panel outside it.
 
-- **Three cameras:** Your desk (enter the order), Floor (watch the team), Result (read the wall). A click on a colleague moves to their screens.
+- **Three cameras:** Your desk (enter the order), Floor (watch the team), Result (read the wall). A click on a colleague moves to their screens. The scene opens directly on the main screen (the desk view): the first status message from the app sets the starting view and the camera snaps to it with no intro animation. Later changes still glide over about 1.4 s, and with reduced motion they cut instantly.
 - **Order ticket:** real HTML mapped onto your monitor. Type to add a stock; edit amounts by typing, +/- 500 or arrow keys; drag a weight sideways to move capital while the total stays; edit the total to rescale; "Split equally". No bars.
 - **Your monitor** retracts into the desk when you leave it.
 - **Colleagues** are robots dressed as office workers (shirt, tie, jacket, headset, ID badge, chair).
@@ -137,9 +142,9 @@ The whole task happens inside one three.js trading floor (`web/office3d`) of fix
 
 - Loading shows a skeleton shaped like the content (`lib/widgets/skeleton.dart`), pulsing gently; never a spinner or a "Loading…" line. Static with reduced motion.
 
-- No looping decoration on the data pages.
-- Otherwise motion marks a change of state: content fades in, tab colour, watch star scales, detail page fades in with the logo, charts draw once.
-- Switching menu pages is instant. No page-load choreography or list stagger.
+- No looping decoration on the data pages, except the shine on positive sector tiles (user request).
+- Otherwise motion marks a change of state: content fades in, tab colour, watch star scales, charts draw once.
+- Switching pages is instant, including opening and leaving a stock (no fade, no flying logo: user dislike). No page-load choreography or list stagger.
 - The ticker's pause button pauses the ticker.
 
 ## 8. Accessibility

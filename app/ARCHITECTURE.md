@@ -37,6 +37,7 @@ WebSocket dipakai untuk **update real-time selama aplikasi sedang dibuka**, buka
 |---|---|---|---|
 | `news.updated` | worker (fetch berita) | api → WebSocket | Berita Hari Ini menampilkan "12 berita baru" dan memuat ulang tanpa refresh manual |
 | `forecast.updated` | worker (job harian) | api → WebSocket | Detail Saham memuat ulang rentang harga dan stop-loss |
+| `price.updated` | worker (`fetch_prices`) | api → WebSocket, topik `price` | Chart 1D, pita harga, Movers, Watchlist. Satu event per poll berisi bar 5 menit terakhir semua ticker. **Tidak di-replay** lewat `last_event_id`; client mengisi lubang lewat `GET /stocks/{ticker}/intraday`. |
 | `sim.progress` / `sim.done` | worker (simulasi) | api → WebSocket | Progress bar simulasi dan backtest, lalu hasil tampil otomatis |
 | `job.created` | api | worker | Worker langsung bangun saat ada simulasi baru |
 
@@ -104,6 +105,22 @@ Keduanya memakai codebase yang sama, jadi logika bisnis hanya ditulis sekali.
 6. Catat di `pipeline_runs`, termasuk waktu selesai. Waktu ini yang ditampilkan sebagai "Diperbarui ... lalu".
 7. Kalau ada headline baru, tulis event `news.updated` (berisi ticker yang terdampak dan S_live terbaru) → api meneruskan ke client yang berlangganan.
 
+### 4.1b Harga live (worker, tiap menit saat bursa buka)
+Hanya untuk tampilan dan trading virtual. Data ini **tidak pernah** masuk `prices_daily`, `vol_daily`, atau perhitungan σ.
+1. Job `fetch_prices` (scheduler sendiri, tidak menunggu catch-up; `max_instances=1`, `coalesce=True`) jalan di detik ke-15 setiap menit, jam 09-16 NY (bar tetap 5 menit; bar yang sedang berjalan ditimpa tiap menit, jadi harga terakhir paling lama tertinggal sekitar 1 menit ditambah jeda publikasi Alpaca), Senin-Jumat.
+2. Gerbang kalender NYSE: lanjut hanya dari jam buka sampai 6 menit setelah tutup (satu poll terakhir ~16:05; libur dan half-day mengikuti kalender).
+3. Satu request bar 5 menit (`feed=iex`) untuk semua ticker aktif; bar pre-market dan after-hours dibuang (hanya buka <= ts < tutup menurut kalender, karena Alpaca ikut mengembalikannya), `start` = `max(ts)` tersimpan supaya lubang terisi sendiri (tabel kosong: 5 hari; batas 30 hari).
+4. Upsert menimpa ke `prices_intraday` (bar berjalan bisa direvisi), catat `pipeline_runs` (`fetch_prices`), tulis event `price.updated` berisi bar 5 menit terakhir semua ticker.
+5. Purge harian: bar > 30 hari, event `price.updated` > 1 hari, `pipeline_runs` `fetch_prices` > 7 hari.
+
+### 4.1c Akun latihan uang virtual (api + worker)
+Buku catatan sendiri di Postgres (`paper_accounts`, `paper_orders`, `paper_positions`, `paper_trades`), **bukan** paper trading Alpaca. Akun terikat ke `client_id` (header `X-Client-Id`), saldo awal 100.000 USD, tanpa slippage dan biaya, saham utuh.
+- **Order hanya saat bursa buka** (kalender NYSE). **Market** langsung diisi di api pada close bar 5 menit terakhir (ditolak dengan 409 kalau poll harga terakhir yang berhasil lebih dari 3 menit lalu, atau bar terakhir saham itu bukan dari sesi hari ini; ini membatasi keuntungan dari harga basi, tetapi harga tetap tertinggal sekitar 1 menit dari Alpaca); respons memuat `fill_price` dan `fill_bar_ts`.
+- **Limit dan stop** menunggu (GTC, maksimal 20 per klien). Setelah tiap poll harga, worker (`worker/trading.match_orders`) mencocokkan semua order menunggu dengan bar tersimpan yang mulai sejak order dibuat (`ts >= created_at`), jadi bar yang terlewat saat worker mati ikut terhitung. Isi: limit beli di `min(limit, open)`, limit jual di `max(limit, open)`, stop jual di `min(stop, open)`, stop beli di `max(stop, open)` (gap diisi di harga buka). Bar paling awal yang menyentuh yang menentukan.
+- Semua perubahan saldo/posisi mengunci baris `paper_accounts` (`for update`), memeriksa ulang status order, dan memakai `Decimal`. Saldo atau saham yang tidak cukup saat isi → order `rejected`. Tiap order dicocokkan dalam transaksi sendiri (kunci akunnya langsung lepas, dan satu order yang gagal di-rollback sendiri tanpa menghentikan yang lain). `GET /paper/account` membaca tanpa mengunci baris akun.
+- **Sinyal:** event `account.updated` berisi hanya token acak (`paper_accounts.notify_id`); client berlangganan topik `account:{token}` dan memuat ulang lewat REST. Data akun tidak pernah lewat topik publik; tidak di-replay.
+- Nilai portofolio dan untung-rugi dihitung saat dibaca dari posisi dan bar terakhir, tidak disimpan.
+
 ### 4.2 Job harian sebelum bursa buka (worker, 09:00 waktu New York = 21:00 WIB, atau 20:00 WIB saat daylight saving AS)
 1. Cek kalender bursa. Hari libur dilewati.
 2. Jalankan fetch berita terakhir (4.1), supaya semua berita sampai 09:00 sudah masuk.
@@ -143,6 +160,10 @@ Flutter subscribe "sim:{job_id}"  ▼
 Flutter ◀── WebSocket ── api ◀────┘
 Flutter ── GET /simulations/{id} ──▶ hasil lengkap
 ```
+**Satu koneksi WebSocket bersama (Flutter):** `Api.events(topics)` tidak membuka koneksi sendiri; semua halaman memakai satu koneksi `/ws`. Topik yang dikirim ke server adalah gabungan topik semua pendengar (berita, harga, `sim:{id}`), dikirim ulang (ditunda 300 ms, server membatasi 10 pesan per menit) hanya kalau gabungan itu berubah, dan koneksi ditutup saat pendengar terakhir pergi. Setiap koneksi (ulang) menaikkan `Api.connections`; pendengar harga memakainya untuk mengisi lubang lewat `GET /stocks/{ticker}/intraday` atau `/stocks/live-prices`.
+
+**Harga live di Flutter:** `LivePrices` (`lib/data/live.dart`) menyimpan bar terakhir tiap saham dari `/stocks/live-prices` dan event `price.updated`. Chart 1D: berlangganan dulu, lalu REST `/intraday`, lalu event yang menunggu; bar dengan `ts` sama ditimpa. Harga live tidak dicampur ke candle harian, sparkline, atau layar 3D simulator (`load_quotes()` tetap harian; `load_live_quotes()` dipakai pita, Movers, Watchlist).
+
 **Cadangan:** kalau WebSocket putus (misalnya koneksi tunnel tersendat), Flutter beralih ke polling `GET /simulations/{id}` tiap 1 detik sampai tersambung lagi. Hasil simulasi selalu tersimpan di database, jadi tidak ada yang hilang.
 
 ### 4.7 Backfill sekali saat setup (`python -m worker.backfill`)
@@ -239,7 +260,11 @@ stocks ──< headline_stocks >── headlines ──── headline_scores (1
   ├──< vol_daily
   └──< vol_forecasts
 
+  └──< prices_intraday
+
 kappa_fits      sim_jobs        events        pipeline_runs
+
+paper_accounts ──< paper_orders, paper_positions, paper_trades   (client_id; order/posisi/trade juga ke stocks)
 ```
 
 ### 7.2 Tabel
@@ -312,6 +337,22 @@ Sentimen sektor (6.5) dihitung sebagai **view** dari tabel ini, tidak disimpan.
 | volume | bigint |
 | PK | (ticker, day) |
 
+**`prices_intraday`** — bar 5 menit live (IEX), hanya tampilan
+| Kolom | Tipe |
+|---|---|
+| ticker | text FK |
+| ts | timestamptz (UTC, awal bar) |
+| open, high, low, close | numeric(12,4) |
+| volume | bigint |
+| PK | (ticker, ts) |
+
+Upsert menimpa. Retensi 30 hari. Volume IEX hanya sebagian kecil volume pasar.
+
+**`paper_accounts`** — akun latihan: `client_id` PK, `cash` numeric(16,4) ≥ 0, `initial_cash`, `notify_id` (token acak untuk topik WebSocket), `created_at`.
+**`paper_orders`** — `id` uuid, `client_id`, `ticker`, `side` (buy/sell), `type` (market/limit/stop), `qty` integer, `limit_price`, `stop_price`, `status` (open/filled/cancelled/rejected), `reason`, `fill_price`, `fill_bar_ts`, `filled_at`, `created_at`. Indeks parsial untuk order `open`.
+**`paper_positions`** — PK `(client_id, ticker)`, `qty` > 0, `avg_cost` numeric(16,6).
+**`paper_trades`** — satu baris per isi: `order_id`, `ticker`, `side`, `qty`, `price`, `bar_ts`, `realized_pnl` (jual), `executed_at`.
+
 **`vol_daily`** — volatilitas historis (6.6)
 | Kolom | Tipe |
 |---|---|
@@ -358,11 +399,11 @@ Index: `(status, created_at)`.
 | Kolom | Tipe |
 |---|---|
 | id | bigserial PK |
-| type | text (`news.updated` / `forecast.updated` / `sim.progress` / `sim.done`) |
+| type | text (`news.updated` / `forecast.updated` / `price.updated` / `account.updated` / `sim.progress` / `sim.done`) |
 | payload | jsonb |
 | created_at | timestamptz |
 
-Event lebih tua dari 7 hari bisa dihapus berkala.
+Event lebih tua dari 7 hari dihapus berkala; `price.updated` sudah dihapus setelah 1 hari.
 
 **`label_feedback`** — tombol "label salah?"
 | Kolom | Tipe |
@@ -377,7 +418,7 @@ Event lebih tua dari 7 hari bisa dihapus berkala.
 | Kolom | Tipe |
 |---|---|
 | id | bigserial PK |
-| job | text (`fetch_news` / `daily_close` / `kappa_fit` / `backfill`) |
+| job | text (`fetch_news` / `daily_close` / `kappa_fit` / `backfill` / `fetch_prices`) |
 | target_day | date (untuk job harian) |
 | status | text |
 | stats | jsonb (jumlah headline, durasi, dll.) |
@@ -411,16 +452,22 @@ LIMIT 1;
 | GET | `/news/today?sector=&ticker=` | Headline terbaru (hari sentimen yang sedang berjalan), dengan skor dan waktu update terakhir | 6.4 |
 | GET | `/stocks/live-sentiment` | S_live dan N_live semua saham (8 jam terakhir) | 6.4 |
 | GET | `/sectors/today` | Sentimen per sektor, saham paling banyak diberitakan | 6.5 |
-| GET | `/stocks/{ticker}` | Ringkasan: harga terakhir, sentimen, meter volatilitas | 6.4, 6.7 |
+| GET | `/stocks/{ticker}` | Ringkasan: harga terakhir (`price`, close harian), `live` (bar IEX terakhir, terpisah dari `price`), sentimen, meter volatilitas | 6.4, 6.7 |
+| GET | `/stocks/live-prices` | Bar terakhir semua saham + perubahan terhadap close sebelum sesinya, satu query. `stale` true kalau bar > 20 menit saat bursa buka, atau bukan dari sesi terakhir saat tutup | — |
+| GET | `/stocks/{ticker}/intraday?from=` | Bar 5 menit IEX (default: seluruh sesi terakhir yang punya data; `from` ISO 8601, maks 30 hari ke belakang), plus `market_open` dan `session_day` | — |
 | GET | `/stocks/{ticker}/prices?from=&to=` | Harga harian | — |
 | GET | `/stocks/{ticker}/sentiment?days=30` | Deret S dan N | 6.4 |
 | GET | `/stocks/{ticker}/range?h=5&level=0.8` | Rentang harga | 6.8 |
-| POST | `/stoploss` | Harga stop per profil (+ peluang tersentuh) | 6.9 |
+| GET | `/paper/account` | Saldo, posisi (nilai dari bar terakhir), untung-rugi, token `notify`, status bursa. Header `X-Client-Id` | — |
+| GET | `/paper/orders`, `/paper/trades` | 100 terakhir | — |
+| POST | `/paper/orders` | Order market (langsung diisi), limit, stop; 409 kalau pasar tutup atau harga live basi | — |
+| POST | `/paper/orders/{id}/cancel` | Batalkan order yang menunggu | — |
+| POST | `/stoploss` | Harga stop per profil (+ peluang tersentuh). Titik awal default dan jalur peluang tersentuh memakai harga live kalau segar, kalau tidak close harian (`price_source`, `fallback_reason`). `entry_price` pengguna tetap diutamakan | 6.9 |
 | POST | `/headline/check` | Cek Headline | 6.11 |
 | POST | `/simulations` | Buat job simulasi atau backtest, kembalikan `job_id` | 6.10 |
 | GET | `/simulations/{id}` | Status, progress, dan hasil | 6.10 |
 | POST | `/feedback/label` | Tombol "label salah?" | 6.5 |
-| GET | `/health` | Cek server, database, dan waktu update data terakhir | — |
+| GET | `/health` | Cek server, database, waktu update berita (`last_update`) dan harga live (`last_price_update`) | — |
 
 ### WebSocket: `/ws`
 Client mengirim pesan berlangganan:
@@ -432,6 +479,7 @@ Client mengirim pesan berlangganan:
 Server mengirim event:
 ```json
 { "id": 1204, "type": "news.updated", "data": { "count": 12, "tickers": ["NVDA", "AAPL"] } }
+{ "id": 1204, "type": "price.updated", "data": { "bars": [ { "ticker": "NVDA", "ts": "2026-12-09T15:30:00+00:00", "open": 0, "high": 0, "low": 0, "close": 0, "volume": 0 } ] } }
 { "id": 1205, "type": "sim.progress", "data": { "job_id": "6f1c...", "progress": 50 } }
 { "id": 1206, "type": "sim.done",     "data": { "job_id": "6f1c..." } }
 ```
@@ -538,7 +586,7 @@ Flutter ──▶ Spring Boot (core API)    ──▶ PostgreSQL
 
 ## 12. Keamanan dan keandalan dasar
 
-- **Rate limit** untuk `POST /headline/check` dan `POST /simulations` per `client_id`. Ini penting karena backend berjalan di laptop dan bisa diakses publik lewat tunnel.
+- **Rate limit** untuk `POST /headline/check` dan `POST /simulations` per `client_id`; `GET /stocks/live-prices` dan `GET /stocks/{ticker}/intraday` memakai batas global 300 per menit. Ini penting karena backend berjalan di laptop dan bisa diakses publik lewat tunnel.
 - **Batas input:** headline maksimal 300 karakter, portofolio maksimal 10 saham, skenario maksimal 10.000, horizon maksimal 63 hari bursa.
 - **Retry dengan jeda** saat Alpaca, Finnhub, atau yfinance gagal, lalu catat di `pipeline_runs`. Kalau fetch gagal, aplikasi tetap menampilkan data terakhir beserta waktu update-nya.
 - **Idempotent:** menjalankan ulang job di hari yang sama tidak menggandakan data (memakai `INSERT ... ON CONFLICT DO UPDATE`).

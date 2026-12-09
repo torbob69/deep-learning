@@ -146,6 +146,7 @@ Semua waktu dalam zona `America/New_York` (6.1).
 | Sekali saat setup | Backfill: `stocks` dari `stocks.csv`, harga sejak 2018, berita sejak 10 Des 2025, `sentiment_daily`, `vol_forecasts` walk-forward, dan `kappa_fits` untuk seluruh periode itu (ARCHITECTURE 4.7). |
 | 09:30 | Bursa buka. Forecast hari ini sudah tersedia. |
 | 16:00 | Bursa tutup. Harga hari ini baru diambil besok pagi jam 09:00. |
+| Tiap menit, 09:30-16:05 | Bar 5 menit IEX masuk `prices_intraday` (menimpa bar yang direvisi), event `price.updated`. Tidak menyentuh tabel harian. |
 | Kapan saja | User menjalankan simulasi → `sim_jobs`. User mengoreksi label → `label_feedback`. |
 
 ---
@@ -211,6 +212,12 @@ Sentimen sektor (6.5) dihitung sebagai **view** dari tabel ini, tidak disimpan.
 - Jam 09:00 Jumat, worker menyimpan harga **Kamis** NVDA ke `prices_daily`. Harga Kamis sudah final sejak bursa tutup 16:00 Kamis.
 - `vol_daily` menghitung σ Kamis dengan rumus 6.6. Perhitungannya butuh **dua baris harga**: close Rabu (bagian overnight) dan open/high/low/close Kamis.
 - Harga Jumat baru masuk Senin 09:00, karena bursa Jumat belum buka saat forecast Jumat dibuat.
+
+### 3.6b `prices_intraday`: harga live untuk tampilan
+Satu baris per saham per bar 5 menit (`ts` = awal bar, UTC), dari Alpaca feed IEX. Hanya untuk tampilan dan trading virtual; **tidak dipakai** `prices_daily`, `vol_daily`, σ, forecast, atau simulasi. Bar yang masih berjalan ditimpa di poll berikutnya. Saham yang sepi di IEX bisa tidak punya bar di sebuah interval. Retensi 30 hari.
+
+### 3.6c Akun latihan (`paper_*`)
+Buku catatan uang virtual per `client_id`, terpisah dari semua data pasar dan tidak memengaruhi forecast. `paper_accounts` menyimpan kas (awal 100.000 USD); `paper_orders` menyimpan order (market diisi seketika, limit/stop menunggu sampai bar menyentuh harganya); `paper_positions` menyimpan jumlah dan harga rata-rata; `paper_trades` mencatat tiap isi beserta bar yang dipakai dan untung-rugi yang terealisasi. `paper_accounts.notify_id` adalah token acak untuk sinyal WebSocket, bukan identitas.
 
 ### 3.7 `vol_forecasts`: hasil forecast Chronos-2
 Ditulis jam 09:00 setiap hari bursa. Forecast Jumat 09:00 menghasilkan 21 baris untuk NVDA:

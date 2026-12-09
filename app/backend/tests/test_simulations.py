@@ -259,6 +259,7 @@ def test_stoploss_hit_probability(client, monkeypatch):
     # a close newer than the forecast: paths start from it, the z pool still stops before as_of_day
     monkeypatch.setattr(queries, "last_prices", lambda conn, t, c: [(date(2026, 12, 7), market["close"])])
     monkeypatch.setattr(queries, "history_rows", history_rows)
+    monkeypatch.setattr(queries, "live_quotes", lambda conn, ticker=None: [])
     first = client.post("/stoploss", json={"ticker": "NVDA"}).json()
     probabilities = [p["hit_prob_1m"] for p in first["profiles"]]
     assert 0 <= probabilities[2] <= probabilities[1] <= probabilities[0] <= 1
@@ -270,6 +271,15 @@ def test_stoploss_hit_probability(client, monkeypatch):
     market["close"] = 50.0
     fallen = client.post("/stoploss", json={"ticker": "NVDA", "entry_price": 100.0}).json()
     assert fallen["profiles"][0]["hit_prob_1m"] == 1.0
+    # a fresh live price replaces the close as the start of the paths; entry_price still sets the stop
+    from api.routers import live
+    now = datetime(2026, 12, 9, 15, 0, tzinfo=timezone.utc)
+    market["close"] = 100.0
+    monkeypatch.setattr(live, "utc_now", lambda: now)
+    monkeypatch.setattr(queries, "live_quotes", lambda conn, ticker=None: [
+        ("NVDA", datetime(2026, 12, 9, 14, 55, tzinfo=timezone.utc), 50.0, date(2026, 12, 9), date(2026, 12, 8), 100.0)])
+    live_start = client.post("/stoploss", json={"ticker": "NVDA", "entry_price": 100.0}).json()
+    assert live_start["price_source"] == "live" and live_start["profiles"][0]["hit_prob_1m"] == 1.0
 
 
 def event(event_id, event_type, **data):

@@ -27,6 +27,8 @@ class FakeData:
         self.news = []
         self.live = []
         self.sector_rows = []
+        self.quotes = []
+        self.bars = []
 
 
 @pytest.fixture
@@ -39,6 +41,7 @@ def data(monkeypatch):
     monkeypatch.setattr(q, "stock_info", lambda conn, t: (
         {"ticker": t, "name": fake.stocks[t][0], "sector": fake.stocks[t][1]} if t in fake.stocks else None))
     monkeypatch.setattr(q, "last_fetch_time", lambda conn: datetime(2026, 12, 4, 15, 0, tzinfo=timezone.utc))
+    monkeypatch.setattr(q, "last_price_time", lambda conn: datetime(2026, 12, 4, 15, 5, tzinfo=timezone.utc))
     monkeypatch.setattr(q, "current_news_day", lambda conn, now: date(2026, 12, 7))
     monkeypatch.setattr(q, "news_rows", lambda conn, day, sector, ticker: fake.news)
     monkeypatch.setattr(q, "live_rows", lambda conn, since: fake.live)
@@ -58,6 +61,10 @@ def data(monkeypatch):
     monkeypatch.setattr(q, "close_before", lambda conn, t, d: (date(2026, 12, 3), fake.close))
     monkeypatch.setattr(q, "sigma_history", lambda conn, t, d, count=252: fake.sigmas)
     monkeypatch.setattr(q, "history_rows", lambda conn, t, d, count: [])
+    monkeypatch.setattr(q, "live_quotes", lambda conn, ticker=None: [
+        r for r in fake.quotes if ticker is None or r[0] == ticker])
+    monkeypatch.setattr(q, "last_bar_time", lambda conn, t: fake.bars[-1][0] if fake.bars else None)
+    monkeypatch.setattr(q, "intraday_rows", lambda conn, t, start, limit: [b for b in fake.bars if b[0] >= start])
     monkeypatch.setattr(q, "headline_score_label", lambda conn, i: fake.scored.get(i))
 
     def insert(conn, headline_id, model_label, user_label, client_id):
@@ -378,6 +385,7 @@ def test_health_ok_and_down(client, monkeypatch):
     monkeypatch.setattr(main, "engine", FakeEngine())
     body = client.get("/health").json()
     assert body["database"] == "ok" and body["last_update"].startswith("2026-12-04T15:00")
+    assert body["last_price_update"].startswith("2026-12-04T15:05")
 
     class Down:
         def connect(self):

@@ -29,9 +29,13 @@ def parse_time(text):
     return datetime.fromisoformat(text.replace("Z", "+00:00")).astimezone(timezone.utc)
 
 
+def alpaca_headers():
+    return {"APCA-API-KEY-ID": os.environ["ALPACA_API_KEY"],
+            "APCA-API-SECRET-KEY": os.environ["ALPACA_API_KEY_SECRET"]}
+
+
 def fetch_alpaca(tickers, start, end):
-    headers = {"APCA-API-KEY-ID": os.environ["ALPACA_API_KEY"],
-               "APCA-API-SECRET-KEY": os.environ["ALPACA_API_KEY_SECRET"]}
+    headers = alpaca_headers()
     params = {"symbols": ",".join(tickers), "start": start.isoformat(), "end": end.isoformat(),
               "limit": 50, "sort": "asc", "include_content": "false"}
     articles = []

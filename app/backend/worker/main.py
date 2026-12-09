@@ -1,12 +1,15 @@
 from datetime import datetime, timezone
 
+from apscheduler.schedulers.background import BackgroundScheduler
 from apscheduler.schedulers.blocking import BlockingScheduler
 from apscheduler.triggers.cron import CronTrigger
 
 from worker.daily import fetch_news_with_fallback, run_daily
+from worker.live_prices import run_fetch_prices
 from worker.simulation import start_job_thread
 
 scheduler = BlockingScheduler(timezone="America/New_York")
+price_scheduler = BackgroundScheduler(timezone="America/New_York")
 
 
 def safe(job):
@@ -22,6 +25,11 @@ if __name__ == "__main__":
     print("worker started", flush=True)
     # before the catch-up below, which can take minutes
     start_job_thread()
+    # own scheduler so live prices are not blocked by the catch-up; the bar gate lives in run_fetch_prices
+    price_scheduler.add_job(safe(run_fetch_prices), CronTrigger(day_of_week="mon-fri", hour="9-16",
+                                                               minute="*", second=15),
+                            max_instances=1, coalesce=True, misfire_grace_time=60)
+    price_scheduler.start()
     safe(run_daily)()
     # next_run_time: tanpa ini fetch pertama baru 30 menit setelah worker start
     scheduler.add_job(safe(fetch_news_with_fallback), "interval", minutes=30,

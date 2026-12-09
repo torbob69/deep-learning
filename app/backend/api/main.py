@@ -12,7 +12,7 @@ from sqlalchemy import text
 from api import queries, ws
 from api.body_limit import LimitBodySize
 from db.session import engine
-from api.routers import forecast, headline, read, simulations
+from api.routers import forecast, headline, live, paper, read, simulations
 from ml import sentiment
 
 logger = logging.getLogger("volty.api")
@@ -35,10 +35,13 @@ async def lifespan(app):
 
 
 app = FastAPI(title="volty", lifespan=lifespan)
+# live before read: /stocks/live-prices must not be taken by /stocks/{ticker}
+app.include_router(live.router)
 app.include_router(read.router)
 app.include_router(forecast.router)
 app.include_router(headline.router)
 app.include_router(simulations.router)
+app.include_router(paper.router)
 app.include_router(ws.router)
 
 
@@ -90,8 +93,11 @@ def health():
         with engine.connect() as conn:
             conn.execute(text("select 1"))
             last_update = queries.last_fetch_time(conn)
+            last_price_update = queries.last_price_time(conn)
     except Exception:
         logger.exception("health check failed")
         return JSONResponse(status_code=503,
-                            content={"status": "error", "database": "error", "last_update": None})
-    return {"status": "ok", "database": "ok", "last_update": last_update}
+                            content={"status": "error", "database": "error", "last_update": None,
+                                     "last_price_update": None})
+    return {"status": "ok", "database": "ok", "last_update": last_update,
+            "last_price_update": last_price_update}

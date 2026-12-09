@@ -1,4 +1,4 @@
-from fastapi import Path
+from fastapi import Header, Path
 
 from db.session import engine
 
@@ -16,3 +16,7 @@ def get_conn():
 def ticker_path(ticker: str = Path(pattern=TICKER_PATTERN)):
     return ticker.upper()
 
+
+
+def required_client_id(x_client_id: str = Header(alias="X-Client-Id", pattern=CLIENT_ID_PATTERN)):
+    return x_client_id

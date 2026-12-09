@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 
 from api import queries, ratelimit
 from api.deps import get_conn, ticker_path
+from api.routers.live import live_for
 from api.schemas import StoplossRequest
 from core.forecast import kappa_for, sigma_hat
 from core.price_range import cumulative_sigma, price_range
@@ -90,6 +91,13 @@ def stoploss(body: StoplossRequest, conn=Depends(get_conn)):
     ratelimit.stoploss_global.check("all")
     as_of_day, _, sigmas = load_sigmas(conn, body.ticker, MODEL_DAYS)
     p0_day, market_price = latest_close(conn, body.ticker)
+    price_source, price_ts, fallback_reason = "close", None, "none"
+    live = live_for(conn, body.ticker)
+    if live is not None and not live["stale"]:
+        market_price, p0_day = live["price"], live["session_day"]
+        price_source, price_ts, fallback_reason = "live", live["ts"], None
+    elif live is not None:
+        fallback_reason = "stale"
     p0 = body.entry_price
     if p0 is None:
         p0 = market_price
@@ -98,4 +106,5 @@ def stoploss(body: StoplossRequest, conn=Depends(get_conn)):
     profiles = stop_profiles(p0, sigmas[:5])
     add_hit_probabilities(conn, body.ticker, as_of_day, sigmas, market_price, profiles)
     return {"ticker": body.ticker, "as_of_day": as_of_day, "p0_day": p0_day, "entry_price": p0,
+            "price_source": price_source, "price_ts": price_ts, "fallback_reason": fallback_reason,
             "sigma_5": cumulative_sigma(sigmas[:5]), "profiles": profiles}

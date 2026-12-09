@@ -24,6 +24,48 @@ def last_fetch_time(conn):
         "select max(finished_at) from pipeline_runs where job = 'fetch_news' and status = 'ok'")).scalar()
 
 
+def last_price_time(conn):
+    return conn.execute(text(
+        "select max(finished_at) from pipeline_runs where job = 'fetch_prices' and status = 'ok'")).scalar()
+
+
+def live_quotes(conn, ticker=None):
+    """Bar terakhir per saham dan close harian terakhir sebelum sesinya, dalam satu query."""
+    sql = """
+        with last_bar as (
+            select distinct on (ticker) ticker, ts, close,
+                   cast(ts at time zone 'America/New_York' as date) as session_day
+            from prices_intraday
+            {where}
+            order by ticker, ts desc)
+        select b.ticker, b.ts, b.close, b.session_day, p.day, p.close
+        from last_bar b
+        join stocks s on s.ticker = b.ticker and s.is_active
+        left join lateral (select day, close from prices_daily
+                           where ticker = b.ticker and day < b.session_day
+                           order by day desc limit 1) p on true
+        order by b.ticker
+    """
+    params = {}
+    where = ""
+    if ticker is not None:
+        where = "where ticker = :ticker"
+        params["ticker"] = ticker
+    return conn.execute(text(sql.format(where=where)), params).all()
+
+
+def last_bar_time(conn, ticker):
+    return conn.execute(text("select max(ts) from prices_intraday where ticker = :ticker"),
+                        {"ticker": ticker}).scalar()
+
+
+def intraday_rows(conn, ticker, start, limit):
+    return conn.execute(text("""
+        select ts, open, high, low, close, volume from prices_intraday
+        where ticker = :ticker and ts >= :start order by ts limit :limit
+    """), {"ticker": ticker, "start": start, "limit": limit}).all()
+
+
 def current_news_day(conn, now):
     return conn.execute(text(
         "select max(sentiment_day) from headlines where published_at <= :now"), {"now": now}).scalar()

@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 
 from api import queries
 from api.deps import TICKER_PATTERN, get_conn, ticker_path
+from api.routers.live import live_for
 from core.aggregation import badge, daily_summary, sector_sentiment
 from core.forecast import kappa_for, sigma_hat
 
@@ -149,6 +150,7 @@ def stock_detail(ticker: str = Depends(ticker_path), conn=Depends(get_conn)):
         sentiment = {"day": latest[0]}
         sentiment.update(sentiment_fields(latest[1], latest[2]))
     info["price"] = price
+    info["live"] = live_for(conn, ticker)
     info["sentiment"] = sentiment
     info["volatility"] = volatility_meter(conn, ticker)
     return info

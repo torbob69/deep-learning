@@ -1,0 +1,171 @@
+from datetime import datetime, timedelta, timezone
+from decimal import Decimal
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy import text
+
+from api import queries, ratelimit
+from api.deps import get_conn, required_client_id
+from api.routers.live import SOURCE
+from api.schemas import PaperOrderRequest
+from worker.calendar import market_state
+from worker.trading import MAX_OPEN_ORDERS, apply_fill, ensure_account, lock_account, notify_account
+
+router = APIRouter()
+
+LIST_LIMIT = 100
+# a market order fills at the stored bar price, so the last successful price poll must be recent
+MARKET_PRICE_MAX_AGE = timedelta(minutes=3)
+NOTE = "Virtual money for education. Not real trading and not investment advice."
+
+
+def utc_now():
+    return datetime.now(timezone.utc)
+
+
+def number(value):
+    return None if value is None else float(value)
+
+
+def check_limits(client_id, write):
+    (ratelimit.paper_write_client if write else ratelimit.paper_read_client).check(client_id)
+    ratelimit.paper_global.check("all")
+
+
+def order_dict(row):
+    return {"id": str(row["id"]), "ticker": row["ticker"], "side": row["side"], "type": row["type"],
+            "qty": row["qty"], "limit_price": number(row["limit_price"]), "stop_price": number(row["stop_price"]),
+            "status": row["status"], "reason": row["reason"], "fill_price": number(row["fill_price"]),
+            "fill_bar_ts": row["fill_bar_ts"], "created_at": row["created_at"]}
+
+
+def account_view(conn, client_id):
+    # a plain read: no row lock, so it never waits behind the worker's fills
+    ensure_account(conn, client_id)
+    cash, initial, notify_id = conn.execute(text(
+        "select cash, initial_cash, notify_id from paper_accounts where client_id = :c"), {"c": client_id}).one()
+    held = conn.execute(text(
+        "select ticker, qty, avg_cost from paper_positions where client_id = :c order by ticker"),
+        {"c": client_id}).all()
+    live = {row[0]: row for row in queries.live_quotes(conn)}
+    closes = {}
+    missing = [ticker for ticker, _, _ in held if ticker not in live]
+    if missing:
+        for ticker, close in conn.execute(text(
+                """select distinct on (ticker) ticker, close from prices_daily
+                   where ticker = any(:t) order by ticker, day desc"""), {"t": missing}):
+            closes[ticker] = close
+    positions = []
+    equity = cash
+    for ticker, qty, avg_cost in held:
+        if ticker in live:
+            price, source = live[ticker][2], SOURCE
+        elif ticker in closes:
+            price, source = closes[ticker], "daily close"
+        else:
+            price, source = avg_cost, "cost"
+        value = Decimal(price) * qty
+        equity += value
+        positions.append({"ticker": ticker, "qty": qty, "avg_cost": number(avg_cost), "price": number(price),
+                          "price_source": source, "value": number(value),
+                          "unrealized": number(value - avg_cost * qty)})
+    realized = conn.execute(text("select coalesce(sum(realized_pnl), 0) from paper_trades where client_id = :c"),
+                            {"c": client_id}).scalar()
+    open_orders = conn.execute(text("select count(*) from paper_orders where client_id = :c and status = 'open'"),
+                               {"c": client_id}).scalar()
+    is_open, _, _ = market_state(utc_now())
+    conn.commit()
+    return {"cash": number(cash), "initial_cash": number(initial), "equity": number(equity),
+            "pnl": number(equity - initial), "realized_pnl": number(realized), "positions": positions,
+            "open_orders": open_orders, "notify": notify_id, "market_open": is_open, "note": NOTE}
+
+
+@router.get("/paper/account")
+def get_account(client_id=Depends(required_client_id), conn=Depends(get_conn)):
+    check_limits(client_id, write=False)
+    return account_view(conn, client_id)
+
+
+@router.get("/paper/orders")
+def list_orders(client_id=Depends(required_client_id), conn=Depends(get_conn)):
+    check_limits(client_id, write=False)
+    rows = conn.execute(text(
+        """select * from paper_orders where client_id = :c order by created_at desc limit :n"""),
+        {"c": client_id, "n": LIST_LIMIT}).mappings().all()
+    return {"orders": [order_dict(row) for row in rows]}
+
+
+@router.get("/paper/trades")
+def list_trades(client_id=Depends(required_client_id), conn=Depends(get_conn)):
+    check_limits(client_id, write=False)
+    rows = conn.execute(text(
+        """select ticker, side, qty, price, bar_ts, realized_pnl, executed_at from paper_trades
+           where client_id = :c order by executed_at desc, id desc limit :n"""),
+        {"c": client_id, "n": LIST_LIMIT}).mappings().all()
+    trades = []
+    for row in rows:
+        trades.append({"ticker": row["ticker"], "side": row["side"], "qty": row["qty"], "price": number(row["price"]),
+                       "bar_ts": row["bar_ts"], "realized_pnl": number(row["realized_pnl"]),
+                       "executed_at": row["executed_at"]})
+    return {"trades": trades}
+
+
+@router.post("/paper/orders", status_code=201)
+def place_order(body: PaperOrderRequest, client_id=Depends(required_client_id), conn=Depends(get_conn)):
+    check_limits(client_id, write=True)
+    now = utc_now()
+    is_open, session_day, _ = market_state(now)
+    if not is_open:
+        raise HTTPException(status_code=409, detail="pasar sedang tutup")
+    if not queries.stock_exists(conn, body.ticker):
+        raise HTTPException(status_code=404, detail="saham tidak ditemukan")
+    cash, _ = lock_account(conn, client_id)
+    if body.type != "market":
+        if conn.execute(text("select count(*) from paper_orders where client_id = :c and status = 'open'"),
+                        {"c": client_id}).scalar() >= MAX_OPEN_ORDERS:
+            raise HTTPException(status_code=429, detail="terlalu banyak order yang menunggu")
+    held = conn.execute(text("select qty from paper_positions where client_id = :c and ticker = :t"),
+                        {"c": client_id, "t": body.ticker}).scalar() or 0
+    if body.side == "sell" and body.qty > held:
+        raise HTTPException(status_code=422, detail="jumlah saham tidak cukup")
+    price = None
+    bar_ts = None
+    if body.type == "market":
+        rows = queries.live_quotes(conn, body.ticker)
+        last_poll = queries.last_price_time(conn)
+        # the bar must also be from today's session (a stock with no trade yet today has only yesterday's bar)
+        if (not rows or rows[0][3] != session_day or last_poll is None
+                or now - last_poll > MARKET_PRICE_MAX_AGE):
+            raise HTTPException(status_code=409, detail="harga live belum tersedia")
+        bar_ts, price = rows[0][1], rows[0][2]
+    else:
+        reference = body.limit_price if body.type == "limit" else body.stop_price
+        if body.side == "buy" and reference * body.qty > cash:
+            raise HTTPException(status_code=422, detail="saldo tidak cukup")
+    order_id = conn.execute(text(
+        """insert into paper_orders (client_id, ticker, side, type, qty, limit_price, stop_price)
+           values (:c, :t, :s, :y, :q, :lp, :sp) returning id"""),
+        {"c": client_id, "t": body.ticker, "s": body.side, "y": body.type, "q": body.qty,
+         "lp": body.limit_price, "sp": body.stop_price}).scalar()
+    if body.type == "market":
+        order = {"id": order_id, "client_id": client_id, "ticker": body.ticker, "side": body.side, "qty": body.qty}
+        apply_fill(conn, order, price, bar_ts)
+    row = conn.execute(text("select * from paper_orders where id = :id"), {"id": order_id}).mappings().one()
+    conn.commit()
+    return order_dict(row)
+
+
+@router.post("/paper/orders/{order_id}/cancel")
+def cancel_order(order_id: UUID, client_id=Depends(required_client_id), conn=Depends(get_conn)):
+    check_limits(client_id, write=True)
+    _, notify_id = lock_account(conn, client_id)
+    changed = conn.execute(text(
+        """update paper_orders set status = 'cancelled' where id = :id and client_id = :c and status = 'open'
+           returning id"""), {"id": order_id, "c": client_id}).first()
+    if changed is None:
+        conn.rollback()
+        raise HTTPException(status_code=404, detail="order tidak ditemukan atau sudah selesai")
+    notify_account(conn, notify_id)
+    conn.commit()
+    return {"id": str(order_id), "status": "cancelled"}

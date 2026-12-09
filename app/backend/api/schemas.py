@@ -1,4 +1,5 @@
 from datetime import date
+from decimal import Decimal
 from typing import Literal, Optional
 
 from pydantic import BaseModel, Field, field_validator, model_validator
@@ -71,4 +72,28 @@ class SimulationRequest(BaseModel):
                 raise ValueError("start_date wajib untuk backtest")
             if not date(2018, 1, 1) <= self.start_date <= date.today():
                 raise ValueError("start_date di luar rentang")
+        return self
+
+
+class PaperOrderRequest(BaseModel):
+    ticker: str = Field(pattern=TICKER_PATTERN)
+    side: Literal["buy", "sell"]
+    type: Literal["market", "limit", "stop"]
+    qty: int = Field(ge=1, le=1_000_000)
+    # four decimals is what the database stores; more would be rounded silently, so they are rejected
+    limit_price: Optional[Decimal] = Field(default=None, gt=0, lt=10_000_000, decimal_places=4, allow_inf_nan=False)
+    stop_price: Optional[Decimal] = Field(default=None, gt=0, lt=10_000_000, decimal_places=4, allow_inf_nan=False)
+
+    @field_validator("ticker")
+    @classmethod
+    def upper_ticker(cls, value):
+        return value.upper()
+
+    @model_validator(mode="after")
+    def check_prices(self):
+        wanted = {"market": (None, None), "limit": ("limit_price", None), "stop": (None, "stop_price")}[self.type]
+        if (self.limit_price is not None) != (wanted[0] is not None):
+            raise ValueError("limit_price hanya untuk order limit")
+        if (self.stop_price is not None) != (wanted[1] is not None):
+            raise ValueError("stop_price hanya untuk order stop")
         return self

@@ -1,3 +1,4 @@
+from datetime import timedelta
 from zoneinfo import ZoneInfo
 
 import pandas_market_calendars as mcal
@@ -18,3 +19,45 @@ def closed_trading_days(start, now):
     if days and days[-1] == local.date() and local.hour < 9:
         days = days[:-1]
     return days
+
+
+POLL_GRACE = timedelta(minutes=6)
+
+
+def poll_window_open(now):
+    """True dari buka sampai 6 menit setelah tutup (satu poll terakhir ~16:05), menurut kalender NYSE."""
+    day = now.astimezone(NEW_YORK).date()
+    schedule = _nyse.schedule(start_date=day, end_date=day)
+    if schedule.empty:
+        return False
+    return schedule["market_open"].iloc[0] <= now <= schedule["market_close"].iloc[0] + POLL_GRACE
+
+
+def market_state(now):
+    """(is_open, session_day, session_close) untuk sesi reguler terakhir yang sudah dibuka pada now."""
+    day = now.astimezone(NEW_YORK).date()
+    schedule = _nyse.schedule(start_date=day - timedelta(days=10), end_date=day)
+    started = schedule[schedule["market_open"] <= now]
+    if started.empty:
+        return False, None, None
+    row = started.iloc[-1]
+    close = row["market_close"].to_pydatetime()
+    return now < close, row.name.date(), close
+
+
+def regular_session_only(rows):
+    """Buang bar pre-market dan after-hours: sisakan buka <= ts < tutup menurut kalender NYSE (half-day ikut)."""
+    if not rows:
+        return []
+    first = min(row["ts"] for row in rows).astimezone(NEW_YORK).date()
+    last = max(row["ts"] for row in rows).astimezone(NEW_YORK).date()
+    schedule = _nyse.schedule(start_date=first, end_date=last)
+    sessions = {}
+    for day, row in schedule.iterrows():
+        sessions[day.date()] = (row["market_open"], row["market_close"])
+    kept = []
+    for row in rows:
+        session = sessions.get(row["ts"].astimezone(NEW_YORK).date())
+        if session is not None and session[0] <= row["ts"] < session[1]:
+            kept.append(row)
+    return kept

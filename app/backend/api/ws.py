@@ -2,6 +2,7 @@ import asyncio
 import json
 import logging
 import os
+import re
 import threading
 import time
 from collections import deque
@@ -27,10 +28,17 @@ QUEUE_SIZE = 200
 PING_SECONDS = 30
 SUBSCRIBE_SECONDS = 10
 SEND_SECONDS = 10
-TOPIC_TYPES = {"news": "news.updated", "forecast": "forecast.updated"}
+TOPIC_TYPES = {"news": "news.updated", "forecast": "forecast.updated", "price": "price.updated"}
+# price bars are never replayed: a client fills gaps with GET /stocks/{ticker}/intraday
+REPLAY_TYPES = {topic: event_type for topic, event_type in TOPIC_TYPES.items() if topic != "price"}
+
+
+ACCOUNT_TOKEN = re.compile(r"^[0-9a-f]{32}$")
 
 
 def topic_of(event):
+    if event["type"] == "account.updated":
+        return "account:" + str(event["data"].get("account"))
     if event["type"].startswith("sim."):
         return "sim:" + str(event["data"].get("job_id"))
     for topic, event_type in TOPIC_TYPES.items():
@@ -100,7 +108,7 @@ class Hub:
                         if last_id is None:
                             last_id = queries.last_event_id(conn)
                         else:
-                            types = list(TOPIC_TYPES.values()) + ["sim.progress", "sim.done"]
+                            types = list(REPLAY_TYPES.values()) + ["sim.progress", "sim.done"]
                             for event in queries.events_since(conn, last_id, types, [], MAX_REPLAY):
                                 self.publish(event)
                                 last_id = max(last_id, event["id"])
@@ -143,6 +151,8 @@ def parse_subscribe(message):
                 topics.add(name)
             elif name.startswith("sim:"):
                 topics.add("sim:" + str(UUID(name[4:])))
+            elif name.startswith("account:") and ACCOUNT_TOKEN.fullmatch(name[8:]):
+                topics.add(name)
             else:
                 return None
         last_event_id = body.get("last_event_id")
@@ -161,8 +171,8 @@ def load_replay(topics, last_event_id):
     for topic in topics:
         if topic.startswith("sim:"):
             job_ids.append(topic[4:])
-        elif last_event_id is not None:
-            types.append(TOPIC_TYPES[topic])
+        elif last_event_id is not None and topic in REPLAY_TYPES:
+            types.append(REPLAY_TYPES[topic])
     if not types and not job_ids:
         return []
     with engine.connect() as conn:

@@ -32,6 +32,10 @@ def missing_forecast_days(now):
 def purge_old_rows():
     with engine.begin() as conn:
         conn.execute(text("delete from events where created_at < now() - interval '7 days'"))
+        conn.execute(text("delete from events where type in ('price.updated', 'account.updated') and created_at < now() - interval '1 day'"))
+        conn.execute(text("delete from prices_intraday where ts < now() - interval '30 days'"))
+        conn.execute(text("""delete from pipeline_runs where job = 'fetch_prices'
+                             and started_at < now() - interval '7 days'"""))
         conn.execute(text("""delete from sim_jobs where status in ('done', 'failed')
                              and created_at < now() - interval '30 days'"""))
 

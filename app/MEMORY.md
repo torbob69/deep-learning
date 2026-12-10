@@ -826,3 +826,29 @@
 - 403 WebSocket di log api: berasal dari browser otomatis agen (origin selain `http://localhost:3000`); `localhost:3000` diterima. Tidak ada perubahan kode.
 - Files changed: `lib/widgets/{glass,order_ticket,progressive_blur_web,progressive_blur_native}.dart`, `lib/theme.dart`, `lib/main.dart`, `test/glass_test.dart`, `DESIGN.md`. 174 tes Flutter lolos.
 - Belum: commit/push (terakhir di origin/torbob = 070dec7), cek tampilan HP asli, backfill bar harga 9 Des 12:00-16:00 NY.
+
+## 2026-12-10: Wizard order minimalis (arah A, tanpa kotak)
+- Wizard Buy/Sell: tidak ada lagi kotak berborder, segmen berlatar, chip ungu, atau ringkasan berkotak. Buy/Sell dan Market/Limit/Stop berupa tab teks dengan garis bawah (2 px hijau/merah untuk sisi, 1 px ink untuk tipe), jumlah saham satu baris ringan (tombol - dan + 36 px, angka 22 px, "shares"), persen 25/50/75/Max jadi tautan teks, ringkasan berupa baris polos, kolom harga limit/stop bergaris bawah, baris "Last price" untuk order market dibuang (sudah ada di header). Kunci tes (`side-buy`, `shares`, tooltip Fewer/More shares, teks "Review order") dipertahankan.
+- Files changed: `lib/widgets/order_ticket.dart`. 174 tes lolos. Dicek dengan screenshot Playwright desktop; tampilan HP belum dicek ulang (tes 320 px lolos).
+- Belum: commit/push.
+
+## 2026-12-10: Wizard order, karakter pasar
+- Header wizard: logo, nama, sparkline 45 hari (warna arah harga) dan harga live dengan panah + perubahan harian; "Estimated cost/proceeds" jadi angka utama 28 px (berat 400, tabular) yang menghitung naik/turun 200 ms; garis bawah tab bergeser 150 ms. DESIGN.md baris Order ticket diperbarui. 174 tes lolos.
+- DESIGN.md bagian 9 masih berisi dua baris usang: "glass effect on the More sheet and dropdown menus" dan "app name next to the logo" (keduanya sudah diputuskan sebaliknya oleh pemilik). Belum diubah.
+- Belum: commit/push.
+
+## 2026-12-10: Wizard order jadi step wizard
+- Permintaan pemilik: wizard kurang kekinian dan terlalu banyak teks; maunya wizard "next steps". `order_ticket.dart` kini punya langkah `kind` (tab Buy/Sell + tiga baris Market/Limit/Stop, ketuk langsung lanjut), `amount` (angka jumlah besar + tombol bulat -/+, tautan 25/50/75/Max, kolom harga limit/stop bergaris bawah, estimasi biaya, tombol Next), `review` (baris ringkas + Confirm), `done`. Header (logo, sparkline, harga + panah) dan Back + tiga titik selalu tampil; tanpa cross-fade. Draft dengan harga (Stop-loss) mulai di `amount`. Teks disclaimer hanya di review; di langkah lain satu baris singkat.
+- Tes disesuaikan (`trade_test`, `home_test`, `chart_test`): ketuk `type-market`/`type-limit`, "Review order" jadi "Next", ganti sisi/tipe lewat Back. 174 tes lolos. DESIGN.md baris Order ticket ditulis ulang.
+- Belum: tampilan HP, commit/push.
+
+## 2026-12-10: Alur beli/jual jadi halaman `/trade`
+- Pemilik tidak suka garis bawah kecil di tab Buy/Sell dan ukuran wizard yang melompat antar langkah, dan minta halaman penuh, bukan popup. `show_order_ticket` kini memanggil `Navigator.pushNamed('/trade', arguments: TradeArgs(...))`; `lib/features/trade.dart` (`TradePage`: `PageTitle` + `OrderTicket` maks 480 px) terdaftar di `main.dart` (tab Markets, tombol back Shell). Tab Buy/Sell berupa teks polos (hijau/merah saat dipilih), badan langkah memakai tinggi minimal 360 px. Dialog/sheet order dihapus; `show_glass_dialog` di glass.dart tinggal dipakai `glass_test` saja.
+- Tes: tombol tutup dialog diganti `BackButton`. 174 tes lolos, analyze bersih. DESIGN.md diperbarui.
+- Belum: restart server port 3000 (dibatalkan pemilik), tampilan HP, commit/push (perubahan wizard bertahap + halaman belum di-commit).
+
+## 2026-12-10: Halaman /trade diperbesar, backend login Google
+- `/trade`: kolom 600 px di tengah, tombol Buy (hijau #0ECB81) dan Sell (merah #F6465D) besar sejajar dengan label gelap (kontras 9.07 dan 5.47), Next dan Confirm mengikuti warna sisi, tombol Close (X) di atas judul (hilang di langkah done), -/+ menahan untuk mengulang dan menyusut saat ditekan, isian sisi ber-animasi 180 ms (mati pada reduced motion). Token baru `gain_bright`, `loss_bright`, `on_bright` di `theme.dart`. 175 tes Flutter lolos.
+- Login Google (backend, BELUM di-deploy): migrasi `0006_auth.py` (users, auth_identities, sessions, `paper_accounts.user_id`), `api/auth.py` (verifikasi ID token RS256 lewat JWKS, sesi bearer opak 30 hari geser / 90 hari maksimum), `api/routers/auth.py` (`/auth/google`, `/auth/me`, `/auth/logout`, `/auth/logout-all`, `/auth/account/delete` hanya dari sesi < 10 menit), klaim akun anonim tanpa merge, `/paper/*` menulis wajib login, `worker/sessions.py` membersihkan sesi. Audit keamanan (agen `security-auditor`) tanpa temuan kritis; 9 perbaikan sudah masuk (limit per IP, `TRUST_PROXY_HEADERS`, timeout JWKS, pin PyJWT/cryptography, tes memakai migrasi asli dan JWKS asli, dll.). 177 tes backend lolos (230 dengan tes DB).
+- Syarat deploy: backup, `alembic upgrade head`, rebuild api dan worker (PyJWT), `GOOGLE_WEB_CLIENT_ID` sudah ada di `.env`; set `TRUST_PROXY_HEADERS=1` hanya di belakang tunnel Cloudflare. Belum diuji dengan token Google asli.
+- Belum: sambungan Flutter (tombol sign-in, gerbang Buy/Sell, sign out, hapus akun), commit/push, restart server port 3000.

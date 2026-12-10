@@ -95,11 +95,14 @@ Future<void> show_glass_dialog(BuildContext context,
 /// Tombol dengan menu dropdown berkaca. Panel `MenuAnchor` bawaan tidak menampilkan lapisan blur,
 /// jadi menunya digambar sendiri di overlay (sama dengan saran pencarian). Esc atau ketukan di luar menutupnya.
 class GlassMenuButton extends StatefulWidget {
-  const GlassMenuButton({super.key, required this.button, required this.items});
+  const GlassMenuButton({super.key, required this.button, required this.items, this.above = false});
 
   /// Tombol pemicu; panggil `toggle` untuk membuka atau menutup menu.
   final Widget Function(BuildContext context, VoidCallback toggle) button;
   final List<Widget> Function(VoidCallback close) items;
+
+  /// Menu terbuka di atas tombol, mis. untuk tombol di dasar sidebar.
+  final bool above;
 
   @override
   State<GlassMenuButton> createState() => _GlassMenuButtonState();
@@ -121,11 +124,11 @@ class _GlassMenuButtonState extends State<GlassMenuButton> {
           Positioned.fill(child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: portal.hide)),
           CompositedTransformFollower(
             link: link,
-            targetAnchor: Alignment.bottomLeft,
-            followerAnchor: Alignment.topLeft,
-            offset: const Offset(0, 6),
+            targetAnchor: widget.above ? Alignment.topLeft : Alignment.bottomLeft,
+            followerAnchor: widget.above ? Alignment.bottomLeft : Alignment.topLeft,
+            offset: Offset(0, widget.above ? -6 : 6),
             child: Align(
-              alignment: Alignment.topLeft,
+              alignment: widget.above ? Alignment.bottomLeft : Alignment.topLeft,
               child: Focus(
                 autofocus: true,
                 onKeyEvent: (node, event) {

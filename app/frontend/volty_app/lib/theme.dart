@@ -27,6 +27,12 @@ const gain_text = Color(0xFF55C4A2);
 const loss_text = Color(0xFFE7556E);
 const star_color = Color(0xFFFFC83D); // bintang watchlist yang aktif
 
+// Pasangan Binance (DESIGN.md bagian 9) hanya untuk tombol arah order: Buy, Sell, Next, Confirm.
+// Label di atasnya gelap: on_bright di #0ECB81 9,1:1, di #F6465D 5,5:1 (putih hanya 2,2 dan 3,6).
+const gain_bright = Color(0xFF0ECB81);
+const loss_bright = Color(0xFFF6465D);
+const on_bright = Color(0xFF0E0E10);
+
 // garis perbandingan saham; hijau dan merah tidak dipakai karena sudah berarti naik/turun
 const compare_colors = [primary_strong, ink, Color(0xFFF0B95A), Color(0xFF5BB8E8)];
 
@@ -246,6 +252,8 @@ WindThemeData volty_wind_theme() {
       'loss': _single(loss),
       'gain-text': _single(gain_text),
       'loss-text': _single(loss_text),
+      'buy': _single(gain_bright),
+      'sell': _single(loss_bright),
       'star': _single(star_color),
     },
     fontFamilies: {'sans': font_family},

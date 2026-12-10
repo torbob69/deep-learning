@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:wind_kit/wind_kit.dart' hide tracking;
 
 import '../data/api.dart';
+import '../data/auth.dart';
 import '../data/format.dart';
 import '../data/live.dart';
 import '../data/paper.dart';
@@ -67,6 +68,7 @@ class _HomePageState extends State<HomePage> {
 
   @override
   void dispose() {
+    Auth.instance.user.removeListener(reload);
     subscription?.cancel();
     market_subscription?.cancel();
     super.dispose();
@@ -75,6 +77,7 @@ class _HomePageState extends State<HomePage> {
   @override
   void initState() {
     super.initState();
+    Auth.instance.user.addListener(reload);
     market_subscription = Api.events(['news', 'forecast']).listen((event) {
       if (event['type'] == 'forecast.updated') Api.clear_market_cache();
       setState(() => market_refresh++);
@@ -95,7 +98,14 @@ class _HomePageState extends State<HomePage> {
 
   Future<Map<String, dynamic>> load() async {
     await Api.stocks();
-    final data = await Future.wait<dynamic>([Paper.account(), Paper.orders(), Paper.trades()]);
+    final List<dynamic> data;
+    try {
+      data = await Future.wait<dynamic>([Paper.account(), Paper.orders(), Paper.trades()]);
+    } on ApiError catch (error) {
+      // akun perangkat sudah diklaim dan belum masuk: tampilkan sisa beranda tanpa portofolio
+      if (error.status != 401) rethrow;
+      return {'account': null, 'orders': const [], 'trades': const []};
+    }
     watch((data[0] as Map<String, dynamic>)['notify'] as String?);
     return {'account': data[0], 'orders': data[1], 'trades': data[2]};
   }
@@ -118,7 +128,8 @@ class _HomePageState extends State<HomePage> {
       ]);
 
   Widget _dashboard(BuildContext context, Map<String, dynamic> data, {required Widget label}) {
-    final account = data['account'] as Map<String, dynamic>;
+    final account = data['account'] as Map<String, dynamic>?;
+    if (account == null) return _signed_out(context, label);
     final open = (data['orders'] as List).where((order) => order['status'] == 'open').toList();
     final trades = data['trades'] as List;
     final hero = LiveBuilder(builder: (context) => _hero(context, Portfolio(account), label));
@@ -153,6 +164,33 @@ class _HomePageState extends State<HomePage> {
           SentimentTrend(refresh: market_refresh),
           _LatestNewsCard(refresh: market_refresh),
         ]),
+      ]);
+    });
+  }
+
+  Widget _signed_out(BuildContext context, Widget label) {
+    final markets = WDiv(className: 'flex flex-col items-stretch gap-4', children: [
+      WDiv(className: 'flex flex-col items-start gap-1', children: [
+        label,
+        const WText('Sign in to see your practice portfolio.', className: 'font-sans text-body text-ink'),
+        TextButton(onPressed: () => Navigator.pushNamed(context, '/sign-in'), child: const Text('Sign in')),
+      ]),
+      const _MarketsCard(),
+      const _WatchlistCard(),
+    ]);
+    final side = WDiv(className: 'flex flex-col items-stretch gap-4', children: [
+      _SectorCard(refresh: market_refresh),
+      MarketTrend(refresh: market_refresh),
+      SentimentTrend(refresh: market_refresh),
+      _LatestNewsCard(refresh: market_refresh),
+    ]);
+    return LayoutBuilder(builder: (context, constraints) {
+      if (constraints.maxWidth < wide_width) {
+        return WDiv(className: 'flex flex-col items-stretch gap-4', children: [markets, side]);
+      }
+      return WDiv(className: 'flex items-start gap-6', children: [
+        WDiv(className: 'flex-3', child: markets),
+        WDiv(className: 'flex-2', child: side),
       ]);
     });
   }

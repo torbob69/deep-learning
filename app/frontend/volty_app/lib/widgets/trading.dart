@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:wind_kit/wind_kit.dart';
 
 import '../data/api.dart';
+import '../data/auth.dart';
 import '../data/format.dart';
 import '../data/live.dart';
 import '../data/paper.dart';
@@ -14,6 +15,7 @@ import 'order_ticket.dart';
 /// sinyal di topik `account:{token}`; harga live ditangani widget yang menampilkannya.
 class TradingController extends ChangeNotifier {
   TradingController(this.ticker) {
+    Auth.instance.user.addListener(load);
     load();
   }
 
@@ -49,8 +51,12 @@ class TradingController extends ChangeNotifier {
         _subscription = Api.events(['account:$token']).listen((_) => load());
       }
       notifyListeners();
-    } catch (_) {
-      // tanpa akun, Buy tetap membuka tiket yang menampilkan errornya; Sell tetap nonaktif
+    } catch (error) {
+      // tanpa akun, Buy tetap membuka tiket (atau halaman masuk); Sell tetap nonaktif
+      if (_disposed || !(error is ApiError && error.status == 401)) return;
+      account = null;
+      orders = const [];
+      notifyListeners();
     }
   }
 
@@ -64,6 +70,7 @@ class TradingController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    Auth.instance.user.removeListener(load);
     _subscription?.cancel();
     super.dispose();
   }

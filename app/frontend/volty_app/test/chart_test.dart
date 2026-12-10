@@ -8,6 +8,7 @@ import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:volty_app/data/api.dart';
+import 'package:volty_app/data/auth.dart';
 import 'wind_app.dart';
 import 'package:volty_app/main.dart';
 import 'package:volty_app/theme.dart';
@@ -15,6 +16,7 @@ import 'package:volty_app/widgets/charts.dart';
 import 'package:volty_app/widgets/common.dart' show TextTab;
 import 'package:volty_app/widgets/day_news.dart';
 import 'package:volty_app/widgets/price_chart.dart';
+import 'fake_auth.dart';
 
 String day_of(int i) => DateTime.utc(2026, 1, 1).add(Duration(days: i)).toIso8601String().substring(0, 10);
 
@@ -186,6 +188,7 @@ void main() {
   setUp(() {
     Api.reset_cache();
     SharedPreferences.setMockInitialValues({});
+    Auth.instance = signed_in_auth();
     Api.watchlist.value = [];
     serve();
   });
@@ -375,9 +378,7 @@ void main() {
     expect(find.text('Order NVDA'), findsOneWidget);
     expect(find.widgetWithText(TextField, '75.75'), findsOneWidget);
     expect(find.widgetWithText(TextField, '10'), findsOneWidget);
-    expect(find.textContaining('A stop-loss: waits until the price falls'), findsOneWidget);
-    expect(find.widgetWithText(FilledButton, 'Review order'), findsOneWidget);
-    expect(find.textContaining('virtual money'), findsWidgets);
+    expect(find.widgetWithText(FilledButton, 'Next'), findsOneWidget);
     await unmount(tester);
   });
 

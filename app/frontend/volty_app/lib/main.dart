@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:wind_kit/wind_kit.dart';
 
 import 'data/api.dart';
+import 'data/auth.dart';
 import 'features/headline_check.dart';
 import 'features/home.dart';
 import 'features/learn.dart';
@@ -10,20 +11,24 @@ import 'features/news.dart';
 import 'features/sectors.dart';
 import 'features/simulator.dart';
 import 'features/stock_detail.dart';
+import 'features/trade.dart';
 import 'features/stocks.dart';
 import 'features/watchlist.dart';
 import 'theme.dart';
+import 'widgets/account.dart';
 import 'widgets/brand.dart';
 import 'widgets/common.dart';
 import 'widgets/glass.dart';
 import 'widgets/logo.dart';
 import 'widgets/market.dart';
+import 'widgets/order_ticket.dart';
 import 'widgets/progressive_blur.dart';
 import 'widgets/search.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Api.load_client_id();
+  await Auth.instance.restore();
   runApp(const VoltyApp());
 }
 
@@ -55,6 +60,8 @@ class VoltyApp extends StatelessWidget {
     final (int tab, Widget page) = switch (name) {
       _ when detail != null => (1, StockDetailPage(detail.group(1)!.toUpperCase())),
       // Movers sudah digabung ke Markets
+      '/trade' => (1, TradePage(args: settings.arguments as TradeArgs?)),
+      '/sign-in' => (0, const SignInPage()),
       '/stocks' || '/movers' => (1, const StocksPage()),
       '/news' => (2, const NewsPage()),
       '/sectors' => (3, const SectorsPage()),
@@ -70,7 +77,7 @@ class VoltyApp extends StatelessWidget {
       settings: settings,
       transitionDuration: Duration.zero,
       reverseTransitionDuration: Duration.zero,
-      pageBuilder: (_, _, _) => Shell(tab: tab, is_detail: detail != null, child: page),
+      pageBuilder: (_, _, _) => Shell(tab: tab, is_detail: detail != null || name == '/trade' || name == '/sign-in', child: page),
     );
   }
 
@@ -182,46 +189,53 @@ class Shell extends StatelessWidget {
           children: [
             WDiv(
               className: width >= 1100 ? 'w-[212px]' : 'w-[152px]',
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 20),
-                child: WDiv(
-                  className: 'flex flex-col items-stretch gap-0.5 axis-max',
-                  children: [
-                    Align(
-                      alignment: Alignment.centerLeft,
+              child: Column(
+                children: [
+                  Expanded(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 20),
                       child: WDiv(
-                        className: 'pl-1.5 pb-[18px]',
-                        child: Tooltip(
-                          message: 'Home',
-                          child: Tappable(
-                            on_tap: () => go(context, 0),
-                            corner: 8,
+                        className: 'flex flex-col items-stretch gap-0.5 axis-max',
+                        children: [
+                          Align(
+                            alignment: Alignment.centerLeft,
                             child: WDiv(
-                              className: 'flex flex-row items-center gap-2.5 axis-max',
-                              children: [
-                                const AppMark(),
-                                // wordmark: Inter Display cut (opsz 32), weight 380, tracking -3.0%; the bottom padding
-                                // lifts it so the x-height is centred on the mark
-                                const Flexible(
-                                  child: Padding(
-                                    padding: EdgeInsets.only(bottom: 3.5),
-                                    child: Text(
-                                      'volty',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: wordmark_style,
-                                    ),
+                              className: 'pl-1.5 pb-[18px]',
+                              child: Tooltip(
+                                message: 'Home',
+                                child: Tappable(
+                                  on_tap: () => go(context, 0),
+                                  corner: 8,
+                                  child: WDiv(
+                                    className: 'flex flex-row items-center gap-2.5 axis-max',
+                                    children: [
+                                      const AppMark(),
+                                      // wordmark: Inter Display cut (opsz 32), weight 380, tracking -3.0%; the bottom padding
+                                      // lifts it so the x-height is centred on the mark
+                                      const Flexible(
+                                        child: Padding(
+                                          padding: EdgeInsets.only(bottom: 3.5),
+                                          child: Text(
+                                            'volty',
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: wordmark_style,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
-                              ],
+                              ),
                             ),
                           ),
-                        ),
+                          for (var i = 0; i < destinations.length; i++) _item(context, i),
+                        ],
                       ),
                     ),
-                    for (var i = 0; i < destinations.length; i++) _item(context, i),
-                  ],
-                ),
+                  ),
+                  const Padding(padding: EdgeInsets.fromLTRB(12, 8, 12, 16), child: AccountItem()),
+                ],
               ),
             ),
             Expanded(
@@ -347,6 +361,7 @@ class Shell extends StatelessWidget {
                             go(context, i);
                           },
                         ),
+                    _more_account(context, sheet),
                   ],
                 ),
               ),
@@ -356,6 +371,44 @@ class Shell extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Akun di laci "More" HP: Sign in, atau nama dengan Sign out dan Delete account.
+Widget _more_account(BuildContext context, BuildContext sheet) {
+  return ValueListenableBuilder<AuthUser?>(
+    valueListenable: Auth.instance.user,
+    builder: (_, user, _) {
+      if (user == null) {
+        return ListTile(
+          title: const Text('Sign in'),
+          onTap: () {
+            Navigator.pop(sheet);
+            Navigator.pushNamed(context, '/sign-in');
+          },
+        );
+      }
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ListTile(leading: Avatar(user, size: 22), title: Text(user.first_name), subtitle: Text(user.email)),
+          ListTile(
+            title: const Text('Sign out'),
+            onTap: () {
+              Navigator.pop(sheet);
+              sign_out(context);
+            },
+          ),
+          ListTile(
+            title: const Text('Delete account'),
+            onTap: () {
+              Navigator.pop(sheet);
+              confirm_delete(context);
+            },
+          ),
+        ],
+      );
+    },
+  );
 }
 
 /// Bar bawah HP: blur yang menguat bertahap ke bawah, tepi atasnya memudar tanpa garis.

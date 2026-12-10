@@ -7,12 +7,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wind_kit/wind_kit.dart';
 import 'package:volty_app/data/api.dart';
+import 'package:volty_app/data/auth.dart';
 import 'package:volty_app/theme.dart';
 import 'package:volty_app/data/live.dart';
 import 'package:volty_app/data/paper.dart';
 import 'package:volty_app/widgets/common.dart' show Panel;
 import 'package:volty_app/widgets/order_ticket.dart';
 import 'package:volty_app/main.dart';
+import 'fake_auth.dart';
 
 Map<String, dynamic> account({bool open = true, List<Map<String, dynamic>>? positions}) => {
       'cash': 99000.0,
@@ -102,6 +104,7 @@ void main() {
   setUp(() {
     Api.reset_cache();
     SharedPreferences.setMockInitialValues({});
+    Auth.instance = signed_in_auth();
     Api.client_id = 'abcdef0123456789abcdef0123456789';
     LivePrices.quotes.value = {};
   });
@@ -188,16 +191,18 @@ void main() {
     await settle(tester);
     expect(find.text('New order'), findsOneWidget);
     expect(find.byType(OrderTicket), findsOneWidget);
-    await tester.tap(find.byTooltip('Close'));
+    await tester.tap(find.byType(BackButton).first);
     await settle(tester);
     expect(find.byType(OrderTicket), findsNothing);
 
     await tester.tap(find.widgetWithText(TextButton, 'Sell'));
     await settle(tester);
     expect(find.text('Order NVDA'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('type-market')));
+    await settle(tester);
     // jumlah awal adalah seluruh posisi
     expect(find.widgetWithText(TextField, '10'), findsOneWidget);
-    expect(find.widgetWithText(FilledButton, 'Review order'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, 'Next'), findsOneWidget);
     await unmount(tester);
   });
 
@@ -370,8 +375,10 @@ void main() {
     serve(log: log);
     await tester.pumpWidget(WindTheme(data: volty_wind_theme(), builder: (context, controller) => MaterialApp(home: Scaffold(body: SingleChildScrollView(child: OrderTicket(ticker: 'NVDA'))))));
     await settle(tester);
+    await tester.tap(find.byKey(const ValueKey('type-market')));
+    await settle(tester);
     await tester.enterText(find.widgetWithText(TextField, '1'), '5');
-    await tester.tap(find.text('Review order'));
+    await tester.tap(find.text('Next'));
     await settle(tester);
     await tester.tap(find.text('Confirm'));
     await settle(tester);
@@ -390,13 +397,13 @@ void main() {
     serve(log: log);
     await tester.pumpWidget(WindTheme(data: volty_wind_theme(), builder: (context, controller) => MaterialApp(home: Scaffold(body: SingleChildScrollView(child: OrderTicket(ticker: 'NVDA'))))));
     await settle(tester);
-    await tester.tap(find.text('Limit'));
-    await tester.pump();
-    await tester.tap(find.text('Review order'));
+    await tester.tap(find.byKey(const ValueKey('type-limit')));
+    await settle(tester);
+    await tester.tap(find.text('Next'));
     await settle(tester);
     expect(find.textContaining('Enter a limit price'), findsOneWidget);
     await tester.enterText(find.widgetWithText(TextField, '1'), '2.5');
-    await tester.tap(find.text('Review order'));
+    await tester.tap(find.text('Next'));
     await settle(tester);
     expect(find.textContaining('whole number'), findsOneWidget);
     expect(log.where((request) => request.method == 'POST'), isEmpty);
@@ -405,8 +412,10 @@ void main() {
     serve(open: false);
     await tester.pumpWidget(WindTheme(data: volty_wind_theme(), builder: (context, controller) => MaterialApp(home: Scaffold(body: SingleChildScrollView(child: OrderTicket(ticker: 'NVDA'))))));
     await settle(tester);
+    await tester.tap(find.byKey(const ValueKey('type-market')));
+    await settle(tester);
     expect(tester.widget<FilledButton>(find.byType(FilledButton)).onPressed, isNotNull);
-    expect(find.textContaining('queued and fills at the next open'), findsOneWidget);
+    expect(find.textContaining('fills at the next open'), findsOneWidget);
     await unmount(tester);
   });
 }

@@ -560,13 +560,9 @@ Future<void> show_order_ticket(BuildContext context,
   final barrier = Colors.black.withValues(alpha: 0.6);
 
   if (MediaQuery.sizeOf(context).width < 700) {
-    return showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: Colors.transparent,
-      barrierColor: barrier,
-      elevation: 0,
-      isScrollControlled: true,
-      useSafeArea: true,
+    return show_glass_sheet(
+      context,
+      barrier_color: barrier,
       builder: (sheet) => GlassSurface(
         corners: const BorderRadius.vertical(top: Radius.circular(20)),
         child: Padding(

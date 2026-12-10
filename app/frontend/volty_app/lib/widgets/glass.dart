@@ -33,6 +33,31 @@ class GlassSurface extends StatelessWidget {
   }
 }
 
+/// Laci bawah berkaca. `showModalBottomSheet` membungkus isinya dengan ClipRect, dan di web itu menjadi
+/// `clip-path` yang membuat `backdrop-filter` tidak melihat halaman di belakangnya, jadi laci dibuat dari dialog
+/// biasa yang meluncur dari bawah tanpa clip.
+Future<void> show_glass_sheet(BuildContext context, {required WidgetBuilder builder, Color? barrier_color}) {
+  return showGeneralDialog<void>(
+    context: context,
+    barrierDismissible: true,
+    barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+    barrierColor: barrier_color ?? Colors.black12,
+    transitionDuration: const Duration(milliseconds: 250),
+    pageBuilder: (sheet, animation, secondary_animation) => SafeArea(
+      bottom: false,
+      child: Align(
+        alignment: Alignment.bottomCenter,
+        child: SizedBox(width: double.infinity, child: builder(sheet)),
+      ),
+    ),
+    transitionBuilder: (sheet, animation, secondary_animation, child) => SlideTransition(
+      position: Tween(begin: const Offset(0, 1), end: Offset.zero)
+          .animate(CurvedAnimation(parent: animation, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic)),
+      child: child,
+    ),
+  );
+}
+
 /// Tombol dengan menu dropdown berkaca. Panel `MenuAnchor` bawaan tidak menampilkan lapisan blur,
 /// jadi menunya digambar sendiri di overlay (sama dengan saran pencarian). Esc atau ketukan di luar menutupnya.
 class GlassMenuButton extends StatefulWidget {

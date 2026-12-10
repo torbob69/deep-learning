@@ -366,3 +366,15 @@ def test_price_poll_runs_in_new_york_time_not_container_time():
 
     afternoon = datetime(2026, 12, 9, 17, 0, 10, tzinfo=timezone.utc)
     assert price_trigger.get_next_fire_time(None, afternoon) == datetime(2026, 12, 9, 17, 0, 15, tzinfo=timezone.utc)
+
+
+def test_daily_job_runs_at_0900_new_york_across_dst():
+    from worker.main import daily_trigger
+
+    winter = datetime(2026, 12, 9, 12, 0, tzinfo=timezone.utc)
+    assert str(daily_trigger.timezone) == "America/New_York"
+    assert daily_trigger.get_next_fire_time(None, winter) == datetime(2026, 12, 9, 14, 0, tzinfo=timezone.utc)
+    summer = datetime(2026, 7, 8, 12, 0, tzinfo=timezone.utc)
+    assert daily_trigger.get_next_fire_time(None, summer) == datetime(2026, 7, 8, 13, 0, tzinfo=timezone.utc)
+    friday_after = datetime(2026, 12, 11, 15, 0, tzinfo=timezone.utc)
+    assert daily_trigger.get_next_fire_time(None, friday_after) == datetime(2026, 12, 14, 14, 0, tzinfo=timezone.utc)

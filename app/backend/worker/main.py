@@ -12,6 +12,7 @@ scheduler = BlockingScheduler(timezone="America/New_York")
 price_scheduler = BackgroundScheduler(timezone="America/New_York")
 # a trigger object keeps its own timezone (the container's UTC), so New York is set on it explicitly
 price_trigger = CronTrigger(day_of_week="mon-fri", hour="9-16", minute="*", second=15, timezone="America/New_York")
+daily_trigger = CronTrigger(day_of_week="mon-fri", hour=9, minute=0, timezone="America/New_York")
 
 
 def safe(job):
@@ -35,6 +36,6 @@ if __name__ == "__main__":
     scheduler.add_job(safe(fetch_news_with_fallback), "interval", minutes=30,
                       next_run_time=datetime.now(timezone.utc))
     # misfire_grace_time=None: job yang terlewat saat laptop sleep tetap dijalankan begitu bangun
-    scheduler.add_job(safe(run_daily), CronTrigger(day_of_week="mon-fri", hour=9, minute=0),
+    scheduler.add_job(safe(run_daily), daily_trigger,
                       misfire_grace_time=None, coalesce=True)
     scheduler.start()

@@ -813,3 +813,9 @@
 - Pilihan pemilik: B (Inter display cut opsz 32, wght 560, tracking -4,5%). `wordmark_style` di `lib/theme.dart` (20 px, `fontVariations` wght 560 + opsz 32, letterSpacing -0.9), dipakai di sidebar `lib/main.dart` dengan padding bawah 3,5 px supaya tinggi-x sejajar tengah logo. `brand/volty-logo*.svg` dan `volty-wordmark.svg` kini opsi B; index brand menandai "Chosen: B".
 - Ikon web dirender ulang dari mark terkini dengan Pillow (`web/favicon.png` 48, `icons/Icon-192/512` ubin bulat, `Icon-maskable-192/512` ubin penuh dengan burung di zona aman 78%); `manifest.json`: theme `#5E35B1`, background `#0E0E10`. Tidak ada ikon Android/iOS native yang diubah (belum dicek apakah proyek punya).
 - Dicek di browser: sidebar menampilkan "volty" baru. 173 tes Flutter lolos, analyze bersih. Belum di-commit/push (push terakhir = 08ae039).
+
+## 2026-12-10: Blur kaca di sheet HP dan jadwal run_daily
+- Akar masalah blur: `showModalBottomSheet` membungkus isi dengan `ClipRect` -> di web jadi `flt-clip` dengan `clip-path`, yang menjadi backdrop root sehingga `backdrop-filter` GlassBlur hanya melihat isinya sendiri. Perbaikan: `show_glass_sheet` (showGeneralDialog + slide-up, tanpa clip) di `lib/widgets/glass.dart`, dipakai `_more` di `main.dart` dan wizard order di HP. Diverifikasi dengan screenshot Playwright 390x844. Efek samping: geser-turun untuk menutup hilang (barrier dan back tetap menutup).
+- `run_daily` kini `daily_trigger` Senin-Jumat 09:00 America/New_York (`worker/main.py`) + tes DST; worker sudah di-rebuild.
+- Files changed: `lib/widgets/glass.dart`, `lib/main.dart`, `lib/widgets/order_ticket.dart`, `backend/worker/main.py`, `backend/tests/test_paper.py`.
+- Belum: bar harga 9 Des 12:00-16:00 NY kemungkinan hilang (bug lama), cek backfill; build ulang web Flutter oleh pemilik.

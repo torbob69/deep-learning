@@ -321,12 +321,8 @@ class Shell extends StatelessWidget {
   }
 
   void _more(BuildContext context) {
-    showModalBottomSheet<void>(
-      context: context,
-      // kaca seperti menu dropdown: panelnya polos, permukaannya digambar GlassSurface
-      backgroundColor: Colors.transparent,
-      barrierColor: Colors.black12,
-      elevation: 0,
+    show_glass_sheet(
+      context,
       builder: (sheet) => GlassSurface(
         corners: BorderRadius.vertical(top: Radius.circular(radius)),
         child: SafeArea(

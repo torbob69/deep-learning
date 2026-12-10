@@ -12,6 +12,8 @@ import 'package:volty_app/theme.dart';
 import 'package:volty_app/data/live.dart';
 import 'package:volty_app/data/paper.dart';
 import 'package:volty_app/widgets/common.dart' show Panel;
+import 'package:volty_app/widgets/history.dart' show TradeHistory;
+import 'package:volty_app/widgets/logo.dart' show StockLogo;
 import 'package:volty_app/widgets/order_ticket.dart';
 import 'package:volty_app/main.dart';
 import 'fake_auth.dart';
@@ -45,7 +47,13 @@ Future<void> settle(WidgetTester tester) async {
 }
 
 // rich: dengan peta sektor dan satu berita, supaya semua kartu Home terisi
-void serve({bool open = true, List<http.Request>? log, List<Map<String, dynamic>>? positions, bool rich = false}) {
+void serve(
+    {bool open = true,
+    List<http.Request>? log,
+    List<Map<String, dynamic>>? positions,
+    bool rich = false,
+    List<Map<String, dynamic>> trades = const [],
+    List<Map<String, dynamic>> orders = const []}) {
   Api.client = MockClient((request) async {
     log?.add(request);
     final path = request.url.path;
@@ -55,8 +63,8 @@ void serve({bool open = true, List<http.Request>? log, List<Map<String, dynamic>
         ],
       '/paper/account' => account(open: open, positions: positions),
       '/paper/orders' when request.method == 'POST' => filled,
-      '/paper/orders' => {'orders': []},
-      '/paper/trades' => {'trades': []},
+      '/paper/orders' => {'orders': orders},
+      '/paper/trades' => {'trades': trades},
       '/news/today' => {
           'sentiment_day': '2026-07-17',
           'updated_at': '2026-07-17T10:00:00+00:00',
@@ -323,6 +331,43 @@ void main() {
     expect(tester.getTopLeft(card('Sector sentiment')).dx, greaterThan(tester.getTopLeft(card('Markets')).dx + 500));
     await unmount(tester);
   });
+
+  for (final width in [1920.0, 1280.0, 390.0]) {
+    testWidgets('Home $width: tab, judul kolom, dan isi Positions/History sejajar di tepi yang sama', (tester) async {
+      tester.view.physicalSize = Size(width, 1400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final now = DateTime.now().toUtc();
+      serve(trades: [
+        {'ticker': 'NVDA', 'side': 'buy', 'qty': 10, 'price': 100.0, 'bar_ts': now.toIso8601String(),
+         'realized_pnl': null, 'executed_at': now.toIso8601String()}
+      ], orders: [
+        {...filled, 'id': 'o3', 'status': 'rejected', 'reason': 'not enough cash', 'created_at': now.toIso8601String()}
+      ]);
+      await tester.pumpWidget(const VoltyApp(initial_route: '/'));
+      await settle(tester);
+      expect(tester.takeException(), isNull);
+      final left = tester.getTopLeft(find.descendant(of: find.byType(Panel), matching: find.text('Portfolio'))).dx;
+      expect(find.text('Recent trades'), findsNothing);
+      final positions_tab = find.text('Positions');
+      expect(tester.getTopLeft(positions_tab).dx, closeTo(left, 0.5));
+      final logo = find.descendant(of: find.byType(Panel), matching: find.byType(StockLogo)).first;
+      expect(tester.getTopLeft(logo).dx, closeTo(left, 0.5));
+      if (width >= 1900) {
+        expect(tester.getTopLeft(find.text('Stock')).dx, closeTo(left, 0.5));
+        expect(tester.getTopRight(find.text('Value')).dx, closeTo(tester.getTopRight(find.text('\$1,100.00')).dx, 0.5));
+      }
+      await tester.tap(find.text('History'));
+      await settle(tester);
+      expect(find.text('Today'), findsOneWidget);
+      expect(tester.getTopLeft(find.text('Today')).dx, closeTo(left, 0.5));
+      final history_logo = find.descendant(of: find.byType(TradeHistory), matching: find.byType(StockLogo)).first;
+      expect(tester.getTopLeft(history_logo).dx, closeTo(left, 0.5));
+      expect(find.textContaining('Rejected: buy 5 NVDA, not enough cash', findRichText: true), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await unmount(tester);
+    });
+  }
 
   testWidgets('Home di HP 320: semua kartu dalam satu kolom tanpa overflow', (tester) async {
     tester.view.physicalSize = const Size(320, 900);

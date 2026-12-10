@@ -11,6 +11,7 @@ import '../data/live.dart';
 import '../data/paper.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/history.dart';
 import '../widgets/logo.dart';
 import '../widgets/market.dart';
 import '../widgets/order_ticket.dart';
@@ -133,7 +134,7 @@ class _HomePageState extends State<HomePage> {
     final open = (data['orders'] as List).where((order) => order['status'] == 'open').toList();
     final trades = data['trades'] as List;
     final hero = LiveBuilder(builder: (context) => _hero(context, Portfolio(account), label));
-    final portfolio = LiveBuilder(builder: (context) => _portfolio(context, Portfolio(account), open, trades));
+    final portfolio = LiveBuilder(builder: (context) => _portfolio(context, Portfolio(account), open, trades, data['orders'] as List));
     final sector = _SectorCard(refresh: market_refresh);
     return LayoutBuilder(builder: (context, constraints) {
       if (constraints.maxWidth < wide_width) {
@@ -228,30 +229,36 @@ class _HomePageState extends State<HomePage> {
       if (constraints.maxWidth < hero_side_by_side) {
         return WDiv(className: 'flex flex-col items-stretch gap-6', children: [figures, allocation]);
       }
-      return WDiv(className: 'flex items-start gap-10', children: [
-        WDiv(className: 'flex-3', child: figures),
-        WDiv(className: 'flex-2', child: allocation),
+      return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Flexible(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 260), child: figures)),
+        const SizedBox(width: 40),
+        Flexible(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 290), child: allocation)),
       ]);
     });
   }
 
   /// Posisi, dan di bawahnya (sebagai tab) order menunggu dan transaksi terakhir bila ada.
-  Widget _portfolio(BuildContext context, Portfolio portfolio, List<dynamic> open, List<dynamic> trades) {
-    final tabs = ['Positions', if (open.isNotEmpty) 'Waiting orders (${open.length})', if (trades.isNotEmpty) 'Recent trades'];
+  Widget _portfolio(BuildContext context, Portfolio portfolio, List<dynamic> open, List<dynamic> trades, List<dynamic> orders) {
+    final history = history_groups(trades, orders, limit: 1).isNotEmpty;
+    final tabs = ['Positions', if (open.isNotEmpty) 'Waiting orders (${open.length})', if (history) 'History'];
     final current = portfolio_tab < tabs.length ? portfolio_tab : 0;
     final body = switch (tabs[current].split(' (').first) {
       'Waiting orders' => _waiting(context, open),
-      'Recent trades' => _history(context, trades),
+      'History' => TradeHistory(trades: trades, orders: orders),
       _ => _positions(context, portfolio),
     };
     return Panel(
       title: 'Portfolio',
       child: WDiv(className: 'flex flex-col items-stretch', children: [
+        // the tab label, not its hover area, lines up with the panel title and the rows below
         if (tabs.length > 1)
-          WDiv(className: 'wrap', children: [
-            for (final (index, name) in tabs.indexed)
-              TextTab(name, selected: current == index, on_tap: () => setState(() => portfolio_tab = index)),
-          ]),
+          Transform.translate(
+            offset: const Offset(-10, 0),
+            child: WDiv(className: 'wrap', children: [
+              for (final (index, name) in tabs.indexed)
+                TextTab(name, selected: current == index, on_tap: () => setState(() => portfolio_tab = index)),
+            ]),
+          ),
         body,
       ]),
     );
@@ -277,11 +284,14 @@ class _HomePageState extends State<HomePage> {
           for (final position in positions) _position_row(context, position, portfolio.prices[position['ticker']]!, wide),
           Align(
             alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              icon: const Icon(Icons.arrow_forward, size: 18),
-              label: Text(positions.length > 10 ? 'Simulate the 10 largest positions' : 'Simulate these positions'),
-              onPressed: () =>
-                  Navigator.pushNamed(context, '/simulator', arguments: Paper.simulator_holdings(positions, prices: portfolio.prices)),
+            child: Transform.translate(
+              offset: const Offset(-10, 0),
+              child: TextButton.icon(
+                icon: const Icon(Icons.arrow_forward, size: 18),
+                label: Text(positions.length > 10 ? 'Simulate the 10 largest positions' : 'Simulate these positions'),
+                onPressed: () =>
+                    Navigator.pushNamed(context, '/simulator', arguments: Paper.simulator_holdings(positions, prices: portfolio.prices)),
+              ),
             ),
           ),
         ]);
@@ -356,11 +366,11 @@ class _HomePageState extends State<HomePage> {
         sell,
       ]);
     }
-    return Tappable(
+    return bleed(Tappable(
       on_tap: () => Navigator.pushNamed(context, '/stocks/$ticker'),
       hover: primary_soft,
       child: WDiv(className: 'py-[6px] px-1', child: line),
-    );
+    ));
   }
 
   Widget _waiting(BuildContext context, List<dynamic> open) {
@@ -383,33 +393,6 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  Widget _history(BuildContext context, List<dynamic> trades) {
-    Widget row(dynamic trade) {
-      final realized = trade['realized_pnl'] as num?;
-      final when = DateTime.parse(trade['executed_at'] as String);
-      return WDiv(
-        className: 'py-1',
-        child: WDiv(className: 'flex items-center gap-2', children: [
-          WDiv(
-            className: 'flex-1',
-            child: WText(
-                '${trade['side'] == 'buy' ? 'Bought' : 'Sold'} ${trade['qty']} ${trade['ticker']} at ${usd(trade['price'] as num)}',
-                className: 'font-sans text-body text-ink'),
-          ),
-          WDiv(className: 'flex flex-col items-end', children: [
-            if (realized != null)
-              WText(signed_usd(realized),
-                  className: realized >= 0 ? 'font-sans text-meta text-gain-text' : 'font-sans text-meta text-loss-text'),
-            WText('${short_date(ny_day(when))}, ${ny_clock(when)} NY', className: 'font-sans text-meta text-muted'),
-          ]),
-        ]),
-      );
-    }
-
-    return WDiv(
-        className: 'pt-2',
-        child: WDiv(className: 'flex flex-col items-stretch', children: [for (final trade in trades.take(8)) row(trade)]));
-  }
 }
 
 Widget _see_all(BuildContext context, String route) => WDiv(

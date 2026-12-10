@@ -802,3 +802,14 @@
 - Pasar tutup: order buy/sell diterima dan diantre (`paper_orders.queued`, migrasi 0005, `worker/queued.py`, `next_session` di calendar, `next_open` di /paper/account); market order terisi di buka bar pertama sesi berikutnya; tombol Review aktif saat tutup, pesan "queued".
 - Files changed: `backend/api/routers/paper.py`, `worker/{main,live_prices,calendar,queued}.py`, `db/versions/0005_*`, `tests/test_paper.py`, `PRD.md`, `lib/main.dart`, `lib/widgets/order_ticket.dart`, `test/{trade,home}_test.dart`.
 - Belum: deploy (`alembic upgrade head`, rebuild api + worker), perbaikan timezone `run_daily`, cek visual wizard dan laci More di HP, commit/push.
+
+## 2026-12-10: Opsi wordmark volty dan logo berwarna terkini (impeccable typeset)
+- Halaman pilihan: `brand/index.html` (http://127.0.0.1:5500/brand/index.html). Enam opsi wordmark dari Inter variabel milik aplikasi (wght + opsz), di-outline dengan kerning GPOS asli: A Current (500, opsz 14, -1,3%), B Display tight (560, opsz 32, -4,5%), C Light (380, opsz 32, -3%), D Caps spaced "VOLTY" (540, opsz 14, +20%), E Title case "Volty" (600, opsz 32, -4%), F Airy (450, opsz 24, +4,5%). Setiap opsi punya `wordmarks/option-x-{dark,light}.svg` dan `lockups/option-x-{dark,light}.svg`.
+- Logo diwarnai ulang ke palet saat ini: ubin `#5E35B1` datar, sirip `#E9DDFF`, paruh `#9D7BEA`, mata `#5E35B1` (sama dengan `AppMark` di `lib/widgets/brand.dart`); `volty-mark.svg`, `volty-app-icon.svg`, `volty-app-icon-dark.svg` (ubin `#201540`) diganti. `volty-logo*.svg` dan `volty-wordmark.svg` sementara mengikuti opsi A sampai pemilik memilih.
+- Belum diubah: teks "volty" di sidebar aplikasi (`lib/main.dart`), `web/favicon.png` dan `web/icons/*` (masih ungu lama). Menunggu pilihan pemilik. Opsi B, C, E, F bisa ditiru di Flutter lewat `fontVariations` (`wght`, `opsz`) dan `letterSpacing`.
+- Generator (python + fontTools, tanpa harfbuzz): di scratchpad sesi (`brandgen/wordmark.py`, `build.py`), tidak masuk repo.
+
+## 2026-12-10: Wordmark opsi B diterapkan
+- Pilihan pemilik: B (Inter display cut opsz 32, wght 560, tracking -4,5%). `wordmark_style` di `lib/theme.dart` (20 px, `fontVariations` wght 560 + opsz 32, letterSpacing -0.9), dipakai di sidebar `lib/main.dart` dengan padding bawah 3,5 px supaya tinggi-x sejajar tengah logo. `brand/volty-logo*.svg` dan `volty-wordmark.svg` kini opsi B; index brand menandai "Chosen: B".
+- Ikon web dirender ulang dari mark terkini dengan Pillow (`web/favicon.png` 48, `icons/Icon-192/512` ubin bulat, `Icon-maskable-192/512` ubin penuh dengan burung di zona aman 78%); `manifest.json`: theme `#5E35B1`, background `#0E0E10`. Tidak ada ikon Android/iOS native yang diubah (belum dicek apakah proyek punya).
+- Dicek di browser: sidebar menampilkan "volty" baru. 173 tes Flutter lolos, analyze bersih. Belum di-commit/push (push terakhir = 08ae039).

@@ -55,7 +55,7 @@ A market dashboard for Indonesian retail investors, read at night when the US ma
 
 ## 1. Brand
 
-- Sidebar shows the app mark only, no name, in `primary` (source: `app/brand/volty-mark.svg`).
+- Sidebar shows the app mark in `primary` (source: `app/brand/volty-mark.svg`, drawn by `AppMark`) and the name "volty" beside it, set as `wordmark_style` in `lib/theme.dart`: Inter at 20 px, the display cut (opsz 32), weight 560, tracking -4.5% (option B in `app/brand/index.html`; the other options stay there as the record). The wordmark sits 1.75 px above the box centre so its x-height is centred on the mark. Logo files: `volty-mark.svg`, `volty-app-icon*.svg`, `volty-logo*.svg`, `volty-wordmark.svg`, plus `wordmarks/` and `lockups/` per option. Web icons (`web/favicon.png`, `web/icons/*`) are rendered from the same mark; the maskable ones are full-bleed with the bird inside the safe zone.
 - The browser tab title stays "volty".
 
 ## 2. Colour

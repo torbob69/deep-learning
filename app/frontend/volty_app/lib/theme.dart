@@ -74,6 +74,17 @@ String short_sector(String name) => _short_sectors[name] ?? name;
 /// Jarak huruf Inter menurut ukurannya (rumus "dynamic metrics" dari pembuat Inter).
 double tracking(double size) => size * (-0.0223 + 0.185 * exp(-0.1745 * size));
 
+/// Nama "volty" di sidebar: potongan display Inter (opsz 32), berat 560, tracking -4,5% (pilihan B di brand/index.html).
+const wordmark_style = TextStyle(
+  fontFamily: font_family,
+  fontSize: 20,
+  height: 1,
+  fontWeight: FontWeight.w500,
+  fontVariations: [FontVariation('wght', 560), FontVariation('opsz', 32)],
+  letterSpacing: -0.9,
+  color: ink,
+);
+
 /// Judul besar sengaja ringan (pilihan pengguna); judul bagian dan label memakai 500.
 const title_weight = FontWeight(450);
 

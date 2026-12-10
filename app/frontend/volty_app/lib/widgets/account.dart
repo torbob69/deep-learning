@@ -4,7 +4,7 @@ import 'package:wind_kit/wind_kit.dart' hide tracking;
 import '../data/api.dart';
 import '../data/auth.dart';
 import '../theme.dart';
-import 'glass.dart';
+import 'brand.dart';
 import 'logo.dart';
 
 /// Foto profil Google kecil; huruf depan kalau foto tidak ada atau gagal dimuat.
@@ -16,7 +16,7 @@ class Avatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final name = user.first_name;
+    final name = user.display_name;
     final initial = Container(
       width: size,
       height: size,
@@ -35,9 +35,11 @@ class Avatar extends StatelessWidget {
   }
 }
 
-/// Baris akun di dasar sidebar: "Sign in" saat belum masuk, foto + nama depan dengan menu saat sudah.
+/// Baris akun di dasar sidebar: "Sign in" atau foto + nama, dengan gerigi ke Settings di kanannya.
 class AccountItem extends StatelessWidget {
-  const AccountItem({super.key});
+  const AccountItem({super.key, this.selected = false});
+
+  final bool selected;
 
   @override
   Widget build(BuildContext context) {
@@ -45,35 +47,38 @@ class AccountItem extends StatelessWidget {
     return ValueListenableBuilder<AuthUser?>(
       valueListenable: Auth.instance.user,
       builder: (context, user, _) {
+        final Widget row;
         if (user == null) {
-          return Tappable(
+          row = Tappable(
             on_tap: () => Navigator.pushNamed(context, '/sign-in'),
             corner: 8,
             child: WDiv(
               className: 'px-3 py-[11px]',
               child: Text(
                 'Sign in',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: label.copyWith(color: muted, fontWeight: FontWeight.w400),
               ),
             ),
           );
-        }
-        return GlassMenuButton(
-          above: true,
-          button: (context, toggle) => Tooltip(
+        } else {
+          row = Tooltip(
             message: user.email,
             child: Tappable(
-              on_tap: toggle,
+              on_tap: () => open_settings(context),
+              selected: selected,
+              color: selected ? surface : Colors.transparent,
               corner: 8,
               child: WDiv(
-                className: 'px-3 py-[9px]',
+                className: 'px-3 py-[10px]',
                 child: WDiv(
                   className: 'flex flex-row items-center gap-2.5 axis-max',
                   children: [
                     Avatar(user),
                     Flexible(
                       child: Text(
-                        user.first_name,
+                        user.display_name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: label.copyWith(color: ink, fontWeight: FontWeight.w400),
@@ -83,27 +88,50 @@ class AccountItem extends StatelessWidget {
                 ),
               ),
             ),
-          ),
-          items: (close) => [
-            GlassMenuItem(
-              'Sign out',
-              selected: false,
-              on_tap: () {
-                close();
-                sign_out(context);
-              },
-            ),
-            GlassMenuItem(
-              'Delete account',
-              selected: false,
-              on_tap: () {
-                close();
-                confirm_delete(context);
-              },
-            ),
-          ],
+          );
+        }
+        return WDiv(
+          className: 'flex flex-row items-center gap-1 axis-max',
+          children: [Expanded(child: row), SettingsButton(selected: selected)],
         );
       },
+    );
+  }
+}
+
+void open_settings(BuildContext context) {
+  Navigator.pushNamedAndRemoveUntil(context, '/settings', (_) => false);
+}
+
+/// Gerigi kecil ke Settings: abu-abu, putih saat disorot, ungu saat Settings terbuka.
+class SettingsButton extends StatefulWidget {
+  const SettingsButton({super.key, this.selected = false});
+
+  final bool selected;
+
+  @override
+  State<SettingsButton> createState() => _SettingsButtonState();
+}
+
+class _SettingsButtonState extends State<SettingsButton> {
+  var hovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = widget.selected ? primary_strong : (hovered ? ink : muted);
+    return Tooltip(
+      message: 'Settings',
+      child: MouseRegion(
+        onEnter: (_) => setState(() => hovered = true),
+        onExit: (_) => setState(() => hovered = false),
+        child: Tappable(
+          on_tap: () => open_settings(context),
+          selected: widget.selected,
+          hover: Colors.transparent,
+          corner: 8,
+          child: SizedBox.square(dimension: 44, child: Icon(settings_icon, size: 19, color: color)),
+        ),
+      ),
     );
   }
 }

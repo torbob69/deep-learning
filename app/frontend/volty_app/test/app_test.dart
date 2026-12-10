@@ -254,7 +254,7 @@ void main() {
 
   testWidgets('menu: tanpa Movers; /news halaman sendiri; tab HP dan isi laci More', (tester) async {
     expect([for (final page in destinations) page.$2],
-        ['Home', 'Markets', 'News', 'Sectors', 'Watchlist', 'Simulator', 'Check', 'Learn']);
+        ['Home', 'Markets', 'News', 'Sectors', 'Watchlist', 'Simulator', 'Check']);
     expect(search_hits('news', pages: destinations, stocks: const [], news: const []).single.route, '/news');
     tester.view.physicalSize = const Size(360, 800);
     tester.view.devicePixelRatio = 1;
@@ -270,9 +270,10 @@ void main() {
     expect(find.byTooltip('News'), findsNothing);
     await tester.tap(find.byTooltip('More'));
     await settle(tester);
-    for (final name in ['News', 'Sectors', 'Check', 'Learn']) {
+    for (final name in ['News', 'Sectors', 'Check']) {
       expect(find.widgetWithText(ListTile, name), findsOneWidget);
     }
+    expect(find.text('Learn'), findsNothing);
     expect(find.widgetWithText(ListTile, 'Movers'), findsNothing);
     expect(find.widgetWithText(ListTile, 'Home'), findsNothing);
     await tester.pumpWidget(const SizedBox());
@@ -449,11 +450,11 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(const VoltyApp(initial_route: '/'));
     await settle(tester);
-    await tester.enterText(find.byType(TextField).first, 'learn');
+    await tester.enterText(find.byType(TextField).first, 'settings');
     await settle(tester);
     await tester.tap(find.text('Open page'));
     await settle(tester);
-    expect(find.text('How it works'), findsOneWidget);
+    expect(find.text('About volty'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 60));
   });
@@ -477,7 +478,7 @@ void main() {
   });
 
   for (final width in [320.0, 360.0, 800.0, 1000.0, 1280.0, 1600.0]) {
-    for (final route in ['/', '/stocks', '/stocks/NVDA', '/sectors', '/movers', '/watchlist', '/simulator', '/check', '/learn', '/news', '/practice']) {
+    for (final route in ['/', '/stocks', '/stocks/NVDA', '/sectors', '/movers', '/watchlist', '/simulator', '/check', '/learn', '/settings', '/news', '/practice']) {
       testWidgets('$route tampil tanpa error di lebar $width', (tester) async {
         tester.view.physicalSize = Size(width, 800);
         tester.view.devicePixelRatio = 1;
@@ -542,9 +543,9 @@ void main() {
     await tester.tap(find.byTooltip('More'));
     await settle(tester);
     expect(find.byType(GlassSurface), findsOneWidget);
-    await tester.tap(find.text('Learn'));
+    await tester.tap(find.byTooltip('Settings'));
     await settle(tester);
-    expect(find.text('How it works'), findsOneWidget);
+    expect(find.text('About volty'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 60));

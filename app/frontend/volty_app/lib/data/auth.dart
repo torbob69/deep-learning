@@ -49,21 +49,32 @@ class SecureTokenStore implements TokenStore {
 }
 
 class AuthUser {
-  const AuthUser({required this.id, required this.email, this.name, this.picture});
+  const AuthUser({required this.id, required this.email, this.name, this.picture, this.username});
 
   factory AuthUser.from_json(Map<String, dynamic> json) => AuthUser(
     id: json['id'] as String,
     email: json['email'] as String,
     name: json['name'] as String?,
     picture: json['picture'] as String?,
+    username: json['username'] as String?,
   );
 
   final String id;
   final String email;
   final String? name;
   final String? picture;
+  final String? username;
 
-  Map<String, dynamic> to_json() => {'id': id, 'email': email, 'name': name, 'picture': picture};
+  Map<String, dynamic> to_json() => {'id': id, 'email': email, 'name': name, 'picture': picture, 'username': username};
+
+  /// Nama di sidebar: username kalau diisi, selain itu nama Google, selain itu awal email.
+  String get display_name {
+    final chosen = (username ?? '').trim();
+    if (chosen.isNotEmpty) return chosen;
+    final google = (name ?? '').trim();
+    if (google.isNotEmpty) return google;
+    return email.split('@').first;
+  }
 
   String get first_name {
     final words = (name ?? '').trim().split(RegExp(r'\s+'));
@@ -144,6 +155,13 @@ class Auth {
     await Api.post('/auth/account/delete', {'confirm': 'DELETE'});
     await Google.sign_out();
     await clear_session();
+  }
+
+  /// Kosong menghapus username sehingga nama Google dipakai lagi.
+  Future<void> save_username(String username) async {
+    final data = await Api.patch('/auth/me', {'username': username}) as Map<String, dynamic>;
+    user.value = AuthUser.from_json(data['user'] as Map<String, dynamic>);
+    await _save();
   }
 
   /// Dipanggil [Api] saat server menolak token yang dikirim (401).

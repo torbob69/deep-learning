@@ -42,6 +42,7 @@ const _backend_messages = {
   'login google belum tersedia': 'Google sign-in is not available right now. Please try again later.',
   'login ulang diperlukan': 'Sign out and sign in again, then delete your account within 10 minutes.',
   'login diperlukan': 'Please sign in to continue.',
+  'nama pengguna tidak valid': 'That username is not allowed.',
   'akun latihan tidak ditemukan': 'Your practice account was not found.',
 };
 
@@ -93,6 +94,14 @@ class Api {
     return _send(
         () => client.post(Uri.parse('$api_url$path'),
             headers: _with_bearer({'Content-Type': 'application/json', ...?headers}, token), body: jsonEncode(body)),
+        token);
+  }
+
+  static Future<dynamic> patch(String path, Map<String, dynamic> body) {
+    final token = Auth.instance.token;
+    return _send(
+        () => client.patch(Uri.parse('$api_url$path'),
+            headers: _with_bearer({'Content-Type': 'application/json'}, token), body: jsonEncode(body)),
         token);
   }
 

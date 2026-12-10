@@ -178,20 +178,21 @@ void main() {
       await chart.unmount(tester);
     });
 
-    testWidgets('sidebar: "Sign in" saat belum masuk, nama depan dan menu saat sudah', (tester) async {
+    testWidgets('sidebar: "Sign in" saat belum masuk; nama dan gerigi ke Settings saat sudah', (tester) async {
       trade.serve();
       await trade.open_stock(tester, const Size(1280, 900));
       expect(find.text('Sign in'), findsOneWidget);
+      expect(find.byTooltip('Settings'), findsOneWidget);
 
       Auth.instance.token = 'session-token';
       Auth.instance.user.value = test_user;
       await chart.settle(tester);
       expect(find.text('Sign in'), findsNothing);
-      await trade.tap(tester, find.text('Ana'));
+      await trade.tap(tester, find.text('Ana Putri'));
+      expect(find.text('About volty'), findsOneWidget);
       expect(find.text('Sign out'), findsOneWidget);
-      expect(find.text('Delete account'), findsOneWidget);
 
-      await trade.tap(tester, find.text('Delete account'));
+      await trade.tap(tester, find.text('Delete account...'));
       final delete = find.widgetWithText(FilledButton, 'Delete');
       expect(tester.widget<FilledButton>(delete).onPressed, isNull);
       await tester.enterText(find.byType(TextField).last, 'DELETE');

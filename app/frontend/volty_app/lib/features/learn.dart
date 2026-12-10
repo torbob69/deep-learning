@@ -66,32 +66,51 @@ const _topics = <(String, List<Object>)>[
 const _heading_class = 'font-sans text-heading font-medium leading-[22.1] text-ink';
 const _body_class = 'font-sans text-body font-normal leading-[22.5] text-ink';
 const _term_class = 'font-sans text-body font-medium leading-[22.5] text-ink';
+const _subheading_class = 'font-sans text-body font-medium leading-[22.5] text-ink';
 
-/// Semua topik tampil sekaligus; tidak ada yang tersembunyi di balik klik.
+/// Halaman lama; isinya sekarang juga tampil di Settings > About volty.
 class LearnPage extends StatelessWidget {
   const LearnPage({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return WDiv(className: 'flex flex-col items-stretch gap-6', children: [
-      const PageTitle('How it works'),
-      for (final (title, blocks) in _topics) _Topic(title, blocks),
+    return WDiv(className: 'flex flex-col items-stretch gap-6', children: const [
+      PageTitle('How it works'),
+      LearnContent(),
+    ]);
+  }
+}
+
+/// Semua topik tampil sekaligus; tidak ada yang tersembunyi di balik klik.
+/// [compact]: di bawah judul bagian lain (Settings), jadi judul topik lebih kecil dan jaraknya lebih rapat.
+class LearnContent extends StatelessWidget {
+  const LearnContent({super.key, this.compact = false});
+
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    return WDiv(className: compact ? 'flex flex-col items-stretch' : 'flex flex-col items-stretch gap-6', children: [
+      for (final (title, blocks) in _topics) _Topic(title, blocks, compact: compact),
     ]);
   }
 }
 
 /// Judul di kolom kiri supaya topik bisa dipindai; di layar sempit judul di atas isi.
 class _Topic extends StatelessWidget {
-  const _Topic(this.title, this.blocks);
+  const _Topic(this.title, this.blocks, {this.compact = false});
 
   final String title;
   final List<Object> blocks;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
     final heading = Semantics(
         header: true,
-        child: WText(title, className: _heading_class, textStyle: TextStyle(letterSpacing: tracking(size_heading))));
+        child: compact
+            ? WText(title, className: _subheading_class, textStyle: TextStyle(letterSpacing: tracking(size_body)))
+            : WText(title, className: _heading_class, textStyle: TextStyle(letterSpacing: tracking(size_heading))));
     // dibatasi supaya panjang baris tetap enak dibaca (sekitar 75 huruf)
     final content = WDiv(className: 'flex flex-col items-stretch gap-4 max-w-[560px]', children: [
       for (final block in blocks)
@@ -101,10 +120,10 @@ class _Topic extends StatelessWidget {
           WText(block as String, className: _body_class, textStyle: TextStyle(letterSpacing: tracking(size_body))),
     ]);
     return WDiv(
-      className: 'pt-6 pb-10',
+      className: compact ? 'pt-5 pb-3' : 'pt-6 pb-10',
       child: LayoutBuilder(builder: (context, constraints) {
         if (constraints.maxWidth < 780) {
-          return WDiv(className: 'flex flex-col items-start gap-4', children: [heading, content]);
+          return WDiv(className: compact ? 'flex flex-col items-start gap-2' : 'flex flex-col items-start gap-4', children: [heading, content]);
         }
         return WDiv(className: 'flex flex-row items-start gap-8', children: [
           WDiv(className: 'w-[280px]', child: heading),

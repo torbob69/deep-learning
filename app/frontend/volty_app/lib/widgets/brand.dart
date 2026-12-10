@@ -11,8 +11,9 @@ const destination_icons = [
   IconData(0xe46a, fontFamily: 'Phosphor'), // star
   IconData(0xe39c, fontFamily: 'Phosphor'), // path
   IconData(0xe238, fontFamily: 'Phosphor'), // file-magnifying-glass
-  IconData(0xe0e6, fontFamily: 'Phosphor'), // book-open
 ];
+
+const settings_icon = IconData(0xe270, fontFamily: 'Phosphor'); // gear
 
 /// Logo aplikasi tanpa nama: path dari app/brand/volty-mark.svg, diwarnai ungu aplikasi.
 class AppMark extends StatelessWidget {

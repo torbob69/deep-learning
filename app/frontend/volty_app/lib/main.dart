@@ -6,9 +6,9 @@ import 'data/api.dart';
 import 'data/auth.dart';
 import 'features/headline_check.dart';
 import 'features/home.dart';
-import 'features/learn.dart';
 import 'features/news.dart';
 import 'features/sectors.dart';
+import 'features/settings.dart';
 import 'features/simulator.dart';
 import 'features/stock_detail.dart';
 import 'features/trade.dart';
@@ -40,8 +40,11 @@ const destinations = [
   ('/watchlist', 'Watchlist'),
   ('/simulator', 'Simulator'),
   ('/check', 'Check'),
-  ('/learn', 'Learn'),
 ];
+
+// Settings tidak ada di menu; dibuka lewat baris akun
+const settings_tab = 7;
+const _search_pages = [...destinations, ('/settings', 'Settings')];
 
 // selama dialog cari terbuka, tombol cari di judul disembunyikan
 final _searching = ValueNotifier(false);
@@ -56,6 +59,8 @@ class VoltyApp extends StatelessWidget {
 
   static Route<void> route(RouteSettings settings) {
     final name = settings.name ?? '/';
+    // tautan lama ke Learn: isinya sekarang di Settings > About volty
+    if (name == '/learn') return route(const RouteSettings(name: '/settings'));
     final detail = RegExp(r'^/stocks/([A-Za-z][A-Za-z.\-]{0,9})$').firstMatch(name);
     final (int tab, Widget page) = switch (name) {
       _ when detail != null => (1, StockDetailPage(detail.group(1)!.toUpperCase())),
@@ -68,7 +73,7 @@ class VoltyApp extends StatelessWidget {
       '/watchlist' => (4, const WatchlistPage()),
       '/simulator' => (5, SimulatorPage(initial_holdings: settings.arguments as List<(String, double)>?)),
       '/check' => (6, const HeadlineCheckPage()),
-      '/learn' => (7, const LearnPage()),
+      '/settings' => (settings_tab, const SettingsPage()),
       // /practice lama dan alamat tak dikenal membuka Beranda
       _ => (0, const HomePage()),
     };
@@ -234,7 +239,10 @@ class Shell extends StatelessWidget {
                       ),
                     ),
                   ),
-                  const Padding(padding: EdgeInsets.fromLTRB(12, 8, 12, 16), child: AccountItem()),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 8, 8, 16),
+                    child: AccountItem(selected: tab == settings_tab),
+                  ),
                 ],
               ),
             ),
@@ -260,7 +268,7 @@ class Shell extends StatelessWidget {
                           Flexible(
                             child: ConstrainedBox(
                               constraints: const BoxConstraints(maxWidth: 420),
-                              child: const GlobalSearch(pages: destinations),
+                              child: const GlobalSearch(pages: _search_pages),
                             ),
                           ),
                         ],
@@ -328,7 +336,7 @@ class Shell extends StatelessWidget {
         alignment: Alignment.topCenter,
         content: SizedBox(
           width: 420,
-          child: GlobalSearch(pages: destinations, autofocus: true, before_open: () => Navigator.of(dialog).pop()),
+          child: GlobalSearch(pages: _search_pages, autofocus: true, before_open: () => Navigator.of(dialog).pop()),
         ),
       ),
     ).whenComplete(() => _searching.value = false);
@@ -361,7 +369,7 @@ class Shell extends StatelessWidget {
                             go(context, i);
                           },
                         ),
-                    _more_account(context, sheet),
+                    _more_account(context, sheet, tab),
                   ],
                 ),
               ),
@@ -373,39 +381,36 @@ class Shell extends StatelessWidget {
   }
 }
 
-/// Akun di laci "More" HP: Sign in, atau nama dengan Sign out dan Delete account.
-Widget _more_account(BuildContext context, BuildContext sheet) {
+/// Akun di laci "More" HP: Sign in atau foto + nama, dan gerigi ke Settings.
+Widget _more_account(BuildContext context, BuildContext sheet, int tab) {
+  void open(String route) {
+    Navigator.pop(sheet);
+    if (route == '/settings') {
+      open_settings(context);
+    } else {
+      Navigator.pushNamed(context, route);
+    }
+  }
+
   return ValueListenableBuilder<AuthUser?>(
     valueListenable: Auth.instance.user,
     builder: (_, user, _) {
+      final gear = IconButton(
+        tooltip: 'Settings',
+        icon: Icon(settings_icon, size: 22, color: tab == settings_tab ? primary_strong : muted),
+        onPressed: () => open('/settings'),
+      );
       if (user == null) {
-        return ListTile(
-          title: const Text('Sign in'),
-          onTap: () {
-            Navigator.pop(sheet);
-            Navigator.pushNamed(context, '/sign-in');
-          },
-        );
+        return ListTile(title: const Text('Sign in'), trailing: gear, onTap: () => open('/sign-in'));
       }
-      return Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          ListTile(leading: Avatar(user, size: 22), title: Text(user.first_name), subtitle: Text(user.email)),
-          ListTile(
-            title: const Text('Sign out'),
-            onTap: () {
-              Navigator.pop(sheet);
-              sign_out(context);
-            },
-          ),
-          ListTile(
-            title: const Text('Delete account'),
-            onTap: () {
-              Navigator.pop(sheet);
-              confirm_delete(context);
-            },
-          ),
-        ],
+      return ListTile(
+        selected: tab == settings_tab,
+        selectedColor: primary_strong,
+        leading: Avatar(user, size: 22),
+        title: Text(user.display_name, maxLines: 1, overflow: TextOverflow.ellipsis),
+        subtitle: Text(user.email, maxLines: 1, overflow: TextOverflow.ellipsis),
+        trailing: gear,
+        onTap: () => open('/settings'),
       );
     },
   );

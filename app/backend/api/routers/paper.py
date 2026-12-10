@@ -6,11 +6,12 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import text
 
 from api import queries, ratelimit
-from api.deps import get_conn, required_client_id
+from api.auth import paper_account_id
+from api.deps import get_conn
 from api.routers.live import SOURCE
 from api.schemas import PaperOrderRequest
 from worker.calendar import market_state, next_session
-from worker.trading import MAX_OPEN_ORDERS, apply_fill, ensure_account, lock_account, notify_account
+from worker.trading import MAX_OPEN_ORDERS, START_CASH, apply_fill, lock_account, notify_account
 
 router = APIRouter()
 
@@ -43,9 +44,11 @@ def order_dict(row):
 
 def account_view(conn, client_id):
     # a plain read: no row lock, so it never waits behind the worker's fills
-    ensure_account(conn, client_id)
-    cash, initial, notify_id = conn.execute(text(
-        "select cash, initial_cash, notify_id from paper_accounts where client_id = :c"), {"c": client_id}).one()
+    row = conn.execute(text(
+        "select cash, initial_cash, notify_id from paper_accounts where client_id = :c"), {"c": client_id}).first()
+    if row is None:
+        row = (START_CASH, START_CASH, None)
+    cash, initial, notify_id = row
     held = conn.execute(text(
         "select ticker, qty, avg_cost from paper_positions where client_id = :c order by ticker"),
         {"c": client_id}).all()
@@ -86,13 +89,13 @@ def account_view(conn, client_id):
 
 
 @router.get("/paper/account")
-def get_account(client_id=Depends(required_client_id), conn=Depends(get_conn)):
+def get_account(client_id=Depends(paper_account_id), conn=Depends(get_conn)):
     check_limits(client_id, write=False)
     return account_view(conn, client_id)
 
 
 @router.get("/paper/orders")
-def list_orders(client_id=Depends(required_client_id), conn=Depends(get_conn)):
+def list_orders(client_id=Depends(paper_account_id), conn=Depends(get_conn)):
     check_limits(client_id, write=False)
     rows = conn.execute(text(
         """select * from paper_orders where client_id = :c order by created_at desc limit :n"""),
@@ -101,7 +104,7 @@ def list_orders(client_id=Depends(required_client_id), conn=Depends(get_conn)):
 
 
 @router.get("/paper/trades")
-def list_trades(client_id=Depends(required_client_id), conn=Depends(get_conn)):
+def list_trades(client_id=Depends(paper_account_id), conn=Depends(get_conn)):
     check_limits(client_id, write=False)
     rows = conn.execute(text(
         """select ticker, side, qty, price, bar_ts, realized_pnl, executed_at from paper_trades
@@ -156,7 +159,7 @@ def queue_order(conn, client_id, body):
 
 
 @router.post("/paper/orders", status_code=201)
-def place_order(body: PaperOrderRequest, client_id=Depends(required_client_id), conn=Depends(get_conn)):
+def place_order(body: PaperOrderRequest, client_id=Depends(paper_account_id), conn=Depends(get_conn)):
     check_limits(client_id, write=True)
     now = utc_now()
     is_open, session_day, _ = market_state(now)
@@ -201,7 +204,7 @@ def place_order(body: PaperOrderRequest, client_id=Depends(required_client_id), 
 
 
 @router.post("/paper/orders/{order_id}/cancel")
-def cancel_order(order_id: UUID, client_id=Depends(required_client_id), conn=Depends(get_conn)):
+def cancel_order(order_id: UUID, client_id=Depends(paper_account_id), conn=Depends(get_conn)):
     check_limits(client_id, write=True)
     _, notify_id = lock_account(conn, client_id)
     changed = conn.execute(text(

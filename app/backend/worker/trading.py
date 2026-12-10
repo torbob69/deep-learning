@@ -45,10 +45,11 @@ def ensure_account(conn, client_id):
         {"c": client_id, "cash": START_CASH, "notify": secrets.token_hex(16)})
 
 
-def lock_account(conn, client_id):
-    ensure_account(conn, client_id)
+def lock_account(conn, client_id, create=True):
+    if create:
+        ensure_account(conn, client_id)
     return conn.execute(text(
-        "select cash, notify_id from paper_accounts where client_id = :c for update"), {"c": client_id}).one()
+        "select cash, notify_id from paper_accounts where client_id = :c for update"), {"c": client_id}).first()
 
 
 def notify_account(conn, notify_id):
@@ -68,7 +69,10 @@ def reject(conn, order, notify_id, reason):
 
 def apply_fill(conn, order, price, bar_ts):
     """Isi satu order di [price]. Mengunci akun, jadi isi dari api dan worker saling bergantian."""
-    cash, notify_id = lock_account(conn, order["client_id"])
+    locked = lock_account(conn, order["client_id"], create=False)
+    if locked is None:
+        return None
+    cash, notify_id = locked
     status = conn.execute(text("select status from paper_orders where id = :id for update"),
                           {"id": order["id"]}).scalar()
     if status != "open":

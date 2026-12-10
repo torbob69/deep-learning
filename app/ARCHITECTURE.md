@@ -425,8 +425,10 @@ Event lebih tua dari 7 hari dihapus berkala; `price.updated` sudah dihapus setel
 | error | text |
 | started_at, finished_at | timestamptz |
 
-### 7.3 Tanpa login
-Versi ini **tidak memakai akun user**. Flutter membuat `client_id` (UUID) sekali dan menyimpannya di perangkat. ID ini dipakai untuk riwayat simulasi dan feedback label.
+### 7.3 Login Google (opsional)
+Login tidak wajib. Tanpa login, Flutter memakai `client_id` (UUID) di perangkat untuk riwayat simulasi, feedback label, dan akun latihan yang belum diklaim. Dengan login, client mengirim Google ID token ke `POST /auth/google`; api memverifikasi tanda tangan (JWKS Google), `iss`, `aud` (`GOOGLE_WEB_CLIENT_ID`), `exp`, `iat`, dan `email_verified`, lalu mengembalikan token sesi buatan sendiri (`secrets.token_urlsafe(32)`; hanya digest SHA-256 yang disimpan di `sessions`). Tabel baru: `users`, `auth_identities`, `sessions`, kolom `paper_accounts.user_id` (unik parsial). `paper_accounts.client_id` tetap kunci utama, jadi order, posisi, trade, dan worker tidak berubah.
+
+Klaim akun dalam satu transaksi: kunci akun milik user dulu, baru akun perangkat (urutan tetap, menghindari deadlock dengan `apply_fill`). User belum punya akun dan akun perangkat belum diklaim: diklaim (`notify_id` diganti). Selain itu dibuat akun baru `u_<32 hex>`. User sudah punya akun: dipakai, tidak pernah digabung. Sesi geser 30 hari (diperbarui paling sering sekali sejam), batas mutlak 90 hari; worker menghapus sesi kedaluwarsa tiap hari.
 
 ### 7.4 PostgreSQL sebagai antrean job dan saluran event
 
@@ -469,6 +471,10 @@ LIMIT 1;
 | POST | `/simulations` | Buat job simulasi atau backtest, kembalikan `job_id` | 6.10 |
 | GET | `/simulations/{id}` | Status, progress, dan hasil | 6.10 |
 | POST | `/feedback/label` | Tombol "label salah?" | 6.5 |
+| POST | `/auth/google` | Tukar Google ID token dengan token sesi; klaim akun latihan perangkat (`claim`) | 7.3 |
+| GET | `/auth/me` | User dan masa berlaku sesi (Bearer) | 7.3 |
+| POST | `/auth/logout`, `/auth/logout-all` | Cabut sesi ini / semua sesi (204) | 7.3 |
+| POST | `/auth/account/delete` | Body `{"confirm":"DELETE"}`; hapus akun latihan beserta order, posisi, trade, dan user (204) | 7.3 |
 | GET | `/health` | Cek server, database, waktu update berita (`last_update`) dan harga live (`last_price_update`) | — |
 
 ### WebSocket: `/ws`

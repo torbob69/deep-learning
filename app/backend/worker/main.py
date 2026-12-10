@@ -6,6 +6,7 @@ from apscheduler.triggers.cron import CronTrigger
 
 from worker.daily import fetch_news_with_fallback, run_daily
 from worker.live_prices import run_fetch_prices
+from worker.sessions import delete_stale_sessions
 from worker.simulation import start_job_thread
 
 scheduler = BlockingScheduler(timezone="America/New_York")
@@ -13,6 +14,7 @@ price_scheduler = BackgroundScheduler(timezone="America/New_York")
 # a trigger object keeps its own timezone (the container's UTC), so New York is set on it explicitly
 price_trigger = CronTrigger(day_of_week="mon-fri", hour="9-16", minute="*", second=15, timezone="America/New_York")
 daily_trigger = CronTrigger(day_of_week="mon-fri", hour=9, minute=0, timezone="America/New_York")
+sessions_trigger = CronTrigger(hour=4, minute=0, timezone="America/New_York")
 
 
 def safe(job):
@@ -38,4 +40,5 @@ if __name__ == "__main__":
     # misfire_grace_time=None: job yang terlewat saat laptop sleep tetap dijalankan begitu bangun
     scheduler.add_job(safe(run_daily), daily_trigger,
                       misfire_grace_time=None, coalesce=True)
+    scheduler.add_job(safe(delete_stale_sessions), sessions_trigger, misfire_grace_time=None, coalesce=True)
     scheduler.start()

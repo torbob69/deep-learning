@@ -12,7 +12,7 @@ from sqlalchemy import text
 from api import queries, ws
 from api.body_limit import LimitBodySize
 from db.session import engine
-from api.routers import forecast, headline, live, paper, read, simulations
+from api.routers import auth, forecast, headline, live, paper, read, simulations
 from ml import sentiment
 
 logger = logging.getLogger("volty.api")
@@ -42,6 +42,7 @@ app.include_router(forecast.router)
 app.include_router(headline.router)
 app.include_router(simulations.router)
 app.include_router(paper.router)
+app.include_router(auth.router)
 app.include_router(ws.router)
 
 
@@ -84,7 +85,7 @@ app.add_middleware(LimitBodySize, max_bytes=MAX_BODY_BYTES)
 
 # must stay the last middleware added, so it is the outermost and covers every response
 app.add_middleware(CORSMiddleware, allow_origins=cors_origins, allow_methods=["GET", "POST"],
-                   allow_headers=["Content-Type", "X-Client-Id"], allow_credentials=False)
+                   allow_headers=["Content-Type", "X-Client-Id", "Authorization"], allow_credentials=False)
 
 
 @app.get("/health")

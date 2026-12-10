@@ -7,7 +7,8 @@ from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, text
 
 from api import ratelimit
-from api.deps import get_conn
+from api.auth import paper_account_id
+from api.deps import get_conn, required_client_id
 from api.main import app
 from api.routers import paper
 from api.ws import ACCOUNT_TOKEN, load_replay, parse_subscribe, topic_of
@@ -85,6 +86,7 @@ def db(monkeypatch, clean_limiters):
             yield conn
 
     app.dependency_overrides[get_conn] = connection
+    app.dependency_overrides[paper_account_id] = required_client_id
     yield engine
     app.dependency_overrides.clear()
     with engine.begin() as conn:
@@ -113,12 +115,13 @@ def test_market_orders_fill_at_last_bar_and_keep_books(db):
     client = TestClient(app)
     account = client.get("/paper/account", headers=ALICE).json()
     assert account["cash"] == 100000 and account["equity"] == 100000 and account["pnl"] == 0
-    assert ACCOUNT_TOKEN.fullmatch(account["notify"])
+    assert account["notify"] is None
     bought = place(client, ALICE, ticker="nvda", side="buy", type="market", qty=10).json()
     assert bought["status"] == "filled" and bought["fill_price"] == 100.0
     assert bought["fill_bar_ts"].startswith("2026-12-09T14:55")
     account = client.get("/paper/account", headers=ALICE).json()
     assert account["cash"] == 99000 and account["positions"][0]["qty"] == 10
+    assert ACCOUNT_TOKEN.fullmatch(account["notify"])
     assert account["positions"][0]["avg_cost"] == 100.0
     # price moves up 5%: the position is marked to the last bar, no trade needed
     add_bar(db, utc(14, 55), 100, 106, 99, 105)

@@ -50,7 +50,7 @@ def test_preflight_rejects_unknown_origin_method_and_header(client):
     assert response.status_code == 400
     assert "access-control-allow-origin" not in response.headers
     assert preflight(client, ORIGIN, method="DELETE").status_code == 400
-    assert preflight(client, ORIGIN, headers="authorization").status_code == 400
+    assert preflight(client, ORIGIN, headers="x-other").status_code == 400
 
 
 def test_no_cors_header_for_unknown_origin(client):

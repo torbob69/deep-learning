@@ -32,6 +32,7 @@ volty membantu investor ritel Indonesia yang membeli saham AS memahami **berita*
 | F4 | Smart Stop-Loss | `POST /stoploss` (+ peluang tersentuh dari simulasi 1 saham) |
 | F5 | Simulator Portofolio | `sim_jobs` + worker + WebSocket progress |
 | — | Akun latihan uang virtual (Tahap 4 harga live): order market/limit/stop di buku catatan sendiri, dicocokkan worker dengan bar 5 menit | `/paper/*`, `worker/trading.py` |
+| — | Login Google (ID token diverifikasi backend, token sesi sendiri; akun latihan perangkat bisa diklaim). Disetujui pemilik, mengubah keputusan awal "tanpa login" | `/auth/*`, `api/auth.py` |
 | — | Backfill | sekali saat setup: harga, berita, forecast walk-forward, `kappa_fits` |
 
 ### Boleh disederhanakan kalau waktu mepet (urutan dipangkas dari atas)
@@ -40,7 +41,7 @@ volty membantu investor ritel Indonesia yang membeli saham AS memahami **berita*
 3. WebSocket → polling `GET /simulations/{id}` saja (endpoint tetap sama).
 
 ### Di luar scope
-Login/akun, notifikasi, halaman `/eval`, LoRA/fine-tune Chronos-2, tabel `models`, forecast harga, konversi rupiah, Spring Boot, Redis/Kafka. Lihat `PLAN.md` §12.
+Notifikasi, halaman `/eval`, LoRA/fine-tune Chronos-2, tabel `models`, forecast harga, konversi rupiah, Spring Boot, Redis/Kafka. Lihat `PLAN.md` §12.
 
 ---
 
@@ -58,6 +59,7 @@ Login/akun, notifikasi, halaman `/eval`, LoRA/fine-tune Chronos-2, tabel `models
 | Berita backfill | Finnhub Benzinga 2025-12-10 s/d 2026-04-28, Alpaca sejak 2026-04-29 | PLAN 4, ARCH 4.7 |
 | Harga | yfinance `auto_adjust=True`, sejak 2018. Harga live (bar 5 menit Alpaca IEX) hanya untuk tampilan, tidak masuk `prices_daily`/`vol_daily`/σ | PLAN 4, ARCH 4.1b |
 | Daftar saham | `backend/data/stocks.csv` (50 ticker, 11 sektor, alias dipisah `|`) | PLAN 4 |
+| Login | Boleh: Sign in with Google lewat ID token (tanpa authorization-code, tanpa cookie). Pemilik menyetujui perubahan ini dari keputusan awal "tanpa login" | ARCH 7.3 |
 | Arsitektur | FastAPI `api` + `worker`, PostgreSQL (data + antrean `sim_jobs` + `LISTEN/NOTIFY`), WebSocket, Docker Compose, Cloudflare Tunnel | ARCH 1 |
 
 Rumus dan pipeline harus **sama dengan eksperimen** di `experiment/chronos.ipynb` (fungsi `news_to_row_day`, `_alias_regex`, `clean_headlines`, `daily_sn`, perhitungan σ). Kalau ragu, notebook adalah acuan; salin logikanya ke `core/`, jangan menulis versi baru.
@@ -176,6 +178,19 @@ Semua respons JSON, angka persen dalam pecahan (0,025 = 2,5%), tanggal `YYYY-MM-
               "metrics": { ... },
               "actual": { "values": [ ... ], "percentile": 42.0 } } }   // "actual" hanya untuk backtest
 ```
+
+```jsonc
+// POST /auth/google   { "id_token": "<Google ID token>", "platform": "web" | "android" }   header X-Client-Id opsional
+{ "token": "<opaque>", "expires_at": "...", "user": { "id": "...", "email": "...", "name": "...", "picture": "..." },
+  "claim": "claimed" | "created" | "kept_existing" }
+// token dikirim sebagai `Authorization: Bearer <token>`. Sesi geser 30 hari, maksimal 90 hari sejak dibuat.
+// Error: 401 token google tidak valid, 403 email belum terverifikasi, 422, 429, 503 login google belum tersedia.
+// claimed = akun latihan perangkat (X-Client-Id) diambil; created = akun baru; kept_existing = akun user lama dipakai, akun perangkat tidak disentuh.
+// GET /auth/me -> { "user": {...}, "expires_at": "..." }
+// POST /auth/logout, POST /auth/logout-all, POST /auth/account/delete { "confirm": "DELETE" } -> 204 (semuanya butuh Bearer)
+// account/delete hanya untuk sesi yang dibuat <= 10 menit lalu, selain itu 403 `login ulang diperlukan untuk menghapus akun`.
+```
+`/paper/*`: dengan Bearer, akun milik user. Tanpa Bearer hanya GET untuk akun yang belum diklaim (X-Client-Id); tulis (order, cancel) atau baca akun yang sudah diklaim -> 401 `login diperlukan`.
 
 Error: `{ "detail": "pesan" }` dengan 400/404/422/429. Batas input dan rate limit: ARCH 12.
 

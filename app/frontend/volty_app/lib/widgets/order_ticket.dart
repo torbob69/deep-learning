@@ -289,11 +289,11 @@ class _OrderTicketState extends State<OrderTicket> {
       corner: 16,
       child: WDiv(
         className: selected
-            ? 'px-3.5 h-8 flex flex-row items-center justify-center rounded-[16px] border border-brand-strong bg-brand-soft'
-            : 'px-3.5 h-8 flex flex-row items-center justify-center rounded-[16px] border border-line',
+            ? 'px-3.5 h-8 flex flex-row items-center justify-center rounded-full border border-[${_hex(primary_strong)}] bg-[${_hex(primary_soft)}]'
+            : 'px-3.5 h-8 flex flex-row items-center justify-center rounded-full border border-line',
         child: WText(label,
             className: selected
-                ? 'text-meta font-medium text-brand-strong'
+                ? 'text-meta font-medium text-[${_hex(primary_strong)}]'
                 : active
                     ? 'text-meta text-ink'
                     : 'text-meta text-muted'),
@@ -315,15 +315,15 @@ class _OrderTicketState extends State<OrderTicket> {
         child: WDiv(
           className: selected
               ? (buy
-                  ? 'w-full h-10 flex flex-row items-center justify-center rounded-[10px] border border-gain-text bg-gain'
-                  : 'w-full h-10 flex flex-row items-center justify-center rounded-[10px] border border-loss-text bg-loss')
-              : 'w-full h-10 flex flex-row items-center justify-center rounded-[10px] border border-transparent',
+                  ? 'w-full h-10 flex flex-row items-center justify-center rounded border border-[${_hex(gain_text)}] bg-gain'
+                  : 'w-full h-10 flex flex-row items-center justify-center rounded border border-[${_hex(loss_text)}] bg-loss')
+              : 'w-full h-10 flex flex-row items-center justify-center rounded border border-transparent',
           child: WText(label,
               className: selected
                   ? 'text-body font-medium text-ink'
                   : buy
-                      ? 'text-body font-normal text-gain-text'
-                      : 'text-body font-normal text-loss-text'),
+                      ? 'text-body font-normal text-[${_hex(gain_text)}]'
+                      : 'text-body font-normal text-[${_hex(loss_text)}]'),
         ),
       ),
     );
@@ -523,8 +523,8 @@ class _OrderTicketState extends State<OrderTicket> {
           child: WDiv(className: 'flex flex-col items-center gap-3 py-2', children: [
             WDiv(
               className: placed_ok
-                  ? 'w-14 h-14 flex flex-row items-center justify-center rounded-[28px] border border-gain-text bg-gain'
-                  : 'w-14 h-14 flex flex-row items-center justify-center rounded-[28px] border border-line bg-raised',
+                  ? 'w-14 h-14 flex flex-row items-center justify-center rounded-full border border-[${_hex(gain_text)}] bg-gain'
+                  : 'w-14 h-14 flex flex-row items-center justify-center rounded-full border border-line bg-raised',
               child: Icon(placed_ok ? Icons.check : Icons.error_outline, color: placed_ok ? gain_text : muted, size: 28),
             ),
             WText(message ?? '', className: 'text-body font-medium text-ink text-center'),
@@ -540,6 +540,10 @@ class _OrderTicketState extends State<OrderTicket> {
             child: const Text('View portfolio')),
       ];
 }
+
+// Wind hanya mengenal nama warna tanpa tanda hubung (`border-brand-strong` jatuh ke abu-abu bawaan) dan tidak
+// mengenal `rounded-[..]`, jadi warna seperti itu ditulis sebagai hex.
+String _hex(Color color) => '#${(color.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}';
 
 /// Tiket order dalam lembar bawah (HP) atau dialog (layar lebar), supaya bisa dibuka dari halaman mana pun.
 Future<void> show_order_ticket(BuildContext context,
@@ -557,7 +561,7 @@ Future<void> show_order_ticket(BuildContext context,
             child: SingleChildScrollView(
                 child: OrderTicket(ticker: ticker, draft: draft, on_done: on_done, on_close: () => Navigator.pop(sheet)))),
       ]);
-  final barrier = Colors.black.withValues(alpha: 0.6);
+  final barrier = Colors.black.withValues(alpha: 0.35);
 
   if (MediaQuery.sizeOf(context).width < 700) {
     return show_glass_sheet(
@@ -570,7 +574,7 @@ Future<void> show_order_ticket(BuildContext context,
           child: SafeArea(
             top: false,
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 4, children: [
-              Center(child: WDiv(className: 'w-10 h-1 rounded-[2px] bg-line')),
+              Center(child: WDiv(className: 'w-10 h-1 rounded-full bg-line')),
               Flexible(child: content(sheet)),
             ]),
           ),
@@ -578,17 +582,9 @@ Future<void> show_order_ticket(BuildContext context,
       ),
     );
   }
-  return showDialog<void>(
-    context: context,
-    barrierColor: barrier,
-    builder: (dialog) => Dialog(
-      backgroundColor: Colors.transparent,
-      surfaceTintColor: Colors.transparent,
-      elevation: 0,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 480),
-        child: GlassSurface(child: WDiv(className: 'p-5', child: content(dialog))),
-      ),
-    ),
+  return show_glass_dialog(
+    context,
+    barrier_color: barrier,
+    builder: (dialog) => WDiv(className: 'p-5', child: content(dialog)),
   );
 }

@@ -819,3 +819,10 @@
 - `run_daily` kini `daily_trigger` Senin-Jumat 09:00 America/New_York (`worker/main.py`) + tes DST; worker sudah di-rebuild.
 - Files changed: `lib/widgets/glass.dart`, `lib/main.dart`, `lib/widgets/order_ticket.dart`, `backend/worker/main.py`, `backend/tests/test_paper.py`.
 - Belum: bar harga 9 Des 12:00-16:00 NY kemungkinan hilang (bug lama), cek backfill; build ulang web Flutter oleh pemilik.
+
+## 2026-12-10: Blur wizard desktop dan wordmark opsi C
+- Akar masalah blur desktop: `showDialog` memudar dialog lewat opacity CSS pada pembungkus elemen blur; pembungkus ber-opacity < 1 membuat `backdrop-filter` tidak melihat halaman (backdrop root). Perbaikan: `show_glass_dialog` di `lib/widgets/glass.dart` (buka dengan scale saja, elemen blur memudar sendiri), barrier jadi black 0.35 (juga di HP). Chip dan segmen Buy/Sell memakai nama kelas yang tidak bisa diparse wind_kit (warna ber-tanda hubung, `rounded-[..]`); diganti hex dan kelas radius. Diverifikasi dengan screenshot Playwright desktop 1440x900 dan 1024x700 serta HP.
+- Wordmark sidebar diganti ke opsi C (Light): weight 380, opsz 32, tracking -3,0% (`wordmark_style` di `lib/theme.dart`, DESIGN.md diperbarui).
+- 403 WebSocket di log api: berasal dari browser otomatis agen (origin selain `http://localhost:3000`); `localhost:3000` diterima. Tidak ada perubahan kode.
+- Files changed: `lib/widgets/{glass,order_ticket,progressive_blur_web,progressive_blur_native}.dart`, `lib/theme.dart`, `lib/main.dart`, `test/glass_test.dart`, `DESIGN.md`. 174 tes Flutter lolos.
+- Belum: commit/push (terakhir di origin/torbob = 070dec7), cek tampilan HP asli, backfill bar harga 9 Des 12:00-16:00 NY.

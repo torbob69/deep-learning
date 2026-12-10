@@ -8,9 +8,12 @@ import 'progressive_blur.dart';
 /// Permukaan kaca untuk menu dan popup yang muncul di atas halaman: isi tembus pandang dengan blur
 /// di belakangnya, supaya grafik di bawahnya tetap terasa. Sama dengan popup berita harian.
 class GlassSurface extends StatelessWidget {
-  const GlassSurface({super.key, required this.child, this.corners});
+  const GlassSurface({super.key, required this.child, this.corners, this.fade});
 
   final Widget child;
+
+  /// Memudarkan kaca tanpa menghilangkan blurnya, lihat [GlassBlur].
+  final Animation<double>? fade;
 
   /// Sudut permukaan; standarnya membulat di semua sisi (laci bawah hanya membulat di atas).
   final BorderRadius? corners;
@@ -20,6 +23,7 @@ class GlassSurface extends StatelessWidget {
     final shape_corners = corners ?? BorderRadius.circular(radius);
     return GlassBlur(
       corners: shape_corners,
+      fade: fade,
       child: Material(
         color: surface.withValues(alpha: 0.62),
         clipBehavior: Clip.antiAlias,
@@ -52,6 +56,36 @@ Future<void> show_glass_sheet(BuildContext context, {required WidgetBuilder buil
     ),
     transitionBuilder: (sheet, animation, secondary_animation, child) => SlideTransition(
       position: Tween(begin: const Offset(0, 1), end: Offset.zero)
+          .animate(CurvedAnimation(parent: animation, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic)),
+      child: child,
+    ),
+  );
+}
+
+/// Dialog berkaca untuk layar lebar. Dialog bawaan memudar masuk dengan opacity di atas seluruh isinya, dan di web
+/// itu membuat `backdrop-filter` tidak melihat halaman, jadi dialog ini hanya membesar sedikit sementara kacanya
+/// dipudarkan oleh [GlassSurface] sendiri.
+Future<void> show_glass_dialog(BuildContext context,
+    {required WidgetBuilder builder, Color? barrier_color, double max_width = 480}) {
+  return showGeneralDialog<void>(
+    context: context,
+    barrierDismissible: true,
+    barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+    barrierColor: barrier_color ?? Colors.black26,
+    transitionDuration: const Duration(milliseconds: 200),
+    pageBuilder: (dialog, animation, secondary_animation) => SafeArea(
+      child: Padding(
+        padding: MediaQuery.viewInsetsOf(dialog) + const EdgeInsets.symmetric(horizontal: 40, vertical: 24),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: max_width),
+            child: GlassSurface(fade: animation, child: builder(dialog)),
+          ),
+        ),
+      ),
+    ),
+    transitionBuilder: (dialog, animation, secondary_animation, child) => ScaleTransition(
+      scale: Tween(begin: 0.96, end: 1.0)
           .animate(CurvedAnimation(parent: animation, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic)),
       child: child,
     ),

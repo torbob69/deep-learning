@@ -109,4 +109,31 @@ void main() {
     expect(find.byType(GlassSurface), findsNothing);
     expect(chosen, 'Ascending');
   });
+
+  testWidgets('dialog berkaca: terbuka tanpa memudarkan blurnya, Esc dan ketukan di luar menutup', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(1440, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(wind_app(
+        home: Scaffold(
+            body: Builder(
+                builder: (context) => TextButton(
+                    onPressed: () => show_glass_dialog(context, builder: (dialog) => const Text('Inside')),
+                    child: const Text('Open'))))));
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+    expect(find.byType(GlassSurface), findsOneWidget);
+    expect(find.text('Inside'), findsOneWidget);
+    // di web opacity di atas elemen blur mematikan backdrop-filter, jadi hanya GlassBlur sendiri yang memudar
+    final glass_box = find.byType(GlassSurface);
+    expect(find.ancestor(of: glass_box, matching: find.byType(FadeTransition)), findsNothing);
+    expect(tester.getSize(glass_box).width, lessThanOrEqualTo(480));
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.text('Inside'), findsNothing);
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+    expect(find.text('Inside'), findsNothing);
+  });
 }

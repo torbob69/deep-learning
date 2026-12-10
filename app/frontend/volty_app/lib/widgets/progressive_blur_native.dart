@@ -30,14 +30,20 @@ class ProgressiveBlur extends StatelessWidget {
 
 /// Kaca untuk lapisan yang muncul di atas halaman (laci, menu, popup).
 class GlassBlur extends StatelessWidget {
-  const GlassBlur({super.key, required this.corners, required this.child, this.sigma = 18});
+  const GlassBlur({super.key, required this.corners, required this.child, this.sigma = 18, this.fade});
 
   final BorderRadius corners;
   final double sigma;
   final Widget child;
+  final Animation<double>? fade;
 
   @override
-  Widget build(BuildContext context) => ClipRRect(
-      borderRadius: corners,
-      child: BackdropFilter(filter: ImageFilter.blur(sigmaX: sigma, sigmaY: sigma), child: child));
+  Widget build(BuildContext context) {
+    final glass = ClipRRect(
+        borderRadius: corners,
+        child: BackdropFilter(filter: ImageFilter.blur(sigmaX: sigma, sigmaY: sigma), child: child));
+    final opacity = fade;
+    if (opacity == null) return glass;
+    return FadeTransition(opacity: opacity, child: glass);
+  }
 }

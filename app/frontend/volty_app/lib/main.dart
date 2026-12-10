@@ -200,7 +200,7 @@ class Shell extends StatelessWidget {
                               className: 'flex flex-row items-center gap-2.5 axis-max',
                               children: [
                                 const AppMark(),
-                                // wordmark: Inter Display cut (opsz 32), weight 560, tracking -4.5%; the bottom padding
+                                // wordmark: Inter Display cut (opsz 32), weight 380, tracking -3.0%; the bottom padding
                                 // lifts it so the x-height is centred on the mark
                                 const Flexible(
                                   child: Padding(

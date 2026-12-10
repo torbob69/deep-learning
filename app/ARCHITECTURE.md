@@ -450,6 +450,8 @@ LIMIT 1;
 |---|---|---|---|
 | GET | `/stocks` | Daftar saham dan sektornya | 4 |
 | GET | `/news/today?sector=&ticker=` | Headline terbaru (hari sentimen yang sedang berjalan), dengan skor dan waktu update terakhir | 6.4 |
+| GET | `/news/days` | Semua hari sentimen yang punya berita yang bisa ditampilkan (relevan, berskor, bukan duplikat) beserta jumlah headline, terbaru dulu; dipakai kalender halaman News. `/news/today?day=` mengembalikan sampai 1500 baris pasangan headline-ticker | 6.4 |
+| GET | `/news/search?q=&page=&page_size=` | Cari di seluruh headline yang bisa ditampilkan: judul memuat q, atau terhubung ke ticker dengan simbol q, atau ke saham yang nama perusahaannya memuat q. q 2-100 karakter, page_size maks 50, terbaru dulu, `{query,total,page,page_size,items}` | 6.4 |
 | GET | `/stocks/live-sentiment` | S_live dan N_live semua saham (8 jam terakhir) | 6.4 |
 | GET | `/sectors/today` | Sentimen per sektor, saham paling banyak diberitakan | 6.5 |
 | GET | `/stocks/{ticker}` | Ringkasan: harga terakhir (`price`, close harian), `live` (bar IEX terakhir, terpisah dari `price`), sentimen, meter volatilitas | 6.4, 6.7 |

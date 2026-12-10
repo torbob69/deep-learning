@@ -5,7 +5,6 @@ import 'data/api.dart';
 import 'features/headline_check.dart';
 import 'features/home.dart';
 import 'features/learn.dart';
-import 'features/movers.dart';
 import 'features/news.dart';
 import 'features/sectors.dart';
 import 'features/simulator.dart';
@@ -29,10 +28,9 @@ Future<void> main() async {
 
 const destinations = [
   ('/', 'Home'),
-  ('/news', 'News'),
   ('/stocks', 'Markets'),
+  ('/news', 'News'),
   ('/sectors', 'Sectors'),
-  ('/movers', 'Movers'),
   ('/watchlist', 'Watchlist'),
   ('/simulator', 'Simulator'),
   ('/check', 'Check'),
@@ -43,7 +41,7 @@ const destinations = [
 final _searching = ValueNotifier(false);
 
 // menu yang muat di bar bawah HP; sisanya lewat laci "More"
-const _phone_tabs = [0, 2, 5, 6];
+const _phone_tabs = [0, 1, 4, 5];
 
 class VoltyApp extends StatelessWidget {
   const VoltyApp({super.key, this.initial_route});
@@ -54,15 +52,15 @@ class VoltyApp extends StatelessWidget {
     final name = settings.name ?? '/';
     final detail = RegExp(r'^/stocks/([A-Za-z][A-Za-z.\-]{0,9})$').firstMatch(name);
     final (int tab, Widget page) = switch (name) {
-      _ when detail != null => (2, StockDetailPage(detail.group(1)!.toUpperCase())),
-      '/news' => (1, const NewsPage()),
-      '/stocks' => (2, const StocksPage()),
+      _ when detail != null => (1, StockDetailPage(detail.group(1)!.toUpperCase())),
+      // Movers sudah digabung ke Markets
+      '/stocks' || '/movers' => (1, const StocksPage()),
+      '/news' => (2, const NewsPage()),
       '/sectors' => (3, const SectorsPage()),
-      '/movers' => (4, const MoversPage()),
-      '/watchlist' => (5, const WatchlistPage()),
-      '/simulator' => (6, SimulatorPage(initial_holdings: settings.arguments as List<(String, double)>?)),
-      '/check' => (7, const HeadlineCheckPage()),
-      '/learn' => (8, const LearnPage()),
+      '/watchlist' => (4, const WatchlistPage()),
+      '/simulator' => (5, SimulatorPage(initial_holdings: settings.arguments as List<(String, double)>?)),
+      '/check' => (6, const HeadlineCheckPage()),
+      '/learn' => (7, const LearnPage()),
       // /practice lama dan alamat tak dikenal membuka Beranda
       _ => (0, const HomePage()),
     };
@@ -100,14 +98,14 @@ class Shell extends StatelessWidget {
     Navigator.pushNamedAndRemoveUntil(context, destinations[index].$1, (_) => false);
   }
 
-  void back(BuildContext context) => Navigator.canPop(context) ? Navigator.pop(context) : go(context, 2);
+  void back(BuildContext context) => Navigator.canPop(context) ? Navigator.pop(context) : go(context, 1);
 
   @override
   Widget build(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
     final phone = width < 700;
     // Simulator di HP: adegan memenuhi layar tanpa jarak tepi dan diteruskan sampai di belakang bar
-    final immersive = phone && tab == 6;
+    final immersive = phone && tab == 5;
 
     // pita harga mengambang sebagai kaca; isi halaman menggulir di belakangnya
     final body = Stack(children: [
@@ -122,7 +120,7 @@ class Shell extends StatelessWidget {
                       EdgeInsets.only(top: ticker_height, bottom: phone ? MediaQuery.paddingOf(context).bottom : 0),
               child: Center(
                 // dashboard memakai seluruh lebar, halaman lain dibatasi supaya enak dibaca
-                child: ConstrainedBox(constraints: BoxConstraints(maxWidth: tab <= 1 ? 1400 : 1160), child: child),
+                child: ConstrainedBox(constraints: BoxConstraints(maxWidth: tab == 0 ? 1400 : 1160), child: child),
               ),
             ),
           ),

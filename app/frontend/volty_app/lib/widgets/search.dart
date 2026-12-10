@@ -19,6 +19,9 @@ class SearchHit {
   final String? ticker;
 }
 
+/// Movers sudah digabung ke Markets, jadi mencari "movers" menemukan Markets.
+const page_aliases = {'Home': 'portfolio', 'Markets': 'movers gainers losers'};
+
 /// Halaman dulu, lalu saham, lalu berita. Kosong = semua halaman.
 List<SearchHit> search_hits(
   String query, {
@@ -29,7 +32,7 @@ List<SearchHit> search_hits(
   final needle = query.trim().toLowerCase();
   final hits = <SearchHit>[
     for (final (route, label) in pages)
-      if (label.toLowerCase().contains(needle)) SearchHit('Menu', label, 'Open page', route: route),
+      if ('${label.toLowerCase()} ${page_aliases[label] ?? ''}'.contains(needle)) SearchHit('Menu', label, 'Open page', route: route),
   ];
   if (needle.isEmpty) return hits;
 

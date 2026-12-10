@@ -5,7 +5,7 @@ from sqlalchemy import text
 from ml.chronos import CONFIG
 
 LIVE_HOURS = 8
-NEWS_LIMIT = 300
+NEWS_LIMIT = 1500
 
 
 def stock_exists(conn, ticker):
@@ -90,6 +90,58 @@ def news_rows(conn, day, sector, ticker):
         params["ticker"] = ticker
     sql += " order by h.published_at desc, h.id desc, hs.ticker limit :limit"
     return conn.execute(text(sql), params).all()
+
+
+def like_pattern(q):
+    escaped = q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    return "%" + escaped + "%"
+
+
+SEARCH_MATCH = """
+    from headlines h
+    join headline_stocks hs on hs.headline_id = h.id and hs.is_relevant
+    join stocks st on st.ticker = hs.ticker
+    join headline_scores s on s.headline_id = h.id
+    where not h.is_duplicate
+      and (h.title ilike :pattern escape '\\'
+           or upper(st.ticker) = upper(:q)
+           or st.name ilike :pattern escape '\\')
+"""
+
+
+def search_news(conn, q, limit, offset):
+    """Seluruh database, bukan satu hari. Mengembalikan (jumlah berita unik, baris berita satu halaman)."""
+    params = {"q": q, "pattern": like_pattern(q), "limit": limit, "offset": offset}
+    total = conn.execute(text("select count(distinct h.id) " + SEARCH_MATCH), params).scalar()
+    rows = conn.execute(text("""
+        with page as (
+            select h.id, h.published_at
+            """ + SEARCH_MATCH + """
+            group by h.id, h.published_at
+            order by h.published_at desc, h.id desc
+            limit :limit offset :offset)
+        select h.id, h.title, h.url, h.source, h.published_at, hs2.ticker,
+               s.label, s.score, s.confidence, h.sentiment_day
+        from page p
+        join headlines h on h.id = p.id
+        join headline_stocks hs2 on hs2.headline_id = h.id and hs2.is_relevant
+        join headline_scores s on s.headline_id = h.id
+        order by p.published_at desc, p.id desc, hs2.ticker
+    """), params).all()
+    return total, rows
+
+
+def news_days(conn):
+    return conn.execute(text("""
+        select h.sentiment_day, count(distinct h.id)
+        from headlines h
+        join headline_stocks hs on hs.headline_id = h.id and hs.is_relevant
+        join stocks st on st.ticker = hs.ticker
+        join headline_scores s on s.headline_id = h.id
+        where not h.is_duplicate
+        group by h.sentiment_day
+        order by h.sentiment_day desc
+    """)).all()
 
 
 def live_rows(conn, since):

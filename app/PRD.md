@@ -130,6 +130,12 @@ Semua respons JSON, angka persen dalam pecahan (0,025 = 2,5%), tanggal `YYYY-MM-
                "published_at": "2026-12-02T20:00:00Z", "label": "positive", "score": 0.5,
                "confidence": 0.8, "tickers": ["NVDA"] } ] }
 
+// GET /news/days   (kalender halaman News; satu entri per hari sentimen yang punya berita)
+{ "days": [ { "day": "2026-12-09", "count": 109 }, { "day": "2026-12-08", "count": 67 } ] }
+
+// GET /news/search?q=nvda&page=1&page_size=20   (cari berita di seluruh database; item sama seperti /news/today ditambah sentiment_day)
+{ "query": "nvda", "total": 1552, "page": 1, "page_size": 20, "items": [ { "id": 7, "title": "...", "tickers": ["NVDA"], "sentiment_day": "2026-12-10" } ] }
+
 // GET /stocks/NVDA/range?h=5&level=0.8
 { "ticker": "NVDA", "as_of_day": "2026-12-04", "p0": 185.0, "p0_day": "2026-12-03", "h": 5, "level": 0.8,
   "kappa": 1.21, "sigma_h": 0.0559, "low": 172.2, "high": 198.7, "low_accuracy": false }

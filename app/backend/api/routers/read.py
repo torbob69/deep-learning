@@ -55,6 +55,31 @@ def news_today(sector: Optional[str] = Query(default=None, pattern=SECTOR_PATTER
     return {"sentiment_day": day, "updated_at": queries.last_fetch_time(conn), "items": items}
 
 
+@router.get("/news/search")
+def news_search(q: str = Query(max_length=200), page: int = Query(default=1, ge=1, le=100000),
+                page_size: int = Query(default=20, ge=1, le=50), conn=Depends(get_conn)):
+    q = q.strip()
+    if not 2 <= len(q) <= 100:
+        raise HTTPException(status_code=422, detail="kata kunci harus 2 sampai 100 karakter")
+    total, rows = queries.search_news(conn, q, page_size, (page - 1) * page_size)
+    items = []
+    by_id = {}
+    for row in rows:
+        if row[0] not in by_id:
+            item = {"id": row[0], "title": row[1], "url": row[2], "source": row[3],
+                    "published_at": row[4], "label": row[6], "score": row[7],
+                    "confidence": row[8], "sentiment_day": row[9], "tickers": []}
+            by_id[row[0]] = item
+            items.append(item)
+        by_id[row[0]]["tickers"].append(row[5])
+    return {"query": q, "total": total, "page": page, "page_size": page_size, "items": items}
+
+
+@router.get("/news/days")
+def news_days(conn=Depends(get_conn)):
+    return {"days": [{"day": day, "count": count} for day, count in queries.news_days(conn)]}
+
+
 @router.get("/stocks/live-sentiment")
 def live_sentiment(conn=Depends(get_conn)):
     now = utc_now()

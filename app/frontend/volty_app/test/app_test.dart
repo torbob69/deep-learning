@@ -49,6 +49,13 @@ Object respond(String path, Map<String, String> query) {
     ];
   }
   if (path == '/news/today') return news;
+  if (path == '/news/days') {
+    return {
+      'days': [
+        {'day': '2026-12-07', 'count': 1}
+      ]
+    };
+  }
   if (path == '/paper/account') {
     return {
       'cash': 99000.0, 'initial_cash': 100000.0, 'equity': 100040.0, 'pnl': 40.0, 'realized_pnl': 0.0,
@@ -212,7 +219,7 @@ void main() {
     tester.view.physicalSize = const Size(360, 800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    for (final route in ['/', '/news', '/stocks', '/stocks/NVDA', '/learn']) {
+    for (final route in ['/', '/stocks', '/stocks/NVDA', '/learn']) {
       await tester.pumpWidget(VoltyApp(initial_route: route));
       await settle(tester);
       expect(find.byType(AppBar), findsNothing);
@@ -235,13 +242,52 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final corners = <Offset>[];
-    for (final (route, title) in [('/movers', 'Movers'), ('/simulator', 'Simulator')]) {
+    for (final (route, title) in [('/sectors', 'Sectors'), ('/simulator', 'Simulator')]) {
       await tester.pumpWidget(VoltyApp(key: ValueKey(route), initial_route: route));
       await settle(tester);
       corners.add(tester.getTopLeft(find.text(title).first));
     }
     expect(corners[1], corners[0]);
     await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('menu: tanpa Movers; /news halaman sendiri; tab HP dan isi laci More', (tester) async {
+    expect([for (final page in destinations) page.$2],
+        ['Home', 'Markets', 'News', 'Sectors', 'Watchlist', 'Simulator', 'Check', 'Learn']);
+    expect(search_hits('news', pages: destinations, stocks: const [], news: const []).single.route, '/news');
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const VoltyApp(initial_route: '/news'));
+    await settle(tester);
+    expect(find.text('Total portfolio'), findsNothing);
+    expect(find.text('Sector sentiment'), findsOneWidget);
+    expect(find.text('Market, past month'), findsNothing);
+    for (final name in ['Home', 'Markets', 'Watchlist', 'Simulator', 'More']) {
+      expect(find.byTooltip(name), findsOneWidget);
+    }
+    expect(find.byTooltip('News'), findsNothing);
+    await tester.tap(find.byTooltip('More'));
+    await settle(tester);
+    for (final name in ['News', 'Sectors', 'Check', 'Learn']) {
+      expect(find.widgetWithText(ListTile, name), findsOneWidget);
+    }
+    expect(find.widgetWithText(ListTile, 'Movers'), findsNothing);
+    expect(find.widgetWithText(ListTile, 'Home'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 60));
+  });
+
+  testWidgets('/movers membuka Markets dengan tab Markets aktif', (tester) async {
+    tester.view.physicalSize = const Size(1280, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const VoltyApp(initial_route: '/movers'));
+    await settle(tester);
+    expect(tester.widget<Shell>(find.byType(Shell)).tab, 1);
+    expect(find.text('Total portfolio'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 60));
   });
 
   testWidgets('News: judul sektor tidak bergeser saat sektor dipilih', (tester) async {
@@ -252,6 +298,8 @@ void main() {
       await tester.pumpWidget(const VoltyApp(initial_route: '/news'));
       await settle(tester);
       final title = find.text('Sector sentiment');
+      await Scrollable.ensureVisible(tester.element(title), alignment: 0.3);
+      await tester.pump();
       final before = tester.getTopLeft(title).dy;
       final tiles_before = tester.getTopLeft(find.byType(SectorHeatmap)).dy;
       await tester.tap(find.descendant(of: find.byType(SectorHeatmap), matching: find.byType(Tooltip)).first);
@@ -387,7 +435,7 @@ void main() {
     List<SearchHit> find_hits(String query) =>
         search_hits(query, pages: destinations, stocks: stocks, news: news['items'] as List);
     expect(find_hits('').map((hit) => hit.group).toSet(), {'Menu'});
-    expect(find_hits('movers').single.route, '/movers');
+    expect(find_hits('movers').single.route, '/stocks');
     final amazon = find_hits('amazon');
     expect(amazon.map((hit) => hit.group), ['Stocks', 'News today']);
     expect(amazon.first.route, '/stocks/AMZN');
@@ -458,7 +506,7 @@ void main() {
     await settle(tester);
     expect(price_requests, 3);
 
-    await tester.tap(find.text('Movers').first);
+    await tester.tap(find.text('Sectors').first);
     await tester.pump();
     // halaman baru boleh memuat; yang tidak boleh berkerangka lagi adalah pita harganya
     expect(find.descendant(of: find.byType(TickerTape), matching: find.byType(Skeleton)), findsNothing);

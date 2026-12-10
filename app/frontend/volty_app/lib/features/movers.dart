@@ -12,45 +12,38 @@ import '../widgets/skeleton.dart';
 const _count = 10;
 
 /// Papan peringkat: naik, turun, paling volatil, paling tenang.
-class MoversPage extends StatefulWidget {
-  const MoversPage({super.key});
+class MoversBoards extends StatefulWidget {
+  const MoversBoards({super.key});
 
   @override
-  State<MoversPage> createState() => _MoversPageState();
+  State<MoversBoards> createState() => _MoversBoardsState();
 }
 
-class _MoversPageState extends State<MoversPage> {
+class _MoversBoardsState extends State<MoversBoards> {
   var losers = false;
   var calmest = false;
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: 16,
-      children: [
-        const PageTitle('Movers'),
-        LayoutBuilder(
-          builder: (context, constraints) {
-            if (constraints.maxWidth < 900) {
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: 24,
-                children: [price_board(), volatility_board()],
-              );
-            }
-            // tabel harga lebih lebar karena kolomnya lebih banyak
-            return Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 32,
-              children: [
-                Expanded(flex: 3, child: price_board()),
-                Expanded(flex: 2, child: volatility_board()),
-              ],
-            );
-          },
-        ),
-      ],
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < 900) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 24,
+            children: [price_board(), volatility_board()],
+          );
+        }
+        // tabel harga lebih lebar karena kolomnya lebih banyak
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 32,
+          children: [
+            Expanded(flex: 3, child: price_board()),
+            Expanded(flex: 2, child: volatility_board()),
+          ],
+        );
+      },
     );
   }
 

@@ -16,10 +16,11 @@ import '../widgets/order_ticket.dart';
 import '../widgets/market.dart';
 import '../widgets/price_chart.dart';
 import '../widgets/skeleton.dart';
+import '../widgets/trading.dart';
 
 const horizons = {1: '1 day', 5: '1 week', 10: '2 weeks', 21: '1 month', 63: '3 months'};
 const profile_labels = {'conservative': 'Conservative', 'moderate': 'Moderate', 'aggressive': 'Aggressive'};
-const side_tabs = ['News', 'Price range', 'Stop-loss', 'Trade'];
+const side_tabs = ['News', 'Price range', 'Stop-loss'];
 // rentang di chart ikut menentukan horizon forecast (hari bursa)
 const preset_horizons = {'1D': 1, '1W': 5, '1M': 21, '3M': 63};
 
@@ -45,8 +46,9 @@ class _StockDetailPageState extends State<StockDetailPage> {
   var level = 0.8;
   // grafik 5 menit live (1D) atau lilin harian; kedua sumber tidak dicampur dalam satu garis
   var intraday = true;
-  // isian tiket order dari saran stop-loss; objek baru tiap kali supaya tiket mengisi ulang
-  OrderDraft? order_draft;
+  late final trading = TradingController(widget.ticker);
+  // bar Buy/Sell menempel di atas bar bawah HP; di layar lebar tombolnya ada di judul
+  final bar = OverlayPortalController();
   var daily_preset = '3M';
 
   late Future<List<Candle>> candles = load_candles();
@@ -73,6 +75,7 @@ class _StockDetailPageState extends State<StockDetailPage> {
   @override
   void dispose() {
     subscription?.cancel();
+    trading.dispose();
     super.dispose();
   }
 
@@ -126,17 +129,69 @@ class _StockDetailPageState extends State<StockDetailPage> {
         ranges = load_ranges();
       });
 
-  @override
-  Widget build(BuildContext context) {
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 20, children: [
-      _hero(context),
-      Loader<dynamic>(
-          refresh: refresh,
-          load: load_info,
-          builder: (context, info) => _body(context, info),
-          skeleton: Skeleton.block(420)),
+  void open_ticket({String side = 'buy', String type = 'market', double? price, int? qty}) =>
+      show_order_ticket(context, ticker: widget.ticker, side: side, type: type, price: price, qty: qty, on_done: trading.load);
+
+  Widget _trade_buttons() => TradeButtons(
+      controller: trading,
+      ticker: widget.ticker,
+      on_buy: open_ticket,
+      on_sell: () => open_ticket(side: 'sell', qty: 1));
+
+  /// Overlay supaya bar menempel saat halaman menggulir; ia ikut tertutup tiket dan halaman lain di atasnya.
+  void _sync_bar() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final phone = MediaQuery.sizeOf(context).width < 700;
+      if (phone && !bar.isShowing) bar.show();
+      if (!phone && bar.isShowing) bar.hide();
+    });
+  }
+
+  Widget _sticky_bar(BuildContext context) {
+    // di HP, padding bawah halaman adalah tinggi bar navigasi termasuk 48px area pudarnya
+    final above_icons = (MediaQuery.paddingOf(context).bottom - 48).clamp(0.0, 400.0);
+    return Stack(children: [
+      Positioned(
+        left: 0,
+        right: 0,
+        bottom: above_icons,
+        child: Material(
+          color: background,
+          child: Padding(padding: const EdgeInsets.fromLTRB(16, 10, 16, 10), child: _trade_buttons()),
+        ),
+      ),
     ]);
   }
+
+  @override
+  Widget build(BuildContext context) {
+    final phone = MediaQuery.sizeOf(context).width < 700;
+    _sync_bar();
+    return OverlayPortal(
+      controller: bar,
+      overlayChildBuilder: _sticky_bar,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 20, children: [
+        _hero(context),
+        Loader<dynamic>(
+            refresh: refresh,
+            load: load_info,
+            builder: (context, info) => _body(context, info),
+            skeleton: Skeleton.block(420)),
+        if (phone) const SizedBox(height: 72),
+      ]),
+    );
+  }
+
+  /// Posisi dan order yang menunggu untuk saham ini; kosong kalau tidak ada.
+  List<Widget> _trading_blocks() => [
+        PositionCard(
+            controller: trading,
+            ticker: widget.ticker,
+            on_sell: () => open_ticket(side: 'sell', qty: 1),
+            on_sell_all: () => open_ticket(side: 'sell', qty: trading.held)),
+        OpenOrders(controller: trading),
+      ];
 
   /// Lebar: grafik di kiri, panel bertab di kanan. Sempit: ditumpuk, grafik lebih dulu.
   Widget _body(BuildContext context, dynamic info) {
@@ -150,12 +205,15 @@ class _StockDetailPageState extends State<StockDetailPage> {
                 height: wide ? 380 : 280,
                 on_remove: (name) => setState(() => compared = [...compared]..remove(name))));
     // membandingkan: satu panel selebar halaman, tanpa panel bertab
-    if (compared.isNotEmpty) return chart;
+    if (compared.isNotEmpty) {
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 20, children: [..._trading_blocks(), chart]);
+    }
     final side = KeyedSubtree(key: side_key, child: _side(context, info, wide));
     final sentiment = _sentiment(context);
     final volatility = _volatility(context, info['volatility'] as Map<String, dynamic>?);
     if (!wide) {
       return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 32, children: [
+        ..._trading_blocks(),
         chart,
         side,
         sentiment,
@@ -171,7 +229,10 @@ class _StockDetailPageState extends State<StockDetailPage> {
             volatility,
           ]),
         ),
-        SizedBox(width: constraints.maxWidth >= 940 ? 360 : 280, child: side),
+        SizedBox(
+          width: constraints.maxWidth >= 940 ? 360 : 280,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 24, children: [..._trading_blocks(), side]),
+        ),
       ]),
     );
   }
@@ -229,14 +290,12 @@ class _StockDetailPageState extends State<StockDetailPage> {
     Widget content(int index) => switch (index) {
           0 => _news(wide),
           1 => _range_tab(context),
-          2 => _StoplossPanel(widget.ticker, info['sentiment'] as Map<String, dynamic>?, on_stop_order: (price) {
-              setState(() {
-                order_draft = OrderDraft(side: 'sell', type: 'stop', price: price);
-                tab = 3;
-                visited.add(3);
-              });
-            }),
-          _ => OrderTicket(ticker: widget.ticker, draft: order_draft),
+          _ => ListenableBuilder(
+              listenable: trading,
+              builder: (context, _) => _StoplossPanel(widget.ticker, info['sentiment'] as Map<String, dynamic>?,
+                  held: trading.held,
+                  on_stop_order: (price) => open_ticket(side: 'sell', type: 'stop', price: price, qty: trading.held)),
+            ),
         };
     return Material(
       type: MaterialType.transparency,
@@ -410,7 +469,8 @@ class _StockDetailPageState extends State<StockDetailPage> {
             WatchStar(widget.ticker, size: 26),
             ?TitleActions.of(context)?.search,
           ]),
-          Wrap(spacing: 8, runSpacing: 4, children: [
+          Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.start, children: [
+            if (MediaQuery.sizeOf(context).width >= 700) SizedBox(width: 260, child: _trade_buttons()),
             OutlinedButton.icon(
                 onPressed: choose_compare,
                 icon: const Icon(Icons.compare_arrows, size: 18),
@@ -517,12 +577,13 @@ class _StockDetailPageState extends State<StockDetailPage> {
 }
 
 class _StoplossPanel extends StatefulWidget {
-  const _StoplossPanel(this.ticker, this.sentiment, {this.on_stop_order});
+  const _StoplossPanel(this.ticker, this.sentiment, {this.on_stop_order, this.held = 0});
 
   final String ticker;
   final Map<String, dynamic>? sentiment;
+  final int held;
 
-  /// Memasang harga stop sebagai order jual stop di tab Trade.
+  /// Membuka tiket jual stop dengan harga stop ini dan seluruh posisi.
   final void Function(double price)? on_stop_order;
 
   @override
@@ -611,7 +672,9 @@ class _StoplossPanelState extends State<_StoplossPanel> {
                       Align(
                         alignment: Alignment.centerLeft,
                         child: TextButton(
-                            onPressed: () => widget.on_stop_order!((profile['stop_price'] as num).toDouble()),
+                            onPressed: widget.held == 0
+                                ? null
+                                : () => widget.on_stop_order!((profile['stop_price'] as num).toDouble()),
                             child: const Text('Set as stop order')),
                       ),
                   ]),
@@ -629,6 +692,8 @@ class _StoplossPanelState extends State<_StoplossPanel> {
               ]),
             ),
         ],
+        if (result != null && widget.on_stop_order != null && widget.held == 0)
+          Text('You hold no ${widget.ticker}, so a stop order cannot be placed yet.', style: text.bodySmall),
         if (sentiment != null)
           Text(
               '${widget.ticker} sentiment today: ${sentiment_labels[sentiment['badge']]!.toLowerCase()} '

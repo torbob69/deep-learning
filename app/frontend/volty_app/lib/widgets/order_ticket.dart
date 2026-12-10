@@ -6,17 +6,19 @@ import '../data/live.dart';
 import '../data/paper.dart';
 import '../theme.dart';
 import 'common.dart';
+import 'logo.dart';
 
 const paper_disclaimer = 'Practice account with virtual money, for education. These are not real trades and not investment advice. '
     'There is no slippage or fee, and prices come from IEX 5-minute bars.';
 
-/// Isian awal tiket order, mis. dari saran stop-loss.
+/// Isian awal tiket order, mis. dari saran stop-loss. Tanpa [qty], order jual mengisi seluruh posisi.
 class OrderDraft {
-  const OrderDraft({this.side = 'buy', this.type = 'market', this.price});
+  const OrderDraft({this.side = 'buy', this.type = 'market', this.price, this.qty});
 
   final String side;
   final String type;
   final double? price;
+  final int? qty;
 }
 
 String order_summary(Map<String, dynamic> order) {
@@ -36,13 +38,27 @@ String order_summary(Map<String, dynamic> order) {
   }
 }
 
-/// Tiket order. [ticker] tetap kalau diisi (halaman saham), kalau tidak ada pemilih saham.
+String _placed_message(Map<String, dynamic> order) {
+  if (order['status'] != 'open') return order_summary(order);
+  final trigger = order['type'] == 'limit' ? order['limit_price'] : order['stop_price'];
+  return 'Order placed, waiting for ${usd(trigger as num)}. ${order['side'] == 'buy' ? 'Buy' : 'Sell'} ${order['qty']} ${order['ticker']}, ${order['type']} order.';
+}
+
+enum _Step { form, review, done }
+
+/// Tiket order seperti aplikasi broker: isi, tinjau, lalu konfirmasi. [ticker] tetap kalau diisi
+/// (halaman saham), kalau tidak ada pemilih saham.
 class OrderTicket extends StatefulWidget {
-  const OrderTicket({super.key, this.ticker, this.draft, this.on_done});
+  const OrderTicket({super.key, this.ticker, this.draft, this.on_done, this.on_close});
 
   final String? ticker;
   final OrderDraft? draft;
+
+  /// Dipanggil sesudah order terkirim, supaya halaman di belakangnya memuat ulang.
   final VoidCallback? on_done;
+
+  /// Tombol "Done" di akhir; tanpa ini tiket kembali ke isian kosong.
+  final VoidCallback? on_close;
 
   @override
   State<OrderTicket> createState() => _OrderTicketState();
@@ -54,8 +70,10 @@ class _OrderTicketState extends State<OrderTicket> {
   late String? ticker = widget.ticker;
   late var side = widget.draft?.side ?? 'buy';
   late var type = widget.draft?.type ?? 'market';
+  var step = _Step.form;
   var busy = false;
   String? message;
+  var placed_ok = false;
   Object? error;
   Map<String, dynamic>? account;
   Object? account_error;
@@ -73,6 +91,7 @@ class _OrderTicketState extends State<OrderTicket> {
     if (old.draft != widget.draft) {
       apply_draft();
       fill_quantity();
+      step = _Step.form;
     }
     if (old.ticker != widget.ticker) ticker = widget.ticker;
   }
@@ -90,6 +109,7 @@ class _OrderTicketState extends State<OrderTicket> {
     side = draft.side;
     type = draft.type;
     price.text = draft.price == null ? '' : draft.price!.toStringAsFixed(2);
+    if (draft.qty != null) qty.text = '${draft.qty}';
   }
 
   Future<void> load_account() async {
@@ -106,9 +126,10 @@ class _OrderTicketState extends State<OrderTicket> {
     }
   }
 
-  /// Order jual dari saran stop-loss: jumlah awalnya seluruh posisi.
+  /// Order jual tanpa jumlah dari pemanggil: jumlah awalnya seluruh posisi.
   void fill_quantity() {
-    if (widget.draft?.side != 'sell' || ticker == null) return;
+    final draft = widget.draft;
+    if (draft?.side != 'sell' || draft?.qty != null || ticker == null || step != _Step.form) return;
     final held = held_quantity();
     if (held > 0) qty.text = '$held';
   }
@@ -120,39 +141,112 @@ class _OrderTicketState extends State<OrderTicket> {
     return 0;
   }
 
-  Future<void> submit() async {
-    final shares = int.tryParse(qty.text.trim());
-    final amount = parse_amount(price.text);
-    String? problem;
-    if (ticker == null) {
-      problem = 'Choose a stock first.';
-    } else if (shares == null || shares < 1 || shares > 1000000) {
-      problem = 'Shares must be a whole number from 1 to 1,000,000.';
-    } else if (type != 'market' && (amount == null || amount >= 10000000)) {
-      problem = 'Enter a ${type == 'limit' ? 'limit' : 'stop'} price between 0 and 10 million.';
+  double get cash => (account!['cash'] as num).toDouble();
+
+  /// Harga live; kalau belum ada, harga server dari posisi yang dipegang.
+  double? last_price() {
+    final live = LivePrices.quotes.value[ticker];
+    if (live != null) return live.price;
+    for (final position in (account?['positions'] as List?) ?? const []) {
+      if (position['ticker'] == ticker) return (position['price'] as num).toDouble();
     }
-    if (problem != null) {
-      setState(() {
-        error = problem;
-        message = null;
-      });
-      return;
+    return null;
+  }
+
+  int? shares() {
+    final value = int.tryParse(qty.text.trim());
+    return value == null || value < 1 || value > 1000000 ? null : value;
+  }
+
+  double? entered_price() {
+    final value = parse_amount(price.text);
+    return value == null || value >= 10000000 ? null : value;
+  }
+
+  /// Harga untuk perkiraan: harga isian untuk limit/stop, harga terakhir untuk market.
+  double? reference_price() => type == 'market' ? last_price() : entered_price();
+
+  double? estimate() {
+    final count = shares();
+    final reference = reference_price();
+    return count == null || reference == null ? null : count * reference;
+  }
+
+  String? validate() {
+    if (ticker == null) return 'Choose a stock first.';
+    final count = shares();
+    if (count == null) return 'Shares must be a whole number from 1 to 1,000,000.';
+    if (type != 'market') {
+      final name = type == 'limit' ? 'limit' : 'stop';
+      if (entered_price() == null) return 'Enter a $name price between 0 and 10 million.';
+      if (RegExp(r'\.\d{5,}').hasMatch(price.text)) return 'The $name price can have at most 4 decimals.';
     }
+    if (account == null) return null;
+    if (side == 'sell') {
+      final held = held_quantity();
+      if (held == 0) return 'You hold no shares of $ticker to sell.';
+      if (count > held) return 'You hold only $held ${held == 1 ? 'share' : 'shares'} of $ticker.';
+    } else {
+      final total = estimate();
+      if (total != null && total > cash) {
+        return 'Not enough cash: this order costs about ${usd(total)} and you have ${usd(cash)}.';
+      }
+    }
+    return null;
+  }
+
+  void review() {
+    final problem = validate();
+    setState(() {
+      error = problem;
+      if (problem == null) step = _Step.review;
+    });
+  }
+
+  void step_shares(int delta) {
+    final next = ((int.tryParse(qty.text.trim()) ?? 0) + delta).clamp(1, 1000000);
+    setState(() {
+      qty.text = '$next';
+      error = null;
+    });
+  }
+
+  /// Beli: sebanyak yang terjangkau kas; jual: seluruh posisi.
+  void fill_max() {
+    if (side == 'sell') {
+      setState(() => qty.text = '${held_quantity()}');
+    } else {
+      final reference = reference_price();
+      if (reference == null || account == null) return;
+      setState(() => qty.text = '${(cash / reference + 1e-9).floor().clamp(0, 1000000)}');
+    }
+    error = null;
+  }
+
+  bool get can_fill_max => account != null && (side == 'sell' || reference_price() != null);
+
+  Future<void> confirm() async {
+    final amount = entered_price();
     setState(() {
       busy = true;
       error = null;
-      message = null;
     });
     try {
       final order = await Paper.place({
         'ticker': ticker,
         'side': side,
         'type': type,
-        'qty': shares,
+        'qty': shares(),
         if (type == 'limit') 'limit_price': amount,
         if (type == 'stop') 'stop_price': amount,
       });
-      if (mounted) setState(() => message = order_summary(order));
+      if (mounted) {
+        setState(() {
+          message = _placed_message(order);
+          placed_ok = order['status'] != 'rejected';
+          step = _Step.done;
+        });
+      }
       await load_account();
       widget.on_done?.call();
     } catch (e) {
@@ -161,81 +255,197 @@ class _OrderTicketState extends State<OrderTicket> {
     if (mounted) setState(() => busy = false);
   }
 
+  void finish() {
+    if (widget.on_close != null) {
+      widget.on_close!();
+      return;
+    }
+    setState(() {
+      step = _Step.form;
+      qty.text = '1';
+      message = null;
+    });
+  }
+
+  void view_portfolio() => Navigator.of(context).pushNamedAndRemoveUntil('/', (_) => false);
+
+  void edit(VoidCallback change) => setState(() {
+        change();
+        error = null;
+      });
+
   Widget choice(String label, String value, String current, void Function(String) pick) =>
-      TextTab(label, selected: current == value, on_tap: () => setState(() => pick(value)));
+      TextTab(label, selected: current == value, on_tap: () => edit(() => pick(value)));
+
+  Widget side_choice(String label, String value) {
+    final selected = side == value;
+    return Expanded(
+      child: Tappable(
+        key: ValueKey('side-$value'),
+        on_tap: () => edit(() => side = value),
+        selected: selected,
+        corner: 8,
+        child: Container(
+          height: 40,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: selected ? primary_strong : border)),
+          child: Text(label,
+              style: Theme.of(context).textTheme.labelLarge!.copyWith(
+                  color: selected ? primary_strong : muted, fontWeight: selected ? FontWeight.w500 : FontWeight.w400)),
+        ),
+      ),
+    );
+  }
+
+  Widget header(TextTheme text) {
+    final live = LivePrices.quotes.value[ticker];
+    final last = last_price();
+    return Wrap(spacing: 12, runSpacing: 2, crossAxisAlignment: WrapCrossAlignment.center, children: [
+      Text(ticker!, style: text.titleMedium),
+      if (last != null) Text(usd(last), style: display_style(size_heading)),
+      if (live != null) Text(LivePrices.note_for(live), style: text.bodySmall),
+    ]);
+  }
+
+  Widget line(String label, String value, TextTheme text) => Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [
+        Text(label, style: text.bodySmall),
+        Expanded(child: Text(value, textAlign: TextAlign.right, style: text.bodyMedium)),
+      ]);
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    final market_open = account?['market_open'] == true;
-    final held = held_quantity();
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
-      if (widget.ticker == null)
-        FutureBuilder<List<dynamic>>(
-          future: Api.stocks(),
-          builder: (context, snapshot) => TickerField(
-              stocks: snapshot.data ?? const [], value: ticker, on_selected: (value) => setState(() => ticker = value)),
-        ),
-      Wrap(spacing: 24, runSpacing: 4, children: [
-        Wrap(children: [
-          choice('Buy', 'buy', side, (v) => side = v),
-          choice('Sell', 'sell', side, (v) => side = v),
-        ]),
-        Wrap(children: [
-          choice('Market', 'market', type, (v) => type = v),
-          choice('Limit', 'limit', type, (v) => type = v),
-          choice('Stop', 'stop', type, (v) => type = v),
-        ]),
-      ]),
-      Row(spacing: 12, crossAxisAlignment: CrossAxisAlignment.end, children: [
-        Expanded(
-          child: Field('Shares',
-              child: TextField(
-                  controller: qty, keyboardType: TextInputType.number, onSubmitted: (_) => busy ? null : submit())),
-        ),
-        if (type != 'market')
-          Expanded(
-            child: Field('${type == 'limit' ? 'Limit' : 'Stop'} price (USD)',
-                child: TextField(
-                    controller: price,
-                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                    onSubmitted: (_) => busy ? null : submit())),
+    return LiveBuilder(builder: (context) {
+      final text = Theme.of(context).textTheme;
+      final market_open = account?['market_open'] == true;
+      final closed = account != null && !market_open;
+      final body = switch (step) {
+        _Step.form => form_step(text, closed),
+        _Step.review => review_step(text),
+        _Step.done => done_step(text),
+      };
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
+        if (widget.ticker == null && step == _Step.form)
+          FutureBuilder<List<dynamic>>(
+            future: Api.stocks(),
+            builder: (context, snapshot) => TickerField(
+                stocks: snapshot.data ?? const [], value: ticker, on_selected: (value) => edit(() => ticker = value)),
           ),
+        if (ticker != null) header(text),
+        ...body,
+        if (account_error != null) ErrorBox(account_error!, on_retry: load_account),
+        Text(paper_disclaimer, style: text.bodySmall),
+      ]);
+    });
+  }
+
+  List<Widget> form_step(TextTheme text, bool closed) {
+    final held = held_quantity();
+    final total = estimate();
+    final buying = side == 'buy';
+    return [
+      Row(spacing: 8, children: [side_choice('Buy', 'buy'), side_choice('Sell', 'sell')]),
+      Wrap(children: [
+        choice('Market', 'market', type, (v) => type = v),
+        choice('Limit', 'limit', type, (v) => type = v),
+        choice('Stop', 'stop', type, (v) => type = v),
       ]),
       Text(
           switch (type) {
             'market' => 'Fills at the price of the latest 5-minute bar, only while the market is open.',
-            'limit' => side == 'buy'
+            'limit' => buying
                 ? 'Waits until the price falls to your limit or lower.'
                 : 'Waits until the price rises to your limit or higher.',
-            _ => side == 'sell'
+            _ => !buying
                 ? 'A stop-loss: waits until the price falls to your stop, then sells.'
                 : 'Waits until the price rises to your stop, then buys.',
           },
           style: text.bodySmall),
+      Field('Shares',
+          child: Row(spacing: 4, children: [
+            IconButton(tooltip: 'Fewer shares', icon: const Icon(Icons.remove), onPressed: () => step_shares(-1)),
+            Expanded(
+              child: TextField(
+                  key: const ValueKey('shares'),
+                  controller: qty,
+                  textAlign: TextAlign.center,
+                  keyboardType: TextInputType.number,
+                  onChanged: (_) => edit(() {}),
+                  onSubmitted: (_) => review()),
+            ),
+            IconButton(tooltip: 'More shares', icon: const Icon(Icons.add), onPressed: () => step_shares(1)),
+            TextButton(onPressed: can_fill_max ? fill_max : null, child: const Text('Max')),
+          ])),
+      if (type != 'market')
+        Field('${type == 'limit' ? 'Limit' : 'Stop'} price (USD)',
+            child: TextField(
+                key: const ValueKey('price'),
+                controller: price,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                onChanged: (_) => edit(() {}),
+                onSubmitted: (_) => review())),
       if (account != null)
-        Text(
-            'Cash ${usd(account!['cash'] as num)}'
-            '${ticker == null ? '' : ' · You hold $held ${ticker!}'}'
-            '${market_open ? '' : ' · Market closed'}',
-            style: text.bodySmall),
-      FilledButton(
-          onPressed: busy || (account != null && !market_open) ? null : submit,
-          child: Text(busy ? 'Placing…' : '${side == 'buy' ? 'Buy' : 'Sell'} ${ticker ?? ''}'.trim())),
-      if (account != null && !market_open)
-        Text('Orders open 09:30 to 16:00 New York, Monday to Friday. Waiting orders keep checking while the market is open.',
-            style: text.bodySmall),
-      if (account_error != null) ErrorBox(account_error!, on_retry: load_account),
+        Text(buying ? 'Cash ${usd(cash)}' : 'You hold $held ${held == 1 ? 'share' : 'shares'}', style: text.bodyMedium),
+      if (total != null)
+        Text('${buying ? 'Estimated cost' : 'Estimated proceeds'} ${usd(total)}'
+            '${type == 'market' ? ', at the last price' : ''}', style: text.bodyMedium),
       if (error != null) ErrorBox(error!),
-      if (message != null) Semantics(liveRegion: true, child: Text(message!, style: text.titleMedium)),
-      Text(paper_disclaimer, style: text.bodySmall),
-    ]);
+      FilledButton(onPressed: closed ? null : review, child: const Text('Review order')),
+      if (closed)
+        Text('Market closed. Orders open 09:30 to 16:00 New York, Monday to Friday. Waiting orders keep checking while the market is open.',
+            style: text.bodySmall),
+    ];
   }
+
+  List<Widget> review_step(TextTheme text) {
+    final total = estimate();
+    final buying = side == 'buy';
+    final trigger = entered_price();
+    final what = switch (type) {
+      'market' => 'Market',
+      'limit' => 'Limit at ${usd(trigger!)}',
+      _ => 'Stop at ${usd(trigger!)}',
+    };
+    return [
+      Semantics(header: true, child: Text('Review your order', style: text.titleMedium)),
+      line('Stock', ticker!, text),
+      line('Action', buying ? 'Buy' : 'Sell', text),
+      line('Order type', what, text),
+      line('Shares', '${shares()}', text),
+      line(
+          'Price',
+          type == 'market'
+              ? '${last_price() == null ? 'Latest price' : usd(last_price()!)}, fills at the latest 5-minute bar'
+              : usd(trigger!),
+          text),
+      if (total != null) line(buying ? 'Estimated cost' : 'Estimated proceeds', usd(total), text),
+      Text('No fees and no slippage. This is virtual money, not a real trade.', style: text.bodySmall),
+      if (error != null) ErrorBox(error!),
+      FilledButton(onPressed: busy ? null : confirm, child: Text(busy ? 'Placing…' : 'Confirm')),
+      OutlinedButton(onPressed: busy ? null : () => setState(() => step = _Step.form), child: const Text('Back')),
+    ];
+  }
+
+  List<Widget> done_step(TextTheme text) => [
+        Semantics(
+          liveRegion: true,
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 8, children: [
+            Icon(placed_ok ? Icons.check_circle_outline : Icons.error_outline, color: placed_ok ? gain_text : muted, size: 22),
+            Expanded(child: Text(message ?? '', style: text.titleMedium)),
+          ]),
+        ),
+        Wrap(spacing: 12, runSpacing: 8, children: [
+          FilledButton(onPressed: finish, child: const Text('Done')),
+          OutlinedButton(onPressed: view_portfolio, child: const Text('View portfolio')),
+        ]),
+      ];
 }
 
 /// Tiket order dalam lembar bawah (HP) atau dialog (layar lebar), supaya bisa dibuka dari halaman mana pun.
-Future<void> show_order_ticket(BuildContext context, {String? ticker, String side = 'buy', VoidCallback? on_done}) {
-  final draft = OrderDraft(side: side);
+Future<void> show_order_ticket(BuildContext context,
+    {String? ticker, String side = 'buy', String type = 'market', double? price, int? qty, VoidCallback? on_done}) {
+  final draft = OrderDraft(side: side, type: type, price: price, qty: qty);
   Widget content(BuildContext sheet) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
         Row(children: [
           Expanded(
@@ -244,7 +454,9 @@ Future<void> show_order_ticket(BuildContext context, {String? ticker, String sid
                   child: Text(ticker == null ? 'New order' : 'Order $ticker', style: Theme.of(sheet).textTheme.titleLarge))),
           IconButton(tooltip: 'Close', icon: const Icon(Icons.close), onPressed: () => Navigator.pop(sheet)),
         ]),
-        Flexible(child: SingleChildScrollView(child: OrderTicket(ticker: ticker, draft: draft, on_done: on_done))),
+        Flexible(
+            child: SingleChildScrollView(
+                child: OrderTicket(ticker: ticker, draft: draft, on_done: on_done, on_close: () => Navigator.pop(sheet)))),
       ]);
 
   if (MediaQuery.sizeOf(context).width < 700) {

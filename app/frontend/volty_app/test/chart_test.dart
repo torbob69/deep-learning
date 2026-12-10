@@ -363,17 +363,19 @@ void main() {
     await unmount(tester);
   });
 
-  testWidgets('saran stop-loss bisa dipasang sebagai order stop di tab Trade', (tester) async {
+  testWidgets('saran stop-loss dipasang sebagai order stop lewat tiket, bukan tab', (tester) async {
     screen(tester, const Size(1280, 900));
     await tester.pumpWidget(const VoltyApp(initial_route: '/stocks/NVDA'));
     await settle(tester);
+    expect(find.text('Trade'), findsNothing);
     await press(tester, find.text('Stop-loss'));
     await press(tester, find.text('Set as stop order'));
-    // tab Trade terbuka dengan jual + stop, harga stop terisi, dan jumlah = seluruh posisi
-    expect(find.text('Sell NVDA'), findsOneWidget);
+    // tiket terbuka dengan jual + stop, harga stop terisi, dan jumlah = seluruh posisi
+    expect(find.text('Order NVDA'), findsOneWidget);
     expect(find.widgetWithText(TextField, '75.75'), findsOneWidget);
     expect(find.widgetWithText(TextField, '10'), findsOneWidget);
     expect(find.textContaining('A stop-loss: waits until the price falls'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, 'Review order'), findsOneWidget);
     expect(find.textContaining('virtual money'), findsWidgets);
     await unmount(tester);
   });

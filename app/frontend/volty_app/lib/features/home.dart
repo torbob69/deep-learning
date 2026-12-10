@@ -39,9 +39,14 @@ class Portfolio {
   bool get market_open => account['market_open'] == true;
 }
 
+const wide_width = 900.0;
+const column_gap = 24.0;
+// the hero lives in the left column, so figures and donut sit side by side from this width
+const hero_side_by_side = 520.0;
+
 String signed_usd(num value) => '${value >= 0 ? '+' : '−'}${usd(value.abs())}';
 
-/// Beranda: saldo dan nilai portofolio dulu, lalu posisi, order, watchlist, mover, dan berita.
+/// Beranda seperti aplikasi broker: total portofolio, aksi cepat, posisi, lalu kartu kecil yang membuka halaman lain.
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
 
@@ -52,12 +57,25 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> {
   StreamSubscription<dynamic>? subscription;
   String? watching;
+  StreamSubscription<dynamic>? market_subscription;
   var refresh = 0;
+  var market_refresh = 0;
+  var portfolio_tab = 0;
 
   @override
   void dispose() {
     subscription?.cancel();
+    market_subscription?.cancel();
     super.dispose();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    market_subscription = Api.events(['news', 'forecast']).listen((event) {
+      if (event['type'] == 'forecast.updated') Api.clear_market_cache();
+      setState(() => market_refresh++);
+    });
   }
 
   /// Berlangganan token akun (acak, tanpa data akun di dalamnya); setiap sinyal memuat ulang lewat REST.
@@ -81,37 +99,69 @@ class _HomePageState extends State<HomePage> {
 
   @override
   Widget build(BuildContext context) {
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 16, children: [
-      const PageTitle('Home'),
-      Loader<Map<String, dynamic>>(
-        refresh: refresh,
-        skeleton: Skeleton.block(260),
-        load: load,
-        builder: _dashboard,
-      ),
-    ]);
+    final text = Theme.of(context).textTheme;
+    final actions = TitleActions.of(context);
+    return Loader<Map<String, dynamic>>(
+      refresh: refresh,
+      skeleton: Skeleton.block(260),
+      load: load,
+      builder: (context, data) => _dashboard(context, data, label: _label(text, actions)),
+    );
   }
 
-  Widget _dashboard(BuildContext context, Map<String, dynamic> data) {
+  /// Tidak ada judul halaman: "Total portfolio" membuka layar, dan di HP tombol cari menempel di baris ini.
+  Widget _label(TextTheme text, TitleActions? actions) => Row(spacing: 8, children: [
+        Expanded(child: Text('Total portfolio', style: text.bodySmall)),
+        if (actions != null) actions.search,
+      ]);
+
+  Widget _dashboard(BuildContext context, Map<String, dynamic> data, {required Widget label}) {
     final account = data['account'] as Map<String, dynamic>;
     final open = (data['orders'] as List).where((order) => order['status'] == 'open').toList();
     final trades = data['trades'] as List;
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 24, children: [
-      LiveBuilder(builder: (context) => _hero(context, Portfolio(account))),
-      Columns(
-        left_flex: 3,
-        right_flex: 2,
-        left: [
-          LiveBuilder(builder: (context) => _positions(context, Portfolio(account))),
-          if (open.isNotEmpty) _waiting(context, open),
-          if (trades.isNotEmpty) _history(context, trades),
-        ],
-        right: const [_MarketLists(), MarketPulse(), _NewsHighlights()],
-      ),
-    ]);
+    final hero = LiveBuilder(builder: (context) => _hero(context, Portfolio(account), label));
+    final portfolio = LiveBuilder(builder: (context) => _portfolio(context, Portfolio(account), open, trades));
+    final sector = _SectorCard(refresh: market_refresh);
+    return LayoutBuilder(builder: (context, constraints) {
+      if (constraints.maxWidth < wide_width) {
+        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 16, children: [
+          hero,
+          portfolio,
+          const _MarketsCard(),
+          const _WatchlistCard(),
+          sector,
+          MarketTrend(refresh: market_refresh),
+          SentimentTrend(refresh: market_refresh),
+          _LatestNewsCard(refresh: market_refresh),
+        ]);
+      }
+      // Dua kolom yang berdiri sendiri: hero ada di kolom kiri, jadi tinggi kartu di kanan tidak menahan jarak
+      // di atas Portfolio.
+      return Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: column_gap, children: [
+        Expanded(
+          flex: 3,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 16, children: [
+            hero,
+            const SizedBox(height: 8),
+            portfolio,
+            const _MarketsCard(),
+            const _WatchlistCard(),
+          ]),
+        ),
+        Expanded(
+          flex: 2,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 16, children: [
+            sector,
+            MarketTrend(refresh: market_refresh),
+            SentimentTrend(refresh: market_refresh),
+            _LatestNewsCard(refresh: market_refresh),
+          ]),
+        ),
+      ]);
+    });
   }
 
-  Widget _hero(BuildContext context, Portfolio portfolio) {
+  Widget _hero(BuildContext context, Portfolio portfolio, Widget label) {
     final text = Theme.of(context).textTheme;
     final up = portfolio.pnl >= 0;
     final change = Text.rich(TextSpan(children: [
@@ -121,29 +171,27 @@ class _HomePageState extends State<HomePage> {
       TextSpan(text: '  since the start', style: text.bodySmall),
     ]));
     final note = LivePrices.note();
+    final status = [
+      'Invested ${usd(portfolio.invested)}',
+      portfolio.market_open ? 'Market open' : 'Market closed',
+      if (note.isNotEmpty) note,
+    ].join(' · ');
     final figures = Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 4, children: [
-      Text('Total portfolio value', style: text.bodySmall),
+      label,
       Text(usd(portfolio.equity), style: display_style(size_hero)),
       change,
+      Text('Active balance ${usd(portfolio.cash)}', style: text.bodySmall),
       const SizedBox(height: 8),
-      Wrap(spacing: 40, runSpacing: 12, children: [
-        Metric('Active balance', usd(portfolio.cash)),
-        Metric('Invested', usd(portfolio.invested)),
-        Metric('Market', portfolio.market_open ? 'Open' : 'Closed', note: note.isEmpty ? null : note),
-      ]),
-      const SizedBox(height: 8),
-      Wrap(spacing: 12, runSpacing: 8, children: [
-        FilledButton(onPressed: () => show_order_ticket(context, on_done: reload), child: const Text('Buy')),
-        if (portfolio.positions.isNotEmpty)
-          OutlinedButton(onPressed: () => show_order_ticket(context, side: 'sell', on_done: reload), child: const Text('Sell')),
-      ]),
-      const SizedBox(height: 4),
-      Text(paper_disclaimer, style: text.bodySmall),
+      if (portfolio.positions.isNotEmpty) ...[
+        OutlinedButton(onPressed: () => show_order_ticket(context, side: 'sell', on_done: reload), child: const Text('Sell')),
+        const SizedBox(height: 8),
+      ],
+      Text(status, style: text.bodySmall),
     ]);
     if (portfolio.positions.isEmpty) return figures;
     final allocation = _Allocation(allocation_slices(portfolio));
     return LayoutBuilder(builder: (context, constraints) {
-      if (constraints.maxWidth < 900) {
+      if (constraints.maxWidth < hero_side_by_side) {
         return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 24, children: [figures, allocation]);
       }
       return Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 40, children: [
@@ -153,24 +201,44 @@ class _HomePageState extends State<HomePage> {
     });
   }
 
+  /// Posisi, dan di bawahnya (sebagai tab) order menunggu dan transaksi terakhir bila ada.
+  Widget _portfolio(BuildContext context, Portfolio portfolio, List<dynamic> open, List<dynamic> trades) {
+    final tabs = ['Positions', if (open.isNotEmpty) 'Waiting orders (${open.length})', if (trades.isNotEmpty) 'Recent trades'];
+    final current = portfolio_tab < tabs.length ? portfolio_tab : 0;
+    final body = switch (tabs[current].split(' (').first) {
+      'Waiting orders' => _waiting(context, open),
+      'Recent trades' => _history(context, trades),
+      _ => _positions(context, portfolio),
+    };
+    return Panel(
+      title: 'Portfolio',
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        if (tabs.length > 1)
+          Wrap(children: [
+            for (final (index, name) in tabs.indexed)
+              TextTab(name, selected: current == index, on_tap: () => setState(() => portfolio_tab = index)),
+          ]),
+        body,
+      ]),
+    );
+  }
+
   Widget _positions(BuildContext context, Portfolio portfolio) {
     final positions = portfolio.positions;
     if (positions.isEmpty) {
-      return Panel(
-        title: 'Positions',
+      return Padding(
+        padding: const EdgeInsets.only(top: 8),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [
           Text(
               'You have not bought anything yet. Your ${usd(portfolio.cash, 0)} of virtual money is all cash. '
               'Buy a stock at the latest live price and follow it here.',
               style: Theme.of(context).textTheme.bodyMedium),
-          FilledButton(
-              onPressed: () => show_order_ticket(context, on_done: reload), child: const Text('Buy your first stock')),
+          FilledButton(onPressed: () => Navigator.pushNamed(context, '/stocks'), child: const Text('Browse stocks')),
         ]),
       );
     }
-    return Panel(
-      title: 'Positions',
-      subtitle: 'Value follows the latest live price.',
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
       child: LayoutBuilder(builder: (context, constraints) {
         final wide = constraints.maxWidth >= 760;
         return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -264,8 +332,8 @@ class _HomePageState extends State<HomePage> {
 
   Widget _waiting(BuildContext context, List<dynamic> open) {
     final text = Theme.of(context).textTheme;
-    return Panel(
-      title: 'Waiting orders',
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         for (final order in open)
           Row(spacing: 8, children: [
@@ -305,72 +373,113 @@ class _HomePageState extends State<HomePage> {
       );
     }
 
-    return Panel(title: 'Recent trades', child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [for (final trade in trades.take(8)) row(trade)]));
+    return Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [for (final trade in trades.take(8)) row(trade)]));
   }
 }
 
-/// Watchlist dan mover memakai satu pemuatan harga, mengikuti harga live.
-class _MarketLists extends StatefulWidget {
-  const _MarketLists();
+Widget _see_all(BuildContext context, String route) => Align(
+      alignment: Alignment.centerLeft,
+      child: TextButton(onPressed: () => Navigator.pushNamed(context, route), child: const Text('See all')),
+    );
 
-  @override
-  State<_MarketLists> createState() => _MarketListsState();
-}
+Widget _stock_row(Quote quote) => CompactStock(quote.ticker, value: ChangeText(quote.change), note: usd(quote.close));
 
-class _MarketListsState extends State<_MarketLists> {
-  var losers = false;
-
-  Widget _row(Quote quote) => CompactStock(quote.ticker, value: ChangeText(quote.change), note: usd(quote.close));
+/// Penguat dan pelemah teratas, dari harga live terhadap penutupan sebelumnya.
+class _MarketsCard extends StatelessWidget {
+  const _MarketsCard();
 
   @override
   Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
     return Loader<List<Quote>>(
       skeleton: Skeleton.rows(6),
       load: load_live_quotes,
       builder: (context, quotes) => LiveBuilder(builder: (context) {
         final sorted = [...quotes]..sort((a, b) => b.change.compareTo(a.change));
-        final movers = (losers ? sorted.reversed : sorted).take(5);
-        return ValueListenableBuilder<List<String>>(
-          valueListenable: Api.watchlist,
-          builder: (context, watched, _) {
-            final starred = [for (final quote in quotes) if (watched.contains(quote.ticker)) quote].take(6);
-            return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 16, children: [
-              Panel(
-                title: 'Watchlist',
-                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  if (starred.isEmpty) const Text('Star a stock to keep it here.') else ...starred.map(_row),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: TextButton(onPressed: () => Navigator.pushNamed(context, '/watchlist'), child: const Text('See all')),
-                  ),
-                ]),
-              ),
-              Panel(
-                title: 'Top movers',
-                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  Wrap(children: [
-                    TextTab('Gainers', selected: !losers, on_tap: () => setState(() => losers = false)),
-                    TextTab('Losers', selected: losers, on_tap: () => setState(() => losers = true)),
-                  ]),
-                  ...movers.map(_row),
-                  const SizedBox(height: 8),
-                  const LiveNote(),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: TextButton(onPressed: () => Navigator.pushNamed(context, '/movers'), child: const Text('See all')),
-                  ),
-                ]),
-              ),
-            ]);
-          },
+        return Panel(
+          title: 'Markets',
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text('Top gainers', style: text.labelSmall),
+            ...sorted.take(3).map(_stock_row),
+            const SizedBox(height: 12),
+            Text('Top losers', style: text.labelSmall),
+            ...sorted.reversed.take(3).map(_stock_row),
+            const SizedBox(height: 8),
+            const LiveNote(),
+            _see_all(context, '/stocks'),
+          ]),
         );
       }),
     );
   }
 }
 
-class _NewsHighlights extends StatelessWidget {
-  const _NewsHighlights();
+class _WatchlistCard extends StatelessWidget {
+  const _WatchlistCard();
+
+  @override
+  Widget build(BuildContext context) {
+    return Loader<List<Quote>>(
+      skeleton: Skeleton.rows(4),
+      load: load_live_quotes,
+      builder: (context, quotes) => LiveBuilder(
+        builder: (context) => ValueListenableBuilder<List<String>>(
+          valueListenable: Api.watchlist,
+          builder: (context, watched, _) {
+            final starred = [for (final quote in quotes) if (watched.contains(quote.ticker)) quote].take(6);
+            return Panel(
+              title: 'Watchlist',
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                if (starred.isEmpty) const Text('Star a stock to keep it here.') else ...starred.map(_stock_row),
+                _see_all(context, '/watchlist'),
+              ]),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+/// Peta sektor yang sama dengan halaman Sectors; mengetuk sektor membuka halaman itu.
+class _SectorCard extends StatelessWidget {
+  const _SectorCard({required this.refresh});
+
+  final int refresh;
+
+  Future<Map<String, dynamic>> load() async {
+    await Api.stocks();
+    return await Api.get('/sectors/today') as Map<String, dynamic>;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Loader<Map<String, dynamic>>(
+      refresh: refresh,
+      load: load,
+      skeleton: Skeleton.block(200),
+      builder: (context, data) {
+        final sectors = data['sectors'] as List;
+        if (sectors.isEmpty) return const SizedBox.shrink();
+        return Panel(
+          title: 'Sector sentiment',
+          subtitle: short_date(data['day'] as String?),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            SectorHeatmap(sectors, compact: true, on_select: (_) => Navigator.pushNamed(context, '/sectors')),
+            _see_all(context, '/sectors'),
+          ]),
+        );
+      },
+    );
+  }
+}
+
+class _LatestNewsCard extends StatelessWidget {
+  const _LatestNewsCard({required this.refresh});
+
+  final int refresh;
 
   Future<dynamic> load() async {
     await Api.stocks();
@@ -379,17 +488,15 @@ class _NewsHighlights extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Panel(
-      title: 'News highlights',
-      child: Loader<dynamic>(
-        skeleton: Skeleton.news(),
-        load: load,
-        builder: (context, data) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    return Loader<dynamic>(
+      refresh: refresh,
+      load: load,
+      skeleton: Skeleton.news(),
+      builder: (context, data) => Panel(
+        title: 'Latest news',
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           NewsList((data['items'] as List).take(3).toList()),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton(onPressed: () => Navigator.pushNamed(context, '/news'), child: const Text('All news')),
-          ),
+          _see_all(context, '/news'),
         ]),
       ),
     );
@@ -429,19 +536,22 @@ class _Allocation extends StatelessWidget {
     final total = slices.fold(0.0, (sum, slice) => sum + slice.$2);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [
       Semantics(header: true, child: Text('Allocation', style: text.titleLarge)),
-      Row(spacing: 20, children: [
-        ExcludeSemantics(child: CustomPaint(size: const Size.square(120), painter: _DonutPainter(slices))),
-        Expanded(
-          child: Column(spacing: 6, children: [
-            for (final (name, value, color) in slices)
-              Row(spacing: 8, children: [
-                Container(width: 10, height: 10, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
-                Expanded(child: Text(name, style: text.bodyMedium, maxLines: 1, overflow: TextOverflow.ellipsis)),
-                Text(percent(total == 0 ? 0 : value / total, 1), style: display_style(size_meta)),
-              ]),
-          ]),
-        ),
-      ]),
+      LayoutBuilder(builder: (context, constraints) {
+        final donut = ExcludeSemantics(child: CustomPaint(size: const Size.square(120), painter: _DonutPainter(slices)));
+        final legend = Column(spacing: 6, children: [
+          for (final (name, value, color) in slices)
+            Row(spacing: 8, children: [
+              Container(width: 10, height: 10, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+              Expanded(child: Text(name, style: text.bodyMedium, maxLines: 1, overflow: TextOverflow.ellipsis)),
+              Text(percent(total == 0 ? 0 : value / total, 1), style: display_style(size_meta)),
+            ]),
+        ]);
+        // in a narrow slot the legend does not fit beside the donut, so it goes below it
+        if (constraints.maxWidth < 280) {
+          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [Align(alignment: Alignment.centerLeft, child: donut), legend]);
+        }
+        return Row(spacing: 20, children: [donut, Expanded(child: legend)]);
+      }),
     ]);
   }
 }

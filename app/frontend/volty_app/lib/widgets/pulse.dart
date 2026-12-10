@@ -41,41 +41,26 @@ List<(String, double, int)> average_sentiment(Iterable<List<dynamic>> all_series
   return [for (final day in days) (day, totals[day]! / counts[day]!, counts[day]!)];
 }
 
-/// Dua tren di atas berita: harga 50 saham (1 bulan) dan sentimen beritanya (30 hari).
-class MarketPulse extends StatelessWidget {
-  const MarketPulse({super.key, this.refresh = 0});
+/// Angka besar di kiri, keterangan di kanan.
+Widget _figure(BuildContext context, Widget figure, String note) {
+  // Wrap: di layar sempit keterangan turun ke baris bawah
+  return Wrap(
+    alignment: WrapAlignment.spaceBetween,
+    crossAxisAlignment: WrapCrossAlignment.center,
+    spacing: 12,
+    children: [figure, Text(note, style: Theme.of(context).textTheme.bodySmall)],
+  );
+}
+
+/// Tren harga 50 saham selama 1 bulan.
+class MarketTrend extends StatelessWidget {
+  const MarketTrend({super.key, this.refresh = 0});
 
   final int refresh;
 
-  // saham yang gagal dimuat dilewati, sama seperti load_quotes
-  // ponytail: satu permintaan per saham; ganti dengan endpoint ringkasan pasar kalau terasa lambat
-  Future<List<(String, double, int)>> load_sentiment() async {
-    final stocks = await Api.stocks();
-    final all = await Future.wait([
-      for (final stock in stocks)
-        Api.month_sentiment(stock['ticker'] as String).catchError((Object _) => <dynamic>[]),
-    ]);
-    return average_sentiment(all);
-  }
-
   @override
   Widget build(BuildContext context) {
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 16, children: [
-      Loader<List<Quote>>(refresh: refresh, load: load_quotes, builder: _trend, skeleton: Skeleton.block(170)),
-      Loader<List<(String, double, int)>>(
-          refresh: refresh, load: load_sentiment, builder: _sentiment, skeleton: Skeleton.block(170)),
-    ]);
-  }
-
-  /// Angka besar di kiri, keterangan di kanan.
-  Widget _figure(BuildContext context, Widget figure, String note) {
-    // Wrap: di layar sempit keterangan turun ke baris bawah
-    return Wrap(
-      alignment: WrapAlignment.spaceBetween,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      spacing: 12,
-      children: [figure, Text(note, style: Theme.of(context).textTheme.bodySmall)],
-    );
+    return Loader<List<Quote>>(refresh: refresh, load: load_quotes, builder: _trend, skeleton: Skeleton.block(170));
   }
 
   Widget _trend(BuildContext context, List<Quote> quotes) {
@@ -97,6 +82,30 @@ class MarketPulse extends StatelessWidget {
         ),
       ]),
     );
+  }
+}
+
+/// Tren sentimen berita semua saham selama 30 hari.
+class SentimentTrend extends StatelessWidget {
+  const SentimentTrend({super.key, this.refresh = 0});
+
+  final int refresh;
+
+  // saham yang gagal dimuat dilewati, sama seperti load_quotes
+  // ponytail: satu permintaan per saham; ganti dengan endpoint ringkasan pasar kalau terasa lambat
+  Future<List<(String, double, int)>> load_sentiment() async {
+    final stocks = await Api.stocks();
+    final all = await Future.wait([
+      for (final stock in stocks)
+        Api.month_sentiment(stock['ticker'] as String).catchError((Object _) => <dynamic>[]),
+    ]);
+    return average_sentiment(all);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Loader<List<(String, double, int)>>(
+        refresh: refresh, load: load_sentiment, builder: _sentiment, skeleton: Skeleton.block(170));
   }
 
   Widget _sentiment(BuildContext context, List<(String, double, int)> series) {

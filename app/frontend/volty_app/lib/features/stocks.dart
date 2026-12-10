@@ -8,6 +8,7 @@ import '../widgets/common.dart';
 import '../widgets/logo.dart';
 import '../widgets/market.dart';
 import '../widgets/skeleton.dart';
+import 'movers.dart';
 
 /// Judul kolom tabel saham; lebarnya harus sama dengan StockRow.
 class StockHeader extends StatelessWidget {
@@ -158,6 +159,7 @@ class StocksPage extends StatefulWidget {
 
 class _StocksPageState extends State<StocksPage> {
   String? sector;
+  var movers = false;
 
   Future<(List<dynamic>, Map<String, dynamic>)> load() async => (await Api.stocks(), await load_live());
 
@@ -168,6 +170,13 @@ class _StocksPageState extends State<StocksPage> {
       spacing: 16,
       children: [
         const PageTitle('Markets'),
+        Wrap(children: [
+          TextTab('All stocks', selected: !movers, on_tap: () => setState(() => movers = false)),
+          TextTab('Movers', selected: movers, on_tap: () => setState(() => movers = true)),
+        ]),
+        if (movers)
+          const MoversBoards()
+        else ...[
         FilterStrip([
           TextTab('All', selected: sector == null, on_tap: () => setState(() => sector = null)),
           for (final name in sector_names)
@@ -201,6 +210,7 @@ class _StocksPageState extends State<StocksPage> {
             );
           },
         ),
+        ],
       ],
     );
   }

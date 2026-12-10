@@ -179,7 +179,33 @@ class Api {
     return null;
   }
 
+  static Future<List<dynamic>>? _news_days;
+
+  /// Hari sentimen yang punya berita, terbaru dulu: [{day, count}].
+  static Future<List<dynamic>> news_days() {
+    return _news_days ??= get('/news/days').then((value) => value['days'] as List<dynamic>).catchError((Object error) {
+      _news_days = null;
+      throw error;
+    });
+  }
+
+  static var _search_seq = 0;
+
+  /// Pencarian seluruh berita (tanpa cache). null kalau sudah ada pencarian yang lebih baru,
+  /// supaya jawaban lama yang lebih lambat tidak menimpa yang baru.
+  static Future<Map<String, dynamic>?> search_news(String query, int page) async {
+    final mine = ++_search_seq;
+    try {
+      final data = await get('/news/search', {'q': query, 'page': '$page'}) as Map<String, dynamic>;
+      return mine == _search_seq ? data : null;
+    } catch (_) {
+      if (mine != _search_seq) return null;
+      rethrow;
+    }
+  }
+
   static void clear_market_cache() {
+    _news_days = null;
     _day_news.clear();
     _month_prices.clear();
     _month_sentiment.clear();
@@ -336,7 +362,10 @@ class _Hub {
     final event = jsonDecode(message as String) as Map<String, dynamic>;
     if (event['type'] == 'ping') return;
     last_event_id = event['id'] as int?;
-    if ('${event['type']}'.startsWith('news')) Api._day_news.clear();
+    if ('${event['type']}'.startsWith('news')) {
+      Api._day_news.clear();
+      Api._news_days = null;
+    }
     final topic = topic_of(event);
     for (final listener in [...listeners]) {
       if (topic != null && listener.topics.contains(topic) && !listener.controller.isClosed) {

@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:volty_app/data/api.dart';
 import 'package:volty_app/data/live.dart';
 import 'package:volty_app/data/paper.dart';
+import 'package:volty_app/widgets/common.dart' show Panel;
 import 'package:volty_app/widgets/order_ticket.dart';
 import 'package:volty_app/main.dart';
 
@@ -39,7 +40,8 @@ Future<void> settle(WidgetTester tester) async {
   }
 }
 
-void serve({bool open = true, List<http.Request>? log, List<Map<String, dynamic>>? positions}) {
+// rich: dengan peta sektor dan satu berita, supaya semua kartu Home terisi
+void serve({bool open = true, List<http.Request>? log, List<Map<String, dynamic>>? positions, bool rich = false}) {
   Api.client = MockClient((request) async {
     log?.add(request);
     final path = request.url.path;
@@ -51,8 +53,25 @@ void serve({bool open = true, List<http.Request>? log, List<Map<String, dynamic>
       '/paper/orders' when request.method == 'POST' => filled,
       '/paper/orders' => {'orders': []},
       '/paper/trades' => {'trades': []},
-      '/news/today' => {'sentiment_day': '2026-07-17', 'updated_at': '2026-07-17T10:00:00+00:00', 'items': []},
-      '/sectors/today' => {'day': '2026-07-17', 'sectors': [], 'most_covered': []},
+      '/news/today' => {
+          'sentiment_day': '2026-07-17',
+          'updated_at': '2026-07-17T10:00:00+00:00',
+          'items': [
+            if (rich)
+              {
+                'id': 1, 'title': 'Headline 1', 'url': 'https://example.com', 'source': 'test',
+                'published_at': '2026-07-17T02:00:00+00:00', 'label': 'positive', 'score': 0.5, 'tickers': ['NVDA'],
+              }
+          ],
+        },
+      '/sectors/today' => {
+          'day': '2026-07-17',
+          'sectors': [
+            if (rich) {'sector': 'Energy', 'n': 3, 's': 0.3, 'badge': 'positive', 'most_positive': 'NVDA', 'most_negative': 'NVDA'},
+            if (rich) {'sector': 'Utilities', 'n': 2, 's': -0.2, 'badge': 'negative', 'most_positive': 'NVDA', 'most_negative': 'NVDA'},
+          ],
+          'most_covered': [],
+        },
       '/stocks/NVDA/prices' => {
           'prices': [
             {'day': '2026-07-16', 'close': 100.0},
@@ -111,14 +130,15 @@ void main() {
     serve();
     await tester.pumpWidget(const VoltyApp(initial_route: '/'));
     await settle(tester);
-    expect(find.text('Total portfolio value'), findsOneWidget);
-    expect(find.text('Active balance'), findsOneWidget);
-    expect(find.text('\$99,000.00'), findsOneWidget);
+    expect(find.text('Total portfolio'), findsOneWidget);
+    expect(find.text('Active balance \$99,000.00'), findsOneWidget);
     // 99,000 kas + 10 saham x 110 (harga live), bukan 104 dari server
     expect(find.text('\$100,100.00'), findsOneWidget);
-    expect(find.textContaining('not investment advice'), findsWidgets);
+    expect(find.textContaining('not investment advice'), findsNothing);
     expect(find.text('Simulate these positions'), findsOneWidget);
     expect(find.text('Allocation'), findsOneWidget);
+    expect(find.textContaining('Market open'), findsOneWidget);
+    expect(find.text('Market sentiment'), findsNothing);
     // kas 99,000 dari 100,100
     expect(find.text('98.9%'), findsOneWidget);
 
@@ -130,21 +150,26 @@ void main() {
     await unmount(tester);
   });
 
-  testWidgets('Home: akun baru menampilkan saldo dan ajakan beli pertama', (tester) async {
+  testWidgets('Home: akun baru menampilkan saldo dan ajakan melihat daftar saham', (tester) async {
     tester.view.physicalSize = const Size(1280, 1400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     serve(positions: []);
     await tester.pumpWidget(const VoltyApp(initial_route: '/'));
     await settle(tester);
-    expect(find.text('Buy your first stock'), findsOneWidget);
+    expect(find.text('Browse stocks'), findsOneWidget);
+    expect(find.text('Buy your first stock'), findsNothing);
+    expect(find.widgetWithText(FilledButton, 'Buy'), findsNothing);
     expect(find.text('Allocation'), findsNothing);
     expect(find.text('Sell'), findsNothing);
-    expect(find.text('\$99,000.00'), findsWidgets);
-    expect(find.textContaining('not investment advice'), findsWidgets);
-    await tester.tap(find.text('Buy your first stock'));
+    expect(find.text('Active balance \$99,000.00'), findsOneWidget);
+    expect(find.text('Sector sentiment'), findsNothing);
+    expect(find.textContaining('not investment advice'), findsNothing);
+    // "Browse stocks" opens Markets instead of an order ticket
+    await tester.tap(find.text('Browse stocks'));
     await settle(tester);
-    expect(find.text('New order'), findsOneWidget);
+    expect(find.text('All stocks'), findsOneWidget);
+    expect(find.byType(OrderTicket), findsNothing);
     await unmount(tester);
   });
 
@@ -155,7 +180,9 @@ void main() {
     serve();
     await tester.pumpWidget(const VoltyApp(initial_route: '/'));
     await settle(tester);
-    await tester.tap(find.widgetWithText(FilledButton, 'Buy'));
+    // the hero has no Buy button any more (Buy lives on the stock page); its Sell opens the ticket with a stock picker
+    expect(find.widgetWithText(FilledButton, 'Buy'), findsNothing);
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Sell'));
     await settle(tester);
     expect(find.text('New order'), findsOneWidget);
     expect(find.byType(OrderTicket), findsOneWidget);
@@ -168,7 +195,24 @@ void main() {
     expect(find.text('Order NVDA'), findsOneWidget);
     // jumlah awal adalah seluruh posisi
     expect(find.widgetWithText(TextField, '10'), findsOneWidget);
-    expect(find.widgetWithText(FilledButton, 'Sell NVDA'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, 'Review order'), findsOneWidget);
+    await unmount(tester);
+  });
+
+  testWidgets('hero: label kecil, angka total, lalu saldo aktif kecil, berurutan dari atas', (tester) async {
+    tester.view.physicalSize = const Size(1280, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    serve();
+    await tester.pumpWidget(const VoltyApp(initial_route: '/'));
+    await settle(tester);
+    expect(find.text('Home'), findsOneWidget);
+    final label = tester.getTopLeft(find.text('Total portfolio')).dy;
+    final total = tester.getTopLeft(find.text('\$100,100.00')).dy;
+    final balance = tester.getTopLeft(find.text('Active balance \$99,000.00')).dy;
+    expect(label, lessThan(total));
+    expect(total, lessThan(balance));
+    expect(tester.widget<Text>(find.text('\$100,100.00')).style!.fontSize, greaterThan(tester.widget<Text>(find.text('Active balance \$99,000.00')).style!.fontSize!));
     await unmount(tester);
   });
 
@@ -182,7 +226,119 @@ void main() {
     await tester.pumpWidget(const VoltyApp(initial_route: '/practice'));
     await settle(tester);
     expect(find.text('Practice'), findsNothing);
-    expect(find.text('Total portfolio value'), findsOneWidget);
+    expect(find.text('Total portfolio'), findsOneWidget);
+    await unmount(tester);
+  });
+
+  testWidgets('Home: kartu pratinjau berurutan, dan "See all" membuka halamannya', (tester) async {
+    tester.view.physicalSize = const Size(1280, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    serve(rich: true);
+    await tester.pumpWidget(const VoltyApp(initial_route: '/'));
+    await settle(tester);
+    Finder card(String title) => find.descendant(of: find.byType(Panel), matching: find.text(title));
+    Offset at(String title) => tester.getTopLeft(card(title));
+    for (final title in ['Markets', 'Watchlist', 'Sector sentiment', 'Market, past month', 'News sentiment, 30 days', 'Latest news']) {
+      expect(card(title), findsOneWidget, reason: title);
+    }
+    expect(card('Top movers'), findsNothing);
+    expect(find.text('Market'), findsNothing);
+    expect(find.text('Top gainers'), findsOneWidget);
+    expect(find.text('Top losers'), findsOneWidget);
+    // kolom kiri: Portfolio, Markets, Watchlist; kolom kanan sejajar dengan atas Portfolio
+    final left = at('Portfolio').dx;
+    expect(at('Markets').dx, left);
+    expect(at('Watchlist').dx, left);
+    expect(at('Portfolio').dy, lessThan(at('Markets').dy));
+    expect(at('Markets').dy, lessThan(at('Watchlist').dy));
+    final right = at('Sector sentiment').dx;
+    expect(right, greaterThan(left + 400));
+    final hero_top = tester.getTopLeft(find.text('Total portfolio')).dy;
+    expect((at('Sector sentiment').dy - hero_top).abs(), lessThan(40));
+    expect(at('Sector sentiment').dy, lessThan(at('Portfolio').dy));
+    for (final title in ['Market, past month', 'News sentiment, 30 days', 'Latest news']) {
+      expect(at(title).dx, right, reason: title);
+    }
+    expect(at('Sector sentiment').dy, lessThan(at('Market, past month').dy));
+    expect(at('Market, past month').dy, lessThan(at('News sentiment, 30 days').dy));
+    expect(at('News sentiment, 30 days').dy, lessThan(at('Latest news').dy));
+
+    final links = ['/stocks', '/watchlist', '/sectors', '/news'];
+    for (final (index, route) in links.indexed) {
+      final link = find.text('See all').at(index);
+      await Scrollable.ensureVisible(tester.element(link), alignment: 0.5);
+      await tester.pump();
+      await tester.tap(link);
+      await settle(tester);
+      expect(ModalRoute.of(tester.element(find.byType(Shell).last))!.settings.name, route);
+      Navigator.of(tester.element(find.byType(Shell).last)).pop();
+      await settle(tester);
+    }
+    await unmount(tester);
+  });
+
+  testWidgets('Home akun baru lebar: kolom kanan mulai sejajar hero, tanpa celah di atas Portfolio, tanpa duplikat', (tester) async {
+    tester.view.physicalSize = const Size(1280, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    serve(positions: [], rich: true);
+    await tester.pumpWidget(const VoltyApp(initial_route: '/'));
+    await settle(tester);
+    expect(tester.takeException(), isNull);
+    Finder card(String title) => find.descendant(of: find.byType(Panel), matching: find.text(title));
+    for (final title in ['Sector sentiment', 'Market, past month', 'News sentiment, 30 days', 'Latest news']) {
+      expect(card(title), findsOneWidget, reason: title);
+    }
+    final hero_top = tester.getTopLeft(find.text('Total portfolio')).dy;
+    expect(tester.getTopLeft(card('Sector sentiment')).dx, greaterThan(tester.getTopLeft(find.text('Total portfolio')).dx + 400));
+    expect(tester.getTopLeft(card('Sector sentiment')).dy, lessThan(tester.getTopLeft(card('Portfolio')).dy));
+    expect((tester.getTopLeft(card('Sector sentiment')).dy - hero_top).abs(), lessThan(40));
+    expect(tester.getTopLeft(card('Market, past month')).dx, tester.getTopLeft(card('Sector sentiment')).dx);
+    // the hero no longer takes the height of the heatmap: Portfolio follows right after the hero text
+    final hero_bottom = tester.getBottomLeft(find.textContaining('Invested')).dy;
+    expect(tester.getTopLeft(card('Portfolio')).dy - hero_bottom, lessThan(60));
+    expect(find.text('Browse stocks'), findsOneWidget);
+    await unmount(tester);
+  });
+
+  testWidgets('Home 1600: dua kolom, kolom kanan sejajar dengan hero', (tester) async {
+    tester.view.physicalSize = const Size(1600, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    serve(rich: true);
+    await tester.pumpWidget(const VoltyApp(initial_route: '/'));
+    await settle(tester);
+    expect(tester.takeException(), isNull);
+    Finder card(String title) => find.descendant(of: find.byType(Panel), matching: find.text(title));
+    final hero_top = tester.getTopLeft(find.text('Total portfolio')).dy;
+    expect((tester.getTopLeft(card('Sector sentiment')).dy - hero_top).abs(), lessThan(40));
+    expect(tester.getTopLeft(card('Sector sentiment')).dx, greaterThan(tester.getTopLeft(card('Markets')).dx + 500));
+    await unmount(tester);
+  });
+
+  testWidgets('Home di HP 320: semua kartu dalam satu kolom tanpa overflow', (tester) async {
+    tester.view.physicalSize = const Size(320, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    serve(rich: true);
+    await tester.pumpWidget(const VoltyApp(initial_route: '/'));
+    await settle(tester);
+    expect(tester.takeException(), isNull);
+    final markets = find.descendant(of: find.byType(Panel), matching: find.text('Markets'));
+    final watchlist = find.descendant(of: find.byType(Panel), matching: find.text('Watchlist'));
+    expect(tester.getTopLeft(watchlist).dx, tester.getTopLeft(markets).dx);
+    expect(tester.getTopLeft(watchlist).dy, greaterThan(tester.getTopLeft(markets).dy));
+    final order = ['Portfolio', 'Markets', 'Watchlist', 'Sector sentiment', 'Market, past month', 'News sentiment, 30 days', 'Latest news'];
+    var previous = -1.0;
+    for (final title in order) {
+      final title_finder = find.descendant(of: find.byType(Panel), matching: find.text(title));
+      expect(title_finder, findsOneWidget, reason: title);
+      expect(tester.getTopLeft(title_finder).dx, tester.getTopLeft(markets).dx, reason: title);
+      final top = tester.getTopLeft(title_finder).dy;
+      expect(top, greaterThan(previous), reason: title);
+      previous = top;
+    }
     await unmount(tester);
   });
 
@@ -196,7 +352,8 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.byTooltip('Home'), findsOneWidget);
     expect(find.byTooltip('News'), findsNothing);
-    await tester.tap(find.widgetWithText(FilledButton, 'Buy'));
+    expect(find.byTooltip('Search stocks'), findsOneWidget);
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Sell'));
     await settle(tester);
     expect(find.text('New order'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -212,7 +369,9 @@ void main() {
     await tester.pumpWidget(MaterialApp(home: Scaffold(body: SingleChildScrollView(child: OrderTicket(ticker: 'NVDA')))));
     await settle(tester);
     await tester.enterText(find.widgetWithText(TextField, '1'), '5');
-    await tester.tap(find.text('Buy NVDA'));
+    await tester.tap(find.text('Review order'));
+    await settle(tester);
+    await tester.tap(find.text('Confirm'));
     await settle(tester);
     final post = log.firstWhere((request) => request.method == 'POST');
     expect(jsonDecode(post.body), {'ticker': 'NVDA', 'side': 'buy', 'type': 'market', 'qty': 5});
@@ -231,11 +390,11 @@ void main() {
     await settle(tester);
     await tester.tap(find.text('Limit'));
     await tester.pump();
-    await tester.tap(find.text('Buy NVDA'));
+    await tester.tap(find.text('Review order'));
     await settle(tester);
     expect(find.textContaining('Enter a limit price'), findsOneWidget);
     await tester.enterText(find.widgetWithText(TextField, '1'), '2.5');
-    await tester.tap(find.text('Buy NVDA'));
+    await tester.tap(find.text('Review order'));
     await settle(tester);
     expect(find.textContaining('whole number'), findsOneWidget);
     expect(log.where((request) => request.method == 'POST'), isEmpty);

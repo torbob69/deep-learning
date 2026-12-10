@@ -6,6 +6,9 @@ RUN pip install --no-cache-dir --retries 10 --timeout 120 --prefix=/install -r r
 COPY requirements-chronos.txt .
 RUN pip install --no-cache-dir --retries 10 --timeout 120 --no-deps --prefix=/install -r requirements-chronos.txt
 
+COPY requirements-auth.txt .
+RUN pip install --no-cache-dir --retries 10 --timeout 120 --prefix=/install -r requirements-auth.txt
+
 FROM python:3.12-slim
 WORKDIR /app
 COPY --from=builder /install /usr/local

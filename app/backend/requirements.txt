@@ -12,5 +12,3 @@ httpx
 apscheduler
 torch
 transformers
-PyJWT[crypto]>=2.10,<3
-cryptography>=44,<52

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:wind_kit/wind_kit.dart' hide tracking;
 
 import '../data/api.dart';
 import '../data/format.dart';
@@ -20,6 +21,20 @@ const example_headlines = [
 ];
 
 const _classes = ['positive', 'neutral', 'negative'];
+
+const _meta_class = 'font-sans text-meta font-normal leading-[18.85] text-muted';
+const _heading_class = 'font-sans text-heading font-medium leading-[22.1] text-ink';
+const _example_class = 'font-sans text-heading font-medium leading-[24.65] text-ink';
+const _hero_class = 'font-sans text-hero font-normal leading-[33.6]';
+const _figure_ink_class = 'font-sans text-title font-normal leading-[26.4] text-ink';
+const _figure_muted_class = 'font-sans text-title font-normal leading-[26.4] text-muted';
+const _label_ink_class = 'font-sans text-meta font-medium leading-[18.2] text-ink';
+const _label_muted_class = 'font-sans text-meta font-medium leading-[18.2] text-muted';
+
+Widget _meta(String value, {List<FontFeature>? features}) => WText(value,
+    className: _meta_class, textStyle: TextStyle(fontFeatures: features, letterSpacing: tracking(size_meta)));
+
+TextStyle _figure_style(double size) => TextStyle(fontFeatures: tabular, letterSpacing: tracking(size));
 
 // jeda sengaja supaya tidak bisa dikirim bertubi-tubi: lama minimum "membaca", lalu jeda sebelum kirim lagi
 const reading_time = Duration(milliseconds: 1500);
@@ -118,9 +133,9 @@ class _HeadlineCheckPageState extends State<HeadlineCheckPage> {
               constraints: const BoxConstraints(maxWidth: 720),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 _composer(context),
-                const SizedBox(height: 32),
+                WDiv(className: 'h-8'),
                 _reading(context),
-                if (showing) const SizedBox(height: 40),
+                if (showing) WDiv(className: 'h-10'),
                 examples,
               ]),
             ),
@@ -148,17 +163,17 @@ class _HeadlineCheckPageState extends State<HeadlineCheckPage> {
 
   /// Judul kolom dan satu baris keterangan; sama di kedua kolom supaya isinya mulai segaris.
   Widget _heading(BuildContext context, String title, String note) {
-    final text = Theme.of(context).textTheme;
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Semantics(header: true, child: Text(title, style: text.titleLarge)),
-      Text(note, style: text.bodySmall),
-      const SizedBox(height: 12),
+    return WDiv(className: 'flex flex-col items-start', children: [
+      Semantics(
+          header: true,
+          child: WText(title, className: _heading_class, textStyle: TextStyle(letterSpacing: tracking(size_heading)))),
+      _meta(note),
+      WDiv(className: 'h-3'),
     ]);
   }
 
   /// Satu bidang tulis: judul, saham terkait, dan tombol kirim berada di permukaan yang sama.
   Widget _composer(BuildContext context) {
-    final text = Theme.of(context).textTheme;
     final platform = defaultTargetPlatform;
     final touch = platform == TargetPlatform.android || platform == TargetPlatform.iOS;
     final shortcut = platform == TargetPlatform.macOS ? 'Cmd + Enter' : 'Ctrl + Enter';
@@ -200,10 +215,7 @@ class _HeadlineCheckPageState extends State<HeadlineCheckPage> {
       valueListenable: input,
       builder: (context, value, _) {
         if (!example_headlines.contains(value.text.trim())) return const SizedBox.shrink();
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-          child: Text('Made-up example, not real news', style: text.bodySmall),
-        );
+        return WDiv(className: 'px-4 pb-2', child: _meta('Made-up example, not real news'));
       },
     );
 
@@ -212,10 +224,9 @@ class _HeadlineCheckPageState extends State<HeadlineCheckPage> {
       valueListenable: input,
       // dua teks terpisah: kalau sempit, pindah baris di antaranya, bukan di tengah "Ctrl + Enter"
       builder: (context, value, _) {
-        final style = text.bodySmall!.copyWith(fontFeatures: tabular);
         return Wrap(alignment: WrapAlignment.end, spacing: 12, children: [
-          if (value.text.isNotEmpty) Text('${value.text.characters.length}/300', style: style),
-          if (!touch) Text(shortcut, style: style),
+          if (value.text.isNotEmpty) _meta('${value.text.characters.length}/300', features: tabular),
+          if (!touch) _meta(shortcut, features: tabular),
         ]);
       },
     );
@@ -253,8 +264,8 @@ class _HeadlineCheckPageState extends State<HeadlineCheckPage> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             area,
             notes,
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            WDiv(
+              className: 'px-4 pb-4',
               child: LayoutBuilder(builder: (context, constraints) {
                 if (constraints.maxWidth < 480) {
                   return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
@@ -264,10 +275,10 @@ class _HeadlineCheckPageState extends State<HeadlineCheckPage> {
                   ]);
                 }
                 // setinggi DropdownMenu supaya tombol berada di garis tengah yang sama
-                return Row(crossAxisAlignment: CrossAxisAlignment.end, spacing: 12, children: [
-                  SizedBox(width: 180, child: stock),
-                  Expanded(child: SizedBox(height: 56, child: Align(alignment: Alignment.centerRight, child: meta))),
-                  SizedBox(height: 56, child: Center(child: button)),
+                return WDiv(className: 'flex flex-row items-end gap-3', children: [
+                  WDiv(className: 'w-[180px]', child: stock),
+                  WDiv(className: 'flex-1 h-14', child: Align(alignment: Alignment.centerRight, child: meta)),
+                  WDiv(className: 'h-14 flex flex-row items-center', child: button),
                 ]);
               }),
             ),
@@ -295,8 +306,8 @@ class _HeadlineCheckPageState extends State<HeadlineCheckPage> {
   /// Kata-kata judul menyala berurutan selama jeda, seolah dibaca satu per satu.
   Widget _reading_words(BuildContext context) {
     final words = input.text.trim().split(RegExp(r'\s+'));
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 8, children: [
-      Text('Reading the headline', style: Theme.of(context).textTheme.bodySmall),
+    return WDiv(className: 'flex flex-col items-start gap-2', children: [
+      _meta('Reading the headline'),
       TweenAnimationBuilder<double>(
         tween: Tween(begin: 0, end: 1),
         duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : reading_time,
@@ -314,58 +325,63 @@ class _HeadlineCheckPageState extends State<HeadlineCheckPage> {
   }
 
   Widget _figures(BuildContext context, Map<String, dynamic> data) {
-    final text = Theme.of(context).textTheme;
     final label = data['label'] as String?;
     final tone = sentiment_color(label);
     final probs = data['probs'] as Map<String, dynamic>;
     final stock = data['stock'] as Map<String, dynamic>?;
 
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    return WDiv(className: 'flex flex-col items-start', children: [
       _earlier_headline(context, tone),
-      Text('Sentiment score, −1 to +1', style: text.bodySmall),
-      const SizedBox(height: 4),
+      _meta('Sentiment score, −1 to +1'),
+      WDiv(className: 'h-1'),
       Wrap(spacing: 12, children: [
-        Text(sentiment_labels[label]!, style: display_style(size_hero, color: tone)),
-        Text(score(data['score'] as num), style: display_style(size_hero, color: tone)),
+        WText(sentiment_labels[label]!,
+            className: _hero_class, foregroundColor: tone, textStyle: _figure_style(size_hero)),
+        WText(score(data['score'] as num),
+            className: _hero_class, foregroundColor: tone, textStyle: _figure_style(size_hero)),
       ]),
-      const SizedBox(height: 24),
-      ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 420),
-        child: Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [
-          for (final name in _classes)
-            Expanded(
-              child: MergeSemantics(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(sentiment_labels[name]!, style: text.labelSmall!.copyWith(color: name == label ? ink : muted)),
-                  Text(percent(probs[name] as num), style: display_style(size_title, color: name == label ? ink : muted)),
-                ]),
-              ),
+      WDiv(className: 'h-6'),
+      WDiv(className: 'flex flex-row items-start gap-3 max-w-[420px]', children: [
+        for (final name in _classes)
+          WDiv(
+            className: 'flex-1',
+            child: MergeSemantics(
+              child: WDiv(className: 'flex flex-col items-start', children: [
+                WText(sentiment_labels[name]!,
+                    className: name == label ? _label_ink_class : _label_muted_class,
+                    textStyle: TextStyle(letterSpacing: tracking(size_meta))),
+                WText(percent(probs[name] as num),
+                    className: name == label ? _figure_ink_class : _figure_muted_class,
+                    textStyle: _figure_style(size_title)),
+              ]),
             ),
-        ]),
-      ),
-      const SizedBox(height: 16),
+          ),
+      ]),
+      WDiv(className: 'h-4'),
       Wrap(spacing: 24, runSpacing: 4, children: [
         _fact(context, 'Model confidence', percent(data['confidence'] as num)),
         _fact(context, 'Inference time', '${data['inference_ms']} ms'),
       ]),
-      if (stock != null) ...[const SizedBox(height: 40), _stock_effect(context, stock)],
+      if (stock != null) ...[WDiv(className: 'h-10'), _stock_effect(context, stock)],
     ]);
   }
 
   /// Muncul hanya kalau isian sudah diubah: angka di bawah masih milik judul yang lama.
   Widget _earlier_headline(BuildContext context, Color tone) {
-    final text = Theme.of(context).textTheme;
     return ValueListenableBuilder<TextEditingValue>(
       valueListenable: input,
       builder: (context, value, _) {
         if (value.text.trim() == scored) return const SizedBox.shrink();
         final made_up = example_headlines.contains(scored);
-        return Padding(
-          padding: const EdgeInsets.only(bottom: 20),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 4, children: [
-            Text(made_up ? 'Result for this made-up example' : 'Result for the text before your edit', style: text.bodySmall),
-            Text(scored!, style: text.titleLarge!.copyWith(fontWeight: FontWeight.w500, height: 1.45, color: tone)),
-          ]),
+        return WDiv(
+          className: 'pb-5 flex flex-col items-start gap-1',
+          children: [
+            _meta(made_up ? 'Result for this made-up example' : 'Result for the text before your edit'),
+            WText(scored!,
+                className: _example_class,
+                foregroundColor: tone,
+                textStyle: TextStyle(letterSpacing: tracking(size_heading))),
+          ],
         );
       },
     );
@@ -380,31 +396,33 @@ class _HeadlineCheckPageState extends State<HeadlineCheckPage> {
   }
 
   Widget _stock_effect(BuildContext context, Map<String, dynamic> stock) {
-    final text = Theme.of(context).textTheme;
     final name = stock['ticker'] as String;
     Widget side(String label, num value) => MergeSemantics(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(label, style: text.bodySmall),
-            Text(score(value), style: display_style(size_title)),
+          child: WDiv(className: 'flex flex-col items-start', children: [
+            _meta(label),
+            WText(score(value), className: _figure_ink_class, textStyle: _figure_style(size_title)),
           ]),
         );
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [
-      Row(spacing: 10, children: [
+    return WDiv(className: 'flex flex-col items-start gap-3', children: [
+      WDiv(className: 'flex flex-row items-center gap-2.5', children: [
         StockLogo(name, size: 32),
-        Flexible(child: Semantics(header: true, child: Text('Effect on sentiment for $name', style: text.titleLarge))),
+        Flexible(
+            child: Semantics(
+                header: true,
+                child: WText('Effect on sentiment for $name',
+                    className: _heading_class, textStyle: TextStyle(letterSpacing: tracking(size_heading))))),
       ]),
       Wrap(spacing: 20, runSpacing: 12, crossAxisAlignment: WrapCrossAlignment.end, children: [
         side('Today · ${articles(stock['n_today'] as num)}', stock['s_today'] as num),
-        const Padding(
-            padding: EdgeInsets.only(bottom: 4),
-            child: Icon(Icons.arrow_forward, size: 18, color: muted, semanticLabel: 'becomes')),
+        WDiv(
+            className: 'pb-1',
+            child: const Icon(Icons.arrow_forward, size: 18, color: muted, semanticLabel: 'becomes')),
         side('With this headline', stock['s_with_headline'] as num),
       ]),
     ]);
   }
 
   Widget _examples(BuildContext context) {
-    final text = Theme.of(context).textTheme;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       _heading(context, 'Made-up examples', 'Not real news. Pick one to score it.'),
       for (final headline in example_headlines)
@@ -416,9 +434,10 @@ class _HeadlineCheckPageState extends State<HeadlineCheckPage> {
             child: AnimatedOpacity(
               duration: const Duration(milliseconds: 180),
               opacity: locked ? 0.45 : 1,
-              child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Text(headline, style: text.titleLarge!.copyWith(fontWeight: FontWeight.w500, height: 1.45)),
+              child: WDiv(
+                className: 'p-3',
+                child: WText(headline,
+                    className: _example_class, textStyle: TextStyle(letterSpacing: tracking(size_heading))),
               ),
             ),
           ),

@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:wind_kit/wind_kit.dart';
 
 import '../data/api.dart';
 import '../data/format.dart';
@@ -42,25 +43,24 @@ Future<List<String>?> pick_compare(BuildContext context, String ticker, List<Str
   return showDialog<List<String>>(
     context: context,
     builder: (context) => StatefulBuilder(builder: (context, refresh) {
-      final text = Theme.of(context).textTheme;
       final needle = query.trim().toLowerCase();
       final stocks = [
         for (final stock in Api.directory.values)
           if (stock['ticker'] != ticker && '${stock['ticker']} ${stock['name']}'.toLowerCase().contains(needle)) stock,
       ];
       return AlertDialog(
-        title: Text('Compare $ticker with', style: text.titleLarge),
-        content: SizedBox(
-          width: 400,
-          height: 420,
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: [
+        title: WText('Compare $ticker with', className: 'text-heading font-medium text-ink'),
+        content: WDiv(
+          className: 'w-[400px] h-[420px] flex flex-col items-stretch gap-2',
+          children: [
             TextField(
               autofocus: true,
               decoration: const InputDecoration(hintText: 'Search ticker or company', prefixIcon: Icon(Icons.search)),
               onChanged: (value) => refresh(() => query = value),
             ),
-            Text('${picked.length} of $max_compare selected', style: text.bodySmall),
-            Expanded(
+            WText('${picked.length} of $max_compare selected', className: 'text-meta text-muted'),
+            WDiv(
+              className: 'flex-1',
               child: stocks.isEmpty
                   ? const Text('No matching stocks.')
                   : ListView.builder(
@@ -84,7 +84,7 @@ Future<List<String>?> pick_compare(BuildContext context, String ticker, List<Str
                       },
                     ),
             ),
-          ]),
+          ],
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
@@ -166,7 +166,7 @@ class _CompareViewState extends State<CompareView> {
     final at = cursor == null ? days.length - 1 : min(cursor!, days.length - 1);
     String change(double? value) => value == null ? '–' : '${value >= 0 ? '+' : '−'}${percent(value.abs())}';
 
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
+    return WDiv(className: 'flex flex-col items-stretch gap-3', children: [
       Wrap(children: [
         for (final name in range_days.keys)
           TextTab(name, selected: preset == name, on_tap: () => setState(() {
@@ -174,12 +174,12 @@ class _CompareViewState extends State<CompareView> {
                 cursor = null;
               })),
       ]),
-      Text('Change since ${short_date(days.first)}, shown on ${short_date(days[at])}', style: text.bodySmall),
+      WText('Change since ${short_date(days.first)}, shown on ${short_date(days[at])}', className: 'text-meta text-muted'),
       Wrap(spacing: 20, runSpacing: 8, children: [
         for (final (index, ticker) in widget.tickers.indexed)
-          Row(mainAxisSize: MainAxisSize.min, spacing: 6, children: [
-            Container(width: 12, height: 3, color: compare_colors[index]),
-            Text(ticker, style: text.titleMedium),
+          WDiv(className: 'inline-flex flex-row items-center gap-1.5', children: [
+            WDiv(className: 'w-3 h-[3px]', backgroundColor: compare_colors[index]),
+            WText(ticker, className: 'text-body font-medium text-ink'),
             Text(change(lines[index][at]), style: text.bodyMedium!.copyWith(fontFeatures: tabular)),
             if (index > 0)
               IconButton(
@@ -230,7 +230,7 @@ class _CompareViewState extends State<CompareView> {
 
   Widget _extra(BuildContext context, List<List<dynamic>> sentiment, List<List<dynamic>> volatility, List<String> price_days) {
     final sentiment_days = [for (final row in sentiment.first) row['day'] as String];
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 28, children: [
+    return WDiv(className: 'flex flex-col items-stretch gap-7', children: [
       const SizedBox.shrink(),
       _MiniCompare(
         title: 'Daily sentiment, 30 days',
@@ -255,25 +255,27 @@ class _CompareViewState extends State<CompareView> {
   Widget _table(BuildContext context, List<List<Candle>> candles, List<dynamic> infos, List<List<double?>> lines) {
     final text = Theme.of(context).textTheme;
     final figure = text.bodyMedium!.copyWith(fontFeatures: tabular);
-    final head = text.labelSmall!;
-    Widget row(Widget first, List<Widget> cells) => Padding(
-          padding: const EdgeInsets.symmetric(vertical: 7),
-          child: Row(spacing: 8, children: [
-            SizedBox(width: 72, child: first),
+    Widget row(Widget first, List<Widget> cells) => WDiv(
+          className: 'py-[7px] flex flex-row items-center gap-2',
+          children: [
+            WDiv(className: 'w-[72px]', child: first),
             for (final cell in cells)
-              Expanded(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerRight, child: cell)),
-          ]),
+              WDiv(
+                className: 'flex-1',
+                child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerRight, child: cell),
+              ),
+          ],
         );
-    return Column(children: [
-      row(Text('Stock', style: head), [
-        Text('Last', style: head),
-        Text('1 day', style: head),
-        Text('$preset change', style: head),
-        Text('Daily vol.', style: head),
-        Text('Sentiment', style: head),
+    return WDiv(className: 'flex flex-col items-stretch', children: [
+      row(WText('Stock', className: 'text-meta font-medium text-muted'), [
+        WText('Last', className: 'text-meta font-medium text-muted'),
+        WText('1 day', className: 'text-meta font-medium text-muted'),
+        WText('$preset change', className: 'text-meta font-medium text-muted'),
+        WText('Daily vol.', className: 'text-meta font-medium text-muted'),
+        WText('Sentiment', className: 'text-meta font-medium text-muted'),
       ]),
       for (final (index, ticker) in widget.tickers.indexed)
-        row(Text(ticker, style: text.titleMedium), () {
+        row(WText(ticker, className: 'text-body font-medium text-ink'), () {
           final series = candles[index];
           final volatility = infos[index]['volatility'] as Map<String, dynamic>?;
           final sentiment = infos[index]['sentiment'] as Map<String, dynamic>?;
@@ -404,12 +406,12 @@ class _MiniCompareState extends State<_MiniCompare> {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final days = widget.days;
-    final head = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Semantics(header: true, child: Text(widget.title, style: text.titleLarge)),
-      Text(widget.note, style: text.bodySmall),
+    final head = WDiv(className: 'flex flex-col items-start', children: [
+      Semantics(header: true, child: WText(widget.title, className: 'text-heading font-medium text-ink')),
+      WText(widget.note, className: 'text-meta text-muted'),
     ]);
     if (days.length < 2) {
-      return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [head, const Text('No data yet.')]);
+      return WDiv(className: 'flex flex-col items-start', children: [head, const Text('No data yet.')]);
     }
     final at = cursor == null ? days.length - 1 : min(cursor!, days.length - 1);
     // tanpa sorotan: nilai terakhir yang ada, karena hari terakhir bisa kosong
@@ -418,16 +420,16 @@ class _MiniCompareState extends State<_MiniCompare> {
       return shown == null ? '–' : widget.format(shown);
     }
 
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: [
+    return WDiv(className: 'flex flex-col items-stretch gap-2', children: [
       head,
       Wrap(spacing: 20, runSpacing: 4, children: [
         for (final (index, ticker) in widget.tickers.indexed)
-          Row(mainAxisSize: MainAxisSize.min, spacing: 6, children: [
-            Container(width: 12, height: 3, color: compare_colors[index]),
-            Text(ticker, style: text.titleMedium),
+          WDiv(className: 'inline-flex flex-row items-center gap-1.5', children: [
+            WDiv(className: 'w-3 h-[3px]', backgroundColor: compare_colors[index]),
+            WText(ticker, className: 'text-body font-medium text-ink'),
             Text(value(widget.lines[index]), style: text.bodyMedium!.copyWith(fontFeatures: tabular)),
           ]),
-        Text(cursor == null ? 'latest' : short_date(days[at]), style: text.bodySmall),
+        WText(cursor == null ? 'latest' : short_date(days[at]), className: 'text-meta text-muted'),
       ]),
       Semantics(
         label: '${widget.title}. '

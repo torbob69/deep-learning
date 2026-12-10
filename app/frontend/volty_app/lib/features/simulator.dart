@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:wind_kit/wind_kit.dart';
 
 import '../data/api.dart';
 import '../data/format.dart';
@@ -295,14 +296,13 @@ class _SimulatorPageState extends State<SimulatorPage> {
   Widget build(BuildContext context) {
     // di HP halaman ini tanpa jarak tepi (lihat Shell), jadi judul dan form cadangan memberi jaraknya sendiri
     final phone = MediaQuery.sizeOf(context).width < 700;
-    final side = EdgeInsets.symmetric(horizontal: phone ? 16 : 0);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: phone ? 8 : 16, children: [
-      Padding(padding: side, child: const PageTitle('Simulator')),
+      WDiv(className: phone ? 'px-4' : 'px-0', child: const PageTitle('Simulator')),
       // di web, Android, dan iOS seluruh interaksi (isian, progres, hasil) ada di dalam monitor adegan
       if (scene_supported && !scene_failed)
         _stage(context)
       else
-        Padding(padding: side + EdgeInsets.only(bottom: phone ? 24 : 0), child: _plain(context)),
+        WDiv(className: phone ? 'px-4 pb-6' : 'px-0 pb-0', child: _plain(context)),
     ]);
   }
 
@@ -318,7 +318,7 @@ class _SimulatorPageState extends State<SimulatorPage> {
         Semantics(
           liveRegion: true,
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
-            Text('Running simulation… $progress%'),
+            WText('Running simulation… $progress%', className: 'text-body text-ink'),
             Skeleton.block(180),
           ]),
         ),
@@ -326,8 +326,8 @@ class _SimulatorPageState extends State<SimulatorPage> {
     ];
     return LayoutBuilder(builder: (context, constraints) {
       if (constraints.maxWidth >= 900) {
-        return Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 32, children: [
-          SizedBox(width: 460, child: form),
+        return WDiv(className: 'flex flex-row items-start gap-8', children: [
+          WDiv(className: 'w-[460px]', child: form),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 16, children: output)),
         ]);
       }
@@ -394,8 +394,8 @@ class _SimulatorPageState extends State<SimulatorPage> {
         decoration: const InputDecoration(hintText: 'Amount (USD)', prefixText: 'USD '),
       ),
     );
-    final remove = SizedBox(
-      width: 48,
+    final remove = WDiv(
+      className: 'w-12',
       child: IconButton(
         tooltip: 'Remove stock',
         icon: const Icon(Icons.close),
@@ -407,17 +407,17 @@ class _SimulatorPageState extends State<SimulatorPage> {
               },
       ),
     );
-    final logo = holding.ticker == null ? const SizedBox(width: 32) : StockLogo(holding.ticker!, size: 32);
+    final logo = holding.ticker == null ? WDiv(className: 'w-8') : StockLogo(holding.ticker!, size: 32);
 
     if (one_row) {
-      return Row(spacing: 8, children: [logo, Expanded(flex: 3, child: picker), Expanded(flex: 2, child: amount), remove]);
+      return WDiv(className: 'flex flex-row items-center gap-2', children: [logo, Expanded(flex: 3, child: picker), Expanded(flex: 2, child: amount), remove]);
     }
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Column(spacing: 8, children: [
-        Row(spacing: 8, children: [logo, Expanded(child: picker), remove]),
-        Padding(padding: const EdgeInsets.only(left: 40, right: 56), child: amount),
-      ]),
+    return WDiv(
+      className: 'flex flex-col gap-2 pb-2',
+      children: [
+        WDiv(className: 'flex flex-row items-center gap-2', children: [logo, Expanded(child: picker), remove]),
+        WDiv(className: 'pl-10 pr-14', child: amount),
+      ],
     );
   }
 
@@ -430,26 +430,24 @@ class _SimulatorPageState extends State<SimulatorPage> {
     ];
     final total = parts.fold(0.0, (sum, part) => sum + part.$2);
     if (total == 0) return const SizedBox.shrink();
-    final text = Theme.of(context).textTheme;
-    return Wrap(spacing: 16, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+    return WDiv(className: 'wrap items-center gap-x-4 gap-y-1', children: [
       Text('Total ${usd(total, 0)}', style: display_style(size_heading)),
-      for (final (ticker, amount) in parts) Text('$ticker ${percent(amount / total, 0)}', style: text.bodySmall!.copyWith(color: ink)),
+      for (final (ticker, amount) in parts) WText('$ticker ${percent(amount / total, 0)}', className: 'text-meta text-ink'),
     ]);
   }
 
   Widget _form(BuildContext context, List<dynamic> stocks) {
-    final header = Theme.of(context).textTheme.labelSmall;
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 8, children: [
+    return WDiv(className: 'flex flex-col items-start gap-2', children: [
       LayoutBuilder(builder: (context, constraints) {
         final one_row = constraints.maxWidth >= 400;
         return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: [
           // judul kolom hanya saat saham dan nominal sebaris
           if (one_row)
-            Row(spacing: 8, children: [
-              const SizedBox(width: 32),
-              Expanded(flex: 3, child: Text('Stock', style: header)),
-              Expanded(flex: 2, child: Text('Amount', style: header)),
-              const SizedBox(width: 48),
+            WDiv(className: 'flex flex-row items-center gap-2', children: [
+              WDiv(className: 'w-8'),
+              Expanded(flex: 3, child: const WText('Stock', className: 'text-meta font-medium text-muted')),
+              Expanded(flex: 2, child: const WText('Amount', className: 'text-meta font-medium text-muted')),
+              WDiv(className: 'w-12'),
             ]),
           for (final holding in holdings)
             KeyedSubtree(key: ObjectKey(holding), child: _holding_row(stocks, holding, one_row)),
@@ -461,12 +459,12 @@ class _SimulatorPageState extends State<SimulatorPage> {
             icon: const Icon(Icons.add),
             label: const Text('Add stock')),
       _composition(context),
-      const SizedBox(height: 8),
-      Wrap(spacing: 8, children: [
+      WDiv(className: 'h-2'),
+      WDiv(className: 'wrap gap-x-2', children: [
         for (final entry in horizons.entries)
           TextTab(entry.value, selected: horizon == entry.key, on_tap: () => setState(() => horizon = entry.key)),
       ]),
-      Wrap(spacing: 8, children: [
+      WDiv(className: 'wrap gap-x-2', children: [
         TextTab('From today', selected: !backtest, on_tap: () => setState(() => backtest = false)),
         TextTab('Backtest a past date', selected: backtest, on_tap: () => setState(() => backtest = true)),
       ]),
@@ -475,8 +473,8 @@ class _SimulatorPageState extends State<SimulatorPage> {
             onPressed: pick_date,
             icon: const Icon(Icons.calendar_today, size: 18),
             label: Text(start_date == null ? 'Pick a start date' : date_label(start_date!.toIso8601String()))),
-      Padding(
-        padding: const EdgeInsets.only(top: 8),
+      WDiv(
+        className: 'w-full pt-2',
         child: SizedBox(
           width: double.infinity,
           child: FilledButton(onPressed: running ? null : run, child: Text(running ? 'Running…' : 'Run 5,000 scenarios')),
@@ -506,7 +504,6 @@ class SimulationResult extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
     final fan = result['fan'] as Map<String, dynamic>;
     final metrics = result['metrics'] as Map<String, dynamic>;
     final actual = result['actual'] as Map<String, dynamic>?;
@@ -518,24 +515,24 @@ class SimulationResult extends StatelessWidget {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 16, children: [
       Panel(
         title: 'Simulation results',
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 8, children: [
+        child: WDiv(className: 'flex flex-col items-start gap-2', children: [
           FittedBox(
               child: Text(usd(metrics['median_final'] as num, 0),
                   style: display_style(size_hero,
                       color: (metrics['median_final'] as num) >= (metrics['start_value'] as num) ? gain_text : loss_text))),
-          Text(
+          WText(
               'Over $days trading days, the median portfolio is ${usd(metrics['median_final'] as num, 0)} from '
               '${usd(metrics['start_value'] as num, 0)} invested, with a ${percent(metrics['prob_loss'] as num, 0)} chance of loss.',
-              style: text.titleLarge!.copyWith(fontWeight: FontWeight.w400, height: 1.4)),
+              className: 'text-heading font-normal text-ink leading-snug'),
           if (actual != null)
-            Text('The actual result was ${usd(_values(actual['values']).last, 0)}, at percentile '
-                '${(actual['percentile'] as num).round()} of all scenarios.'),
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 12),
+            WText('The actual result was ${usd(_values(actual['values']).last, 0)}, at percentile '
+                '${(actual['percentile'] as num).round()} of all scenarios.', className: 'text-body text-ink'),
+          WDiv(
+            className: 'py-3',
             child: LayoutBuilder(builder: (context, constraints) {
               final columns = constraints.maxWidth >= 640 ? 5 : (constraints.maxWidth >= 420 ? 3 : 2);
               final width = ((constraints.maxWidth - 16 * (columns - 1)) / columns).floorToDouble();
-              return Wrap(spacing: 16, runSpacing: 16, children: [
+              return WDiv(className: 'wrap gap-4', children: [
                 for (final metric in [
                   Metric('Median final value', usd(metrics['median_final'] as num, 0)),
                   Metric('Chance of loss', percent(metrics['prob_loss'] as num)),
@@ -567,21 +564,22 @@ class SimulationResult extends StatelessWidget {
         title: 'Risk contribution',
         subtitle: 'Share of the loss in the worst 5% of scenarios',
         child: contributions.every((value) => value == 0)
-            ? const Text('No risk contribution.')
-            : Column(spacing: 12, children: [
+            ? const WText('No risk contribution.', className: 'text-body text-ink')
+            : WDiv(className: 'flex flex-col gap-3', children: [
                 for (var i = 0; i < contributions.length && i < tickers.length; i++)
-                  Row(spacing: 12, children: [
+                  WDiv(className: 'flex flex-row items-center gap-3', children: [
                     StockLogo(tickers[i], size: 32),
-                    SizedBox(width: 56, child: Text(tickers[i], style: text.titleMedium)),
-                    Expanded(
-                      child: Text(
+                    WDiv(className: 'w-14', child: WText(tickers[i], className: 'text-body font-medium text-ink')),
+                    WDiv(
+                      className: 'flex-1',
+                      child: WText(
                           contributions[i] < 0
                               ? 'Hedge: rises when the portfolio falls'
                               : Api.directory[tickers[i]]?['name'] as String? ?? '',
-                          style: text.bodySmall),
+                          className: 'text-meta text-muted'),
                     ),
-                    SizedBox(
-                        width: 64,
+                    WDiv(
+                        className: 'w-16',
                         child: Text(percent(contributions[i], 0),
                             textAlign: TextAlign.right,
                             style: const TextStyle(fontFeatures: tabular))),

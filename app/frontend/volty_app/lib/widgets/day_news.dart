@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:wind_kit/wind_kit.dart' hide tracking;
 
 import '../data/api.dart';
 import '../data/format.dart';
@@ -10,6 +11,10 @@ import '../theme.dart';
 import 'common.dart';
 import 'skeleton.dart';
 import 'progressive_blur.dart';
+
+const _meta_class = 'font-sans text-meta font-normal leading-[18.85] text-muted';
+
+TextStyle _meta_style() => TextStyle(letterSpacing: tracking(size_meta));
 
 typedef PickDay = void Function(int index, double x);
 
@@ -252,7 +257,6 @@ class _DayNewsState extends State<_DayNews> {
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
     return Semantics(
       container: true,
       label: 'News of ${date_label(widget.day)}',
@@ -265,17 +269,22 @@ class _DayNewsState extends State<_DayNews> {
                 borderRadius: BorderRadius.circular(radius), side: BorderSide(color: Colors.white.withValues(alpha: 0.12))),
             clipBehavior: Clip.antiAlias,
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Padding(
-                padding: const EdgeInsets.only(left: 14, right: 4, top: 4),
-                child: Row(children: [
-                  Expanded(child: Text(date_label(widget.day), style: text.titleMedium)),
+              WDiv(
+                className: 'flex flex-row items-center pl-[14px] pr-1 pt-1',
+                children: [
+                  WDiv(
+                    className: 'flex-1',
+                    child: WText(date_label(widget.day),
+                        className: 'font-sans text-body font-medium leading-[20.25] text-ink',
+                        textStyle: TextStyle(letterSpacing: tracking(size_body))),
+                  ),
                   IconButton(
                       tooltip: 'Close (Esc)',
                       iconSize: 18,
                       color: muted,
                       icon: const Icon(Icons.close),
                       onPressed: widget.on_close),
-                ]),
+                ],
               ),
               Flexible(
                 child: SingleChildScrollView(
@@ -284,17 +293,17 @@ class _DayNewsState extends State<_DayNews> {
                     future: news,
                     builder: (context, snapshot) {
                       Widget note(String value) =>
-                          Padding(padding: const EdgeInsets.fromLTRB(8, 4, 8, 8), child: Text(value, style: text.bodySmall));
+                          WDiv(className: 'pl-2 pr-2 pt-1 pb-2', child: WText(value, className: _meta_class, textStyle: _meta_style()));
                       if (snapshot.hasError) {
-                        return Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                        return WDiv(
+                          className: 'px-2',
                           child: ErrorBox(snapshot.error!, on_retry: () => setState(() {
                                 news = load();
                               })),
                         );
                       }
                       if (snapshot.connectionState != ConnectionState.done) {
-                        return Padding(padding: const EdgeInsets.all(8), child: Skeleton.lines(4));
+                        return WDiv(className: 'p-2', child: Skeleton.lines(4));
                       }
                       final items = snapshot.data;
                       if (items == null) return note('News for this day is not available');
@@ -311,7 +320,6 @@ class _DayNewsState extends State<_DayNews> {
   }
 
   Widget _list(BuildContext context, List<dynamic> items, Widget Function(String) note) {
-    final text = Theme.of(context).textTheme;
     var shown = items;
     // seluruh pasar: hanya skor terkuat, yang terbaru lebih dulu kalau sama kuat
     if (widget.ticker == null) {
@@ -332,21 +340,25 @@ class _DayNewsState extends State<_DayNews> {
             borderRadius: BorderRadius.circular(8),
             hoverColor: Colors.white10,
             onTap: () => open_article(context, item['url'] as String?),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [
-                Text(item['title'] as String, style: text.bodyMedium!.copyWith(height: 1.35)),
-                Wrap(spacing: 10, children: [
-                  Text(score((item['score'] as num?) ?? 0),
+            child: WDiv(
+              className: 'flex flex-col items-start gap-0.5 px-2 py-2',
+              children: [
+                WText(item['title'] as String,
+                    className: 'font-sans text-body font-normal leading-[20.25] text-ink',
+                    textStyle: TextStyle(letterSpacing: tracking(size_body))),
+                WDiv(className: 'wrap gap-x-2.5', children: [
+                  WText(score((item['score'] as num?) ?? 0),
                       semanticsLabel:
                           '${sentiment_labels[item['label']] ?? item['label']}, score ${score((item['score'] as num?) ?? 0)}',
-                      style: text.labelMedium!
-                          .copyWith(fontFeatures: tabular, color: sentiment_color(item['label'] as String?))),
+                      foregroundColor: sentiment_color(item['label'] as String?),
+                      className: 'font-sans text-meta font-medium leading-[16.9]',
+                      textStyle: TextStyle(fontFeatures: tabular, letterSpacing: tracking(size_meta))),
                   if (widget.ticker == null)
-                    Text((item['tickers'] as List).map((ticker) => '\$$ticker').join(' '), style: text.bodySmall),
-                  Text('${item['source']}', style: text.bodySmall),
+                    WText((item['tickers'] as List).map((ticker) => '\$$ticker').join(' '),
+                        className: _meta_class, textStyle: _meta_style()),
+                  WText('${item['source']}', className: _meta_class, textStyle: _meta_style()),
                 ]),
-              ]),
+              ],
             ),
           ),
         ),

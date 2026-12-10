@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:wind_kit/wind_kit.dart';
 import 'package:volty_app/data/api.dart';
 import 'package:volty_app/features/news.dart';
 import 'package:volty_app/main.dart';
@@ -374,7 +375,7 @@ void main() {
   });
 
   testWidgets('peta sektor: hijau, merah, netral, dan violet hanya untuk pilihan', (tester) async {
-    await tester.pumpWidget(MaterialApp(
+    await tester.pumpWidget(WindTheme(data: volty_wind_theme(), builder: (context, controller) => MaterialApp(
         theme: volty_theme(),
         home: Scaffold(
           body: SectorHeatmap(const [
@@ -383,7 +384,7 @@ void main() {
             {'sector': 'Real Estate', 'n': 0, 's': null},
             {'sector': 'Financials', 'n': 3, 's': 0.5},
           ], selected: 'Financials', on_select: (_) {}),
-        )));
+        ))));
     Color fill(String name) => tester
         .widget<Material>(find.ancestor(of: find.text(name), matching: find.byType(Material)).first)
         .color!;

@@ -6,6 +6,7 @@ import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:volty_app/data/api.dart';
+import 'wind_app.dart';
 import 'package:volty_app/data/live.dart';
 import 'package:volty_app/widgets/intraday_chart.dart';
 import 'package:volty_app/widgets/market.dart';
@@ -113,7 +114,7 @@ void main() {
       {'level': 0.8, 'low': 95.0, 'high': 105.0, 'p0': 100.0, 'p0_day': '2026-12-08'},
       {'level': 0.95, 'low': 92.0, 'high': 108.0, 'p0': 100.0, 'p0_day': '2026-12-08'},
     ]);
-    await tester.pumpWidget(MaterialApp(
+    await tester.pumpWidget(wind_app(
         home: Scaffold(
             body: SingleChildScrollView(
                 child: IntradayChart(ticker: 'NVDA', ranges: ranges, on_daily: (preset) => opened = preset)))));

@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart' show KeyDownEvent, LogicalKeyboardKey;
 import 'package:material_ui/material_ui.dart';
+import 'package:wind_kit/wind_kit.dart';
 
 import '../theme.dart';
 import 'progressive_blur.dart';
@@ -76,15 +77,12 @@ class _GlassMenuButtonState extends State<GlassMenuButton> {
                   return KeyEventResult.ignored;
                 },
                 child: GlassSurface(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: WDiv(
+                    className: 'py-1.5',
                     child: IntrinsicWidth(
                       child: ConstrainedBox(
                         constraints: const BoxConstraints(minWidth: 160),
-                        child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: widget.items(portal.hide)),
+                        child: WDiv(className: 'flex flex-col items-stretch', children: widget.items(portal.hide)),
                       ),
                     ),
                   ),
@@ -115,8 +113,8 @@ class GlassMenuItem extends StatelessWidget {
       child: InkWell(
         onTap: on_tap,
         hoverColor: surface_violet,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+        child: WDiv(
+          className: 'px-3.5 py-[11px]',
           child: Text(label,
               style: Theme.of(context).textTheme.labelLarge!.copyWith(color: selected ? primary_strong : ink)),
         ),

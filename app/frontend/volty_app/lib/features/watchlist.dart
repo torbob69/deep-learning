@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:wind_kit/wind_kit.dart';
 
 import '../data/api.dart';
 import '../data/format.dart';
@@ -21,11 +22,11 @@ class _WatchlistPageState extends State<WatchlistPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 4, children: [
+    return WDiv(className: 'flex flex-col items-stretch gap-1', children: [
       const PageTitle('Watchlist'),
-      Text('Saved on this device only.', style: Theme.of(context).textTheme.bodySmall),
-      Padding(
-        padding: const EdgeInsets.only(top: 12),
+      WText('Saved on this device only.', className: 'text-meta text-muted'),
+      WDiv(
+        className: 'pt-3',
         child: Loader<(List<dynamic>, Map<String, dynamic>)>(
           skeleton: Skeleton.rows(3),
           load: load,
@@ -33,9 +34,8 @@ class _WatchlistPageState extends State<WatchlistPage> {
             final (stocks, live) = data;
             return ValueListenableBuilder<List<String>>(
               valueListenable: Api.watchlist,
-              builder: (context, list, _) => Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: 32,
+              builder: (context, list, _) => WDiv(
+                className: 'flex flex-col items-stretch gap-8',
                 children: [
                   list.isEmpty ? _empty(context) : _table(context, stocks, live, list),
                   // posisinya tetap di kedua keadaan supaya tidak dimuat ulang saat saham pertama ditambah
@@ -50,18 +50,17 @@ class _WatchlistPageState extends State<WatchlistPage> {
   }
 
   Widget _empty(BuildContext context) {
-    final text = Theme.of(context).textTheme;
     return Panel(
-      child: SizedBox(
-        width: double.infinity,
+      child: WDiv(
+        className: 'w-full',
         child: Wrap(
           alignment: WrapAlignment.spaceBetween,
           crossAxisAlignment: WrapCrossAlignment.center,
           spacing: 24,
           runSpacing: 12,
           children: [
-            Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 4, children: [
-              Text('Your watchlist is empty', style: text.titleLarge),
+            WDiv(className: 'flex flex-col items-start gap-1', children: [
+              WText('Your watchlist is empty', className: 'text-heading font-medium text-ink'),
               const Text('Tap the star next to any stock to follow it here.'),
             ]),
             FilledButton(onPressed: () => Navigator.pushNamed(context, '/stocks'), child: const Text('Browse all stocks')),
@@ -75,11 +74,12 @@ class _WatchlistPageState extends State<WatchlistPage> {
     final watched = stocks.where((stock) => list.contains(stock['ticker'])).toList();
     return LayoutBuilder(builder: (context, constraints) {
       final wide = constraints.maxWidth >= 760;
-      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(spacing: 12, children: [
-          Expanded(
-              child: Text('${watched.length} ${watched.length == 1 ? 'stock' : 'stocks'}',
-                  style: Theme.of(context).textTheme.bodySmall)),
+      return WDiv(className: 'flex flex-col items-stretch', children: [
+        WDiv(className: 'flex flex-row items-center gap-3', children: [
+          WDiv(
+              className: 'flex-1',
+              child: WText('${watched.length} ${watched.length == 1 ? 'stock' : 'stocks'}',
+                  className: 'text-meta text-muted')),
           TextButton(
               onPressed: () => Navigator.pushNamed(context, '/stocks'), child: const Text('Browse all stocks')),
         ]),
@@ -105,17 +105,16 @@ class _WatchlistPageState extends State<WatchlistPage> {
           subtitle: date_label(data['day'] as String?),
           child: LayoutBuilder(builder: (context, constraints) {
             final wide = constraints.maxWidth >= 760;
-            final label = Theme.of(context).textTheme.labelSmall!;
-            return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            return WDiv(className: 'flex flex-col items-stretch', children: [
               if (wide) ...[
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
+                WDiv(
+                  className: 'pb-2',
                   child: _cells(
                     wide: true,
-                    symbol: Text('Symbol', style: label),
-                    sector: Text('Sector', style: label),
-                    count: Text('Articles', style: label, textAlign: TextAlign.right),
-                    news_score: Text('News score', style: label, textAlign: TextAlign.right),
+                    symbol: WText('Symbol', className: 'text-meta font-medium text-muted'),
+                    sector: WText('Sector', className: 'text-meta font-medium text-muted'),
+                    count: WText('Articles', className: 'text-meta font-medium text-muted text-right'),
+                    news_score: WText('News score', className: 'text-meta font-medium text-muted text-right'),
                     action: const SizedBox.shrink(),
                   ),
                 ),
@@ -131,30 +130,29 @@ class _WatchlistPageState extends State<WatchlistPage> {
   }
 
   Widget _suggestion(BuildContext context, Map<String, dynamic> stock, bool wide) {
-    final text = Theme.of(context).textTheme;
-    final figure = text.labelLarge!.copyWith(fontFeatures: tabular);
+    final figure = Theme.of(context).textTheme.labelLarge!.copyWith(fontFeatures: tabular);
     final ticker = stock['ticker'] as String;
     final info = Api.directory[ticker];
     final count = stock['n'] as num;
     final s = stock['s'] as num?;
     return Tappable(
       on_tap: () => Navigator.pushNamed(context, '/stocks/$ticker'),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
+      child: WDiv(
+        className: 'py-2',
         child: _cells(
           wide: wide,
-          symbol: Row(spacing: 12, children: [
+          symbol: WDiv(className: 'flex flex-row items-center gap-3', children: [
             StockLogo(ticker, size: 32),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(ticker, style: text.titleMedium),
+            WDiv(
+              className: 'flex-1 flex flex-col items-start',
+              children: [
+                WText(ticker, className: 'text-body font-medium text-ink'),
                 // di layar sempit kolom jumlah berita tidak muat, jadi pindah ke bawah ticker
-                Text(wide ? (info?['name'] as String? ?? '') : articles(count),
-                    style: text.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
-              ]),
+                WText(wide ? (info?['name'] as String? ?? '') : articles(count), className: 'text-meta text-muted truncate'),
+              ],
             ),
           ]),
-          sector: Text(info?['sector'] as String? ?? '', style: text.bodySmall),
+          sector: WText(info?['sector'] as String? ?? '', className: 'text-meta text-muted'),
           count: Text('$count', style: figure, textAlign: TextAlign.right),
           news_score: Text(s == null ? '–' : score(s), style: figure, textAlign: TextAlign.right),
           action: Align(alignment: Alignment.centerRight, child: WatchStar(ticker, size: 20)),
@@ -170,14 +168,14 @@ class _WatchlistPageState extends State<WatchlistPage> {
       required Widget count,
       required Widget news_score,
       required Widget action}) {
-    return Row(spacing: 12, children: [
-      Expanded(flex: 4, child: symbol),
+    return WDiv(className: 'flex flex-row items-center gap-3', children: [
+      WDiv(className: 'flex-4', child: symbol),
       if (wide) ...[
-        Expanded(flex: 3, child: sector),
-        SizedBox(width: 90, child: count),
-        SizedBox(width: 90, child: news_score),
+        WDiv(className: 'flex-3', child: sector),
+        WDiv(className: 'w-[90px]', child: count),
+        WDiv(className: 'w-[90px]', child: news_score),
       ],
-      SizedBox(width: 48, child: action),
+      WDiv(className: 'w-12', child: action),
     ]);
   }
 }

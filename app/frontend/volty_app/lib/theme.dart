@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:wind_kit/wind_kit.dart';
 
 // Token dari app/DESIGN.md: gelap ala Twitch
 const primary = Color(0xFF5E35B1); // isi tombol
@@ -79,29 +80,34 @@ const title_weight = FontWeight(450);
 /// Angka (dan judul, dengan weight). Satu keluarga huruf dengan seluruh aplikasi.
 TextStyle display_style(double size, {FontWeight? weight, Color color = ink}) {
   return TextStyle(
-      fontFamily: font_family,
-      fontFeatures: tabular,
-      fontSize: size,
-      // angka besar sengaja tidak ditebalkan; ukurannya sudah cukup. Judul memberi weight sendiri
-      fontWeight: weight ?? (size >= size_heading ? FontWeight.w400 : FontWeight.w500),
-      // bobot di antara ratusan harus diminta langsung ke sumbu font variabelnya
-      fontVariations: weight == title_weight ? const [FontVariation('wght', 450)] : null,
-      height: 1.2,
-      letterSpacing: tracking(size),
-      color: color);
+    fontFamily: font_family,
+    fontFeatures: tabular,
+    fontSize: size,
+    // angka besar sengaja tidak ditebalkan; ukurannya sudah cukup. Judul memberi weight sendiri
+    fontWeight: weight ?? (size >= size_heading ? FontWeight.w400 : FontWeight.w500),
+    // bobot di antara ratusan harus diminta langsung ke sumbu font variabelnya
+    fontVariations: weight == title_weight ? const [FontVariation('wght', 450)] : null,
+    height: 1.2,
+    letterSpacing: tracking(size),
+    color: color,
+  );
 }
 
 ThemeData volty_theme() {
-  TextStyle style(double size, FontWeight weight, double height, [Color color = ink]) => TextStyle(
-      fontFamily: font_family, fontSize: size, fontWeight: weight, height: height, letterSpacing: tracking(size), color: color);
+  TextStyle style(double size, FontWeight weight, double height, [Color color = ink]) =>
+      TextStyle(fontFamily: font_family, fontSize: size, fontWeight: weight, height: height, letterSpacing: tracking(size), color: color);
   const pill = RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(radius)));
   final focus_side = WidgetStateProperty.resolveWith<BorderSide?>(
-      (states) => states.contains(WidgetState.focused) ? const BorderSide(color: ink, width: 2) : null);
+    (states) => states.contains(WidgetState.focused) ? const BorderSide(color: ink, width: 2) : null,
+  );
   const min_size = Size(44, 40);
   const button_shape = RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(8)));
   const button_padding = EdgeInsets.symmetric(horizontal: 16);
   final label = style(size_body, FontWeight.w500, 1.3);
-  final input_border = OutlineInputBorder(borderRadius: BorderRadius.circular(radius), borderSide: const BorderSide(color: border));
+  final input_border = OutlineInputBorder(
+    borderRadius: BorderRadius.circular(radius),
+    borderSide: const BorderSide(color: border),
+  );
 
   final inputs = InputDecorationTheme(
     isDense: true,
@@ -118,15 +124,22 @@ ThemeData volty_theme() {
     // tanpa riak dan kilau Material; umpan balik cukup lewat warna hover dan tekan
     splashFactory: NoSplash.splashFactory,
     menuTheme: const MenuThemeData(
-        style: MenuStyle(
-            backgroundColor: WidgetStatePropertyAll(surface),
-            surfaceTintColor: WidgetStatePropertyAll(Colors.transparent),
-            side: WidgetStatePropertyAll(BorderSide(color: border)),
-            shape: WidgetStatePropertyAll(pill))),
+      style: MenuStyle(
+        backgroundColor: WidgetStatePropertyAll(surface),
+        surfaceTintColor: WidgetStatePropertyAll(Colors.transparent),
+        side: WidgetStatePropertyAll(BorderSide(color: border)),
+        shape: WidgetStatePropertyAll(pill),
+      ),
+    ),
     dialogTheme: const DialogThemeData(backgroundColor: surface, shape: pill),
     tooltipTheme: TooltipThemeData(
-        decoration: BoxDecoration(color: surface_violet, borderRadius: BorderRadius.circular(radius), border: Border.all(color: border)),
-        textStyle: style(size_meta, FontWeight.w400, 1.4)),
+      decoration: BoxDecoration(
+        color: surface_violet,
+        borderRadius: BorderRadius.circular(radius),
+        border: Border.all(color: border),
+      ),
+      textStyle: style(size_meta, FontWeight.w400, 1.4),
+    ),
     fontFamily: font_family,
     scaffoldBackgroundColor: background,
     colorScheme: const ColorScheme.dark(
@@ -156,36 +169,76 @@ ThemeData volty_theme() {
       labelSmall: style(size_meta, FontWeight.w500, 1.4, muted),
     ),
     filledButtonTheme: FilledButtonThemeData(
-        style: FilledButton.styleFrom(
-      backgroundColor: primary,
-      foregroundColor: Colors.white,
-      disabledBackgroundColor: surface_violet,
-      disabledForegroundColor: muted,
-      shape: button_shape,
-      minimumSize: min_size,
-      padding: button_padding,
-      textStyle: label,
-    ).copyWith(side: focus_side)),
+      style: FilledButton.styleFrom(
+        backgroundColor: primary,
+        foregroundColor: Colors.white,
+        disabledBackgroundColor: surface_violet,
+        disabledForegroundColor: muted,
+        shape: button_shape,
+        minimumSize: min_size,
+        padding: button_padding,
+        textStyle: label,
+      ).copyWith(side: focus_side),
+    ),
     outlinedButtonTheme: OutlinedButtonThemeData(
-        style: OutlinedButton.styleFrom(
-      foregroundColor: ink,
-      side: const BorderSide(color: border),
-      shape: button_shape,
-      minimumSize: min_size,
-      padding: button_padding,
-      textStyle: label,
-    )),
+      style: OutlinedButton.styleFrom(
+        foregroundColor: ink,
+        side: const BorderSide(color: border),
+        shape: button_shape,
+        minimumSize: min_size,
+        padding: button_padding,
+        textStyle: label,
+      ),
+    ),
     textButtonTheme: TextButtonThemeData(
-        style: TextButton.styleFrom(
-      foregroundColor: primary_strong,
-      shape: button_shape,
-      minimumSize: min_size,
-      padding: const EdgeInsets.symmetric(horizontal: 10),
-      textStyle: label,
-    ).copyWith(side: focus_side)),
+      style: TextButton.styleFrom(
+        foregroundColor: primary_strong,
+        shape: button_shape,
+        minimumSize: min_size,
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        textStyle: label,
+      ).copyWith(side: focus_side),
+    ),
     inputDecorationTheme: inputs,
     dropdownMenuTheme: DropdownMenuThemeData(inputDecorationTheme: inputs),
-    chipTheme: const ChipThemeData(shape: pill, side: BorderSide(color: border), selectedColor: primary_soft, backgroundColor: surface),
+    chipTheme: const ChipThemeData(
+      shape: pill,
+      side: BorderSide(color: border),
+      selectedColor: primary_soft,
+      backgroundColor: surface,
+    ),
     progressIndicatorTheme: const ProgressIndicatorThemeData(color: primary, linearTrackColor: primary_soft),
+  );
+}
+
+MaterialColor _single(Color color) => MaterialColor(color.toARGB32(), {
+  for (final shade in [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950]) shade: color,
+});
+
+/// Token Wind: nama di sini dipakai di className, mis. `bg-surface text-ink border-line`.
+WindThemeData volty_wind_theme() {
+  return WindThemeData(
+    brightness: Brightness.dark,
+    syncWithSystem: false,
+    colors: {
+      'app': _single(background),
+      'shell': _single(shell),
+      'surface': _single(surface),
+      'raised': _single(surface_violet),
+      'ink': _single(ink),
+      'muted': _single(muted),
+      'line': _single(border),
+      'brand': _single(primary),
+      'brand-strong': _single(primary_strong),
+      'brand-soft': _single(primary_soft),
+      'gain': _single(gain),
+      'loss': _single(loss),
+      'gain-text': _single(gain_text),
+      'loss-text': _single(loss_text),
+      'star': _single(star_color),
+    },
+    fontFamilies: {'sans': font_family},
+    fontSizes: {'meta': size_meta, 'body': size_body, 'heading': size_heading, 'title': size_title, 'hero': size_hero},
+    borderRadius: {'DEFAULT': radius, 'panel': panel_radius},
   );
 }

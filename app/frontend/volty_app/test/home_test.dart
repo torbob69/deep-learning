@@ -5,7 +5,9 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:wind_kit/wind_kit.dart';
 import 'package:volty_app/data/api.dart';
+import 'package:volty_app/theme.dart';
 import 'package:volty_app/data/live.dart';
 import 'package:volty_app/data/paper.dart';
 import 'package:volty_app/widgets/common.dart' show Panel;
@@ -366,7 +368,7 @@ void main() {
     addTearDown(tester.view.reset);
     final log = <http.Request>[];
     serve(log: log);
-    await tester.pumpWidget(MaterialApp(home: Scaffold(body: SingleChildScrollView(child: OrderTicket(ticker: 'NVDA')))));
+    await tester.pumpWidget(WindTheme(data: volty_wind_theme(), builder: (context, controller) => MaterialApp(home: Scaffold(body: SingleChildScrollView(child: OrderTicket(ticker: 'NVDA'))))));
     await settle(tester);
     await tester.enterText(find.widgetWithText(TextField, '1'), '5');
     await tester.tap(find.text('Review order'));
@@ -386,7 +388,7 @@ void main() {
     addTearDown(tester.view.reset);
     final log = <http.Request>[];
     serve(log: log);
-    await tester.pumpWidget(MaterialApp(home: Scaffold(body: SingleChildScrollView(child: OrderTicket(ticker: 'NVDA')))));
+    await tester.pumpWidget(WindTheme(data: volty_wind_theme(), builder: (context, controller) => MaterialApp(home: Scaffold(body: SingleChildScrollView(child: OrderTicket(ticker: 'NVDA'))))));
     await settle(tester);
     await tester.tap(find.text('Limit'));
     await tester.pump();
@@ -401,7 +403,7 @@ void main() {
     await unmount(tester);
 
     serve(open: false);
-    await tester.pumpWidget(MaterialApp(home: Scaffold(body: SingleChildScrollView(child: OrderTicket(ticker: 'NVDA')))));
+    await tester.pumpWidget(WindTheme(data: volty_wind_theme(), builder: (context, controller) => MaterialApp(home: Scaffold(body: SingleChildScrollView(child: OrderTicket(ticker: 'NVDA'))))));
     await settle(tester);
     expect(tester.widget<FilledButton>(find.byType(FilledButton)).onPressed, isNull);
     expect(find.textContaining('Orders open 09:30 to 16:00 New York'), findsOneWidget);

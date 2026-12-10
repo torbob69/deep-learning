@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:wind_kit/wind_kit.dart';
 
 import 'data/api.dart';
 import 'features/headline_check.dart';
@@ -75,13 +76,16 @@ class VoltyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'volty',
-      debugShowCheckedModeBanner: false,
-      theme: volty_theme(),
-      initialRoute: initial_route,
-      onGenerateRoute: route,
-      onGenerateInitialRoutes: (name) => [route(RouteSettings(name: name))],
+    return WindTheme(
+      data: volty_wind_theme(),
+      builder: (context, controller) => MaterialApp(
+        title: 'volty',
+        debugShowCheckedModeBanner: false,
+        theme: volty_theme(),
+        initialRoute: initial_route,
+        onGenerateRoute: route,
+        onGenerateInitialRoutes: (name) => [route(RouteSettings(name: name))],
+      ),
     );
   }
 }
@@ -108,26 +112,31 @@ class Shell extends StatelessWidget {
     final immersive = phone && tab == 5;
 
     // pita harga mengambang sebagai kaca; isi halaman menggulir di belakangnya
-    final body = Stack(children: [
-      Positioned.fill(
-        child: SelectionArea(
-          // Builder: di HP bar bawah menimpa isi, tingginya terbaca dari dalam Scaffold
-          child: Builder(
-            builder: (context) => SingleChildScrollView(
-              padding: immersive
-                  ? const EdgeInsets.only(top: ticker_height + 16)
-                  : EdgeInsets.all(phone ? 16 : 24) +
-                      EdgeInsets.only(top: ticker_height, bottom: phone ? MediaQuery.paddingOf(context).bottom : 0),
-              child: Center(
-                // dashboard memakai seluruh lebar, halaman lain dibatasi supaya enak dibaca
-                child: ConstrainedBox(constraints: BoxConstraints(maxWidth: tab == 0 ? 1400 : 1160), child: child),
+    final body = Stack(
+      children: [
+        Positioned.fill(
+          child: SelectionArea(
+            // Builder: di HP bar bawah menimpa isi, tingginya terbaca dari dalam Scaffold
+            child: Builder(
+              builder: (context) => SingleChildScrollView(
+                padding: immersive
+                    ? const EdgeInsets.only(top: ticker_height + 16)
+                    : EdgeInsets.all(phone ? 16 : 24) +
+                          EdgeInsets.only(top: ticker_height, bottom: phone ? MediaQuery.paddingOf(context).bottom : 0),
+                child: Center(
+                  // dashboard memakai seluruh lebar, halaman lain dibatasi supaya enak dibaca
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: tab == 0 ? 1400 : 1160),
+                    child: child,
+                  ),
+                ),
               ),
             ),
           ),
         ),
-      ),
-      const Positioned(top: 0, left: 0, right: 0, child: TickerTape()),
-    ]);
+        const Positioned(top: 0, left: 0, right: 0, child: TickerTape()),
+      ],
+    );
 
     if (phone) {
       // tanpa bar atas: cari (dan kembali) menempel di judul halaman
@@ -140,10 +149,9 @@ class Shell extends StatelessWidget {
               search: ValueListenableBuilder<bool>(
                 valueListenable: _searching,
                 // ukurannya dipertahankan supaya judul tidak bergeser
-                builder: (_, searching, button) => Visibility(
-                    visible: !searching, maintainSize: true, maintainAnimation: true, maintainState: true, child: button!),
-                child: IconButton(
-                    tooltip: 'Search stocks', icon: const Icon(Icons.search), onPressed: () => _search(context)),
+                builder: (_, searching, button) =>
+                    Visibility(visible: !searching, maintainSize: true, maintainAnimation: true, maintainState: true, child: button!),
+                child: IconButton(tooltip: 'Search stocks', icon: const Icon(Icons.search), onPressed: () => _search(context)),
               ),
               back: is_detail ? BackButton(onPressed: () => back(context)) : null,
               child: body,
@@ -152,13 +160,14 @@ class Shell extends StatelessWidget {
           // isi halaman lewat di belakang bar, jadi blur-nya punya sesuatu untuk diburamkan
           extendBody: true,
           bottomNavigationBar: _GlassBar(
-            child: Row(children: [
-              for (final index in _phone_tabs)
-                Expanded(
-                    child: _bar_item(
-                        destinations[index].$2, destination_icons[index], index == tab, () => go(context, index))),
-              Expanded(child: _bar_item('More', Icons.more_horiz, !_phone_tabs.contains(tab), () => _more(context))),
-            ]),
+            child: WDiv(
+              className: 'flex flex-row items-center axis-max',
+              children: [
+                for (final index in _phone_tabs)
+                  Expanded(child: _bar_item(destinations[index].$2, destination_icons[index], index == tab, () => go(context, index))),
+                Expanded(child: _bar_item('More', Icons.more_horiz, !_phone_tabs.contains(tab), () => _more(context))),
+              ],
+            ),
           ),
         ),
       );
@@ -168,53 +177,66 @@ class Shell extends StatelessWidget {
     return Scaffold(
       backgroundColor: shell,
       body: SafeArea(
-        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          SizedBox(
-            width: width >= 1100 ? 212 : 152,
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 20),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 2, children: [
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: Padding(
-                    padding: const EdgeInsets.only(left: 6, bottom: 18),
-                    child: Tooltip(
-                      message: 'Home',
-                      child: Tappable(on_tap: () => go(context, 0), corner: 8, child: const AppMark()),
-                    ),
-                  ),
-                ),
-                for (var i = 0; i < destinations.length; i++) _item(context, i),
-              ]),
-            ),
-          ),
-          Expanded(
-            child: Container(
-              margin: const EdgeInsets.fromLTRB(0, 8, 8, 8),
-              // garis digambar di atas isi, supaya pita harga tidak menutupi sudutnya
-              foregroundDecoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(panel_radius), border: Border.all(color: border)),
-              decoration: BoxDecoration(color: shell, borderRadius: BorderRadius.circular(panel_radius)),
-              clipBehavior: Clip.antiAlias,
-              child: Column(children: [
-                Container(
-                  height: 68,
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: Row(spacing: 12, children: [
-                    if (is_detail) BackButton(onPressed: () => back(context)),
-                    Flexible(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 420),
-                        child: const GlobalSearch(pages: destinations),
+        child: WDiv(
+          className: 'flex flex-row items-stretch axis-max',
+          children: [
+            WDiv(
+              className: width >= 1100 ? 'w-[212px]' : 'w-[152px]',
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 20),
+                child: WDiv(
+                  className: 'flex flex-col items-stretch gap-0.5 axis-max',
+                  children: [
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: WDiv(
+                        className: 'pl-1.5 pb-[18px]',
+                        child: Tooltip(
+                          message: 'Home',
+                          child: Tappable(on_tap: () => go(context, 0), corner: 8, child: const AppMark()),
+                        ),
                       ),
                     ),
-                  ]),
+                    for (var i = 0; i < destinations.length; i++) _item(context, i),
+                  ],
                 ),
-                Expanded(child: body),
-              ]),
+              ),
             ),
-          ),
-        ]),
+            Expanded(
+              child: Container(
+                margin: const EdgeInsets.fromLTRB(0, 8, 8, 8),
+                // garis digambar di atas isi, supaya pita harga tidak menutupi sudutnya
+                foregroundDecoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(panel_radius),
+                  border: Border.all(color: border),
+                ),
+                decoration: BoxDecoration(color: shell, borderRadius: BorderRadius.circular(panel_radius)),
+                clipBehavior: Clip.antiAlias,
+                child: WDiv(
+                  className: 'flex flex-col axis-max',
+                  children: [
+                    WDiv(
+                      className: 'h-[68px] px-5',
+                      child: WDiv(
+                        className: 'flex flex-row items-center gap-3',
+                        children: [
+                          if (is_detail) BackButton(onPressed: () => back(context)),
+                          Flexible(
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 420),
+                              child: const GlobalSearch(pages: destinations),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Expanded(child: body),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -227,19 +249,22 @@ class Shell extends StatelessWidget {
       selected: selected,
       color: selected ? surface : Colors.transparent,
       corner: 8,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-        child: Row(spacing: 12, children: [
-          Icon(destination_icons[index], size: 19, color: selected ? primary_strong : muted),
-          Flexible(
-            child: Text(destinations[index].$2,
+      child: WDiv(
+        className: 'px-3 py-[11px]',
+        child: WDiv(
+          className: 'flex flex-row items-center gap-3 axis-max',
+          children: [
+            Icon(destination_icons[index], size: 19, color: selected ? primary_strong : muted),
+            Flexible(
+              child: Text(
+                destinations[index].$2,
                 overflow: TextOverflow.ellipsis,
-                style: Theme.of(context)
-                    .textTheme
-                    .labelLarge!
-                    .copyWith(color: selected ? Colors.white : muted, fontWeight: selected ? FontWeight.w500 : FontWeight.w400)),
-          ),
-        ]),
+                style: Theme.of(context).textTheme.labelLarge!
+                    .copyWith(color: selected ? Colors.white : muted, fontWeight: selected ? FontWeight.w500 : FontWeight.w400),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -251,8 +276,8 @@ class Shell extends StatelessWidget {
       child: Tappable(
         on_tap: on_tap,
         selected: selected,
-        child: SizedBox(
-          height: 56,
+        child: WDiv(
+          className: 'h-14',
           child: Icon(icon, size: 24, color: selected ? primary_strong : muted, semanticLabel: label),
         ),
       ),
@@ -282,30 +307,32 @@ class Shell extends StatelessWidget {
       builder: (sheet) => GlassSurface(
         corners: BorderRadius.vertical(top: Radius.circular(radius)),
         child: SafeArea(
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Container(
-              width: 32,
-              height: 4,
-              margin: const EdgeInsets.symmetric(vertical: 10),
-              decoration: BoxDecoration(color: muted.withValues(alpha: 0.6), borderRadius: BorderRadius.circular(2)),
-            ),
-            Flexible(
-              child: ListView(shrinkWrap: true, padding: const EdgeInsets.only(bottom: 8), children: [
-                for (var i = 0; i < destinations.length; i++)
-                  if (!_phone_tabs.contains(i))
-                    ListTile(
-                      selected: i == tab,
-                      selectedColor: primary_strong,
-                      leading: Icon(destination_icons[i], size: 22),
-                      title: Text(destinations[i].$2),
-                      onTap: () {
-                        Navigator.pop(sheet);
-                        go(context, i);
-                      },
-                    ),
-              ]),
-            ),
-          ]),
+          child: WDiv(
+            className: 'flex flex-col items-center',
+            children: [
+              WDiv(className: 'w-8 h-1 my-2.5 bg-muted/60 rounded-[2px]'),
+              Flexible(
+                child: ListView(
+                  shrinkWrap: true,
+                  padding: const EdgeInsets.only(bottom: 8),
+                  children: [
+                    for (var i = 0; i < destinations.length; i++)
+                      if (!_phone_tabs.contains(i))
+                        ListTile(
+                          selected: i == tab,
+                          selectedColor: primary_strong,
+                          leading: Icon(destination_icons[i], size: 22),
+                          title: Text(destinations[i].$2),
+                          onTap: () {
+                            Navigator.pop(sheet);
+                            go(context, i);
+                          },
+                        ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -326,33 +353,34 @@ class _GlassBar extends StatelessWidget {
     final height = fade + 56 + MediaQuery.paddingOf(context).bottom;
     return SizedBox(
       height: height,
-      child: Stack(children: [
-        const Positioned.fill(child: IgnorePointer(child: ProgressiveBlur())),
-        Positioned.fill(
-          child: IgnorePointer(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  stops: const [0, 0.55, 1],
-                  colors: [
-                    background.withValues(alpha: 0),
-                    background.withValues(alpha: 0.28),
-                    background.withValues(alpha: 0.55),
-                  ],
+      child: Stack(
+        children: [
+          const Positioned.fill(child: IgnorePointer(child: ProgressiveBlur())),
+          Positioned.fill(
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    stops: const [0, 0.55, 1],
+                    colors: [background.withValues(alpha: 0), background.withValues(alpha: 0.28), background.withValues(alpha: 0.55)],
+                  ),
                 ),
               ),
             ),
           ),
-        ),
-        Positioned(
-          left: 0,
-          right: 0,
-          bottom: 0,
-          child: Material(type: MaterialType.transparency, child: SafeArea(child: child)),
-        ),
-      ]),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: Material(
+              type: MaterialType.transparency,
+              child: SafeArea(child: child),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

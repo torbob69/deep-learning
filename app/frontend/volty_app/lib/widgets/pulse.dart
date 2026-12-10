@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:wind_kit/wind_kit.dart';
 
 import '../data/api.dart';
 import '../data/format.dart';
@@ -44,10 +45,8 @@ List<(String, double, int)> average_sentiment(Iterable<List<dynamic>> all_series
 /// Angka besar di kiri, keterangan di kanan.
 Widget _figure(BuildContext context, Widget figure, String note) {
   // Wrap: di layar sempit keterangan turun ke baris bawah
-  return Wrap(
-    alignment: WrapAlignment.spaceBetween,
-    crossAxisAlignment: WrapCrossAlignment.center,
-    spacing: 12,
+  return WDiv(
+    className: 'wrap justify-between items-center gap-x-3',
     children: [figure, Text(note, style: Theme.of(context).textTheme.bodySmall)],
   );
 }
@@ -69,7 +68,7 @@ class MarketTrend extends StatelessWidget {
     final color = last >= 0 ? gain_text : loss_text;
     return Panel(
       title: 'Market, past month',
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
+      child: WDiv(className: 'flex flex-col items-stretch gap-3 axis-max', children: [
         _figure(context, Text('${last >= 0 ? '↑' : '↓'} ${percent(last.abs(), 2)}', style: display_style(size_hero, color: color)),
             '${quotes.length}-stock average'),
         Chart(
@@ -117,10 +116,10 @@ class SentimentTrend extends StatelessWidget {
     final label = last >= 0.15 ? 'positive' : (last <= -0.15 ? 'negative' : 'neutral');
     return Panel(
       title: 'News sentiment, 30 days',
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
+      child: WDiv(className: 'flex flex-col items-stretch gap-3 axis-max', children: [
         _figure(
             context,
-            Row(mainAxisSize: MainAxisSize.min, spacing: 10, children: [
+            WDiv(className: 'flex flex-row items-center gap-2.5', children: [
               Text(score(last), style: display_style(size_hero)),
               Flexible(child: SentimentText(label)),
             ]),

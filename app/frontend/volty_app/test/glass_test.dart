@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:volty_app/data/api.dart';
+import 'wind_app.dart';
 import 'package:volty_app/widgets/common.dart';
 import 'package:volty_app/widgets/glass.dart';
 
@@ -15,7 +16,7 @@ Future<void> pump_field(WidgetTester tester, {String? value, bool optional = fal
   for (final stock in stocks) {
     Api.directory[stock['ticker']!] = stock;
   }
-  await tester.pumpWidget(MaterialApp(
+  await tester.pumpWidget(wind_app(
       home: Scaffold(
           body: Padding(
               padding: const EdgeInsets.all(16),
@@ -70,7 +71,7 @@ void main() {
 
   testWidgets('menu berkaca: buka, pilih menutup, Esc dan ketukan di luar menutup', (tester) async {
     var chosen = 'Latest';
-    await tester.pumpWidget(MaterialApp(
+    await tester.pumpWidget(wind_app(
         home: Scaffold(
             body: Center(
       child: StatefulBuilder(

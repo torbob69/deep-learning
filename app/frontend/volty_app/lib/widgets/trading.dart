@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:wind_kit/wind_kit.dart';
 
 import '../data/api.dart';
 import '../data/format.dart';
@@ -83,8 +84,8 @@ class TradeButtons extends StatelessWidget {
       listenable: controller,
       builder: (context, _) {
         final held = controller.held;
-        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 6, children: [
-          Row(spacing: 12, children: [
+        return WDiv(className: 'flex flex-col gap-[6px]', children: [
+          WDiv(className: 'flex flex-row items-center gap-3', children: [
             Expanded(child: FilledButton(onPressed: on_buy, child: const Text('Buy'))),
             Expanded(
               child: Tooltip(
@@ -94,7 +95,7 @@ class TradeButtons extends StatelessWidget {
             ),
           ]),
           if (held == 0 && controller.account != null)
-            Text('You hold no shares of $ticker, so there is nothing to sell.', style: Theme.of(context).textTheme.bodySmall),
+            WText('You hold no shares of $ticker, so there is nothing to sell.', className: 'text-meta text-muted'),
         ]);
       },
     );
@@ -118,7 +119,6 @@ class PositionCard extends StatelessWidget {
         final position = controller.position;
         if (position == null) return const SizedBox.shrink();
         return LiveBuilder(builder: (context) {
-          final text = Theme.of(context).textTheme;
           final qty = position['qty'] as num;
           final cost = (position['avg_cost'] as num).toDouble();
           final price = LivePrices.quotes.value[ticker]?.price ?? (position['price'] as num).toDouble();
@@ -127,13 +127,13 @@ class PositionCard extends StatelessWidget {
           final tone = up ? gain_text : loss_text;
           final pnl_percent = cost == 0 ? 0.0 : (price / cost - 1).abs();
           Widget figure(String label, Widget value) =>
-              Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                Text(label, style: text.bodySmall),
+              WDiv(className: 'flex flex-col items-start', children: [
+                WText(label, className: 'text-meta text-muted'),
                 value,
               ]);
-          return Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [
-            Semantics(header: true, child: Text('Your position', style: text.titleLarge)),
-            Wrap(spacing: 32, runSpacing: 12, children: [
+          return WDiv(className: 'flex flex-col items-start gap-3', children: [
+            Semantics(header: true, child: const WText('Your position', className: 'text-heading font-medium text-ink')),
+            WDiv(className: 'wrap gap-x-8 gap-y-3', children: [
               figure('Shares', Text('$qty', style: display_style(size_heading))),
               figure('Average cost', Text(usd(cost), style: display_style(size_heading))),
               figure('Market value', Text(usd(price * qty), style: display_style(size_heading))),
@@ -142,7 +142,7 @@ class PositionCard extends StatelessWidget {
                   Text('${up ? '↑' : '↓'} ${up ? '+' : '−'}${usd(pnl.abs())} (${percent(pnl_percent, 2)})',
                       style: display_style(size_heading, color: tone))),
             ]),
-            Wrap(spacing: 12, runSpacing: 8, children: [
+            WDiv(className: 'wrap gap-x-3 gap-y-2', children: [
               OutlinedButton(onPressed: on_sell, child: const Text('Sell')),
               OutlinedButton(onPressed: on_sell_all, child: const Text('Sell all')),
             ]),
@@ -166,13 +166,12 @@ class OpenOrders extends StatelessWidget {
       builder: (context, _) {
         final open = controller.open_orders;
         if (open.isEmpty) return const SizedBox.shrink();
-        final text = Theme.of(context).textTheme;
-        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Semantics(header: true, child: Text('Open orders', style: text.titleLarge)),
-          const SizedBox(height: 8),
+        return WDiv(className: 'flex flex-col', children: [
+          Semantics(header: true, child: const WText('Open orders', className: 'text-heading font-medium text-ink')),
+          WDiv(className: 'h-2'),
           for (final order in open)
-            Row(spacing: 8, children: [
-              Expanded(child: Text(order_summary(order), style: text.bodyMedium)),
+            WDiv(className: 'flex flex-row items-center gap-2', children: [
+              WDiv(className: 'flex-1', child: WText(order_summary(order), className: 'text-body text-ink')),
               TextButton(onPressed: () => controller.cancel(order['id'] as String), child: const Text('Cancel')),
             ]),
         ]);

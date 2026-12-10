@@ -4,6 +4,7 @@ import 'dart:ui' show ImageFilter;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:wind_kit/wind_kit.dart';
 
 import '../data/api.dart';
 import '../data/format.dart';
@@ -15,7 +16,12 @@ import 'motion.dart';
 import 'skeleton.dart';
 
 class Quote {
-  Quote(this.ticker, this.closes, [this.days = const [], this.live_prices = false]);
+  Quote(
+    this.ticker,
+    this.closes, [
+    this.days = const [],
+    this.live_prices = false,
+  ]);
 
   final String ticker;
   final List<double> closes;
@@ -27,7 +33,8 @@ class Quote {
 
   LiveQuote? get live => live_prices ? LivePrices.quotes.value[ticker] : null;
   double get close => live?.price ?? closes.last;
-  double get change => live?.change ?? closes.last / closes[closes.length - 2] - 1;
+  double get change =>
+      live?.change ?? closes.last / closes[closes.length - 2] - 1;
 
   Quote with_live() => Quote(ticker, closes, days, true);
 }
@@ -45,9 +52,13 @@ Future<List<Quote>> load_quotes() async {
     for (final stock in stocks)
       Api.month_prices(stock['ticker'] as String)
           .then<Quote?>((rows) {
-            final closes = [for (final row in rows) (row['close'] as num).toDouble()];
+            final closes = [
+              for (final row in rows) (row['close'] as num).toDouble(),
+            ];
             final days = [for (final row in rows) row['day'] as String];
-            return closes.length < 2 ? null : Quote(stock['ticker'] as String, closes, days);
+            return closes.length < 2
+                ? null
+                : Quote(stock['ticker'] as String, closes, days);
           })
           .catchError((Object _) => null),
   ]);
@@ -65,7 +76,11 @@ Future<List<(String, double, String?)>> load_volatility() async {
           .then<(String, double, String?)?>((info) {
             final meter = info['volatility'] as Map<String, dynamic>?;
             if (meter == null) return null;
-            return (stock['ticker'] as String, (meter['sigma_1'] as num).toDouble(), meter['level'] as String?);
+            return (
+              stock['ticker'] as String,
+              (meter['sigma_1'] as num).toDouble(),
+              meter['level'] as String?,
+            );
           })
           .catchError((Object _) => null),
   ]);
@@ -81,7 +96,10 @@ class Sparkline extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
-    child: CustomPaint(size: Size(double.infinity, height), painter: _SparkPainter(values, color)),
+    child: CustomPaint(
+      size: Size(double.infinity, height),
+      painter: _SparkPainter(values, color),
+    ),
   );
 }
 
@@ -113,7 +131,8 @@ class _SparkPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_SparkPainter old) => old.values != values || old.color != color;
+  bool shouldRepaint(_SparkPainter old) =>
+      old.values != values || old.color != color;
 }
 
 class WatchStar extends StatelessWidget {
@@ -129,15 +148,25 @@ class WatchStar extends StatelessWidget {
       builder: (context, list, _) {
         final watched = list.contains(ticker);
         return IconButton(
-          tooltip: watched ? 'Remove $ticker from watchlist' : 'Add $ticker to watchlist',
+          tooltip: watched
+              ? 'Remove $ticker from watchlist'
+              : 'Add $ticker to watchlist',
           // bintang membesar sebentar sebagai tanda tersimpan
           icon: AnimatedSwitcher(
-            duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 220),
+            duration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : const Duration(milliseconds: 220),
             switchInCurve: Curves.easeOutQuart,
-            transitionBuilder: (child, animation) =>
-                ScaleTransition(scale: Tween(begin: 0.6, end: 1.0).animate(animation), child: child),
-            child: Icon(watched ? Icons.star : Icons.star_border,
-                key: ValueKey(watched), size: size, color: watched ? star_color : muted),
+            transitionBuilder: (child, animation) => ScaleTransition(
+              scale: Tween(begin: 0.6, end: 1.0).animate(animation),
+              child: child,
+            ),
+            child: Icon(
+              watched ? Icons.star : Icons.star_border,
+              key: ValueKey(watched),
+              size: size,
+              color: watched ? star_color : muted,
+            ),
           ),
           onPressed: () => Api.toggle_watch(ticker),
         );
@@ -148,7 +177,14 @@ class WatchStar extends StatelessWidget {
 
 /// Baris ringkas: peringkat opsional, logo, ticker, lalu angka di kanan.
 class CompactStock extends StatelessWidget {
-  const CompactStock(this.ticker, {super.key, required this.value, required this.note, this.rank, this.note_color});
+  const CompactStock(
+    this.ticker, {
+    super.key,
+    required this.value,
+    required this.note,
+    this.rank,
+    this.note_color,
+  });
 
   final String ticker;
   final Widget value;
@@ -158,51 +194,52 @@ class CompactStock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
     return Tappable(
       on_tap: () => Navigator.pushNamed(context, '/stocks/$ticker'),
       hover: primary_soft,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
-        child: Row(
-          spacing: 10,
-          children: [
-            if (rank != null)
-              SizedBox(
-                width: 26,
-                child: Text('$rank', maxLines: 1, softWrap: false, style: display_style(size_meta, color: muted)),
+      child: WDiv(
+        className: 'flex flex-row items-center gap-[10px] px-1 py-[6px]',
+        children: [
+          if (rank != null)
+            WDiv(
+              className: 'w-[26px]',
+              child: Text(
+                '$rank',
+                maxLines: 1,
+                softWrap: false,
+                style: display_style(size_meta, color: muted),
               ),
-            StockLogo(ticker, size: 30),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+            ),
+          StockLogo(ticker, size: 30),
+          WDiv(
+            className: 'flex-1 flex flex-col items-start',
+            children: [
+              WText(ticker, className: 'text-body font-medium text-ink'),
+              WText(
+                Api.directory[ticker]?['name'] as String? ?? '',
+                className: 'text-meta text-muted truncate',
+              ),
+            ],
+          ),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 104),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerRight,
+              child: WDiv(
+                className: 'flex flex-col items-end',
                 children: [
-                  Text(ticker, style: text.titleMedium),
-                  Text(
-                    Api.directory[ticker]?['name'] as String? ?? '',
-                    style: text.bodySmall,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                  value,
+                  WText(
+                    note,
+                    className: 'text-meta text-muted',
+                    foregroundColor: note_color,
                   ),
                 ],
               ),
             ),
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 104),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerRight,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    value,
-                    Text(note, style: text.bodySmall!.copyWith(color: note_color)),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -210,12 +247,14 @@ class CompactStock extends StatelessWidget {
 
 /// Peta sektor: luas petak mengikuti kekuatan skor, warna mengikuti arahnya, disusun seperti puzzle.
 class SectorHeatmap extends StatelessWidget {
-  const SectorHeatmap(this.sectors,
-      {super.key,
-      required this.on_select,
-      this.selected,
-      this.row_height = 68,
-      this.compact = false});
+  const SectorHeatmap(
+    this.sectors, {
+    super.key,
+    required this.on_select,
+    this.selected,
+    this.row_height = 68,
+    this.compact = false,
+  });
 
   final List<dynamic> sectors;
   final ValueChanged<String> on_select;
@@ -226,7 +265,8 @@ class SectorHeatmap extends StatelessWidget {
   final bool compact;
 
   // ditambah dasar supaya sektor berskor nol tetap terbaca dan bisa diklik
-  static double _weight(dynamic item) => 0.25 + ((item['s'] as num?)?.abs() ?? 0);
+  static double _weight(dynamic item) =>
+      0.25 + ((item['s'] as num?)?.abs() ?? 0);
 
   /// Treemap: daftar dibelah dua yang bobotnya hampir sama, lalu kotaknya dibelah mengikuti perbandingan itu.
   static List<(dynamic, Rect)> _split(List<dynamic> items, Rect rect) {
@@ -234,18 +274,30 @@ class SectorHeatmap extends StatelessWidget {
     final total = items.fold(0.0, (sum, item) => sum + _weight(item));
     var cut = 1;
     var first = _weight(items.first);
-    while (cut < items.length - 1 && (first + _weight(items[cut]) - total / 2).abs() < (first - total / 2).abs()) {
+    while (cut < items.length - 1 &&
+        (first + _weight(items[cut]) - total / 2).abs() <
+            (first - total / 2).abs()) {
       first += _weight(items[cut]);
       cut++;
     }
     // dibelah ke samping selagi kotaknya cukup lebar, supaya petak tidak jadi pilar tipis yang teksnya mengecil
     final sideways = rect.width >= rect.height * 2.2;
-    final at = sideways ? rect.left + rect.width * first / total : rect.top + rect.height * first / total;
+    final at = sideways
+        ? rect.left + rect.width * first / total
+        : rect.top + rect.height * first / total;
     return [
-      ..._split(items.sublist(0, cut),
-          sideways ? Rect.fromLTRB(rect.left, rect.top, at, rect.bottom) : Rect.fromLTRB(rect.left, rect.top, rect.right, at)),
-      ..._split(items.sublist(cut),
-          sideways ? Rect.fromLTRB(at, rect.top, rect.right, rect.bottom) : Rect.fromLTRB(rect.left, at, rect.right, rect.bottom)),
+      ..._split(
+        items.sublist(0, cut),
+        sideways
+            ? Rect.fromLTRB(rect.left, rect.top, at, rect.bottom)
+            : Rect.fromLTRB(rect.left, rect.top, rect.right, at),
+      ),
+      ..._split(
+        items.sublist(cut),
+        sideways
+            ? Rect.fromLTRB(at, rect.top, rect.right, rect.bottom)
+            : Rect.fromLTRB(rect.left, at, rect.right, rect.bottom),
+      ),
     ];
   }
 
@@ -257,48 +309,69 @@ class SectorHeatmap extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (sectors.isEmpty) return const SizedBox.shrink();
-    final sorted = [...sectors]..sort((a, b) => _weight(b).compareTo(_weight(a)));
+    final sorted = [...sectors]
+      ..sort((a, b) => _weight(b).compareTo(_weight(a)));
     return LayoutBuilder(
       builder: (context, constraints) {
-        final size = Size(constraints.maxWidth, height_for(constraints.maxWidth));
+        final size = Size(
+          constraints.maxWidth,
+          height_for(constraints.maxWidth),
+        );
         // satu blok utuh dipisah garis 1px, bukan petak-petak lepas
         final heatmap = ClipRRect(
           borderRadius: BorderRadius.circular(radius),
           child: SizedBox.fromSize(
             size: size,
-            child: Stack(children: [
-              for (final (item, rect) in _split(sorted, Offset.zero & size))
-                Positioned(
-                  left: rect.left,
-                  top: rect.top,
-                  // sisi dalam dikurangi 1 untuk garis pemisah
-                  width: rect.width - (rect.right < size.width - 0.5 ? 1 : 0),
-                  height: rect.height - (rect.bottom < size.height - 0.5 ? 1 : 0),
-                  child: _tile(context, item, stacked: compact && rect.width < 170),
-                ),
-            ]),
+            child: Stack(
+              children: [
+                for (final (item, rect) in _split(sorted, Offset.zero & size))
+                  Positioned(
+                    left: rect.left,
+                    top: rect.top,
+                    // sisi dalam dikurangi 1 untuk garis pemisah
+                    width: rect.width - (rect.right < size.width - 0.5 ? 1 : 0),
+                    height:
+                        rect.height - (rect.bottom < size.height - 0.5 ? 1 : 0),
+                    child: _tile(
+                      context,
+                      item,
+                      stacked: compact && rect.width < 170,
+                    ),
+                  ),
+              ],
+            ),
           ),
         );
         // fokus menggelapkan petak; sorotan terang bawaan menurunkan kontras teksnya
-        return Theme(data: Theme.of(context).copyWith(focusColor: Colors.black26), child: heatmap);
+        return Theme(
+          data: Theme.of(context).copyWith(focusColor: Colors.black26),
+          child: heatmap,
+        );
       },
     );
   }
 
   Widget _tile(BuildContext context, dynamic item, {bool stacked = false}) {
-    final text = Theme.of(context).textTheme;
     final name = item['sector'] as String;
     final s = item['s'] as num?;
-    final arrow = s == null ? '' : (s >= 0.15 ? '↑ ' : (s <= -0.15 ? '↓ ' : '→ '));
+    final arrow = s == null
+        ? ''
+        : (s >= 0.15 ? '↑ ' : (s <= -0.15 ? '↓ ' : '→ '));
     final is_selected = selected == name;
-    final fill = is_selected ? primary : (s == null ? surface : (s >= 0 ? heat_gain : heat_loss));
+    final fill = is_selected
+        ? primary
+        : (s == null ? surface : (s >= 0 ? heat_gain : heat_loss));
     // centang: tanda pilihan yang tidak bergantung warna
-    final title = Row(mainAxisSize: MainAxisSize.min, spacing: 4, children: [
-      if (is_selected) const Icon(Icons.check, size: 14, color: ink),
-      Text(short_sector(name), style: text.labelMedium),
-    ]);
+    final title = WDiv(
+      className: 'flex flex-row items-center gap-1',
+      children: [
+        if (is_selected) const Icon(Icons.check, size: 14, color: ink),
+        WText(short_sector(name), className: 'text-meta font-medium text-ink'),
+      ],
+    );
     return Tooltip(
-      message: '$name: ${s == null ? 'no news' : '${score(s)}, ${articles(item['n'] as num)}'}',
+      message:
+          '$name: ${s == null ? 'no news' : '${score(s)}, ${articles(item['n'] as num)}'}',
       child: Tappable(
         on_tap: () => on_select(name),
         selected: is_selected,
@@ -307,31 +380,44 @@ class SectorHeatmap extends StatelessWidget {
         corner: 0,
         child: _Shine(
           active: fill == heat_gain,
-          child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: 10, vertical: compact ? 4 : 6),
-          child: compact
-              // diperkecil kalau petaknya sempit (HP), tidak pernah terpotong
-              ? FittedBox(
-                  fit: BoxFit.scaleDown,
-                  // petak sempit: nama di atas skor
-                  child: Flex(
-                      direction: stacked ? Axis.vertical : Axis.horizontal,
-                      mainAxisSize: MainAxisSize.min,
-                      spacing: stacked ? 0 : 8,
+          child: WDiv(
+            className: compact ? 'px-[10px] py-1' : 'px-[10px] py-[6px]',
+            child: compact
+                // diperkecil kalau petaknya sempit (HP), tidak pernah terpotong
+                ? FittedBox(
+                    fit: BoxFit.scaleDown,
+                    // petak sempit: nama di atas skor
+                    child: WDiv(
+                      className: stacked
+                          ? 'flex flex-col'
+                          : 'flex flex-row items-center gap-2',
                       children: [
                         title,
-                        Text(s == null ? '–' : '$arrow${score(s)}', style: display_style(size_meta)),
-                      ]),
-                )
-              : FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    title,
-                    Text(s == null ? '–' : '$arrow${score(s)}', style: display_style(size_heading)),
-                    Text('${item['n']} news', style: text.bodySmall!.copyWith(color: ink)),
-                  ]),
-                ),
+                        Text(
+                          s == null ? '–' : '$arrow${score(s)}',
+                          style: display_style(size_meta),
+                        ),
+                      ],
+                    ),
+                  )
+                : FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: WDiv(
+                      className: 'flex flex-col items-start',
+                      children: [
+                        title,
+                        Text(
+                          s == null ? '–' : '$arrow${score(s)}',
+                          style: display_style(size_heading),
+                        ),
+                        WText(
+                          '${item['n']} news',
+                          className: 'text-meta text-ink',
+                        ),
+                      ],
+                    ),
+                  ),
           ),
         ),
       ),
@@ -351,7 +437,10 @@ class _Shine extends StatefulWidget {
 }
 
 class _ShineState extends State<_Shine> with SingleTickerProviderStateMixin {
-  late final controller = AnimationController(vsync: this, duration: const Duration(milliseconds: 3600));
+  late final controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 3600),
+  );
 
   @override
   void initState() {
@@ -371,7 +460,10 @@ class _ShineState extends State<_Shine> with SingleTickerProviderStateMixin {
     sync();
   }
 
-  bool get moving => widget.active && !motion_paused.value && !MediaQuery.disableAnimationsOf(context);
+  bool get moving =>
+      widget.active &&
+      !motion_paused.value &&
+      !MediaQuery.disableAnimationsOf(context);
 
   void sync() {
     if (!moving) {
@@ -390,29 +482,31 @@ class _ShineState extends State<_Shine> with SingleTickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
-        animation: controller,
-        child: widget.child,
-        builder: (context, child) {
-          // menyapu pada sepertiga awal putaran, sisanya diam
-          final x = -2.5 + 5 * Curves.easeInOut.transform((controller.value * 3).clamp(0, 1));
-          return DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: widget.active && controller.value > 0
-                  ? LinearGradient(
-                      begin: Alignment(x - 0.7, -0.6),
-                      end: Alignment(x + 0.7, 0.6),
-                      colors: [
-                        Colors.white.withValues(alpha: 0),
-                        Colors.white.withValues(alpha: 0.18),
-                        Colors.white.withValues(alpha: 0),
-                      ],
-                    )
-                  : null,
-            ),
-            child: child,
-          );
-        },
+    animation: controller,
+    child: widget.child,
+    builder: (context, child) {
+      // menyapu pada sepertiga awal putaran, sisanya diam
+      final x =
+          -2.5 +
+          5 * Curves.easeInOut.transform((controller.value * 3).clamp(0, 1));
+      return DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: widget.active && controller.value > 0
+              ? LinearGradient(
+                  begin: Alignment(x - 0.7, -0.6),
+                  end: Alignment(x + 0.7, 0.6),
+                  colors: [
+                    Colors.white.withValues(alpha: 0),
+                    Colors.white.withValues(alpha: 0.18),
+                    Colors.white.withValues(alpha: 0),
+                  ],
+                )
+              : null,
+        ),
+        child: child,
       );
+    },
+  );
 }
 
 const ticker_height = 46.0;
@@ -425,7 +519,8 @@ class TickerTape extends StatefulWidget {
   State<TickerTape> createState() => _TickerTapeState();
 }
 
-class _TickerTapeState extends State<TickerTape> with SingleTickerProviderStateMixin {
+class _TickerTapeState extends State<TickerTape>
+    with SingleTickerProviderStateMixin {
   // posisi dan status jeda dipertahankan saat pindah halaman
   static var offset = 0.0;
   // tiap halaman membuat pita baru; data terakhir dipakai supaya tidak berkedip "Loading"
@@ -463,70 +558,94 @@ class _TickerTapeState extends State<TickerTape> with SingleTickerProviderStateM
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
     return ClipRect(
       child: BackdropFilter(
         filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
         child: Container(
-      height: ticker_height,
-      // kaca: tembus pandang, tepi bawah menangkap cahaya
-      decoration: BoxDecoration(
-          color: surface.withValues(alpha: 0.5),
-          border: Border(bottom: BorderSide(color: Colors.white.withValues(alpha: 0.08)))),
-      // InkWell butuh Material sendiri karena latarnya bukan Material
-      child: Material(
-        type: MaterialType.transparency,
-        child: FutureBuilder<List<Quote>>(
-        future: quotes,
-        initialData: latest,
-        builder: (context, snapshot) {
-          final data = snapshot.data;
-          if (data == null) {
-            if (snapshot.hasError) {
-              return Center(child: Text('Prices could not be loaded', style: text.bodySmall!.copyWith(color: Colors.white)));
-            }
-            return Padding(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13), child: Skeleton.block(18));
-          }
-          return Row(
-            children: [
-              IconButton(
-                tooltip: motion_paused.value ? 'Play ticker' : 'Pause ticker',
-                color: Colors.white,
-                icon: Icon(motion_paused.value ? Icons.play_arrow : Icons.pause, size: 18),
-                onPressed: () => setState(() => motion_paused.value = !motion_paused.value),
-              ),
-              Expanded(
-                child: MouseRegion(
-                  onEnter: (_) => hovered = true,
-                  onExit: (_) => hovered = false,
-                  child: ScrollConfiguration(
-                    // bisa diseret dengan mouse, bukan hanya sentuhan
-                    behavior: ScrollConfiguration.of(context)
-                        .copyWith(dragDevices: PointerDeviceKind.values.toSet(), scrollbars: false),
-                    child: ValueListenableBuilder<Map<String, LiveQuote>>(
-                      valueListenable: LivePrices.quotes,
-                      builder: (context, _, _) => ListView.builder(
-                        controller: scroll,
-                        scrollDirection: Axis.horizontal,
-                        itemBuilder: (context, index) => _item(context, data[index % data.length]),
+          height: ticker_height,
+          // kaca: tembus pandang, tepi bawah menangkap cahaya
+          decoration: BoxDecoration(
+            color: surface.withValues(alpha: 0.5),
+            border: Border(
+              bottom: BorderSide(color: Colors.white.withValues(alpha: 0.08)),
+            ),
+          ),
+          // InkWell butuh Material sendiri karena latarnya bukan Material
+          child: Material(
+            type: MaterialType.transparency,
+            child: FutureBuilder<List<Quote>>(
+              future: quotes,
+              initialData: latest,
+              builder: (context, snapshot) {
+                final data = snapshot.data;
+                if (data == null) {
+                  if (snapshot.hasError) {
+                    return const Center(
+                      child: WText(
+                        'Prices could not be loaded',
+                        className: 'text-meta text-white',
+                      ),
+                    );
+                  }
+                  return WDiv(
+                    className: 'px-4 py-[13px]',
+                    child: Skeleton.block(18),
+                  );
+                }
+                return WDiv(
+                  className: 'flex flex-row items-center',
+                  children: [
+                    IconButton(
+                      tooltip: motion_paused.value
+                          ? 'Play ticker'
+                          : 'Pause ticker',
+                      color: Colors.white,
+                      icon: Icon(
+                        motion_paused.value ? Icons.play_arrow : Icons.pause,
+                        size: 18,
+                      ),
+                      onPressed: () => setState(
+                        () => motion_paused.value = !motion_paused.value,
                       ),
                     ),
-                  ),
-                ),
-              ),
-              if (MediaQuery.sizeOf(context).width >= 700)
-                ValueListenableBuilder<Map<String, LiveQuote>>(
-                  valueListenable: LivePrices.quotes,
-                  builder: (context, _, _) => Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    child: Text(LivePrices.note(), style: text.bodySmall!.copyWith(color: Colors.white70)),
-                  ),
-                ),
-            ],
-          );
-        },
-      ),
-    ),
+                    Expanded(
+                      child: MouseRegion(
+                        onEnter: (_) => hovered = true,
+                        onExit: (_) => hovered = false,
+                        child: ScrollConfiguration(
+                          // bisa diseret dengan mouse, bukan hanya sentuhan
+                          behavior: ScrollConfiguration.of(context).copyWith(
+                            dragDevices: PointerDeviceKind.values.toSet(),
+                            scrollbars: false,
+                          ),
+                          child: ValueListenableBuilder<Map<String, LiveQuote>>(
+                            valueListenable: LivePrices.quotes,
+                            builder: (context, _, _) => ListView.builder(
+                              controller: scroll,
+                              scrollDirection: Axis.horizontal,
+                              itemBuilder: (context, index) =>
+                                  _item(context, data[index % data.length]),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    if (MediaQuery.sizeOf(context).width >= 700)
+                      ValueListenableBuilder<Map<String, LiveQuote>>(
+                        valueListenable: LivePrices.quotes,
+                        builder: (context, _, _) => WDiv(
+                          className: 'px-3',
+                          child: WText(
+                            LivePrices.note(),
+                            className: 'text-meta text-white/70',
+                          ),
+                        ),
+                      ),
+                  ],
+                );
+              },
+            ),
+          ),
         ),
       ),
     );
@@ -536,23 +655,27 @@ class _TickerTapeState extends State<TickerTape> with SingleTickerProviderStateM
     final up = quote.change >= 0;
     return InkWell(
       onTap: () => Navigator.pushNamed(context, '/stocks/${quote.ticker}'),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14),
-        child: Row(
-          spacing: 8,
-          children: [
-            StockLogo(quote.ticker, size: 24),
-            Text(quote.ticker, style: display_style(size_meta, color: Colors.white)),
-            Text(
-              usd(quote.close),
-              style: display_style(size_meta, weight: FontWeight.w500, color: Colors.white),
+      child: WDiv(
+        className: 'flex flex-row items-center gap-2 px-[14px]',
+        children: [
+          StockLogo(quote.ticker, size: 24),
+          Text(
+            quote.ticker,
+            style: display_style(size_meta, color: Colors.white),
+          ),
+          Text(
+            usd(quote.close),
+            style: display_style(
+              size_meta,
+              weight: FontWeight.w500,
+              color: Colors.white,
             ),
-            Text(
-              '${up ? '↑' : '↓'} ${percent(quote.change.abs(), 2)}',
-              style: display_style(size_meta, color: up ? gain_text : loss_text),
-            ),
-          ],
-        ),
+          ),
+          Text(
+            '${up ? '↑' : '↓'} ${percent(quote.change.abs(), 2)}',
+            style: display_style(size_meta, color: up ? gain_text : loss_text),
+          ),
+        ],
       ),
     );
   }
@@ -560,7 +683,13 @@ class _TickerTapeState extends State<TickerTape> with SingleTickerProviderStateM
 
 /// Daftar peringkat di dalam panel.
 class RankPanel extends StatelessWidget {
-  const RankPanel({super.key, required this.title, required this.rows, this.subtitle, this.more});
+  const RankPanel({
+    super.key,
+    required this.title,
+    required this.rows,
+    this.subtitle,
+    this.more,
+  });
 
   final String title;
   final String? subtitle;
@@ -579,7 +708,10 @@ class RankPanel extends StatelessWidget {
           if (more != null)
             Align(
               alignment: Alignment.centerLeft,
-              child: TextButton(onPressed: () => Navigator.pushNamed(context, more!), child: const Text('See all')),
+              child: TextButton(
+                onPressed: () => Navigator.pushNamed(context, more!),
+                child: const Text('See all'),
+              ),
             ),
         ],
       ),

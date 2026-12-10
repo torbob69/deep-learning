@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:wind_kit/wind_kit.dart' hide tracking;
 
 import '../data/api.dart';
 import '../data/format.dart';
@@ -28,19 +29,17 @@ class _MoversBoardsState extends State<MoversBoards> {
     return LayoutBuilder(
       builder: (context, constraints) {
         if (constraints.maxWidth < 900) {
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 24,
+          return WDiv(
+            className: 'flex flex-col items-stretch gap-6',
             children: [price_board(), volatility_board()],
           );
         }
         // tabel harga lebih lebar karena kolomnya lebih banyak
-        return Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 32,
+        return WDiv(
+          className: 'flex items-start gap-8',
           children: [
-            Expanded(flex: 3, child: price_board()),
-            Expanded(flex: 2, child: volatility_board()),
+            WDiv(className: 'flex-3', child: price_board()),
+            WDiv(className: 'flex-2', child: volatility_board()),
           ],
         );
       },
@@ -48,11 +47,13 @@ class _MoversBoardsState extends State<MoversBoards> {
   }
 
   Widget board(List<(String, bool, VoidCallback)> tabs, Widget table) => Panel(
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: 4,
+    child: WDiv(
+      className: 'flex flex-col items-stretch gap-1',
       children: [
-        Wrap(children: [for (final (label, selected, on_tap) in tabs) TextTab(label, selected: selected, on_tap: on_tap)]),
+        WDiv(
+          className: 'wrap',
+          children: [for (final (label, selected, on_tap) in tabs) TextTab(label, selected: selected, on_tap: on_tap)],
+        ),
         table,
       ],
     ),
@@ -69,11 +70,12 @@ class _MoversBoardsState extends State<MoversBoards> {
       builder: (context, quotes) => LiveBuilder(builder: (context) {
         final sorted = [...quotes]..sort((a, b) => b.change.compareTo(a.change));
         final shown = (losers ? sorted.reversed : sorted).take(_count);
-        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: [
+        return WDiv(className: 'flex flex-col items-stretch gap-2', children: [
           LayoutBuilder(
           builder: (context, constraints) {
             final wide = constraints.maxWidth >= 520;
-            final price = Theme.of(context).textTheme.bodyMedium!.copyWith(fontFeatures: tabular);
+            Widget price(String value) =>
+                WText(value, className: 'font-sans text-body text-ink', textStyle: const TextStyle(fontFeatures: tabular));
             return _RankTable(
               columns: [
                 if (wide) ...[('1 month', null), ('Last', 84)],
@@ -86,12 +88,12 @@ class _MoversBoardsState extends State<MoversBoards> {
                     [
                       if (wide) ...[
                         Sparkline(quote.closes, muted, height: 28),
-                        Text(usd(quote.close), style: price),
+                        price(usd(quote.close)),
                         ChangeText(quote.change),
                       ] else
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [ChangeText(quote.change), Text(usd(quote.close), style: price)],
+                        WDiv(
+                          className: 'flex flex-col items-end',
+                          children: [ChangeText(quote.change), price(usd(quote.close))],
                         ),
                     ],
                   ),
@@ -126,17 +128,19 @@ class _MoversBoardsState extends State<MoversBoards> {
                 (
                   ticker,
                   [
-                    if (same == null) Text(level ?? '–', style: Theme.of(context).textTheme.bodyMedium),
-                    Text(percent(sigma, 2), style: display_style(size_body)),
+                    if (same == null) WText(level ?? '–', className: 'font-sans text-body text-ink'),
+                    WText(percent(sigma, 2),
+                        className: 'font-sans text-body font-medium text-ink',
+                        textStyle: TextStyle(fontFeatures: tabular, letterSpacing: tracking(size_body))),
                   ],
                 ),
             ],
           );
           if (same == null) return table;
-          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(10, 0, 10, 4),
-              child: Text('All $same compared with their own past year', style: Theme.of(context).textTheme.bodySmall),
+          return WDiv(className: 'flex flex-col items-stretch', children: [
+            WDiv(
+              className: 'px-[10px] pb-1',
+              child: WText('All $same compared with their own past year', className: 'font-sans text-meta text-muted'),
             ),
             table,
           ]);
@@ -153,14 +157,14 @@ class _RankTable extends StatelessWidget {
   final List<(String, double?)> columns;
   final List<(String, List<Widget>)> rows;
 
-  Widget line(Widget rank, Widget stock, List<Widget> cells) => Padding(
+  Widget line(Widget rank, Widget stock, List<Widget> cells) => WDiv(
     // 10 menyamakan tepi tabel dengan teks tab di atasnya
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-    child: Row(
-      spacing: 8,
+    className: 'px-[10px] py-2',
+    child: WDiv(
+      className: 'flex items-center gap-2',
       children: [
-        SizedBox(width: 20, child: rank),
-        Expanded(flex: 3, child: stock),
+        WDiv(className: 'w-5', child: rank),
+        WDiv(className: 'flex-3', child: stock),
         for (final (index, cell) in cells.indexed)
           if (columns[index].$2 case final width?)
             SizedBox(
@@ -168,43 +172,39 @@ class _RankTable extends StatelessWidget {
               child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerRight, child: cell),
             )
           else
-            Expanded(flex: 2, child: cell),
+            WDiv(className: 'flex-2', child: cell),
       ],
     ),
   );
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return WDiv(
+      className: 'flex flex-col items-stretch',
       children: [
-        line(Text('#', style: text.labelSmall), Text('Symbol', style: text.labelSmall), [
-          for (final (label, _) in columns) Text(label, style: text.labelSmall),
+        line(WText('#', className: 'font-sans text-meta font-medium text-muted'), WText('Symbol', className: 'font-sans text-meta font-medium text-muted'), [
+          for (final (label, _) in columns) WText(label, className: 'font-sans text-meta font-medium text-muted'),
         ]),
         for (final (index, (ticker, cells)) in rows.indexed) ...[
           Tappable(
             on_tap: () => Navigator.pushNamed(context, '/stocks/$ticker'),
             hover: primary_soft,
             child: line(
-              Text('${index + 1}', maxLines: 1, softWrap: false, style: display_style(size_meta, color: muted)),
-              Row(
-                spacing: 10,
+              WText(
+                '${index + 1}',
+                className: 'font-sans text-meta font-medium text-muted truncate',
+                textStyle: TextStyle(fontFeatures: tabular, letterSpacing: tracking(size_meta)),
+              ),
+              WDiv(
+                className: 'flex items-center gap-[10px]',
                 children: [
                   StockLogo(ticker, size: 30),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(ticker, maxLines: 1, overflow: TextOverflow.ellipsis, style: text.titleMedium),
-                        Text(
-                          Api.directory[ticker]?['name'] as String? ?? '',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: text.bodySmall,
-                        ),
-                      ],
-                    ),
+                  WDiv(
+                    className: 'flex-1 flex flex-col items-start',
+                    children: [
+                      WText(ticker, className: 'font-sans text-body font-medium text-ink truncate'),
+                      WText(Api.directory[ticker]?['name'] as String? ?? '', className: 'font-sans text-meta text-muted truncate'),
+                    ],
                   ),
                 ],
               ),

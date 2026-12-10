@@ -1,5 +1,6 @@
 
 import 'package:material_ui/material_ui.dart';
+import 'package:wind_kit/wind_kit.dart';
 
 import '../data/api.dart';
 import '../theme.dart';
@@ -148,12 +149,11 @@ class _GlobalSearchState extends State<GlobalSearch> {
 
   /// Panel saran pencarian.
   Widget _panel(BuildContext context, AutocompleteOnSelected<SearchHit> on_selected, List<SearchHit> hits, double width) {
-    final text = Theme.of(context).textTheme;
     final highlighted = AutocompleteHighlightedOption.of(context);
     return Align(
       alignment: Alignment.topLeft,
-      child: Padding(
-        padding: const EdgeInsets.only(top: 6),
+      child: WDiv(
+        className: 'pt-1.5',
         child: GlassSurface(
               child: ConstrainedBox(
                 constraints: BoxConstraints(maxWidth: width, maxHeight: 420),
@@ -164,25 +164,25 @@ class _GlobalSearchState extends State<GlobalSearch> {
                   itemBuilder: (context, index) {
                     final hit = hits[index];
                     final new_group = index == 0 || hits[index - 1].group != hit.group;
-                    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    return WDiv(className: 'flex flex-col items-stretch', children: [
                       if (new_group)
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(14, 10, 14, 4),
-                          child: Text(hit.group, style: text.labelSmall),
+                        WDiv(
+                          className: 'pl-3.5 pr-3.5 pt-2.5 pb-1',
+                          child: WText(hit.group, className: 'text-meta font-medium text-muted'),
                         ),
                       InkWell(
                         onTap: () => on_selected(hit),
                         hoverColor: surface_violet,
-                        child: Container(
-                          color: index == highlighted ? surface_violet : null,
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                          child: Row(spacing: 10, children: [
+                        child: WDiv(
+                          className: index == highlighted ? 'bg-raised px-3.5 py-2' : 'px-3.5 py-2',
+                          child: WDiv(className: 'flex flex-row items-center gap-2.5', children: [
                             if (hit.ticker != null) StockLogo(hit.ticker!, size: 26),
-                            Expanded(
-                              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                Text(hit.title, style: text.labelLarge, maxLines: 2, overflow: TextOverflow.ellipsis),
-                                Text(hit.detail, style: text.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
-                              ]),
+                            WDiv(
+                              className: 'flex-1 flex flex-col items-start',
+                              children: [
+                                WText(hit.title, className: 'text-body font-medium text-ink line-clamp-2'),
+                                WText(hit.detail, className: 'text-meta text-muted truncate'),
+                              ],
                             ),
                             if (hit.url != null) const Icon(Icons.open_in_new, size: 14, color: muted),
                           ]),

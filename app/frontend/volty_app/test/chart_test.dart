@@ -8,6 +8,7 @@ import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:volty_app/data/api.dart';
+import 'wind_app.dart';
 import 'package:volty_app/main.dart';
 import 'package:volty_app/theme.dart';
 import 'package:volty_app/widgets/charts.dart';
@@ -243,7 +244,7 @@ void main() {
     screen(tester, const Size(900, 700));
     final scroll = ScrollController();
     addTearDown(scroll.dispose);
-    await tester.pumpWidget(MaterialApp(
+    await tester.pumpWidget(wind_app(
         theme: volty_theme(),
         home: Scaffold(
           body: SelectionArea(
@@ -303,7 +304,7 @@ void main() {
     screen(tester, const Size(360, 700));
     final scroll = ScrollController();
     addTearDown(scroll.dispose);
-    await tester.pumpWidget(MaterialApp(
+    await tester.pumpWidget(wind_app(
         theme: volty_theme(),
         home: Scaffold(
           body: SingleChildScrollView(
@@ -419,7 +420,7 @@ void main() {
     });
   }
 
-  Widget popup_app({String? ticker}) => MaterialApp(
+  Widget popup_app({String? ticker}) => wind_app(
       theme: volty_theme(),
       home: Scaffold(
         body: Align(

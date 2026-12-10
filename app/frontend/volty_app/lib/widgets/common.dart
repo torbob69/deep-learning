@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:wind_kit/wind_kit.dart';
 
 import '../data/api.dart';
 import '../data/format.dart';
@@ -34,7 +35,7 @@ class PageTitle extends StatelessWidget {
     final heading = Semantics(header: true, child: Text(title, style: display_style(size_hero, weight: title_weight)));
     final actions = TitleActions.of(context);
     if (actions == null) return heading;
-    return Row(spacing: 8, children: [Expanded(child: heading), actions.search]);
+    return WDiv(className: 'flex flex-row items-center gap-2 axis-max', children: [Expanded(child: heading), actions.search]);
   }
 }
 
@@ -46,7 +47,7 @@ class Field extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 6, children: [
+  Widget build(BuildContext context) => WDiv(className: 'flex flex-col items-stretch gap-1.5 axis-max', children: [
         ExcludeSemantics(child: Text(label, style: Theme.of(context).textTheme.labelSmall)),
         Semantics(label: label, child: child),
       ]);
@@ -65,16 +66,14 @@ class Panel extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     return Material(
       type: MaterialType.transparency,
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.only(top: 12, bottom: 8),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      child: WDiv(
+        className: 'w-full pt-3 pb-2 flex flex-col items-start axis-max',
+        children: [
           if (title != null) Semantics(header: true, child: Text(title!, style: text.titleLarge)),
-          if (subtitle != null)
-            Padding(padding: const EdgeInsets.only(top: 4), child: Text(subtitle!, style: text.bodySmall)),
-          if (title != null || subtitle != null) const SizedBox(height: 14),
+          if (subtitle != null) WDiv(className: 'pt-1', child: Text(subtitle!, style: text.bodySmall)),
+          if (title != null || subtitle != null) WDiv(className: 'h-3.5'),
           child,
-        ]),
+        ],
       ),
     );
   }
@@ -93,8 +92,8 @@ class TextTab extends StatelessWidget {
     return Tappable(
       on_tap: on_tap,
       selected: selected,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+      child: WDiv(
+        className: 'px-2.5 py-3',
         child: AnimatedDefaultTextStyle(
             duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 150),
             style: Theme.of(context).textTheme.labelLarge!.copyWith(
@@ -119,9 +118,9 @@ class Columns extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(builder: (context, constraints) {
       Widget column(List<Widget> children) =>
-          Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 16, children: children);
+          WDiv(className: 'flex flex-col items-stretch gap-4 axis-max', children: children);
       if (constraints.maxWidth < 780) return column([...left, ...right]);
-      return Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 16, children: [
+      return WDiv(className: 'flex flex-row items-start gap-4 axis-max', children: [
         Expanded(flex: left_flex, child: column(left)),
         Expanded(flex: right_flex, child: column(right)),
       ]);
@@ -137,7 +136,7 @@ class FilterStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (MediaQuery.sizeOf(context).width >= 700) return Wrap(spacing: 8, runSpacing: 8, children: children);
+    if (MediaQuery.sizeOf(context).width >= 700) return WDiv(className: 'wrap gap-2', children: children);
     return SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(spacing: 8, children: children));
   }
 }
@@ -198,7 +197,7 @@ class Metric extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+    return WDiv(className: 'flex flex-col items-start', children: [
       Text(label, style: text.bodySmall),
       Text(value, style: display_style(size_title, color: color)),
       if (note != null) Text(note!, style: text.bodySmall),
@@ -216,15 +215,15 @@ class ErrorBox extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       liveRegion: true,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(spacing: 8, children: [
+      child: WDiv(
+        className: 'py-2 flex flex-col items-start axis-max',
+        children: [
+          WDiv(className: 'flex flex-row items-center gap-2', children: [
             const Icon(Icons.error_outline, color: muted, size: 20),
             Flexible(child: Text(error.toString())),
           ]),
           if (on_retry != null) TextButton(onPressed: on_retry, child: const Text('Try again')),
-        ]),
+        ],
       ),
     );
   }
@@ -269,7 +268,7 @@ class _LoaderState<T> extends State<Loader<T>> {
           });
         }
         if (!snapshot.hasData) {
-          return Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: widget.skeleton ?? Skeleton.lines());
+          return WDiv(className: 'py-2', child: widget.skeleton ?? Skeleton.lines());
         }
         return FadeIn(child: widget.builder(context, snapshot.data as T));
       },
@@ -303,7 +302,7 @@ class _NewsListState extends State<NewsList> {
   @override
   Widget build(BuildContext context) {
     if (widget.items.isEmpty) return const Text('No news for this selection yet.');
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    return WDiv(className: 'flex flex-col items-start axis-max', children: [
       for (final (index, item) in widget.items.take(shown).indexed) ...[
         _NewsTile(item as Map<String, dynamic>, key: ValueKey(item['id']), featured: widget.feature_first && index == 0),
       ],
@@ -356,14 +355,14 @@ class _NewsTile extends StatelessWidget {
     final label_name = sentiment_labels[item['label']] ?? '${item['label']}';
     final tone = sentiment_color(item['label'] as String?);
 
-    final post = Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [
+    final post = WDiv(className: 'flex flex-row items-start gap-3 axis-max', children: [
       Tooltip(
         message: company,
         child: Tappable(on_tap: () => open_stock(lead), corner: 20, child: StockLogo(lead, size: 40)),
       ),
       Expanded(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(spacing: 8, children: [
+        child: WDiv(className: 'flex flex-col items-start axis-max', children: [
+          WDiv(className: 'flex flex-row items-center gap-2 axis-max', children: [
             Expanded(
               child: Wrap(spacing: 10, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
                 for (final ticker in tickers)
@@ -390,7 +389,7 @@ class _NewsTile extends StatelessWidget {
               onPressed: () => report(context),
             ),
           ]),
-          const SizedBox(height: 4),
+          WDiv(className: 'h-1'),
           Semantics(
             link: true,
             child: Tooltip(
@@ -408,7 +407,7 @@ class _NewsTile extends StatelessWidget {
       ),
     ]);
 
-    return Padding(padding: const EdgeInsets.symmetric(vertical: 18), child: post);
+    return WDiv(className: 'py-[18px]', child: post);
   }
 }
 
@@ -526,16 +525,15 @@ class _TickerFieldState extends State<TickerField> {
                       return InkWell(
                         onTap: () => on_selected(ticker),
                         hoverColor: surface_violet,
-                        child: Container(
-                          color: index == highlighted ? surface_violet : null,
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                          child: Row(spacing: 10, children: [
+                        child: WDiv(
+                          className: index == highlighted ? 'bg-raised px-3.5 py-2' : 'px-3.5 py-2',
+                          child: WDiv(className: 'flex flex-row items-center gap-2.5 axis-max', children: [
                             if (ticker != no_stock) StockLogo(ticker, size: 28),
                             // dua baris seperti saran pencarian: ticker selalu terbaca di kolom sempit
                             Expanded(
                               child: ticker == no_stock
                                   ? Text('No stock', style: text.labelLarge)
-                                  : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                  : WDiv(className: 'flex flex-col items-start', children: [
                                       Text(ticker, style: text.labelLarge),
                                       Text(Api.directory[ticker]?['name'] as String? ?? '',
                                           style: text.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:wind_kit/wind_kit.dart';
 
 import '../data/api.dart';
 import '../data/format.dart';
@@ -158,7 +159,7 @@ class _StockDetailPageState extends State<StockDetailPage> {
         bottom: above_icons,
         child: Material(
           color: background,
-          child: Padding(padding: const EdgeInsets.fromLTRB(16, 10, 16, 10), child: _trade_buttons()),
+          child: WDiv(className: 'px-4 py-2.5', child: _trade_buttons()),
         ),
       ),
     ]);
@@ -171,14 +172,14 @@ class _StockDetailPageState extends State<StockDetailPage> {
     return OverlayPortal(
       controller: bar,
       overlayChildBuilder: _sticky_bar,
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 20, children: [
+      child: WDiv(className: 'flex flex-col items-stretch gap-5', children: [
         _hero(context),
         Loader<dynamic>(
             refresh: refresh,
             load: load_info,
             builder: (context, info) => _body(context, info),
             skeleton: Skeleton.block(420)),
-        if (phone) const SizedBox(height: 72),
+        if (phone) WDiv(className: 'h-[72px]'),
       ]),
     );
   }
@@ -206,13 +207,13 @@ class _StockDetailPageState extends State<StockDetailPage> {
                 on_remove: (name) => setState(() => compared = [...compared]..remove(name))));
     // membandingkan: satu panel selebar halaman, tanpa panel bertab
     if (compared.isNotEmpty) {
-      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 20, children: [..._trading_blocks(), chart]);
+      return WDiv(className: 'flex flex-col items-stretch gap-5', children: [..._trading_blocks(), chart]);
     }
     final side = KeyedSubtree(key: side_key, child: _side(context, info, wide));
     final sentiment = _sentiment(context);
     final volatility = _volatility(context, info['volatility'] as Map<String, dynamic>?);
     if (!wide) {
-      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 32, children: [
+      return WDiv(className: 'flex flex-col items-stretch gap-8', children: [
         ..._trading_blocks(),
         chart,
         side,
@@ -221,17 +222,20 @@ class _StockDetailPageState extends State<StockDetailPage> {
       ]);
     }
     return LayoutBuilder(
-      builder: (context, constraints) => Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 28, children: [
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 32, children: [
+      builder: (context, constraints) => WDiv(className: 'flex flex-row items-start gap-7', children: [
+        WDiv(
+          className: 'flex-1 flex flex-col items-stretch gap-8',
+          children: [
             chart,
             sentiment,
             volatility,
-          ]),
+          ],
         ),
-        SizedBox(
-          width: constraints.maxWidth >= 940 ? 360 : 280,
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 24, children: [..._trading_blocks(), side]),
+        WDiv(
+          className: constraints.maxWidth >= 940
+              ? 'w-[360px] flex flex-col items-stretch gap-6'
+              : 'w-[280px] flex flex-col items-stretch gap-6',
+          children: [..._trading_blocks(), side],
         ),
       ]),
     );
@@ -266,7 +270,7 @@ class _StockDetailPageState extends State<StockDetailPage> {
         }
         return FutureBuilder<List<dynamic>>(
           future: ranges,
-          builder: (context, forecast) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 4, children: [
+          builder: (context, forecast) => WDiv(className: 'flex flex-col items-stretch gap-1', children: [
             PriceChart(
               ticker: widget.ticker,
               candles: prices.data!,
@@ -299,7 +303,7 @@ class _StockDetailPageState extends State<StockDetailPage> {
         };
     return Material(
       type: MaterialType.transparency,
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: [
+      child: WDiv(className: 'flex flex-col items-stretch gap-2', children: [
         Wrap(children: [
           for (final (index, name) in side_tabs.indexed)
             TextTab(name,
@@ -332,7 +336,7 @@ class _StockDetailPageState extends State<StockDetailPage> {
   }
 
   Widget _range_tab(BuildContext context) {
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 16, children: [
+    return WDiv(className: 'flex flex-col items-start gap-4', children: [
       _choices(context, 'Time ahead', [
         for (final entry in horizons.entries)
           TextTab(entry.value, selected: horizon == entry.key, on_tap: () => choose_range(new_horizon: entry.key)),
@@ -360,8 +364,8 @@ class _StockDetailPageState extends State<StockDetailPage> {
 
   /// Kelompok pilihan dengan nama, supaya tidak terbaca sebagai deretan tautan lepas.
   Widget _choices(BuildContext context, String name, List<Widget> tabs) {
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-      Text(name, style: Theme.of(context).textTheme.labelSmall),
+    return WDiv(className: 'flex flex-col items-start', children: [
+      WText(name, className: 'text-meta font-medium text-muted'),
       Wrap(children: tabs),
     ]);
   }
@@ -376,7 +380,7 @@ class _StockDetailPageState extends State<StockDetailPage> {
     final from_day = p0_day ?? prices.where(known).lastOrNull?.day ?? as_of;
     final days_ahead = range['h'] as int;
 
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [
+    return WDiv(className: 'flex flex-col items-start gap-3', children: [
       Semantics(
         liveRegion: true,
         child: Text(
@@ -399,18 +403,17 @@ class _StockDetailPageState extends State<StockDetailPage> {
             'Volatility forecast made ${short_date(as_of)} 09:00 New York (${forecast_hour_wib(as_of)} WIB).',
             style: text.bodySmall),
       ),
-      Text('The shaded band on the price chart shows this range.', style: text.bodySmall),
+      WText('The shaded band on the price chart shows this range.', className: 'text-meta text-muted'),
     ]);
   }
 
   /// Bagian tanpa garis pemisah; jarak sudah cukup memisahkannya.
   Widget _section(BuildContext context, String title, String subtitle, Widget child) {
-    final text = Theme.of(context).textTheme;
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Semantics(header: true, child: Text(title, style: text.titleLarge)),
-      const SizedBox(height: 4),
-      Text(subtitle, style: text.bodySmall),
-      const SizedBox(height: 14),
+    return WDiv(className: 'flex flex-col items-stretch', children: [
+      Semantics(header: true, child: WText(title, className: 'text-heading font-medium text-ink')),
+      WDiv(className: 'h-1'),
+      WText(subtitle, className: 'text-meta text-muted'),
+      WDiv(className: 'h-3.5'),
       child,
     ]);
   }
@@ -455,22 +458,23 @@ class _StockDetailPageState extends State<StockDetailPage> {
       future: Api.stocks(),
       builder: (context, _) {
         final stock = Api.directory[widget.ticker];
-        return Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [
+        return WDiv(className: 'flex flex-col items-start gap-3', children: [
           // HP: tombol kembali di baris sendiri di atas nama saham
           ?TitleActions.of(context)?.back,
-          Row(spacing: 12, children: [
+          WDiv(className: 'flex flex-row items-center gap-3', children: [
             StockLogo(widget.ticker, size: 48),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            WDiv(
+              className: 'flex-1 flex flex-col items-start',
+              children: [
                 Semantics(header: true, child: Text(widget.ticker, style: text.headlineSmall)),
-                if (stock != null) Text('${stock['name']} · ${stock['sector']}', style: text.bodySmall),
-              ]),
+                if (stock != null) WText('${stock['name']} · ${stock['sector']}', className: 'text-meta text-muted'),
+              ],
             ),
             WatchStar(widget.ticker, size: 26),
             ?TitleActions.of(context)?.search,
           ]),
           Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.start, children: [
-            if (MediaQuery.sizeOf(context).width >= 700) SizedBox(width: 260, child: _trade_buttons()),
+            if (MediaQuery.sizeOf(context).width >= 700) WDiv(className: 'w-[260px]', child: _trade_buttons()),
             OutlinedButton.icon(
                 onPressed: choose_compare,
                 icon: const Icon(Icons.compare_arrows, size: 18),
@@ -491,10 +495,10 @@ class _StockDetailPageState extends State<StockDetailPage> {
     final daily = info['sentiment'] as Map<String, dynamic>?;
     final change = price?['change'] as num?;
     Widget figure(String label, Widget value, String note) =>
-        Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, spacing: 2, children: [
-          Text(label, style: text.bodySmall),
+        WDiv(className: 'inline-flex flex-col items-start gap-0.5', children: [
+          WText(label, className: 'text-meta text-muted'),
           value,
-          if (note.isNotEmpty) Text(note, style: text.bodySmall),
+          if (note.isNotEmpty) WText(note, className: 'text-meta text-muted'),
         ]);
     return LiveBuilder(builder: (context) {
     final live = LivePrices.quotes.value[widget.ticker];
@@ -530,7 +534,7 @@ class _StockDetailPageState extends State<StockDetailPage> {
         builder: (context, data) {
           final live = (data['items'] as List).where((item) => item['ticker'] == widget.ticker).firstOrNull;
           if (live == null || live['n_live'] == 0) {
-            return figure('Last 8 hours', Text('No news', style: text.labelMedium), '');
+            return figure('Last 8 hours', WText('No news', className: 'text-meta font-medium text-ink'), '');
           }
           return figure('Last 8 hours', SentimentText(live['badge'] as String, value: live['s_live'] as num),
               articles(live['n_live'] as num));
@@ -541,7 +545,6 @@ class _StockDetailPageState extends State<StockDetailPage> {
   }
 
   Widget _volatility(BuildContext context, Map<String, dynamic>? meter) {
-    final text = Theme.of(context).textTheme;
     const levels = {'low': 'Low', 'medium': 'Medium', 'high': 'High'};
     return _section(
       context,
@@ -549,10 +552,11 @@ class _StockDetailPageState extends State<StockDetailPage> {
       'Today’s estimate',
       meter == null
           ? const Text('The forecast is not available yet.')
-          : Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [
+          : WDiv(className: 'flex flex-col items-start gap-3', children: [
               Metric('Estimated daily volatility', percent(meter['sigma_1'] as num, 2)),
               if (meter['level'] != null)
-                Text('${levels[meter['level']]} compared with ${widget.ticker}’s past year', style: text.titleMedium),
+                WText('${levels[meter['level']]} compared with ${widget.ticker}’s past year',
+                    className: 'text-body font-medium text-ink'),
               Loader<dynamic>(
                 refresh: refresh,
                 skeleton: Skeleton.block(150),
@@ -634,10 +638,9 @@ class _StoplossPanelState extends State<_StoplossPanel> {
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
     final sentiment = widget.sentiment;
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [
-        Text('Distance follows the 1-week volatility estimate', style: text.bodySmall),
+    return WDiv(className: 'flex flex-col items-start gap-3', children: [
+        WText('Distance follows the 1-week volatility estimate', className: 'text-meta text-muted'),
         Field(
           'Entry price (USD)',
           child: TextField(
@@ -650,24 +653,26 @@ class _StoplossPanelState extends State<_StoplossPanel> {
         FilledButton(onPressed: busy ? null : calculate, child: Text(busy ? 'Calculating…' : 'Calculate stop-loss')),
         if (error != null) ErrorBox(error!),
         if (result != null) ...[
-          Text(
+          WText(
               price.text.trim().isNotEmpty
                   ? 'Entry price ${usd(result!['entry_price'] as num)}'
                   : result!['p0_day'] == null
                       ? 'Entry price ${usd(result!['entry_price'] as num)}: the close before the latest forecast.'
                       : 'Entry price ${usd(result!['entry_price'] as num)}: the close of '
                           '${short_date(result!['p0_day'] as String)}.',
-              style: text.bodySmall),
+              className: 'text-meta text-muted'),
           for (final profile in result!['profiles'] as List)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Row(spacing: 12, children: [
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(profile_labels[profile['profile']] ?? profile['profile'] as String, style: text.titleMedium),
+            WDiv(
+              className: 'py-2 flex flex-row items-center gap-3',
+              children: [
+                WDiv(
+                  className: 'flex-1 flex flex-col items-start',
+                  children: [
+                    WText(profile_labels[profile['profile']] ?? profile['profile'] as String,
+                        className: 'text-body font-medium text-ink'),
                     if (profile['hit_prob_1m'] != null)
-                      Text('Chance of being hit within 1 month: ${percent(profile['hit_prob_1m'] as num, 0)}',
-                          style: text.bodySmall),
+                      WText('Chance of being hit within 1 month: ${percent(profile['hit_prob_1m'] as num, 0)}',
+                          className: 'text-meta text-muted'),
                     if (widget.on_stop_order != null)
                       Align(
                         alignment: Alignment.centerLeft,
@@ -677,28 +682,28 @@ class _StoplossPanelState extends State<_StoplossPanel> {
                                 : () => widget.on_stop_order!((profile['stop_price'] as num).toDouble()),
                             child: const Text('Set as stop order')),
                       ),
-                  ]),
+                  ],
                 ),
-                Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                WDiv(className: 'flex flex-col items-end', children: [
                   Text(usd(profile['stop_price'] as num),
-                      style: text.titleLarge!.copyWith(fontFeatures: tabular, fontWeight: FontWeight.w400)),
+                      style: Theme.of(context).textTheme.titleLarge!.copyWith(fontFeatures: tabular, fontWeight: FontWeight.w400)),
 
                   // jarak dibatasi 3% sampai 25% (core/stoploss.py); tanpa penjelasan dua profil tampak kembar
-                  Text(
+                  WText(
                       '−${percent(profile['distance'] as num)}'
                       '${(profile['distance'] as num) >= 0.25 ? ' (maximum)' : (profile['distance'] as num) <= 0.03 ? ' (minimum)' : ''}',
-                      style: text.bodySmall),
+                      className: 'text-meta text-muted'),
                 ]),
-              ]),
+              ],
             ),
         ],
         if (result != null && widget.on_stop_order != null && widget.held == 0)
-          Text('You hold no ${widget.ticker}, so a stop order cannot be placed yet.', style: text.bodySmall),
+          WText('You hold no ${widget.ticker}, so a stop order cannot be placed yet.', className: 'text-meta text-muted'),
         if (sentiment != null)
-          Text(
+          WText(
               '${widget.ticker} sentiment today: ${sentiment_labels[sentiment['badge']]!.toLowerCase()} '
               '(${articles(sentiment['n'] as num)}).',
-              style: text.bodySmall),
+              className: 'text-meta text-muted'),
     ]);
   }
 }

@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:wind_kit/wind_kit.dart' hide tracking;
 
+import '../theme.dart';
 import '../widgets/common.dart';
 
 // Sumber: app/PLAN.md bagian 6 dan 10, experiment/app_eval/RESULTS.md. Jangan menambah angka tanpa sumber.
@@ -61,15 +63,18 @@ const _topics = <(String, List<Object>)>[
   ),
 ];
 
+const _heading_class = 'font-sans text-heading font-medium leading-[22.1] text-ink';
+const _body_class = 'font-sans text-body font-normal leading-[22.5] text-ink';
+const _term_class = 'font-sans text-body font-medium leading-[22.5] text-ink';
+
 /// Semua topik tampil sekaligus; tidak ada yang tersembunyi di balik klik.
 class LearnPage extends StatelessWidget {
   const LearnPage({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    return WDiv(className: 'flex flex-col items-stretch gap-6', children: [
       const PageTitle('How it works'),
-      const SizedBox(height: 24),
       for (final (title, blocks) in _topics) _Topic(title, blocks),
     ]);
   }
@@ -84,24 +89,25 @@ class _Topic extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    final heading = Semantics(header: true, child: Text(title, style: text.titleLarge));
+    final heading = Semantics(
+        header: true,
+        child: WText(title, className: _heading_class, textStyle: TextStyle(letterSpacing: tracking(size_heading))));
     // dibatasi supaya panjang baris tetap enak dibaca (sekitar 75 huruf)
-    final content = ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 560),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 16, children: [
-        for (final block in blocks)
-          if (block is List<(String, String)>) _Terms(block) else Text(block as String, style: text.bodyMedium),
-      ]),
-    );
-    return Container(
-      padding: const EdgeInsets.only(top: 24, bottom: 40),
+    final content = WDiv(className: 'flex flex-col items-stretch gap-4 max-w-[560px]', children: [
+      for (final block in blocks)
+        if (block is List<(String, String)>)
+          _Terms(block)
+        else
+          WText(block as String, className: _body_class, textStyle: TextStyle(letterSpacing: tracking(size_body))),
+    ]);
+    return WDiv(
+      className: 'pt-6 pb-10',
       child: LayoutBuilder(builder: (context, constraints) {
         if (constraints.maxWidth < 780) {
-          return Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 16, children: [heading, content]);
+          return WDiv(className: 'flex flex-col items-start gap-4', children: [heading, content]);
         }
-        return Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 32, children: [
-          SizedBox(width: 280, child: heading),
+        return WDiv(className: 'flex flex-row items-start gap-8', children: [
+          WDiv(className: 'w-[280px]', child: heading),
           Flexible(child: content),
         ]);
       }),
@@ -116,24 +122,22 @@ class _Terms extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    final style = text.bodyMedium;
-    final name = text.titleMedium!.copyWith(height: style!.height);
+    final spacing = TextStyle(letterSpacing: tracking(size_body));
     return LayoutBuilder(builder: (context, constraints) {
       final stacked = constraints.maxWidth < 420;
-      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      return WDiv(className: 'flex flex-col items-stretch', children: [
         for (final (term, meaning) in rows)
-          Container(
-            padding: const EdgeInsets.symmetric(vertical: 8),
+          WDiv(
+            className: 'py-2',
             child: MergeSemantics(
               child: stacked
-                  ? Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 4, children: [
-                      Text(term, style: name),
-                      Text(meaning, style: style),
+                  ? WDiv(className: 'flex flex-col items-start gap-1', children: [
+                      WText(term, className: _term_class, textStyle: spacing),
+                      WText(meaning, className: _body_class, textStyle: spacing),
                     ])
-                  : Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 16, children: [
-                      SizedBox(width: 140, child: Text(term, style: name)),
-                      Expanded(child: Text(meaning, style: style)),
+                  : WDiv(className: 'flex flex-row items-start gap-4', children: [
+                      WDiv(className: 'w-[140px]', child: WText(term, className: _term_class, textStyle: spacing)),
+                      WDiv(className: 'flex-1', child: WText(meaning, className: _body_class, textStyle: spacing)),
                     ]),
             ),
           ),

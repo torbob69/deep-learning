@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:volty_app/data/api.dart';
 import 'package:volty_app/features/headline_check.dart';
 import 'package:volty_app/theme.dart';
+import 'package:wind_kit/wind_kit.dart';
 
 final posts = <Map<String, dynamic>>[];
 var fail_check = false;
@@ -23,10 +24,12 @@ Future<void> open(WidgetTester tester, [double width = 1280]) async {
   tester.view.physicalSize = Size(width, 900);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  await tester.pumpWidget(MaterialApp(
-      theme: volty_theme(),
-      home: const Scaffold(
-          body: SingleChildScrollView(padding: EdgeInsets.all(16), child: HeadlineCheckPage()))));
+  await tester.pumpWidget(WindTheme(
+      data: volty_wind_theme(),
+      builder: (context, controller) => MaterialApp(
+          theme: volty_theme(),
+          home: const Scaffold(
+              body: SingleChildScrollView(padding: EdgeInsets.all(16), child: HeadlineCheckPage())))));
   await settle(tester);
 }
 

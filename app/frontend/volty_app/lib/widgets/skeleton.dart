@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:wind_kit/wind_kit.dart';
 
 import '../theme.dart';
 
@@ -8,18 +9,18 @@ class Skeleton extends StatelessWidget {
 
   /// Beberapa baris teks.
   Skeleton.lines([int count = 3])
-      : this._(Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 10, children: [
+      : this._(WDiv(className: 'flex flex-col items-start gap-2.5 axis-max', children: [
           for (var i = 0; i < count; i++) _bar(i == count - 1 ? 0.55 : 1),
         ]));
 
   /// Baris daftar saham: logo bulat, nama dua baris, angka di kanan.
   Skeleton.rows([int count = 6])
-      : this._(Column(spacing: 18, children: [
+      : this._(WDiv(className: 'flex flex-col items-center gap-[18px] axis-max', children: [
           for (var i = 0; i < count; i++)
-            Row(spacing: 12, children: [
+            WDiv(className: 'flex flex-row items-center gap-3 axis-max', children: [
               const _Bone(width: 32, height: 32, corner: 16),
               Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 6, children: [
+                child: WDiv(className: 'flex flex-col items-start gap-1.5', children: [
                   _bar(0.35),
                   _bar(0.6, 10),
                 ]),
@@ -30,12 +31,12 @@ class Skeleton extends StatelessWidget {
 
   /// Berita: logo, baris kecil, lalu judul.
   Skeleton.news([int count = 4])
-      : this._(Column(spacing: 30, children: [
+      : this._(WDiv(className: 'flex flex-col items-center gap-[30px] axis-max', children: [
           for (var i = 0; i < count; i++)
-            Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [
+            WDiv(className: 'flex flex-row items-start gap-3 axis-max', children: [
               const _Bone(width: 40, height: 40, corner: 20),
               Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 8, children: [
+                child: WDiv(className: 'flex flex-col items-start gap-2', children: [
                   _bar(0.3, 10),
                   _bar(1, 16),
                   _bar(i.isEven ? 0.7 : 0.45, 16),

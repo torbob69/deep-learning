@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:wind_kit/wind_kit.dart';
 import 'package:volty_app/data/api.dart';
 import 'package:volty_app/data/format.dart';
 import 'package:volty_app/features/simulator.dart';
@@ -395,7 +396,7 @@ void main() {
   });
 
   testWidgets('peta sektor: petak mengikuti kekuatan skor, kilau bisa dijeda', (tester) async {
-    await tester.pumpWidget(MaterialApp(
+    await tester.pumpWidget(WindTheme(data: volty_wind_theme(), builder: (context, controller) => MaterialApp(
         home: Scaffold(
       body: SectorHeatmap(const [
         {'sector': 'Health Care', 'n': 9, 's': 0.1},
@@ -404,7 +405,7 @@ void main() {
         {'sector': 'Financials', 'n': 2, 's': 0.4},
         {'sector': 'Utilities', 'n': 2, 's': 0.2},
       ], on_select: (_) {}),
-    )));
+    ))));
     Size tile(String name) => tester.getSize(find.ancestor(of: find.text(name), matching: find.byType(InkWell)).first);
     double area(String name) => tile(name).width * tile(name).height;
     // luas sebanding bobot (0,25 + |skor|); garis 1px memberi sedikit selisih
@@ -554,7 +555,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final line = [10000, 10100, 10050];
-    await tester.pumpWidget(MaterialApp(
+    await tester.pumpWidget(WindTheme(data: volty_wind_theme(), builder: (context, controller) => MaterialApp(
         theme: volty_theme(),
         home: Scaffold(
           body: SingleChildScrollView(
@@ -567,7 +568,7 @@ void main() {
               'actual': {'values': line, 'percentile': 35.2},
             }, const ['NVDA', 'XOM']),
           ),
-        )));
+        ))));
     expect(tester.takeException(), isNull);
     expect(find.textContaining('percentile 35'), findsOneWidget);
     expect(find.textContaining('Hedge'), findsOneWidget);

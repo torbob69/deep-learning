@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:wind_kit/wind_kit.dart';
 
 import '../data/api.dart';
 import '../data/format.dart';
@@ -285,45 +286,41 @@ class _OrderTicketState extends State<OrderTicket> {
         on_tap: () => edit(() => side = value),
         selected: selected,
         corner: 8,
-        child: Container(
-          height: 40,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: selected ? primary_strong : border)),
-          child: Text(label,
-              style: Theme.of(context).textTheme.labelLarge!.copyWith(
-                  color: selected ? primary_strong : muted, fontWeight: selected ? FontWeight.w500 : FontWeight.w400)),
+        child: WDiv(
+          className: selected
+              ? 'w-full h-10 flex flex-row items-center justify-center rounded-[8px] border border-brand-strong'
+              : 'w-full h-10 flex flex-row items-center justify-center rounded-[8px] border border-line',
+          child: WText(label,
+              className: selected ? 'text-body font-medium text-brand-strong' : 'text-body font-normal text-muted'),
         ),
       ),
     );
   }
 
-  Widget header(TextTheme text) {
+  Widget header() {
     final live = LivePrices.quotes.value[ticker];
     final last = last_price();
-    return Wrap(spacing: 12, runSpacing: 2, crossAxisAlignment: WrapCrossAlignment.center, children: [
-      Text(ticker!, style: text.titleMedium),
+    return WDiv(className: 'wrap items-center gap-x-3 gap-y-[2px]', children: [
+      WText(ticker!, className: 'text-body font-medium text-ink'),
       if (last != null) Text(usd(last), style: display_style(size_heading)),
-      if (live != null) Text(LivePrices.note_for(live), style: text.bodySmall),
+      if (live != null) WText(LivePrices.note_for(live), className: 'text-meta text-muted'),
     ]);
   }
 
-  Widget line(String label, String value, TextTheme text) => Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [
-        Text(label, style: text.bodySmall),
-        Expanded(child: Text(value, textAlign: TextAlign.right, style: text.bodyMedium)),
+  Widget line(String label, String value) => WDiv(className: 'flex flex-row items-start gap-3', children: [
+        WText(label, className: 'text-meta text-muted'),
+        Expanded(child: WText(value, className: 'text-right text-body text-ink')),
       ]);
 
   @override
   Widget build(BuildContext context) {
     return LiveBuilder(builder: (context) {
-      final text = Theme.of(context).textTheme;
       final market_open = account?['market_open'] == true;
       final closed = account != null && !market_open;
       final body = switch (step) {
-        _Step.form => form_step(text, closed),
-        _Step.review => review_step(text),
-        _Step.done => done_step(text),
+        _Step.form => form_step(closed),
+        _Step.review => review_step(),
+        _Step.done => done_step(),
       };
       return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
         if (widget.ticker == null && step == _Step.form)
@@ -332,26 +329,26 @@ class _OrderTicketState extends State<OrderTicket> {
             builder: (context, snapshot) => TickerField(
                 stocks: snapshot.data ?? const [], value: ticker, on_selected: (value) => edit(() => ticker = value)),
           ),
-        if (ticker != null) header(text),
+        if (ticker != null) header(),
         ...body,
         if (account_error != null) ErrorBox(account_error!, on_retry: load_account),
-        Text(paper_disclaimer, style: text.bodySmall),
+        const WText(paper_disclaimer, className: 'text-meta text-muted'),
       ]);
     });
   }
 
-  List<Widget> form_step(TextTheme text, bool closed) {
+  List<Widget> form_step(bool closed) {
     final held = held_quantity();
     final total = estimate();
     final buying = side == 'buy';
     return [
-      Row(spacing: 8, children: [side_choice('Buy', 'buy'), side_choice('Sell', 'sell')]),
-      Wrap(children: [
+      WDiv(className: 'flex flex-row items-center gap-2', children: [side_choice('Buy', 'buy'), side_choice('Sell', 'sell')]),
+      WDiv(className: 'wrap', children: [
         choice('Market', 'market', type, (v) => type = v),
         choice('Limit', 'limit', type, (v) => type = v),
         choice('Stop', 'stop', type, (v) => type = v),
       ]),
-      Text(
+      WText(
           switch (type) {
             'market' => 'Fills at the price of the latest 5-minute bar, only while the market is open.',
             'limit' => buying
@@ -361,9 +358,9 @@ class _OrderTicketState extends State<OrderTicket> {
                 ? 'A stop-loss: waits until the price falls to your stop, then sells.'
                 : 'Waits until the price rises to your stop, then buys.',
           },
-          style: text.bodySmall),
+          className: 'text-meta text-muted'),
       Field('Shares',
-          child: Row(spacing: 4, children: [
+          child: WDiv(className: 'flex flex-row items-center gap-1', children: [
             IconButton(tooltip: 'Fewer shares', icon: const Icon(Icons.remove), onPressed: () => step_shares(-1)),
             Expanded(
               child: TextField(
@@ -386,19 +383,19 @@ class _OrderTicketState extends State<OrderTicket> {
                 onChanged: (_) => edit(() {}),
                 onSubmitted: (_) => review())),
       if (account != null)
-        Text(buying ? 'Cash ${usd(cash)}' : 'You hold $held ${held == 1 ? 'share' : 'shares'}', style: text.bodyMedium),
+        WText(buying ? 'Cash ${usd(cash)}' : 'You hold $held ${held == 1 ? 'share' : 'shares'}', className: 'text-body text-ink'),
       if (total != null)
-        Text('${buying ? 'Estimated cost' : 'Estimated proceeds'} ${usd(total)}'
-            '${type == 'market' ? ', at the last price' : ''}', style: text.bodyMedium),
+        WText('${buying ? 'Estimated cost' : 'Estimated proceeds'} ${usd(total)}'
+            '${type == 'market' ? ', at the last price' : ''}', className: 'text-body text-ink'),
       if (error != null) ErrorBox(error!),
       FilledButton(onPressed: closed ? null : review, child: const Text('Review order')),
       if (closed)
-        Text('Market closed. Orders open 09:30 to 16:00 New York, Monday to Friday. Waiting orders keep checking while the market is open.',
-            style: text.bodySmall),
+        const WText('Market closed. Orders open 09:30 to 16:00 New York, Monday to Friday. Waiting orders keep checking while the market is open.',
+            className: 'text-meta text-muted'),
     ];
   }
 
-  List<Widget> review_step(TextTheme text) {
+  List<Widget> review_step() {
     final total = estimate();
     final buying = side == 'buy';
     final trigger = entered_price();
@@ -408,34 +405,33 @@ class _OrderTicketState extends State<OrderTicket> {
       _ => 'Stop at ${usd(trigger!)}',
     };
     return [
-      Semantics(header: true, child: Text('Review your order', style: text.titleMedium)),
-      line('Stock', ticker!, text),
-      line('Action', buying ? 'Buy' : 'Sell', text),
-      line('Order type', what, text),
-      line('Shares', '${shares()}', text),
+      Semantics(header: true, child: const WText('Review your order', className: 'text-body font-medium text-ink')),
+      line('Stock', ticker!),
+      line('Action', buying ? 'Buy' : 'Sell'),
+      line('Order type', what),
+      line('Shares', '${shares()}'),
       line(
           'Price',
           type == 'market'
               ? '${last_price() == null ? 'Latest price' : usd(last_price()!)}, fills at the latest 5-minute bar'
-              : usd(trigger!),
-          text),
-      if (total != null) line(buying ? 'Estimated cost' : 'Estimated proceeds', usd(total), text),
-      Text('No fees and no slippage. This is virtual money, not a real trade.', style: text.bodySmall),
+              : usd(trigger!)),
+      if (total != null) line(buying ? 'Estimated cost' : 'Estimated proceeds', usd(total)),
+      const WText('No fees and no slippage. This is virtual money, not a real trade.', className: 'text-meta text-muted'),
       if (error != null) ErrorBox(error!),
       FilledButton(onPressed: busy ? null : confirm, child: Text(busy ? 'Placing…' : 'Confirm')),
       OutlinedButton(onPressed: busy ? null : () => setState(() => step = _Step.form), child: const Text('Back')),
     ];
   }
 
-  List<Widget> done_step(TextTheme text) => [
+  List<Widget> done_step() => [
         Semantics(
           liveRegion: true,
-          child: Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 8, children: [
+          child: WDiv(className: 'flex flex-row items-start gap-2', children: [
             Icon(placed_ok ? Icons.check_circle_outline : Icons.error_outline, color: placed_ok ? gain_text : muted, size: 22),
-            Expanded(child: Text(message ?? '', style: text.titleMedium)),
+            WDiv(className: 'flex-1', child: WText(message ?? '', className: 'text-body font-medium text-ink')),
           ]),
         ),
-        Wrap(spacing: 12, runSpacing: 8, children: [
+        WDiv(className: 'wrap gap-x-3 gap-y-2', children: [
           FilledButton(onPressed: finish, child: const Text('Done')),
           OutlinedButton(onPressed: view_portfolio, child: const Text('View portfolio')),
         ]),
@@ -447,11 +443,11 @@ Future<void> show_order_ticket(BuildContext context,
     {String? ticker, String side = 'buy', String type = 'market', double? price, int? qty, VoidCallback? on_done}) {
   final draft = OrderDraft(side: side, type: type, price: price, qty: qty);
   Widget content(BuildContext sheet) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
-        Row(children: [
+        WDiv(className: 'flex flex-row items-center', children: [
           Expanded(
               child: Semantics(
                   header: true,
-                  child: Text(ticker == null ? 'New order' : 'Order $ticker', style: Theme.of(sheet).textTheme.titleLarge))),
+                  child: WText(ticker == null ? 'New order' : 'Order $ticker', className: 'text-heading font-medium text-ink'))),
           IconButton(tooltip: 'Close', icon: const Icon(Icons.close), onPressed: () => Navigator.pop(sheet)),
         ]),
         Flexible(
@@ -475,7 +471,7 @@ Future<void> show_order_ticket(BuildContext context,
     context: context,
     builder: (dialog) => Dialog(
       backgroundColor: surface,
-      child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 480), child: Padding(padding: const EdgeInsets.all(20), child: content(dialog))),
+      child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 480), child: WDiv(className: 'p-5', child: content(dialog))),
     ),
   );
 }

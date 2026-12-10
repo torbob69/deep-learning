@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:wind_kit/wind_kit.dart' hide tracking;
 
 import '../data/api.dart';
 import '../data/format.dart';
@@ -33,6 +34,11 @@ List<dynamic> filter_news(List<dynamic> items, String? sentiment, String sort) {
 }
 
 const _per_page = 20;
+
+const _meta_class = 'font-sans text-meta font-normal leading-[18.85] text-muted';
+const _heading_class = 'font-sans text-heading font-medium leading-[22.1] text-ink';
+
+Widget _meta(String value) => WText(value, className: _meta_class, textStyle: TextStyle(letterSpacing: tracking(size_meta)));
 
 String _iso(DateTime day) => day.toIso8601String().substring(0, 10);
 
@@ -217,7 +223,6 @@ class _NewsSectionState extends State<NewsSection> {
   }
 
   Widget _results(BuildContext context, String asked) {
-    final text = Theme.of(context).textTheme;
     if (search_error != null) return ErrorBox(search_error!, on_retry: run_search);
     final data = results;
     if (data == null) return Skeleton.news();
@@ -226,7 +231,7 @@ class _NewsSectionState extends State<NewsSection> {
     if (total == 0) return Text("No news matches '$asked'.");
     final pages = (total / _per_page).ceil();
     return Column(key: list_top, crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: [
-      Text("$total ${total == 1 ? 'result' : 'results'} for '$asked'", style: text.bodySmall),
+      _meta("$total ${total == 1 ? 'result' : 'results'} for '$asked'"),
       NewsList(items, key: ValueKey('$asked $search_page')),
       if (pages > 1) _pager(search_page, pages, go_to_search_page),
     ]);
@@ -279,7 +284,7 @@ class _NewsSectionState extends State<NewsSection> {
         padding: const EdgeInsets.symmetric(horizontal: 8),
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         textStyle: text.labelMedium);
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [
+    return WDiv(className: 'flex flex-col items-start gap-0.5', children: [
       Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
         IconButton(
             tooltip: 'Previous day',
@@ -302,10 +307,9 @@ class _NewsSectionState extends State<NewsSection> {
             icon: const Icon(Icons.chevron_right)),
         TextButton(style: small, onPressed: index > 0 ? () => pick(names.first) : null, child: const Text('Today')),
       ]),
-      Padding(
-        padding: const EdgeInsets.only(left: 8),
-        child: Text('News from ${short_date(_iso(before))} 09:00 to ${short_date(day)} 09:00 New York',
-            style: text.bodySmall),
+      WDiv(
+        className: 'pl-2',
+        child: _meta('News from ${short_date(_iso(before))} 09:00 to ${short_date(day)} 09:00 New York'),
       ),
     ]);
   }
@@ -313,7 +317,6 @@ class _NewsSectionState extends State<NewsSection> {
   Widget _sectors(BuildContext context, Map<String, dynamic> data, String day) {
     final sectors = data['sectors'] as List;
     if (sectors.isEmpty) return const SizedBox.shrink();
-    final text = Theme.of(context).textTheme;
     // peta sektor hanya ada untuk hari terbaru; hari lain cukup pilihan sektor tanpa skor
     final has_scores = data['day'] == day || day == current_day;
     final names = {for (final stock in Api.directory.values) stock['sector'] as String}.toList()..sort();
@@ -329,8 +332,11 @@ class _NewsSectionState extends State<NewsSection> {
               widthFactor: 1,
               alignment: Alignment.centerLeft,
               child: Wrap(spacing: 10, crossAxisAlignment: WrapCrossAlignment.center, children: [
-                Semantics(header: true, child: Text(has_scores ? 'Sector sentiment' : 'Sector', style: text.titleLarge)),
-                if (has_scores) Text(short_date(data['day'] as String?), style: text.bodySmall),
+                Semantics(
+                    header: true,
+                    child: WText(has_scores ? 'Sector sentiment' : 'Sector',
+                        className: _heading_class, textStyle: TextStyle(letterSpacing: tracking(size_heading)))),
+                if (has_scores) _meta(short_date(data['day'] as String?)),
               ]),
             ),
           ),
@@ -354,7 +360,6 @@ class _NewsSectionState extends State<NewsSection> {
   }
 
   Widget _headlines(BuildContext context, dynamic data, String day) {
-    final text = Theme.of(context).textTheme;
     final items = data['items'] as List;
     final matches = filter_news(items, sentiment, sort);
     final pages = max(1, (matches.length / _per_page).ceil());
@@ -364,27 +369,27 @@ class _NewsSectionState extends State<NewsSection> {
     return Column(key: list_top, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Tooltip(
         message: 'Sentiment day ${date_label(data['sentiment_day'] as String?)}',
-        child: Text('Updated ${time_wib(data['updated_at'] as String?)}', style: text.bodySmall),
+        child: _meta('Updated ${time_wib(data['updated_at'] as String?)}'),
       ),
-      const SizedBox(height: 4),
+      WDiv(className: 'h-1'),
       if (items.isNotEmpty) _controls(),
       if (items.isEmpty)
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 16),
+        WDiv(
+          className: 'py-4',
           child: Text('No news for this day${sector == null ? '' : ' in $sector'}.'),
         )
       else if (matches.isEmpty)
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 16),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 4, children: [
+        WDiv(
+          className: 'py-4 flex flex-col items-start gap-1',
+          children: [
             Text('No $sentiment headlines${sector == null ? '' : ' in $sector'} for this day.'),
             TextButton(onPressed: () => change(() => sentiment = null), child: const Text('Show all sentiments')),
-          ]),
+          ],
         )
       else ...[
-        Padding(
-          padding: const EdgeInsets.only(top: 8),
-          child: Text('Showing ${first + 1}-${first + shown.length} of ${matches.length}', style: text.bodySmall),
+        WDiv(
+          className: 'pt-2',
+          child: _meta('Showing ${first + 1}-${first + shown.length} of ${matches.length}'),
         ),
         NewsList(shown,
             key: ValueKey('$day $sector $sentiment $sort $current'), feature_first: sort == 'latest' && current == 0),
@@ -394,9 +399,9 @@ class _NewsSectionState extends State<NewsSection> {
   }
 
   Widget _pager(int current, int pages, ValueChanged<int> on_page) {
-    return Padding(
-      padding: const EdgeInsets.only(top: 8),
-      child: Column(spacing: 4, children: [
+    return WDiv(
+      className: 'pt-2',
+      child: WDiv(className: 'flex flex-col items-center gap-1', children: [
         Wrap(alignment: WrapAlignment.center, crossAxisAlignment: WrapCrossAlignment.center, children: [
           TextButton.icon(
               onPressed: current > 0 ? () => on_page(current - 1) : null,
@@ -404,7 +409,7 @@ class _NewsSectionState extends State<NewsSection> {
               label: const Text('Previous')),
           for (final number in page_numbers(current + 1, pages))
             if (number == null)
-              const Padding(padding: EdgeInsets.symmetric(horizontal: 4), child: Text('…'))
+              WDiv(className: 'px-1', child: const Text('…'))
             else
               TextTab('$number', selected: number == current + 1, on_tap: () => on_page(number - 1)),
           TextButton.icon(
@@ -413,7 +418,7 @@ class _NewsSectionState extends State<NewsSection> {
               icon: const Icon(Icons.chevron_right, size: 18),
               label: const Text('Next')),
         ]),
-        Text('Page ${current + 1} of $pages', style: Theme.of(context).textTheme.bodySmall),
+        _meta('Page ${current + 1} of $pages'),
       ]),
     );
   }

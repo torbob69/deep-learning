@@ -788,3 +788,10 @@
 - Penyebab celah: hero berupa baris selebar penuh yang tingginya mengikuti kartu heatmap di kanan (akun baru). Perbaikan: hero masuk kolom kiri; dua kolom (3:2) berdiri sendiri dan keduanya mulai dari atas. Donut alokasi menumpuk legenda di bawahnya kalau slotnya < 280 px (sempat overflow 9,7 px di 1280 px).
 - Teks disclaimer "Practice account with virtual money..." dihapus dari Home atas permintaan pemilik (membalik aturan DESIGN sebelumnya); disclaimer tetap ada di tiket order. Tes Home diperbarui (disclaimer tidak ada di Home; kolom kanan sejajar hero; Portfolio < 60 px di bawah teks hero).
 - 172 tes Flutter lolos, analyze bersih, web dibangun ulang, dicek di browser (akun kosong). Belum di-commit/push (push terakhir = 08ae039).
+
+## 2026-12-10: Styling Dart dipindah ke wind_kit (branch wind-kit)
+- `wind_kit` 1.15.0 dipasang; `lib/theme.dart` punya `volty_wind_theme()` (token warna app/surface/ink/muted/line/brand/gain/loss, ukuran text-meta..hero, rounded-panel, dark-only) dan `main.dart` dibungkus `WindTheme`. Lima agen paralel mengubah Container/Padding/Row/Column/Text bertema menjadi WDiv/WText di fitur, widget bersama, Shell, dan tiket order.
+- Tetap Dart biasa: chart/painter/office3d/progressive_blur/motion, glass, `Text` dengan tracking + tabular figures (`display_style`), `Text.rich`, TextField, Tappable, Column berisi widget mentah (Wind tidak stretch), lebar hitungan. `tracking` bentrok dengan wind_kit, jadi file yang mengimpornya memakai `hide tracking`. WText tidak membawa letter-spacing/line-height tema (selisih kecil).
+- Tes: widget yang kini butuh `WindTheme` dibungkus; helper `test/wind_app.dart` (`wind_app(theme:, home:)`) dan `test/wind_tokens_test.dart`. 173 tes lolos, analyze bersih.
+- Files changed: `pubspec.yaml`, `pubspec.lock`, `lib/theme.dart`, `lib/main.dart`, 10 file di `lib/features/`, 9 file di `lib/widgets/`, 8 file tes.
+- Belum: cek visual di browser/HP (selisih piksel, spacing, tampilan sempit), commit/push branch wind-kit, merge ke torbob.

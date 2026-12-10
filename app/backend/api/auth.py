@@ -1,4 +1,5 @@
 import hashlib
+import logging
 import os
 import secrets
 import time
@@ -12,10 +13,12 @@ from sqlalchemy import text
 
 from api.deps import CLIENT_ID_PATTERN, get_conn
 
+logger = logging.getLogger("volty.auth")
+
 GOOGLE_CERTS_URL = "https://www.googleapis.com/oauth2/v3/certs"
 GOOGLE_ISSUERS = {"accounts.google.com", "https://accounts.google.com"}
 LEEWAY_SECONDS = 60
-MAX_TOKEN_AGE_SECONDS = 600
+MAX_TOKEN_AGE_SECONDS = 3600
 MAX_BEARER_LENGTH = 200
 
 jwks_client = PyJWKClient(GOOGLE_CERTS_URL, cache_jwk_set=True, lifespan=3600, timeout=5, cooldown_duration=60)
@@ -44,15 +47,19 @@ def verify_google(id_token):
                             options={"require": ["exp", "iat", "iss", "aud", "sub"]})
     except (PyJWKClientError, PyJWKSetError) as exc:
         if str(exc).startswith("Unable to find a signing key"):
+            logger.warning("google token rejected: unknown kid")
             raise GoogleTokenError("kid tidak dikenal") from exc
         raise GoogleUnavailable("jwks tidak terjangkau") from exc
     except jwt.PyJWTError as exc:
+        logger.warning("google token rejected: %s", type(exc).__name__)
         raise GoogleTokenError("token tidak valid") from exc
     except (OSError, ValueError) as exc:
         raise GoogleUnavailable("jwks tidak terjangkau") from exc
     if claims["iss"] not in GOOGLE_ISSUERS:
+        logger.warning("google token rejected: issuer")
         raise GoogleTokenError("issuer salah")
     if time.time() - claims["iat"] > MAX_TOKEN_AGE_SECONDS:
+        logger.warning("google token rejected: age %ds", int(time.time() - claims["iat"]))
         raise GoogleTokenError("token terlalu lama")
     verified = claims.get("email_verified")
     if verified is not True and verified != "true":

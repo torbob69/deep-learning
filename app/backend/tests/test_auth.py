@@ -79,11 +79,17 @@ def test_verify_google_accepts_valid_token(fake_jwks, rsa_key):
     assert auth.verify_google(google_token(rsa_key, iss="accounts.google.com"))["sub"] == "1234"
 
 
+def test_verify_google_accepts_cached_android_token_within_its_hour(fake_jwks, rsa_key):
+    now = int(time.time())
+    token = google_token(rsa_key, iat=now - 2307, exp=now + 1293)
+    assert auth.verify_google(token)["sub"] == "1234"
+
+
 @pytest.mark.parametrize("overrides", [
     {"iss": "https://evil.test"},
     {"aud": "other-client"},
     {"exp": int(time.time()) - 600},
-    {"iat": int(time.time()) - 700, "exp": int(time.time()) + 3600},
+    {"iat": int(time.time()) - 3700, "exp": int(time.time()) + 3600},
     {"sub": None},
     {"iat": None},
     {"iat": int(time.time()) + 3600, "exp": int(time.time()) + 7200},

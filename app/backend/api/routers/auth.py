@@ -1,7 +1,8 @@
 import logging
 import os
+import re
 import secrets
-from typing import Literal
+from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response
 from pydantic import BaseModel, Field
@@ -9,8 +10,8 @@ from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 
 from api import ratelimit
-from api.auth import (EmailNotVerified, GoogleTokenError, GoogleUnavailable, create_session, new_user_client_id,
-                      require_user, user_dict, verify_google)
+from api.auth import (EmailNotVerified, GoogleTokenError, GoogleUnavailable, build_user, create_session,
+                      new_user_client_id, require_user, user_dict, verify_google)
 from api.deps import CLIENT_ID_PATTERN, get_conn
 from worker.trading import START_CASH, lock_account
 
@@ -23,8 +24,31 @@ class GoogleLoginRequest(BaseModel):
     platform: Literal["web", "android"]
 
 
+class UsernameRequest(BaseModel):
+    username: Any
+
+
 class DeleteAccountRequest(BaseModel):
     confirm: Literal["DELETE"]
+
+
+USERNAME_MAX_INPUT = 200
+
+
+def clean_username(raw):
+    if raw is None:
+        return None
+    if not isinstance(raw, str) or len(raw) > USERNAME_MAX_INPUT:
+        raise HTTPException(status_code=422, detail="nama pengguna tidak valid")
+    cleaned = re.sub(" +", " ", raw.strip())
+    if cleaned == "":
+        return None
+    for char in cleaned:
+        if not (char.isalnum() or char in " ._-"):
+            raise HTTPException(status_code=422, detail="nama pengguna tidak valid")
+    if not 2 <= len(cleaned) <= 24:
+        raise HTTPException(status_code=422, detail="nama pengguna tidak valid")
+    return cleaned
 
 
 def client_ip(request):
@@ -121,13 +145,24 @@ def google_login(body: GoogleLoginRequest, request: Request, conn=Depends(get_co
     token, expires_at = create_session(conn, user_id, body.platform)
     conn.commit()
     logger.info("login user_id=%s claim=%s", user_id, claim)
-    user = {"id": str(user_id), "email": claims["email"], "name": claims["name"], "picture": claims["picture"]}
+    username = conn.execute(text("select username from users where id = :u"), {"u": user_id}).scalar()
+    user = build_user(user_id, claims["email"], claims["name"], claims["picture"], username)
     return {"token": token, "expires_at": expires_at, "user": user, "claim": claim}
 
 
 @router.get("/auth/me")
 def me(user=Depends(require_user)):
     check_user_limit(user)
+    return {"user": user_dict(user), "expires_at": user["expires_at"]}
+
+
+@router.patch("/auth/me")
+def update_me(body: UsernameRequest, user=Depends(require_user), conn=Depends(get_conn)):
+    check_user_limit(user)
+    username = clean_username(body.username)
+    conn.execute(text("update users set username = :n where id = :u"), {"n": username, "u": user["user_id"]})
+    conn.commit()
+    user["username"] = username
     return {"user": user_dict(user), "expires_at": user["expires_at"]}
 
 

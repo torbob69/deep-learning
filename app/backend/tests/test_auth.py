@@ -45,7 +45,7 @@ def migrate_to_auth(url):
     previous = os.environ["DATABASE_URL"]
     os.environ["DATABASE_URL"] = url
     try:
-        command.upgrade(config, "0006")
+        command.upgrade(config, "0007")
     finally:
         os.environ["DATABASE_URL"] = previous
 
@@ -758,3 +758,132 @@ def test_apply_fill_does_not_recreate_a_deleted_account(db):
     with db.begin() as conn:
         assert apply_fill(conn, order, 10, datetime.now(timezone.utc)) is None
     assert account_row(db, ALICE_DEVICE) is None
+
+
+def set_username(client, token, value):
+    return client.patch("/auth/me", json={"username": value}, headers=bearer(token))
+
+
+def test_patch_me_requires_bearer(client):
+    response = client.patch("/auth/me", json={"username": "Budi"})
+    assert response.status_code == 401
+    assert response.json() == {"detail": "login diperlukan"}
+
+
+def test_clean_username_rules():
+    clean = auth_router.clean_username
+    assert clean("  Budi   Santoso  ") == "Budi Santoso"
+    assert clean("a.b_c-d 9") == "a.b_c-d 9"
+    assert clean("Zoë Çelik") == "Zoë Çelik"
+    assert clean("   ") is None and clean("") is None and clean(None) is None
+    assert clean("x" * 24) == "x" * 24
+    for bad in ("a", " a ", "x" * 25, "<b>hi</b>", "a&b", "bob\tx", "bob\r\nx", "bo\x00b", "a'b", 'a"b', "a;b", 5, ["ab"]):
+        with pytest.raises(auth_router.HTTPException) as caught:
+            clean(bad)
+        assert caught.value.status_code == 422
+        assert caught.value.detail == "nama pengguna tidak valid"
+
+
+@needs_db
+def test_username_set_trim_collapse_and_payload_shape(db):
+    client = TestClient(app)
+    login = login_request(client, "alice").json()
+    assert login["user"]["name"] == "Name alice"
+    assert login["user"]["username"] is None
+    assert set(login["user"]) == {"id", "email", "name", "picture", "username"}
+
+    response = set_username(client, login["token"], "  Budi    Santoso ")
+    assert response.status_code == 200
+    user = response.json()["user"]
+    assert user["username"] == "Budi Santoso"
+    assert user["name"] == "Budi Santoso"
+    assert user["id"] == login["user"]["id"] and user["email"] == "alice@example.test"
+    assert user["picture"] == "https://img.test/alice"
+    assert "expires_at" in response.json()
+
+    me = client.get("/auth/me", headers=bearer(login["token"])).json()
+    assert me["user"] == user
+    with db.connect() as conn:
+        row = conn.execute(text("select display_name, username from users")).one()
+    assert row == ("Name alice", "Budi Santoso")
+
+
+@needs_db
+def test_username_invalid_values_are_rejected_and_keep_old_value(db):
+    client = TestClient(app)
+    token = login_request(client, "alice").json()["token"]
+    assert set_username(client, token, "Budi").status_code == 200
+    for bad in ("a", " a ", "x" * 25, "<script>", "a<b", "bob\tx", "a/b", 7, ["ab"]):
+        response = set_username(client, token, bad)
+        assert response.status_code == 422
+        assert response.json() == {"detail": "nama pengguna tidak valid"}
+    assert client.patch("/auth/me", json={}, headers=bearer(token)).status_code == 422
+    assert client.get("/auth/me", headers=bearer(token)).json()["user"]["username"] == "Budi"
+    assert set_username(client, token, "xy").status_code == 200
+    assert set_username(client, token, "x" * 24).status_code == 200
+
+
+@needs_db
+def test_username_cleared_by_empty_or_null_falls_back_to_google_name(db):
+    client = TestClient(app)
+    token = login_request(client, "alice").json()["token"]
+    for empty in ("", "   ", None):
+        assert set_username(client, token, "Budi").json()["user"]["name"] == "Budi"
+        user = set_username(client, token, empty).json()["user"]
+        assert user["username"] is None
+        assert user["name"] == "Name alice"
+    with db.connect() as conn:
+        assert conn.execute(text("select username from users")).scalar() is None
+
+
+@needs_db
+def test_username_not_overwritten_by_later_login(db):
+    client = TestClient(app)
+    first = login_request(client, "alice").json()
+    set_username(client, first["token"], "Budi")
+    with db.begin() as conn:
+        conn.execute(text("update users set display_name = 'Old'"))
+    again = login_request(client, "alice").json()
+    assert again["user"]["username"] == "Budi"
+    assert again["user"]["name"] == "Budi"
+    with db.connect() as conn:
+        assert conn.execute(text("select display_name, username from users")).one() == ("Name alice", "Budi")
+
+
+@needs_db
+def test_username_is_not_unique_and_user_limit_applies(db, monkeypatch):
+    client = TestClient(app)
+    alice = login_request(client, "alice").json()["token"]
+    bob = login_request(client, "bob").json()["token"]
+    assert set_username(client, alice, "Same").status_code == 200
+    assert set_username(client, bob, "Same").status_code == 200
+    ratelimit.auth_user.reset()
+    monkeypatch.setattr(ratelimit.auth_user, "max_calls", 2)
+    codes = [set_username(client, alice, "Same").status_code for _ in range(3)]
+    assert codes == [200, 200, 429]
+
+
+@needs_db
+def test_username_check_constraint_and_migration_roundtrip(db):
+    client = TestClient(app)
+    login_request(client, "alice")
+    from sqlalchemy.exc import IntegrityError
+    for bad in ("a", "x" * 25):
+        with pytest.raises(IntegrityError):
+            with db.begin() as conn:
+                conn.execute(text("update users set username = :n"), {"n": bad})
+    config = Config(str(BACKEND_DIR / "alembic.ini"))
+    config.set_main_option("script_location", str(BACKEND_DIR / "db"))
+    previous = os.environ["DATABASE_URL"]
+    os.environ["DATABASE_URL"] = TEST_DATABASE_URL
+    try:
+        command.downgrade(config, "0006")
+        with db.connect() as conn:
+            columns = conn.execute(text("select column_name from information_schema.columns "
+                                        "where table_name = 'users'")).scalars().all()
+        assert "username" not in columns
+        command.upgrade(config, "0007")
+    finally:
+        os.environ["DATABASE_URL"] = previous
+    with db.connect() as conn:
+        assert conn.execute(text("select username from users")).scalar() is None

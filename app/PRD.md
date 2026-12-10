@@ -181,12 +181,14 @@ Semua respons JSON, angka persen dalam pecahan (0,025 = 2,5%), tanggal `YYYY-MM-
 
 ```jsonc
 // POST /auth/google   { "id_token": "<Google ID token>", "platform": "web" | "android" }   header X-Client-Id opsional
-{ "token": "<opaque>", "expires_at": "...", "user": { "id": "...", "email": "...", "name": "...", "picture": "..." },
+{ "token": "<opaque>", "expires_at": "...", "user": { "id": "...", "email": "...", "name": "...", "picture": "...", "username": "..." | null },
   "claim": "claimed" | "created" | "kept_existing" }
 // token dikirim sebagai `Authorization: Bearer <token>`. Sesi geser 30 hari, maksimal 90 hari sejak dibuat.
 // Error: 401 token google tidak valid, 403 email belum terverifikasi, 422, 429, 503 login google belum tersedia.
 // claimed = akun latihan perangkat (X-Client-Id) diambil; created = akun baru; kept_existing = akun user lama dipakai, akun perangkat tidak disentuh.
 // GET /auth/me -> { "user": {...}, "expires_at": "..." }
+// PATCH /auth/me { "username": "<string>" | null } (Bearer) -> 200 sama dengan GET /auth/me; "" atau null menghapus. Dipangkas, spasi ganda dilipat; valid 2-24 karakter: huruf/angka/spasi/. _ -.
+// Selain itu 422 `nama pengguna tidak valid`, 401, 429. `name` = username bila ada, kalau tidak nama Google; `username` = nilai kustom mentah atau null. Login ulang tidak menimpa username.
 // POST /auth/logout, POST /auth/logout-all, POST /auth/account/delete { "confirm": "DELETE" } -> 204 (semuanya butuh Bearer)
 // account/delete hanya untuk sesi yang dibuat <= 10 menit lalu, selain itu 403 `login ulang diperlukan untuk menghapus akun`.
 ```

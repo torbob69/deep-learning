@@ -79,7 +79,7 @@ def create_session(conn, user_id, platform):
 def find_session(conn, token):
     row = conn.execute(text(
         """select s.id as session_id, s.user_id, s.expires_at, s.last_seen_at, u.email, u.display_name,
-                  u.avatar_url, s.created_at > now() - interval '10 minutes' as recent_login
+                  u.avatar_url, u.username, s.created_at > now() - interval '10 minutes' as recent_login
            from sessions s join users u on u.id = s.user_id
            where s.token_hash = :h and s.revoked_at is null and s.expires_at > now()
              and s.created_at + interval '90 days' > now()"""), {"h": hash_token(token)}).mappings().first()
@@ -97,9 +97,14 @@ def find_session(conn, token):
     return session
 
 
+def build_user(user_id, email, display_name, picture, username):
+    return {"id": str(user_id), "email": email, "name": username or display_name, "picture": picture,
+            "username": username}
+
+
 def user_dict(session):
-    return {"id": str(session["user_id"]), "email": session["email"], "name": session["display_name"],
-            "picture": session["avatar_url"]}
+    return build_user(session["user_id"], session["email"], session["display_name"], session["avatar_url"],
+                      session["username"])
 
 
 def bearer_token(authorization):

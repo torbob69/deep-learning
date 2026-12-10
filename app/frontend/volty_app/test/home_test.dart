@@ -382,7 +382,7 @@ void main() {
     await unmount(tester);
   });
 
-  testWidgets('tiket order: harga wajib untuk limit/stop, jumlah harus bulat, dan pasar tutup menonaktifkan tombol', (tester) async {
+  testWidgets('tiket order: harga wajib untuk limit/stop, jumlah harus bulat, dan pasar tutup tetap bisa order', (tester) async {
     tester.view.physicalSize = const Size(1280, 1400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -405,8 +405,8 @@ void main() {
     serve(open: false);
     await tester.pumpWidget(WindTheme(data: volty_wind_theme(), builder: (context, controller) => MaterialApp(home: Scaffold(body: SingleChildScrollView(child: OrderTicket(ticker: 'NVDA'))))));
     await settle(tester);
-    expect(tester.widget<FilledButton>(find.byType(FilledButton)).onPressed, isNull);
-    expect(find.textContaining('Orders open 09:30 to 16:00 New York'), findsOneWidget);
+    expect(tester.widget<FilledButton>(find.byType(FilledButton)).onPressed, isNotNull);
+    expect(find.textContaining('queued and fills at the next open'), findsOneWidget);
     await unmount(tester);
   });
 }

@@ -795,3 +795,10 @@
 - Tes: widget yang kini butuh `WindTheme` dibungkus; helper `test/wind_app.dart` (`wind_app(theme:, home:)`) dan `test/wind_tokens_test.dart`. 173 tes lolos, analyze bersih.
 - Files changed: `pubspec.yaml`, `pubspec.lock`, `lib/theme.dart`, `lib/main.dart`, 10 file di `lib/features/`, 9 file di `lib/widgets/`, 8 file tes.
 - Belum: cek visual di browser/HP (selisih piksel, spacing, tampilan sempit), commit/push branch wind-kit, merge ke torbob.
+
+## 2026-12-10: Sidebar, wizard order kaca, paper trading saat pasar tutup, perbaikan order macet
+- Sidebar: nama "volty" di kanan logo. Wizard Buy/Sell dirombak (header logo+harga, switch Buy/Sell, input jumlah besar dengan chip 25/50/75/Max, ringkasan, review, hasil) dengan latar `GlassSurface` di dialog dan bottom sheet. Laci More HP: barrier dilonggarkan ke black12, blur BELUM terverifikasi di lebar HP.
+- Order macet: poll harga worker berhenti jam 12:00 New York karena `CronTrigger` tanpa timezone (UTC kontainer), jadi `match_orders` tidak jalan setelah itu; `price_trigger` di `worker/main.py` kini `America/New_York` (+ test). Cron `run_daily` (hour=9) punya bug timezone yang sama dan BELUM diubah.
+- Pasar tutup: order buy/sell diterima dan diantre (`paper_orders.queued`, migrasi 0005, `worker/queued.py`, `next_session` di calendar, `next_open` di /paper/account); market order terisi di buka bar pertama sesi berikutnya; tombol Review aktif saat tutup, pesan "queued".
+- Files changed: `backend/api/routers/paper.py`, `worker/{main,live_prices,calendar,queued}.py`, `db/versions/0005_*`, `tests/test_paper.py`, `PRD.md`, `lib/main.dart`, `lib/widgets/order_ticket.dart`, `test/{trade,home}_test.dart`.
+- Belum: deploy (`alembic upgrade head`, rebuild api + worker), perbaikan timezone `run_daily`, cek visual wizard dan laci More di HP, commit/push.

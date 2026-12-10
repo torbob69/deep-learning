@@ -12,6 +12,7 @@ from api.main import app
 from api.routers import paper
 from api.ws import ACCOUNT_TOKEN, load_replay, parse_subscribe, topic_of
 from worker import trading
+from worker.queued import fill_queued_market_orders
 from worker.trading import first_fill, match_orders, trigger_price
 
 TEST_DATABASE_URL = os.environ.get("TEST_DATABASE_URL")
@@ -152,11 +153,8 @@ def test_order_checks(db):
 
 
 @needs_db
-def test_market_closed_and_stale_price_block_market_orders(db, monkeypatch):
+def test_stale_price_blocks_market_orders(db, monkeypatch):
     client = TestClient(app)
-    monkeypatch.setattr(paper, "utc_now", lambda: datetime(2026, 12, 9, 23, 0, tzinfo=timezone.utc))
-    response = place(client, ALICE, ticker="NVDA", side="buy", type="market", qty=1)
-    assert response.status_code == 409 and response.json()["detail"] == "pasar sedang tutup"
     # last successful poll 14:59: 2m59s old still fills, 3m01s old is rejected
     for now, status in ((utc(15, 1) .replace(second=59), 201), (utc(15, 2).replace(second=1), 409)):
         monkeypatch.setattr(paper, "utc_now", lambda now=now: now)
@@ -293,3 +291,78 @@ def test_prices_with_more_than_four_decimals_are_rejected_not_rounded(db):
     assert exact.status_code == 201 and exact.json()["limit_price"] == 100.0001
     with db.connect() as conn:
         assert conn.execute(text("select limit_price from paper_orders")).scalar() == D("100.0001")
+
+
+CLOSED_NOW = datetime(2026, 12, 9, 23, 0, tzinfo=timezone.utc)
+NEXT_DAY = datetime(2026, 12, 10, 14, 30, tzinfo=timezone.utc)
+
+
+def close_market(monkeypatch):
+    monkeypatch.setattr(paper, "utc_now", lambda: CLOSED_NOW)
+
+
+def backdate_orders(engine):
+    with engine.begin() as conn:
+        conn.execute(text("update paper_orders set created_at = :ts"), {"ts": CLOSED_NOW})
+
+
+@needs_db
+def test_orders_are_queued_when_the_market_is_closed(db, monkeypatch):
+    client = TestClient(app)
+    close_market(monkeypatch)
+    queued = place(client, ALICE, ticker="NVDA", side="buy", type="market", qty=5)
+    assert queued.status_code == 201
+    assert queued.json()["status"] == "open" and queued.json()["queued"] is True
+    account = client.get("/paper/account", headers=ALICE).json()
+    assert account["market_open"] is False and account["next_open"].startswith("2026-12-10T14:30")
+    assert account["cash"] == 100000 and account["open_orders"] == 1
+    assert place(client, ALICE, ticker="ZZZ", side="buy", type="market", qty=1).status_code == 404
+    assert place(client, ALICE, ticker="NVDA", side="buy", type="market", qty=1001).status_code == 422
+    assert place(client, ALICE, ticker="NVDA", side="buy", type="limit", qty=1, limit_price=99).status_code == 201
+
+
+@needs_db
+def test_queued_sells_cannot_oversell(db, monkeypatch):
+    client = TestClient(app)
+    place(client, ALICE, ticker="NVDA", side="buy", type="market", qty=10)
+    close_market(monkeypatch)
+    assert place(client, ALICE, ticker="NVDA", side="sell", type="market", qty=6).status_code == 201
+    assert place(client, ALICE, ticker="NVDA", side="sell", type="stop", qty=4, stop_price=90).status_code == 201
+    assert place(client, ALICE, ticker="NVDA", side="sell", type="limit", qty=1, limit_price=200).status_code == 422
+    assert place(client, BOB, ticker="NVDA", side="sell", type="market", qty=1).status_code == 422
+
+
+@needs_db
+def test_queued_market_order_fills_at_next_session_first_bar_not_stale(db, monkeypatch):
+    client = TestClient(app)
+    close_market(monkeypatch)
+    placed = place(client, ALICE, ticker="NVDA", side="buy", type="market", qty=10).json()
+    backdate_orders(db)
+    add_bar(db, datetime(2026, 12, 9, 20, 55, tzinfo=timezone.utc), 120, 121, 119, 120)
+    assert fill_queued_market_orders(db) == 0
+    add_bar(db, NEXT_DAY.replace(minute=35), 108, 109, 107, 108)
+    assert fill_queued_market_orders(db) == 1
+    assert fill_queued_market_orders(db) == 0
+    order = client.get("/paper/orders", headers=ALICE).json()["orders"][0]
+    assert order["id"] == placed["id"] and order["status"] == "filled" and order["queued"] is False
+    assert order["fill_price"] == 108.0 and order["fill_bar_ts"].startswith("2026-12-10T14:35")
+    assert client.get("/paper/account", headers=ALICE).json()["cash"] == pytest.approx(100000 - 1080)
+
+
+@needs_db
+def test_queued_market_buy_is_rejected_at_fill_without_cash(db, monkeypatch):
+    client = TestClient(app)
+    close_market(monkeypatch)
+    place(client, ALICE, ticker="NVDA", side="buy", type="market", qty=900)
+    backdate_orders(db)
+    add_bar(db, NEXT_DAY, 150, 151, 149, 150)
+    assert fill_queued_market_orders(db) == 0
+    order = client.get("/paper/orders", headers=ALICE).json()["orders"][0]
+    assert order["status"] == "rejected" and order["reason"] == "not enough cash"
+
+
+def test_price_poll_runs_in_new_york_time_not_container_time():
+    from worker.main import price_trigger
+
+    afternoon = datetime(2026, 12, 9, 17, 0, 10, tzinfo=timezone.utc)
+    assert price_trigger.get_next_fire_time(None, afternoon) == datetime(2026, 12, 9, 17, 0, 15, tzinfo=timezone.utc)

@@ -61,3 +61,12 @@ def regular_session_only(rows):
         if session is not None and session[0] <= row["ts"] < session[1]:
             kept.append(row)
     return kept
+
+
+def next_session(now):
+    """(buka, tutup) sesi reguler berikutnya yang belum dibuka pada now."""
+    day = now.astimezone(NEW_YORK).date()
+    schedule = _nyse.schedule(start_date=day, end_date=day + timedelta(days=10))
+    upcoming = schedule[schedule["market_open"] > now]
+    row = upcoming.iloc[0]
+    return row["market_open"].to_pydatetime(), row["market_close"].to_pydatetime()

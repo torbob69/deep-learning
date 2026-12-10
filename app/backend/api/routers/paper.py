@@ -9,7 +9,7 @@ from api import queries, ratelimit
 from api.deps import get_conn, required_client_id
 from api.routers.live import SOURCE
 from api.schemas import PaperOrderRequest
-from worker.calendar import market_state
+from worker.calendar import market_state, next_session
 from worker.trading import MAX_OPEN_ORDERS, apply_fill, ensure_account, lock_account, notify_account
 
 router = APIRouter()
@@ -37,7 +37,8 @@ def order_dict(row):
     return {"id": str(row["id"]), "ticker": row["ticker"], "side": row["side"], "type": row["type"],
             "qty": row["qty"], "limit_price": number(row["limit_price"]), "stop_price": number(row["stop_price"]),
             "status": row["status"], "reason": row["reason"], "fill_price": number(row["fill_price"]),
-            "fill_bar_ts": row["fill_bar_ts"], "created_at": row["created_at"]}
+            "fill_bar_ts": row["fill_bar_ts"], "created_at": row["created_at"],
+            "queued": row["queued"] and row["status"] == "open"}
 
 
 def account_view(conn, client_id):
@@ -74,11 +75,14 @@ def account_view(conn, client_id):
                             {"c": client_id}).scalar()
     open_orders = conn.execute(text("select count(*) from paper_orders where client_id = :c and status = 'open'"),
                                {"c": client_id}).scalar()
-    is_open, _, _ = market_state(utc_now())
+    now = utc_now()
+    is_open, _, _ = market_state(now)
+    next_open = None if is_open else next_session(now)[0]
     conn.commit()
     return {"cash": number(cash), "initial_cash": number(initial), "equity": number(equity),
             "pnl": number(equity - initial), "realized_pnl": number(realized), "positions": positions,
-            "open_orders": open_orders, "notify": notify_id, "market_open": is_open, "note": NOTE}
+            "open_orders": open_orders, "notify": notify_id, "market_open": is_open, "next_open": next_open,
+            "note": NOTE}
 
 
 @router.get("/paper/account")
@@ -111,15 +115,55 @@ def list_trades(client_id=Depends(required_client_id), conn=Depends(get_conn)):
     return {"trades": trades}
 
 
+def estimate_price(conn, body):
+    if body.type == "limit":
+        return body.limit_price
+    if body.type == "stop":
+        return body.stop_price
+    return conn.execute(text(
+        """select coalesce(
+               (select close from prices_intraday where ticker = :t order by ts desc limit 1),
+               (select close from prices_daily where ticker = :t order by day desc limit 1))"""),
+        {"t": body.ticker}).scalar()
+
+
+def queue_order(conn, client_id, body):
+    cash, _ = lock_account(conn, client_id)
+    if conn.execute(text("select count(*) from paper_orders where client_id = :c and status = 'open'"),
+                    {"c": client_id}).scalar() >= MAX_OPEN_ORDERS:
+        raise HTTPException(status_code=429, detail="terlalu banyak order yang menunggu")
+    if body.side == "sell":
+        held = conn.execute(text("select qty from paper_positions where client_id = :c and ticker = :t"),
+                            {"c": client_id, "t": body.ticker}).scalar() or 0
+        queued_sells = conn.execute(text(
+            """select coalesce(sum(qty), 0) from paper_orders
+               where client_id = :c and ticker = :t and side = 'sell' and status = 'open'"""),
+            {"c": client_id, "t": body.ticker}).scalar()
+        if body.qty + queued_sells > held:
+            raise HTTPException(status_code=422, detail="jumlah saham tidak cukup")
+    else:
+        price = estimate_price(conn, body)
+        if price is not None and price * body.qty > cash:
+            raise HTTPException(status_code=422, detail="saldo tidak cukup")
+    order_id = conn.execute(text(
+        """insert into paper_orders (client_id, ticker, side, type, qty, limit_price, stop_price, queued)
+           values (:c, :t, :s, :y, :q, :lp, :sp, true) returning id"""),
+        {"c": client_id, "t": body.ticker, "s": body.side, "y": body.type, "q": body.qty,
+         "lp": body.limit_price, "sp": body.stop_price}).scalar()
+    row = conn.execute(text("select * from paper_orders where id = :id"), {"id": order_id}).mappings().one()
+    conn.commit()
+    return order_dict(row)
+
+
 @router.post("/paper/orders", status_code=201)
 def place_order(body: PaperOrderRequest, client_id=Depends(required_client_id), conn=Depends(get_conn)):
     check_limits(client_id, write=True)
     now = utc_now()
     is_open, session_day, _ = market_state(now)
-    if not is_open:
-        raise HTTPException(status_code=409, detail="pasar sedang tutup")
     if not queries.stock_exists(conn, body.ticker):
         raise HTTPException(status_code=404, detail="saham tidak ditemukan")
+    if not is_open:
+        return queue_order(conn, client_id, body)
     cash, _ = lock_account(conn, client_id)
     if body.type != "market":
         if conn.execute(text("select count(*) from paper_orders where client_id = :c and status = 'open'"),

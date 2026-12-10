@@ -152,10 +152,13 @@ Semua respons JSON, angka persen dalam pecahan (0,025 = 2,5%), tanggal `YYYY-MM-
 // GET /paper/account   (header X-Client-Id; akun dibuat otomatis, saldo awal 100000; uang virtual, bukan saran investasi)
 { "cash": 99000.0, "initial_cash": 100000.0, "equity": 100040.0, "pnl": 40.0, "realized_pnl": 0.0, "notify": "<token acak>",
   "positions": [ { "ticker": "NVDA", "qty": 10, "avg_cost": 100.0, "price": 104.0, "value": 1040.0, "unrealized": 40.0 } ],
-  "market_open": true }
+  "market_open": true, "next_open": null }
 
 // POST /paper/orders   { "ticker": "NVDA", "side": "buy", "type": "market" | "limit" | "stop", "qty": 5, "limit_price": 98.5 }
-{ "id": "...", "status": "filled" | "open" | "rejected", "fill_price": 104.0, "fill_bar_ts": "2026-12-09T15:30:00Z", "reason": null }
+{ "id": "...", "status": "filled" | "open" | "rejected", "fill_price": 104.0, "fill_bar_ts": "2026-12-09T15:30:00Z", "reason": null, "queued": false }
+// Pasar tutup: order tetap diterima (201, status "open", "queued": true) dan diisi saat pasar buka berikutnya:
+// market di harga buka bar 5 menit pertama sesi itu, limit/stop dicocokkan dengan bar sesi itu. Jual tidak boleh
+// melebihi saham yang dimiliki dikurangi jual yang antre; saldo dicek lagi saat diisi. /paper/account memuat "next_open".
 
 // POST /stoploss   { "ticker": "NVDA", "entry_price": 185.0 }
 { "ticker": "NVDA", "as_of_day": "2026-12-04", "p0_day": "2026-12-03", "entry_price": 185.0,

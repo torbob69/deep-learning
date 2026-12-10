@@ -7,6 +7,7 @@ from db.session import engine
 from worker.calendar import poll_window_open, regular_session_only
 from worker.news import write_event
 from worker.news_sources import alpaca_headers, get_json, parse_time
+from worker.queued import fill_queued_market_orders
 from worker.trading import match_orders
 
 BARS_URL = "https://data.alpaca.markets/v2/stocks/bars"
@@ -71,7 +72,7 @@ def run_fetch_prices(now=None):
     if status == "ok":
         # a matching failure must not mark the price fetch as failed
         try:
-            fills = match_orders(engine)
+            fills = match_orders(engine) + fill_queued_market_orders(engine)
         except Exception as exc:
             error = ("orders: " + str(exc))[:500]
     with engine.begin() as conn:

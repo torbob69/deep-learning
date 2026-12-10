@@ -10,6 +10,8 @@ from worker.simulation import start_job_thread
 
 scheduler = BlockingScheduler(timezone="America/New_York")
 price_scheduler = BackgroundScheduler(timezone="America/New_York")
+# a trigger object keeps its own timezone (the container's UTC), so New York is set on it explicitly
+price_trigger = CronTrigger(day_of_week="mon-fri", hour="9-16", minute="*", second=15, timezone="America/New_York")
 
 
 def safe(job):
@@ -26,9 +28,7 @@ if __name__ == "__main__":
     # before the catch-up below, which can take minutes
     start_job_thread()
     # own scheduler so live prices are not blocked by the catch-up; the bar gate lives in run_fetch_prices
-    price_scheduler.add_job(safe(run_fetch_prices), CronTrigger(day_of_week="mon-fri", hour="9-16",
-                                                               minute="*", second=15),
-                            max_instances=1, coalesce=True, misfire_grace_time=60)
+    price_scheduler.add_job(safe(run_fetch_prices), price_trigger, max_instances=1, coalesce=True, misfire_grace_time=60)
     price_scheduler.start()
     safe(run_daily)()
     # next_run_time: tanpa ini fetch pertama baru 30 menit setelah worker start

@@ -117,7 +117,8 @@ void main() {
     expect(find.text('Trade'), findsNothing);
     await tap(tester, buy_button);
     expect(find.text('Order NVDA'), findsOneWidget);
-    expect(find.text('Cash \$99,000.00'), findsOneWidget);
+    expect(find.text('Available cash'), findsOneWidget);
+    expect(find.text('\$99,000.00'), findsOneWidget);
     expect(find.textContaining('Estimated cost'), findsOneWidget);
     // header: harga live terakhir dan jam IEX-nya
     expect(find.text('\$104.00'), findsWidgets);
@@ -129,7 +130,7 @@ void main() {
     serve(held: [nvda_position()]);
     await open_stock(tester, const Size(1280, 900));
     await tap(tester, sell_button.last);
-    expect(find.text('You hold 10 shares'), findsOneWidget);
+    expect(find.text('10 shares'), findsOneWidget);
     expect(find.textContaining('Estimated proceeds'), findsOneWidget);
     expect(find.widgetWithText(TextField, '1'), findsOneWidget);
     await tap(tester, find.byTooltip('Close'));
@@ -146,7 +147,7 @@ void main() {
     // harga live 104: 99,000 / 104 = 951,9
     await tap(tester, find.text('Max'));
     expect(find.widgetWithText(TextField, '951'), findsOneWidget);
-    expect(find.textContaining('Estimated cost \$98,904.00'), findsOneWidget);
+    expect(find.text('\$98,904.00'), findsOneWidget);
 
     await tap(tester, find.byTooltip('Fewer shares'));
     expect(find.widgetWithText(TextField, '950'), findsOneWidget);
@@ -159,12 +160,12 @@ void main() {
     await tester.pump();
     await tap(tester, find.text('Max'));
     expect(find.widgetWithText(TextField, '1000'), findsOneWidget);
-    expect(find.textContaining('Estimated cost \$99,000.00'), findsOneWidget);
+    expect(find.text('\$99,000.00'), findsWidgets);
 
     await tap(tester, find.byKey(const ValueKey('side-sell')));
     await tap(tester, find.text('Max'));
     expect(find.widgetWithText(TextField, '10'), findsOneWidget);
-    expect(find.textContaining('Estimated proceeds \$990.00'), findsOneWidget);
+    expect(find.text('\$990.00'), findsOneWidget);
     await chart.unmount(tester);
   });
 
@@ -250,12 +251,12 @@ void main() {
     await chart.unmount(tester);
   });
 
-  testWidgets('pasar tutup: Review nonaktif dengan jam buka', (tester) async {
+  testWidgets('pasar tutup: Review tetap aktif dan order diantre sampai buka', (tester) async {
     serve(open: false);
     await open_stock(tester, const Size(1280, 900));
     await tap(tester, buy_button);
-    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Review order')).onPressed, isNull);
-    expect(find.textContaining('Orders open 09:30 to 16:00 New York, Monday to Friday'), findsOneWidget);
+    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Review order')).onPressed, isNotNull);
+    expect(find.textContaining('queued and fills at the next open'), findsOneWidget);
     await chart.unmount(tester);
   });
 
@@ -303,7 +304,7 @@ void main() {
     await chart.press(tester, find.text('Set as stop order'));
     expect(find.widgetWithText(TextField, '75.75'), findsOneWidget);
     expect(find.widgetWithText(TextField, '7'), findsOneWidget);
-    expect(find.text('You hold 7 shares'), findsOneWidget);
+    expect(find.text('7 shares'), findsOneWidget);
     await tap(tester, find.text('Review order'));
     expect(find.text('Stop at \$75.75'), findsOneWidget);
     await chart.unmount(tester);
@@ -319,8 +320,10 @@ void main() {
       await tester.enterText(find.byKey(const ValueKey('price')), '99');
     await tester.pump();
       await tap(tester, find.text('Max'));
+      await tester.ensureVisible(find.text('Review order'));
       await tap(tester, find.text('Review order'));
       expect(find.text('Review your order'), findsOneWidget);
+      await tester.ensureVisible(find.text('Confirm'));
       await tap(tester, find.text('Confirm'));
       expect(find.text('Done'), findsOneWidget);
       expect(tester.takeException(), isNull);

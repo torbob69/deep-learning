@@ -193,7 +193,24 @@ class Shell extends StatelessWidget {
                         className: 'pl-1.5 pb-[18px]',
                         child: Tooltip(
                           message: 'Home',
-                          child: Tappable(on_tap: () => go(context, 0), corner: 8, child: const AppMark()),
+                          child: Tappable(
+                            on_tap: () => go(context, 0),
+                            corner: 8,
+                            child: WDiv(
+                              className: 'flex flex-row items-center gap-2.5 axis-max',
+                              children: [
+                                const AppMark(),
+                                Flexible(
+                                  child: Text(
+                                    'volty',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: Theme.of(context).textTheme.titleLarge!.copyWith(color: ink),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
                       ),
                     ),
@@ -303,6 +320,7 @@ class Shell extends StatelessWidget {
       context: context,
       // kaca seperti menu dropdown: panelnya polos, permukaannya digambar GlassSurface
       backgroundColor: Colors.transparent,
+      barrierColor: Colors.black12,
       elevation: 0,
       builder: (sheet) => GlassSurface(
         corners: BorderRadius.vertical(top: Radius.circular(radius)),

@@ -7,6 +7,8 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 
+import 'auth.dart';
+
 // Ganti saat build: --dart-define=API_URL=https://api.contoh.com
 const api_url = String.fromEnvironment('API_URL', defaultValue: 'http://localhost:8000');
 
@@ -35,6 +37,12 @@ const _backend_messages = {
   'saldo tidak cukup': 'Not enough virtual cash for this order.',
   'terlalu banyak order yang menunggu': 'Too many waiting orders (the limit is 20). Cancel one first.',
   'order tidak ditemukan': 'The order was not found or is already finished.',
+  'token google tidak valid': 'Google sign-in didn’t go through. Please try again.',
+  'email belum terverifikasi': 'Your Google email is not verified yet.',
+  'login google belum tersedia': 'Google sign-in is not available right now. Please try again later.',
+  'login ulang diperlukan': 'Sign out and sign in again, then delete your account within 10 minutes.',
+  'login diperlukan': 'Please sign in to continue.',
+  'akun latihan tidak ditemukan': 'Your practice account was not found.',
 };
 
 String english_error(String message) {
@@ -72,20 +80,36 @@ class Api {
     watchlist.value = prefs.getStringList('watchlist') ?? [];
   }
 
-  static Future<dynamic> get(String path, [Map<String, String>? query, Map<String, String>? headers]) =>
-      _send(() => client.get(Uri.parse('$api_url$path').replace(queryParameters: query), headers: headers));
+  static Future<dynamic> get(String path, [Map<String, String>? query, Map<String, String>? headers]) {
+    final token = Auth.instance.token;
+    return _send(
+        () => client.get(Uri.parse('$api_url$path').replace(queryParameters: query), headers: _with_bearer(headers, token)),
+        token);
+  }
 
-  static Future<dynamic> post(String path, Map<String, dynamic> body, [Map<String, String>? headers]) =>
-      _send(() => client.post(Uri.parse('$api_url$path'),
-          headers: {'Content-Type': 'application/json', ...?headers}, body: jsonEncode(body)));
+  /// [signed] false: tanpa token sesi, mis. saat menukar ID token Google.
+  static Future<dynamic> post(String path, Map<String, dynamic> body, [Map<String, String>? headers, bool signed = true]) {
+    final token = signed ? Auth.instance.token : null;
+    return _send(
+        () => client.post(Uri.parse('$api_url$path'),
+            headers: _with_bearer({'Content-Type': 'application/json', ...?headers}, token), body: jsonEncode(body)),
+        token);
+  }
 
-  static Future<dynamic> _send(Future<http.Response> Function() request) async {
+  static Map<String, String>? _with_bearer(Map<String, String>? headers, String? token) {
+    if (token == null) return headers;
+    return {...?headers, 'Authorization': 'Bearer $token'};
+  }
+
+  static Future<dynamic> _send(Future<http.Response> Function() request, String? token) async {
     http.Response response;
     try {
       response = await request().timeout(const Duration(seconds: 30));
     } catch (_) {
       throw ApiError('Can’t reach the server. Check your connection and try again.');
     }
+    if (response.statusCode == 401 && token != null) Auth.instance.expired(token);
+    if (response.statusCode == 204 || (response.bodyBytes.isEmpty && response.statusCode < 400)) return null;
     dynamic body;
     try {
       body = jsonDecode(utf8.decode(response.bodyBytes));

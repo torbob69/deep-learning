@@ -1,16 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256"><defs>
-<linearGradient id="gB" x1="0.2" y1="0" x2="0.8" y2="1"><stop offset="0" stop-color="#B07CFF"/><stop offset="0.55" stop-color="#8B3DFF"/><stop offset="1" stop-color="#6A24E6"/></linearGradient>
-<linearGradient id="gW" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF8AC4"/><stop offset="1" stop-color="#F0468F"/></linearGradient>
-<linearGradient id="gK" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFB3D6"/><stop offset="1" stop-color="#FF6FAE"/></linearGradient>
-<linearGradient id="gT" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9C5BFF"/><stop offset="1" stop-color="#5B21D6"/></linearGradient>
-<radialGradient id="gS" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#fff" stop-opacity="0.5"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
-<radialGradient id="gL" cx="0.3" cy="0.2" r="1"><stop offset="0" stop-color="#FBF8FF"/><stop offset="1" stop-color="#E6DAFF"/></radialGradient>
-<radialGradient id="gD" cx="0.3" cy="0.2" r="1"><stop offset="0" stop-color="#2D1466"/><stop offset="1" stop-color="#12062E"/></radialGradient>
-</defs><clipPath id="cicd"><rect width="256" height="256" rx="58"/></clipPath><rect width="256" height="256" rx="58" fill="url(#gD)"/><g clip-path="url(#cicd)"><g transform="translate(-11 -16) scale(1.1)"><g>
-<path d="M120 150 C110 118 116 88 134 66 C138 96 146 124 156 146 Z" fill="#E9DDFF"/>
-<path d="M206 136 C218 135 228 140 229 146 C229 152 218 155 206 152 Z" fill="url(#gK)"/>
-<path d="M64 168 C86 150 120 142 150 146 C162 128 184 120 202 128 C214 134 216 148 208 156 C198 166 182 170 168 172 C140 190 104 194 72 186 C60 194 48 196 36 196 C46 188 54 178 64 168 Z" fill="#fff" stroke="#fff" stroke-width="4" stroke-linejoin="round"/>
-<path d="M184 126 C186 113 194 105 205 102 C201 110 199 118 199 125 Z" fill="#fff"/>
-<path d="M140 150 C150 112 176 86 210 74 C200 110 182 136 166 154 Z" fill="#fff" stroke="#fff" stroke-width="4" stroke-linejoin="round"/>
-<rect x="190" y="130" width="9" height="17" rx="4.5" fill="#6A24E6"/>
-</g></g></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256"><defs><clipPath id="t"><rect width="256" height="256" rx="58"/></clipPath></defs><rect width="256" height="256" rx="58" fill="#201540"/><g clip-path="url(#t)"><g transform="translate(-11 -16) scale(1.1)"><path d="M120 150C110 118 116 88 134 66C138 96 146 124 156 146Z" fill="#9D7BEA"/><path d="M206 136C218 135 228 140 229 146C229 152 218 155 206 152Z" fill="#9D7BEA"/><g fill="#fff" stroke="#fff" stroke-width="4" stroke-linejoin="round"><path d="M64 168C86 150 120 142 150 146C162 128 184 120 202 128C214 134 216 148 208 156C198 166 182 170 168 172C140 190 104 194 72 186C60 194 48 196 36 196C46 188 54 178 64 168Z"/><path d="M140 150C150 112 176 86 210 74C200 110 182 136 166 154Z"/></g><path d="M184 126C186 113 194 105 205 102C201 110 199 118 199 125Z" fill="#fff"/><rect x="190" y="130" width="9" height="17" rx="4.5" fill="#201540"/></g></g></svg>

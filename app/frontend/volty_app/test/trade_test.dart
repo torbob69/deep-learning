@@ -72,6 +72,10 @@ Future<void> open_stock(WidgetTester tester, Size size) async {
 }
 
 Future<void> tap(WidgetTester tester, Finder finder) async {
+  if (finder.hitTestable().evaluate().isEmpty) {
+    await Scrollable.ensureVisible(tester.element(finder), alignment: 0.5);
+    await tester.pump();
+  }
   await tester.tap(finder);
   await chart.settle(tester);
 }
@@ -176,6 +180,140 @@ void main() {
     await tap(tester, find.text('Max'));
     expect(find.widgetWithText(TextField, '10'), findsOneWidget);
     expect(find.text('\$990.00'), findsOneWidget);
+    await chart.unmount(tester);
+  });
+
+  testWidgets('slider saham: warna sisi, geser ke ujung = 1 dan Max; jual dibatasi posisi', (tester) async {
+    serve(held: [nvda_position()]);
+    await open_stock(tester, const Size(1280, 900));
+    await tap(tester, buy_button);
+    await tap(tester, find.byKey(const ValueKey('type-market')));
+    final slider = find.byKey(const ValueKey('shares-slider'));
+    Color? track() => tester.widget<SliderTheme>(find.descendant(of: slider, matching: find.byType(SliderTheme))).data.activeTrackColor;
+    expect(track(), gain_bright);
+    expect(find.text('25%'), findsNothing);
+
+    await Scrollable.ensureVisible(tester.element(slider), alignment: 0.5);
+    await tester.pump();
+    await tester.drag(slider, const Offset(2000, 0));
+    await chart.settle(tester);
+    expect(find.widgetWithText(TextField, '951'), findsOneWidget);
+    await tester.drag(slider, const Offset(-2000, 0));
+    await chart.settle(tester);
+    expect(find.widgetWithText(TextField, '1'), findsOneWidget);
+    expect(tester.widget<Slider>(find.byType(Slider)).divisions, isNull);
+
+    await tap(tester, find.text('Back'));
+    await tap(tester, find.byKey(const ValueKey('side-sell')));
+    await tap(tester, find.byKey(const ValueKey('type-market')));
+    expect(track(), loss_bright);
+    expect(tester.widget<Slider>(find.byType(Slider)).divisions, 9);
+    await Scrollable.ensureVisible(tester.element(slider), alignment: 0.5);
+    await tester.pump();
+    await tester.drag(slider, const Offset(2000, 0));
+    await chart.settle(tester);
+    expect(find.widgetWithText(TextField, '10'), findsOneWidget);
+    expect(find.text('\$1,040.00'), findsWidgets);
+    await chart.unmount(tester);
+  });
+
+  testWidgets('slider nonaktif tanpa harga atau saham; mengetik tetap bisa', (tester) async {
+    await open_stock(tester, const Size(1280, 900));
+    await tap(tester, buy_button);
+    await tap(tester, find.byKey(const ValueKey('type-limit')));
+    expect(tester.widget<Slider>(find.byType(Slider)).onChanged, isNull);
+    await tester.enterText(find.byKey(const ValueKey('shares')), '3');
+    await tester.pump();
+    expect(find.widgetWithText(TextField, '3'), findsOneWidget);
+    await tester.enterText(find.byKey(const ValueKey('price')), '99');
+    await tester.pump();
+    expect(tester.widget<Slider>(find.byType(Slider)).onChanged, isNotNull);
+    await chart.unmount(tester);
+  });
+
+  testWidgets('nominal: \$1,000 di harga \$104 = 9 saham, body POST tetap qty bulat', (tester) async {
+    await open_stock(tester, const Size(1280, 900));
+    await tap(tester, buy_button);
+    await tap(tester, find.byKey(const ValueKey('type-market')));
+    await tap(tester, find.byKey(const ValueKey('mode-amount')));
+    await tester.enterText(find.byKey(const ValueKey('amount')), '1000');
+    await tester.pump();
+    expect(find.text('≈ 9 shares · \$936.00 · \$64.00 left'), findsOneWidget);
+    await tap(tester, find.text('Next'));
+    expect(find.text('Review order'), findsOneWidget);
+    expect(find.text('9'), findsOneWidget);
+    await tap(tester, find.text('Confirm'));
+    final sent = jsonDecode(log.lastWhere((request) => request.method == 'POST').body);
+    expect(sent, {'ticker': 'NVDA', 'side': 'buy', 'type': 'market', 'qty': 9});
+    await chart.unmount(tester);
+  });
+
+  testWidgets('nominal: kurang dari satu saham diberi pesan dan Next nonaktif; maks dua desimal', (tester) async {
+    await open_stock(tester, const Size(1280, 900));
+    await tap(tester, buy_button);
+    await tap(tester, find.byKey(const ValueKey('type-market')));
+    await tap(tester, find.byKey(const ValueKey('mode-amount')));
+    await tester.enterText(find.byKey(const ValueKey('amount')), '50.5');
+    await tester.pump();
+    expect(find.text('Amount is less than one share (\$104.00)'), findsOneWidget);
+    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Next')).onPressed, isNull);
+    await tester.enterText(find.byKey(const ValueKey('amount')), '50.555');
+    await tester.pump();
+    expect(find.widgetWithText(TextField, '50.5'), findsOneWidget);
+    await chart.unmount(tester);
+  });
+
+  testWidgets('ganti mode membawa nilai: saham ke nominal dan kembali dibulatkan ke bawah', (tester) async {
+    await open_stock(tester, const Size(1280, 900));
+    await tap(tester, buy_button);
+    await tap(tester, find.byKey(const ValueKey('type-market')));
+    await tester.enterText(find.byKey(const ValueKey('shares')), '5');
+    await tester.pump();
+    await tap(tester, find.byKey(const ValueKey('mode-amount')));
+    expect(find.widgetWithText(TextField, '520'), findsOneWidget);
+    await tester.enterText(find.byKey(const ValueKey('amount')), '1000');
+    await tester.pump();
+    await tap(tester, find.byKey(const ValueKey('mode-shares')));
+    expect(find.widgetWithText(TextField, '9'), findsOneWidget);
+    expect(find.text('\$936.00'), findsOneWidget);
+    await chart.unmount(tester);
+  });
+
+  testWidgets('nominal limit: tunggu harga limit, lalu konversi memakai harga itu', (tester) async {
+    await open_stock(tester, const Size(1280, 900));
+    await tap(tester, buy_button);
+    await tap(tester, find.byKey(const ValueKey('type-limit')));
+    await tap(tester, find.byKey(const ValueKey('mode-amount')));
+    await tester.enterText(find.byKey(const ValueKey('amount')), '1000');
+    await tester.pump();
+    expect(find.text('Enter the limit price first'), findsOneWidget);
+    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Next')).onPressed, isNull);
+    await tester.enterText(find.byKey(const ValueKey('price')), '250');
+    await tester.pump();
+    expect(find.text('≈ 4 shares · \$1,000.00 · \$0.00 left'), findsOneWidget);
+    await tap(tester, find.text('Next'));
+    await tap(tester, find.text('Confirm'));
+    final sent = jsonDecode(log.lastWhere((request) => request.method == 'POST').body);
+    expect(sent, {'ticker': 'NVDA', 'side': 'buy', 'type': 'limit', 'qty': 4, 'limit_price': 250.0});
+    await chart.unmount(tester);
+  });
+
+  testWidgets('nominal jual: Max = nilai posisi, lebih dari posisi diblokir', (tester) async {
+    serve(held: [nvda_position()]);
+    await open_stock(tester, const Size(1280, 900));
+    await tap(tester, sell_button.last);
+    await tap(tester, find.byKey(const ValueKey('type-market')));
+    await tap(tester, find.byKey(const ValueKey('mode-amount')));
+    await tap(tester, find.text('Max'));
+    expect(find.widgetWithText(TextField, '1040'), findsOneWidget);
+    expect(find.text('≈ 10 shares · \$1,040.00'), findsOneWidget);
+    expect(tester.widget<Slider>(find.byType(Slider)).max, 1040);
+
+    await tester.enterText(find.byKey(const ValueKey('amount')), '2000');
+    await tester.pump();
+    await tap(tester, find.text('Next'));
+    expect(find.text('You hold only 10 shares of NVDA.'), findsOneWidget);
+    expect(log.where((request) => request.method == 'POST'), isEmpty);
     await chart.unmount(tester);
   });
 
@@ -353,12 +491,16 @@ void main() {
       await tap(tester, find.byKey(const ValueKey('type-limit')));
       await tester.enterText(find.byKey(const ValueKey('price')), '99');
     await tester.pump();
-      await tap(tester, find.text('Max'));
-      await tester.ensureVisible(find.text('Next'));
-      await tap(tester, find.text('Next'));
+      await Scrollable.ensureVisible(tester.element(find.text('Max')), alignment: 0.5);
+      await tester.tap(find.text('Max'));
+      await chart.settle(tester);
+      await Scrollable.ensureVisible(tester.element(find.text('Next')), alignment: 0.5);
+      await tester.tap(find.text('Next'));
+      await chart.settle(tester);
       expect(find.text('Confirm'), findsOneWidget);
-      await tester.ensureVisible(find.text('Confirm'));
-      await tap(tester, find.text('Confirm'));
+      await Scrollable.ensureVisible(tester.element(find.text('Confirm')), alignment: 0.5);
+      await tester.tap(find.text('Confirm'));
+      await chart.settle(tester);
       expect(find.text('Done'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await chart.unmount(tester);

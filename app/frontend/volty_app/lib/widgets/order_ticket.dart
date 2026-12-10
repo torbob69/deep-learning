@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart' show TextInputFormatter;
 import 'package:material_ui/material_ui.dart';
 import 'package:wind_kit/wind_kit.dart' hide tracking;
 
@@ -82,6 +83,8 @@ class OrderTicket extends StatefulWidget {
 class _OrderTicketState extends State<OrderTicket> {
   final qty = TextEditingController(text: '1');
   final price = TextEditingController();
+  final amount = TextEditingController();
+  var by_amount = false;
   late String? ticker = widget.ticker;
   late var side = widget.draft?.side ?? 'buy';
   late var type = widget.draft?.type ?? 'market';
@@ -115,6 +118,7 @@ class _OrderTicketState extends State<OrderTicket> {
   void dispose() {
     qty.dispose();
     price.dispose();
+    amount.dispose();
     super.dispose();
   }
 
@@ -171,8 +175,56 @@ class _OrderTicketState extends State<OrderTicket> {
   }
 
   int? shares() {
-    final value = int.tryParse(qty.text.trim());
+    final value = by_amount ? amount_shares() : int.tryParse(qty.text.trim());
     return value == null || value < 1 || value > 1000000 ? null : value;
+  }
+
+  /// Saham utuh yang terbeli dengan nominal isian; backend hanya menerima saham utuh.
+  int? amount_shares() {
+    final money = parse_amount(amount.text);
+    final reference = reference_price();
+    if (money == null || reference == null) return null;
+    return (money / reference + 1e-9).floor();
+  }
+
+  /// Batas slider nominal: kas saat membeli, nilai posisi saat menjual.
+  double? buying_power() {
+    if (account == null) return null;
+    if (side == 'buy') return cash;
+    final reference = reference_price();
+    return reference == null ? null : held_quantity() * reference;
+  }
+
+  String amount_text(double value) {
+    final cents = (value * 100).round();
+    return cents % 100 == 0 ? '${cents ~/ 100}' : (cents / 100).toStringAsFixed(2);
+  }
+
+  void sync_qty_from_amount() {
+    if (!by_amount) return;
+    final count = amount_shares();
+    if (count != null) qty.text = '$count';
+  }
+
+  void set_amount(double value) => edit(() {
+    amount.text = amount_text(value);
+    sync_qty_from_amount();
+  });
+
+  void set_mode(bool money) {
+    if (money == by_amount) return;
+    edit(() {
+      if (money) {
+        final count = int.tryParse(qty.text.trim());
+        final reference = reference_price();
+        final carried = count != null && count > 0 && reference != null ? ((count * reference * 100) - 1e-6).ceil() / 100 : null;
+        amount.text = carried == null ? '' : amount_text(carried);
+      } else {
+        final count = amount_shares();
+        if (count != null && count >= 1) qty.text = '$count';
+      }
+      by_amount = money;
+    });
   }
 
   double? entered_price() {
@@ -213,6 +265,7 @@ class _OrderTicketState extends State<OrderTicket> {
   }
 
   void review() {
+    sync_qty_from_amount();
     final problem = validate();
     setState(() {
       error = problem;
@@ -235,15 +288,7 @@ class _OrderTicketState extends State<OrderTicket> {
     return (cash / reference + 1e-9).floor().clamp(0, 1000000);
   }
 
-  bool get can_fill_max => account != null && (side == 'sell' || reference_price() != null);
-
-  void fill_fraction(double fraction) {
-    final most = max_shares();
-    if (most == null) return;
-    var count = (most * fraction).floor();
-    if (fraction < 1 && count < 1 && most >= 1) count = 1;
-    edit(() => qty.text = '$count');
-  }
+  void set_shares(int count) => edit(() => qty.text = '$count');
 
   Future<void> confirm() async {
     final amount = entered_price();
@@ -283,6 +328,7 @@ class _OrderTicketState extends State<OrderTicket> {
     setState(() {
       step = initial_step();
       qty.text = '1';
+      amount.text = '';
       message = null;
     });
   }
@@ -300,16 +346,105 @@ class _OrderTicketState extends State<OrderTicket> {
 
   Color get side_tone => side == 'buy' ? gain_bright : loss_bright;
 
-  Widget fill_link(String label, VoidCallback? on_tap) {
-    final link = Tappable(
-      on_tap: on_tap ?? () {},
-      corner: 8,
-      child: Padding(
-        padding: EdgeInsets.symmetric(vertical: 10, horizontal: compact ? 10 : 16),
-        child: WText(label, className: 'text-body font-medium text-muted'),
+  Widget mode_tab(String label, bool money) {
+    final selected = by_amount == money;
+    return Semantics(
+      selected: selected,
+      child: Tappable(
+        key: ValueKey(money ? 'mode-amount' : 'mode-shares'),
+        on_tap: () => set_mode(money),
+        corner: 8,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 10),
+          child: AnimatedDefaultTextStyle(
+            duration: calm ? Duration.zero : const Duration(milliseconds: 150),
+            style: TextStyle(
+              fontFamily: font_family,
+              fontSize: size_body,
+              fontWeight: FontWeight.w500,
+              letterSpacing: tracking(size_body),
+              color: selected ? ink : muted,
+            ),
+            child: Text(label),
+          ),
+        ),
       ),
     );
-    return on_tap == null ? Opacity(opacity: 0.5, child: link) : link;
+  }
+
+  /// Label di bawah ujung slider: batas bawah, lalu "Max" yang bisa diketuk.
+  Widget slider_ends(String low, String high, VoidCallback? on_max) {
+    final max_link = Tappable(
+      on_tap: on_max ?? () {},
+      corner: 8,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(10, 6, 12, 10),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 4,
+          children: [
+            WText('Max', className: 'text-meta font-medium text-ink'),
+            Text(high, style: display_style(size_meta, color: muted)),
+          ],
+        ),
+      ),
+    );
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(left: 12),
+          child: Text(low, style: display_style(size_meta, color: muted)),
+        ),
+        on_max == null ? Opacity(opacity: 0.5, child: max_link) : max_link,
+      ],
+    );
+  }
+
+  Widget shares_slider() {
+    final most = max_shares() ?? 0;
+    final usable = most >= 2;
+    final count = int.tryParse(qty.text.trim()) ?? 1;
+    final value = usable ? count.clamp(1, most).toDouble() : 1.0;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _SideSlider(
+          key: const ValueKey('shares-slider'),
+          value: value,
+          min: 1,
+          max: usable ? most.toDouble() : 2,
+          divisions: usable && most <= 200 ? most - 1 : null,
+          tone: side_tone,
+          label: '${value.round()}',
+          on_changed: usable ? (next) => set_shares(next.round()) : null,
+        ),
+        slider_ends('1', most > 0 ? number(most, 0) : '—', most >= 1 ? () => set_shares(most) : null),
+      ],
+    );
+  }
+
+  Widget amount_slider() {
+    final power = buying_power() ?? 0;
+    final usable = power >= 1;
+    final money = parse_amount(amount.text) ?? 0;
+    final value = usable ? money.clamp(0, power).toDouble() : 0.0;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _SideSlider(
+          key: const ValueKey('amount-slider'),
+          value: value,
+          min: 0,
+          max: usable ? power : 1,
+          divisions: null,
+          tone: side_tone,
+          label: usd(value, 0),
+          on_changed: usable ? (next) => set_amount(next >= power - 0.5 ? power : next.floorToDouble()) : null,
+        ),
+        slider_ends('\$0', power > 0 ? usd(power) : '—', power > 0 ? () => set_amount(power) : null),
+      ],
+    );
   }
 
   Widget type_row(String value, String title, String subtitle) => Tappable(
@@ -452,8 +587,8 @@ class _OrderTicketState extends State<OrderTicket> {
     );
   }
 
-  Widget row(String label, String value, {Color tone = ink, double size = size_heading}) => WDiv(
-    className: 'flex flex-row items-center gap-3 py-2.5',
+  Widget row(String label, String value, {Color tone = ink, double size = size_heading, bool tight = false}) => WDiv(
+    className: tight ? 'flex flex-row items-center gap-3 py-1' : 'flex flex-row items-center gap-3 py-2.5',
     children: [
       WText(label, className: 'text-body text-muted'),
       Expanded(
@@ -481,7 +616,7 @@ class _OrderTicketState extends State<OrderTicket> {
           _Step.done => done_step(),
         };
         final working = step != _Step.done;
-        final gap = compact ? 20.0 : 22.0;
+        final gap = step == _Step.amount ? 14.0 : (compact ? 20.0 : 22.0);
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: gap,
@@ -535,7 +670,7 @@ class _OrderTicketState extends State<OrderTicket> {
   ];
 
   Widget share_count() {
-    final base = compact ? 52.0 : 68.0;
+    final base = compact ? 52.0 : 60.0;
     return Row(
       spacing: compact ? 12 : 20,
       children: [
@@ -577,19 +712,94 @@ class _OrderTicketState extends State<OrderTicket> {
     );
   }
 
+  Widget amount_figure() {
+    final base = compact ? 52.0 : 60.0;
+    return SizedBox(
+      height: base * 1.25,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final digits = (amount.text.trim().isEmpty ? 1 : amount.text.trim().length) + 1;
+          final size = (constraints.maxWidth / (digits * 0.64)).clamp(24.0, base);
+          return Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text('\$', style: display_style(size, color: muted)),
+              IntrinsicWidth(
+                child: TextField(
+                  key: const ValueKey('amount'),
+                  controller: amount,
+                  style: display_style(size),
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  inputFormatters: [
+                    TextInputFormatter.withFunction(
+                      (old, next) => RegExp(r'^\d{0,9}(\.\d{0,2})?$').hasMatch(next.text) ? next : old,
+                    ),
+                  ],
+                  decoration: InputDecoration(
+                    hintText: '0',
+                    hintStyle: display_style(size, color: muted),
+                    filled: false,
+                    isDense: true,
+                    contentPadding: EdgeInsets.zero,
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                  ),
+                  onChanged: (_) => edit(sync_qty_from_amount),
+                  onSubmitted: (_) => review(),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  /// Satu baris di bawah nominal: berapa saham utuh yang didapat, atau kenapa belum bisa.
+  Widget amount_note() {
+    final reference = reference_price();
+    final money = parse_amount(amount.text);
+    final count = amount_shares();
+    var text = 'Enter an amount in dollars';
+    var tone = muted;
+    if (reference == null) {
+      text = type == 'market' ? 'Waiting for the latest price' : 'Enter the ${type == 'limit' ? 'limit' : 'stop'} price first';
+    } else if (money != null && count != null && count < 1) {
+      text = 'Amount is less than one share (${usd(reference)})';
+      tone = loss_text;
+    } else if (money != null && count != null) {
+      final spent = count * reference;
+      final noun = count == 1 ? 'share' : 'shares';
+      text = side == 'buy'
+          ? '≈ ${number(count, 0)} $noun · ${usd(spent)} · ${usd(money - spent)} left'
+          : '≈ ${number(count, 0)} $noun · ${usd(spent)}';
+    }
+    return Center(
+      child: Text(text, textAlign: TextAlign.center, style: display_style(size_body, weight: FontWeight.w400, color: tone)),
+    );
+  }
+
   List<Widget> amount_step(bool closed) {
     final held = held_quantity();
     final total = estimate();
     final buying = side == 'buy';
     final limit_or_stop = type == 'limit' ? 'Limit' : 'Stop';
-    final fill_enabled = can_fill_max;
+    final amount_count = amount_shares();
+    final can_continue = !by_amount || (amount_count != null && amount_count >= 1);
     final title = switch (type) {
       'market' => 'Market order',
       'limit' => 'Limit order',
       _ => 'Stop order',
     };
     return [
-      step_title(title),
+      Row(
+        children: [
+          Expanded(child: step_title(title)),
+          mode_tab('Shares', false),
+          mode_tab('Amount', true),
+        ],
+      ),
       if (type != 'market')
         TextField(
           key: const ValueKey('price'),
@@ -607,30 +817,29 @@ class _OrderTicketState extends State<OrderTicket> {
             enabledBorder: const UnderlineInputBorder(borderSide: BorderSide(color: border)),
             focusedBorder: const UnderlineInputBorder(borderSide: BorderSide(color: primary_strong, width: 1.5)),
           ),
-          onChanged: (_) => edit(() {}),
+          onChanged: (_) => edit(sync_qty_from_amount),
           onSubmitted: (_) => review(),
         ),
-      WDiv(
-        className: 'flex flex-col items-stretch gap-1',
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          share_count(),
-          const Center(child: WText('shares', className: 'text-body text-muted')),
-        ],
-      ),
-      WDiv(
-        className: 'flex flex-row items-center justify-center gap-1',
-        children: [
-          fill_link('25%', fill_enabled ? () => fill_fraction(0.25) : null),
-          fill_link('50%', fill_enabled ? () => fill_fraction(0.5) : null),
-          fill_link('75%', fill_enabled ? () => fill_fraction(0.75) : null),
-          fill_link('Max', fill_enabled ? () => fill_fraction(1) : null),
+          if (by_amount) ...[
+            amount_figure(),
+            const SizedBox(height: 4),
+            amount_note(),
+          ] else ...[
+            share_count(),
+            const SizedBox(height: 4),
+            const Center(child: WText('shares', className: 'text-body text-muted')),
+          ],
+          by_amount ? amount_slider() : shares_slider(),
         ],
       ),
       WDiv(
         className: 'flex flex-col items-stretch',
         children: [
           WDiv(
-            className: 'flex flex-row items-center gap-3 py-2.5',
+            className: 'flex flex-row items-center gap-3 py-1',
             children: [
               WText(buying ? 'Estimated cost' : 'Estimated proceeds', className: 'text-body text-muted'),
               Expanded(
@@ -644,11 +853,12 @@ class _OrderTicketState extends State<OrderTicket> {
               ),
             ],
           ),
-          if (account != null) row(buying ? 'Available cash' : 'You hold', buying ? usd(cash) : '$held ${held == 1 ? 'share' : 'shares'}'),
+          if (account != null)
+            row(buying ? 'Available cash' : 'You hold', buying ? usd(cash) : '$held ${held == 1 ? 'share' : 'shares'}', tight: true),
         ],
       ),
       if (error != null) ErrorBox(error!),
-      action_button('Next', review),
+      action_button('Next', can_continue ? review : null),
       if (closed) const WText('Market closed: fills at the next open, 09:30 New York.', className: 'text-body text-muted text-center'),
     ];
   }
@@ -860,6 +1070,120 @@ class _HoldButtonState extends State<_HoldButton> {
         ),
       ),
     );
+  }
+}
+
+/// Slider jumlah: lintasan tipis berwarna sisi order, gelembung nilai saat digeser, cincin fokus untuk keyboard.
+class _SideSlider extends StatefulWidget {
+  const _SideSlider({
+    super.key,
+    required this.value,
+    required this.min,
+    required this.max,
+    required this.divisions,
+    required this.tone,
+    required this.label,
+    required this.on_changed,
+  });
+
+  final double value;
+  final double min;
+  final double max;
+  final int? divisions;
+  final Color tone;
+  final String label;
+  final ValueChanged<double>? on_changed;
+
+  @override
+  State<_SideSlider> createState() => _SideSliderState();
+}
+
+class _SideSliderState extends State<_SideSlider> {
+  var focused = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final calm = MediaQuery.disableAnimationsOf(context);
+    final tone = widget.tone;
+    return SliderTheme(
+      data: SliderTheme.of(context).copyWith(
+        trackHeight: 4,
+        trackShape: const RoundedRectSliderTrackShape(),
+        activeTrackColor: tone,
+        inactiveTrackColor: border,
+        disabledActiveTrackColor: border,
+        disabledInactiveTrackColor: border,
+        thumbColor: tone,
+        disabledThumbColor: muted.withValues(alpha: 0.5),
+        thumbShape: _Thumb(ring: focused),
+        overlayColor: tone.withValues(alpha: 0.14),
+        overlayShape: const RoundSliderOverlayShape(overlayRadius: 22),
+        tickMarkShape: SliderTickMarkShape.noTickMark,
+        showValueIndicator: calm ? ShowValueIndicator.never : ShowValueIndicator.onDrag,
+        valueIndicatorShape: const RoundedRectSliderValueIndicatorShape(),
+        valueIndicatorColor: tone,
+        valueIndicatorTextStyle: display_style(size_body, weight: FontWeight.w500, color: on_bright),
+        mouseCursor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.disabled) ? SystemMouseCursors.basic : SystemMouseCursors.click,
+        ),
+      ),
+      child: Focus(
+        canRequestFocus: false,
+        skipTraversal: true,
+        onFocusChange: (value) => setState(() => focused = value),
+        child: Slider(
+          value: widget.value,
+          min: widget.min,
+          max: widget.max,
+          divisions: widget.divisions,
+          label: widget.label,
+          onChanged: widget.on_changed,
+        ),
+      ),
+    );
+  }
+}
+
+class _Thumb extends RoundSliderThumbShape {
+  const _Thumb({required this.ring}) : super(enabledThumbRadius: 10, disabledThumbRadius: 8, elevation: 0, pressedElevation: 0);
+
+  final bool ring;
+
+  @override
+  void paint(
+    PaintingContext context,
+    Offset center, {
+    required Animation<double> activationAnimation,
+    required Animation<double> enableAnimation,
+    required bool isDiscrete,
+    required TextPainter labelPainter,
+    required RenderBox parentBox,
+    required SliderThemeData sliderTheme,
+    required TextDirection textDirection,
+    required double value,
+    required double textScaleFactor,
+    required Size sizeWithOverflow,
+  }) {
+    super.paint(
+      context,
+      center,
+      activationAnimation: activationAnimation,
+      enableAnimation: enableAnimation,
+      isDiscrete: isDiscrete,
+      labelPainter: labelPainter,
+      parentBox: parentBox,
+      sliderTheme: sliderTheme,
+      textDirection: textDirection,
+      value: value,
+      textScaleFactor: textScaleFactor,
+      sizeWithOverflow: sizeWithOverflow,
+    );
+    if (!ring) return;
+    final stroke = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2
+      ..color = ink;
+    context.canvas.drawCircle(center, enabledThumbRadius + 4, stroke);
   }
 }
 

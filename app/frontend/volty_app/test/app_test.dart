@@ -231,7 +231,7 @@ void main() {
         expect(tester.getBottomLeft(find.byType(BackButton)).dy,
             lessThanOrEqualTo(tester.getTopLeft(find.byTooltip('Search stocks')).dy));
       }
-      expect(find.byTooltip('Simulator'), findsOneWidget);
+      expect(find.byTooltip('Simulator'), route == '/stocks/NVDA' ? findsNothing : findsOneWidget);
       expect(find.text('Simulator'), findsNothing);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());

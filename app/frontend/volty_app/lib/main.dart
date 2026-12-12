@@ -84,7 +84,7 @@ class VoltyApp extends StatelessWidget {
       settings: settings,
       transitionDuration: Duration.zero,
       reverseTransitionDuration: Duration.zero,
-      pageBuilder: (_, _, _) => Shell(tab: tab, is_detail: detail != null || name == '/trade' || name == '/sign-in', child: page),
+      pageBuilder: (_, _, _) => Shell(tab: tab, is_detail: detail != null || name == '/trade' || name == '/sign-in', hide_nav: detail != null, child: page),
     );
   }
 
@@ -106,10 +106,12 @@ class VoltyApp extends StatelessWidget {
 
 /// Sidebar + pencarian di layar lebar; bar bawah + laci di HP.
 class Shell extends StatelessWidget {
-  const Shell({super.key, required this.tab, required this.child, this.is_detail = false});
+  const Shell({super.key, required this.tab, required this.child, this.is_detail = false, this.hide_nav = false});
 
   final int tab;
   final bool is_detail;
+  // halaman saham di HP: bar bawah diganti tombol Buy/Sell milik halaman itu
+  final bool hide_nav;
   final Widget child;
 
   void go(BuildContext context, int index) {
@@ -173,7 +175,7 @@ class Shell extends StatelessWidget {
           ),
           // isi halaman lewat di belakang bar, jadi blur-nya punya sesuatu untuk diburamkan
           extendBody: true,
-          bottomNavigationBar: _GlassBar(
+          bottomNavigationBar: hide_nav ? null : _GlassBar(
             child: WDiv(
               className: 'flex flex-row items-center axis-max',
               children: [

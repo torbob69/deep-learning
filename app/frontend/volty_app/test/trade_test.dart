@@ -94,14 +94,16 @@ void main() {
     serve();
   });
 
-  testWidgets('HP: bar Buy/Sell menempel di atas bar navigasi; Sell nonaktif tanpa saham, dengan keterangan', (tester) async {
+  testWidgets('HP: bar Buy/Sell menggantikan bar navigasi; Sell nonaktif tanpa saham, dengan keterangan', (tester) async {
     await open_stock(tester, const Size(390, 800));
     expect(buy_button, findsOneWidget);
     expect(tester.widget<FilledButton>(sell_button).onPressed, isNull);
     expect(find.textContaining('nothing to sell'), findsOneWidget);
     expect(find.text('Your position'), findsNothing);
-    final nav_top = tester.getTopLeft(find.byTooltip('Home')).dy;
-    expect(tester.getBottomLeft(buy_button).dy, lessThanOrEqualTo(nav_top));
+    expect(find.byTooltip('Home'), findsNothing);
+    expect(find.byTooltip('More'), findsNothing);
+    expect(tester.getBottomLeft(buy_button).dy, lessThanOrEqualTo(800));
+    expect(tester.getBottomLeft(buy_button).dy, greaterThan(700));
 
     // tetap terlihat saat halaman digulir
     await tester.drag(find.byType(SingleChildScrollView).first, const Offset(0, -600));

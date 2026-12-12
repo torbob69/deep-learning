@@ -48,7 +48,7 @@ class _StockDetailPageState extends State<StockDetailPage> {
   // grafik 5 menit live (1D) atau lilin harian; kedua sumber tidak dicampur dalam satu garis
   var intraday = true;
   late final trading = TradingController(widget.ticker);
-  // bar Buy/Sell menempel di atas bar bawah HP; di layar lebar tombolnya ada di judul
+  // bar Buy/Sell menggantikan bar navigasi bawah di HP; di layar lebar tombolnya ada di judul
   final bar = OverlayPortalController();
   var daily_preset = '3M';
 
@@ -150,16 +150,14 @@ class _StockDetailPageState extends State<StockDetailPage> {
   }
 
   Widget _sticky_bar(BuildContext context) {
-    // di HP, padding bawah halaman adalah tinggi bar navigasi termasuk 48px area pudarnya
-    final above_icons = (MediaQuery.paddingOf(context).bottom - 48).clamp(0.0, 400.0);
     return Stack(children: [
       Positioned(
         left: 0,
         right: 0,
-        bottom: above_icons,
+        bottom: 0,
         child: Material(
           color: background,
-          child: WDiv(className: 'px-4 py-2.5', child: _trade_buttons()),
+          child: SafeArea(top: false, child: WDiv(className: 'px-4 py-2.5', child: _trade_buttons())),
         ),
       ),
     ]);

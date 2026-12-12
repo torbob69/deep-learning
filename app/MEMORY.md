@@ -982,3 +982,8 @@
 - Backend CORS now allows PATCH, so the username change (`PATCH /auth/me`) passes the preflight; test added. Needs an `api` container rebuild.
 - Home on phone: status rows under Total portfolio span the full width, aligned with Allocation. Phone tabs test updated.
 - Files: `backend/api/main.py`, `backend/tests/test_auth.py`, `lib/features/home.dart`, `test/app_test.dart`.
+
+## 2026-12-12 (stock page HP)
+- Stock detail on phone: the bottom icon nav is gone (`Shell.hide_nav`), the Buy/Sell bar now sits at the bottom edge with safe-area padding. Leaving the page is via the back button; More drawer is not reachable from there.
+- Files: `lib/main.dart`, `lib/features/stock_detail.dart`, `test/{app,trade}_test.dart`.
+- Open: not seen in a browser; not committed.

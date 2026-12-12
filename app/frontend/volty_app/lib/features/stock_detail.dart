@@ -395,7 +395,7 @@ class _StockDetailPageState extends State<StockDetailPage> {
             'This range still starts from the close of ${short_date(from_day)}, where its forecast was made.',
             style: text.bodyMedium),
       if (range['low_accuracy'] == true)
-        const Text('ⓘ Ranges of 1 month and longer are less accurate than short horizons.'),
+        const Text('ⓘ Less accurate beyond 1 month.'),
       Tooltip(
         message: 'Correction factor κ ${number(range['kappa'] as num)}, applied to the volatility forecast',
         child: Text(
@@ -467,7 +467,10 @@ class _StockDetailPageState extends State<StockDetailPage> {
               className: 'flex-1 flex flex-col items-start',
               children: [
                 Semantics(header: true, child: Text(widget.ticker, style: text.headlineSmall)),
-                if (stock != null) WText('${stock['name']} · ${stock['sector']}', className: 'text-meta text-muted'),
+                if (stock != null) ...[
+                  WText('${stock['name']}', className: 'text-meta text-muted'),
+                  WText('${stock['sector']}', className: 'text-meta text-muted'),
+                ],
               ],
             ),
             WatchStar(widget.ticker, size: 26),
@@ -526,7 +529,7 @@ class _StockDetailPageState extends State<StockDetailPage> {
         figure(
           'Daily sentiment, 09:00 New York',
           SentimentText(daily['badge'] as String, value: daily['s'] as num?),
-          '${articles(daily['n'] as num)}${daily['few_news'] == true ? ' · little news' : ''}',
+          '${articles(daily['n'] as num)}${daily['few_news'] == true ? ', little news' : ''}',
         ),
       Loader<dynamic>(
         refresh: refresh,
@@ -698,7 +701,7 @@ class _StoplossPanelState extends State<_StoplossPanel> {
             ),
         ],
         if (result != null && widget.on_stop_order != null && widget.held == 0)
-          WText('You hold no ${widget.ticker}, so a stop order cannot be placed yet.', className: 'text-meta text-muted'),
+          WText('Buy ${widget.ticker} first to set a stop.', className: 'text-meta text-muted'),
         if (sentiment != null)
           WText(
               '${widget.ticker} sentiment today: ${sentiment_labels[sentiment['badge']]!.toLowerCase()} '

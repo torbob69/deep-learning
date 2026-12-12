@@ -125,7 +125,7 @@ class LivePrices {
     quotes.value = next;
   }
 
-  /// "IEX · 12:30 NY"; di luar jam bursa ditambah hari sesi terakhir.
+  /// "IEX, 12:30 NY"; di luar jam bursa ditambah hari sesi terakhir.
   static String note() {
     LiveQuote? newest;
     for (final quote in quotes.value.values) {
@@ -137,7 +137,7 @@ class LivePrices {
   static String note_for(LiveQuote quote) {
     final today = ny_day(DateTime.now().toUtc());
     final session = quote.session_day == today ? '' : 'last session ${short_date(quote.session_day)}, ';
-    return 'IEX · $session${ny_clock(quote.ts)} NY';
+    return 'IEX, $session${ny_clock(quote.ts)} NY';
   }
 }
 
@@ -169,7 +169,7 @@ class _LiveBuilderState extends State<LiveBuilder> {
       ValueListenableBuilder<Map<String, LiveQuote>>(valueListenable: LivePrices.quotes, builder: (context, _, _) => widget.builder(context));
 }
 
-/// Keterangan sumber dan jeda harga live, mis. "Prices: IEX · 12:30 NY".
+/// Keterangan sumber dan jeda harga live, mis. "Prices: IEX, 12:30 NY".
 class LiveNote extends StatelessWidget {
   const LiveNote({super.key});
 

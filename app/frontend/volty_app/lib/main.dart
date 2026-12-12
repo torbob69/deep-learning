@@ -16,6 +16,7 @@ import 'features/stocks.dart';
 import 'features/watchlist.dart';
 import 'theme.dart';
 import 'widgets/account.dart';
+import 'widgets/allocation_donut.dart' show load_allocation_view;
 import 'widgets/brand.dart';
 import 'widgets/common.dart';
 import 'widgets/glass.dart';
@@ -29,6 +30,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Api.load_client_id();
   await Auth.instance.restore();
+  await load_allocation_view();
   runApp(const VoltyApp());
 }
 
@@ -330,14 +332,13 @@ class Shell extends StatelessWidget {
 
   void _search(BuildContext context) {
     _searching.value = true;
-    showDialog<void>(
-      context: context,
-      builder: (dialog) => AlertDialog(
-        alignment: Alignment.topCenter,
-        content: SizedBox(
-          width: 420,
-          child: GlobalSearch(pages: _search_pages, autofocus: true, before_open: () => Navigator.of(dialog).pop()),
-        ),
+    show_glass_dialog<void>(
+      context,
+      max_width: 468,
+      alignment: Alignment.topCenter,
+      builder: (dialog) => Padding(
+        padding: const EdgeInsets.all(24),
+        child: GlobalSearch(pages: _search_pages, autofocus: true, before_open: () => Navigator.of(dialog).pop()),
       ),
     ).whenComplete(() => _searching.value = false);
   }

@@ -53,7 +53,7 @@ List<SearchHit> search_hits(
   for (final item in news) {
     final tickers = (item['tickers'] as List).cast<String>();
     if (!'${item['title']} ${tickers.join(' ')}'.toLowerCase().contains(needle)) continue;
-    hits.add(SearchHit('News today', item['title'] as String, '${tickers.join(', ')} · ${item['source']}',
+    hits.add(SearchHit('News today', item['title'] as String, '${tickers.join(', ')}, ${item['source']}',
         url: item['url'] as String?, ticker: tickers.isEmpty ? null : tickers.first));
     if (++found == 4) break;
   }
@@ -136,9 +136,14 @@ class _GlobalSearchState extends State<GlobalSearch> {
             focusNode: focus,
             autofocus: widget.autofocus,
             onSubmitted: (_) => submit(),
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
+              filled: false,
+              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16.5),
+              border: search_border,
+              enabledBorder: search_border,
+              focusedBorder: search_focus_border,
               hintText: 'Search stocks, pages, or news',
-              prefixIcon: Icon(Icons.search, size: 18, color: muted),
+              prefixIcon: const Icon(Icons.search, size: 18, color: muted),
             ),
           ),
         ),

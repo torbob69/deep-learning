@@ -413,7 +413,7 @@ class _HeadlineCheckPageState extends State<HeadlineCheckPage> {
                     className: _heading_class, textStyle: TextStyle(letterSpacing: tracking(size_heading))))),
       ]),
       Wrap(spacing: 20, runSpacing: 12, crossAxisAlignment: WrapCrossAlignment.end, children: [
-        side('Today · ${articles(stock['n_today'] as num)}', stock['s_today'] as num),
+        side('Today (${articles(stock['n_today'] as num)})', stock['s_today'] as num),
         WDiv(
             className: 'pb-1',
             child: const Icon(Icons.arrow_forward, size: 18, color: muted, semanticLabel: 'becomes')),

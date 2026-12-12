@@ -1,5 +1,5 @@
-// Adegan ilustrasi di halaman Simulator. Angka progres di layar dinding berasal dari aplikasi
-// (postMessage); gerak bot hanya hiasan.
+// Adegan ilustrasi di halaman Simulator. Isian, progres, dan hasil ada di satu monitor utama (monitor.js);
+// angka progres berasal dari aplikasi (postMessage). Gerak bot dan layar di meja lain hanya hiasan.
 (function () {
   'use strict';
 
@@ -8,12 +8,12 @@
   const nav = document.getElementById('nav');
   const desk = window.desk;
   const replay = window.result_screen;
+  const monitor = window.monitor;
   const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const state = { running: false, progress: 0, started: 0, raw: '', result: null, error: '', form: false };
+  const state = { running: false, progress: 0, started: 0, raw: '', form: false };
   let clock = 0;
   let bar_inset = 0;
   let market = [];
-  let wall_dirty = true;
   // fase diakumulasi, bukan time * kecepatan, supaya ganti tempo tidak pernah melompat
   const motion = { cursor: 0, noise: 0, sway: 0, share: 0 };
   const spring_state = (value) => ({ value: value, velocity: 0 });
@@ -43,7 +43,7 @@
     return item.value;
   }
   const fail = () => window.office.send({ type: 'office-failed' });
-  // layar HP: monitor dan layar dinding versi tegak. Dilihat dari lebar saja, karena keyboard mengubah tinggi
+  // layar HP: monitor versi tegak. Dilihat dari lebar saja, karena keyboard mengubah tinggi
   const portrait = window.innerWidth < 600;
 
   let renderer;
@@ -258,78 +258,20 @@
     panels[index % panels.length](context, index * 7, cursor);
   }
 
-  // layar dinding: progres asli selama berjalan, hasil setelah selesai
-  // digambar di koordinat virtual tapi teksturnya 80%, supaya unggahan saat diputar tidak berat
-  // layar tegak digantung cukup tinggi supaya kepala bot di meja belakang tidak menutupinya
-  const board = portrait ? { width: 800, height: 1300, mesh_width: 3.4, mesh_height: 5.5, y: 3.95 }
-    : { width: 1350, height: 1000, mesh_width: 6.2, mesh_height: 4.6, y: 3.5 };
-  const wall = screen(board.mesh_width, board.mesh_height, board.width * 0.8, board.height * 0.8, (context, pixels_x, pixels_y, time) => {
-    const width = board.width, height = board.height;
-    context.setTransform(0.8, 0, 0, 0.8, 0, 0);
-    context.fillStyle = '#131119';
-    context.fillRect(0, 0, width, height);
-    if (state.result && !state.running) {
-      replay.draw(context, width, height, time, still, live.value);
-      return;
-    }
-    const share = motion.share;
-    context.fillStyle = '#EFEFF1';
-    context.font = '500 66px Inter, system-ui, sans-serif';
-    context.fillText(state.running ? 'Running simulation' : 'Trading floor is ready', 56, 110);
-    context.fillStyle = '#ADADB8';
-    context.font = '46px Inter, system-ui, sans-serif';
-    context.fillText(
-      state.running ? Math.round(share * 5000).toLocaleString('en-US') + ' of 5,000 scenarios' : 'Waiting for your order',
-      56, 180);
-
-    const origin = height * 0.66;
-    const paths = 26;
-    const reach = state.running ? Math.max(share, 0.04) : 0.16;
-    for (let p = 0; p < paths; p++) {
-      const drift = (p / (paths - 1) - 0.5) * 2;
-      context.beginPath();
-      context.moveTo(56, origin);
-      for (let n = 1; n <= Math.ceil(40 * reach); n++) {
-        // titik terakhir pecahan, supaya garis tumbuh tanpa meloncat per ruas
-        const i = Math.min(n, 40 * reach);
-        const spread = Math.sqrt(i / 40) * drift * height * 0.27;
-        const noise = Math.sin(i * 0.9 + p * 7 + (state.running ? motion.noise : 0)) * 10;
-        context.lineTo(56 + (i / 40) * (width - 112), origin + spread + noise);
-      }
-      context.strokeStyle = Math.abs(drift) < 0.12 ? '#EFEFF1' : 'rgba(157, 123, 234, 0.38)';
-      context.lineWidth = Math.abs(drift) < 0.12 ? 6 : 3;
-      context.stroke();
-    }
+  // layar besar di dinding belakang hanya hiasan (papan pasar); hasil simulasi tidak pernah tampil di sini
+  const monitors = [];
+  const board = portrait ? { mesh_width: 3.4, mesh_height: 2.125, y: 3.2 } : { mesh_width: 6.2, mesh_height: 3.875, y: 3.2 };
+  const wall = screen(board.mesh_width, board.mesh_height, 800, 500, (context, pixels_x, pixels_y) => {
+    context.setTransform(pixels_x / 400, 0, 0, pixels_y / 250, 0, 0);
+    monitor_content(context, 400, 250, 3);
   });
   wall.mesh.material.map.anisotropy = renderer.capabilities.getMaxAnisotropy();
   const frame_back = box(board.mesh_width + 0.35, board.mesh_height + 0.35, 0.16, metal, 0, board.y, -4.9);
   frame_back.receiveShadow = false;
   wall.mesh.position.set(0, board.y, -4.81);
   scene.add(wall.mesh);
+  monitors.push(wall);
   [-1, 1].forEach((side) => box(0.25, 1.1, 0.25, metal, side * (portrait ? 1.4 : 2.6), 0.55, -4.9));
-
-  // isi lama layar dinding memudar di atas isi baru; cukup satu unggahan tekstur per pergantian
-  const ghost = screen(board.mesh_width, board.mesh_height, wall.surface.width, wall.surface.height, (context) => {
-    // digabung dengan sisa pudaran sebelumnya, persis seperti yang sedang terlihat
-    context.globalAlpha = 1 - ghost.mesh.material.opacity;
-    context.drawImage(wall.surface, 0, 0);
-  });
-  Object.assign(ghost.mesh.material, { transparent: true, depthWrite: false, opacity: 0 });
-  ghost.mesh.material.map.anisotropy = wall.mesh.material.map.anisotropy;
-  ghost.mesh.position.set(0, board.y, -4.808);
-  ghost.mesh.visible = false;
-  scene.add(ghost.mesh);
-  let ghost_left = 0;
-
-  function fade_wall() {
-    if (still) return;
-    ghost.redraw();
-    ghost_left = 1;
-    ghost.mesh.material.opacity = 1;
-    ghost.mesh.visible = true;
-  }
-
-  const monitors = [];
 
   const trousers = material(0x23202c);
   const shoe = material(0x121016);
@@ -542,8 +484,8 @@
   const home = { x: 1.9, z: 0.5, heading: Math.PI * 1.08 };
   const walker = { x: home.x, z: home.z, heading: home.heading, speed: 0, stride: 0, phase: 0, end: -1 };
 
-  // meja pengguna: monitor besar yang menjadi tiket order
-  const monitor_height = portrait ? 3.4 : 2.2;
+  // meja pengguna: monitor utama untuk isian, progres, dan hasil; rasionya mengikuti layar hasil (1350 x 1000)
+  const monitor_height = portrait ? 3.4 : 2.5;
   const monitor_width = portrait ? monitor_height * Math.max(0.52, Math.min(0.78, canvas.clientWidth / canvas.clientHeight * 1.12)) : 3.4;
   const monitor_center = new THREE.Vector3(0, 0.95 + monitor_height / 2, 4.2);
   const own_desk = new THREE.Group();
@@ -573,14 +515,14 @@
   // cukup dalam supaya tepi atas monitor ikut tenggelam seluruhnya
   const travel = monitor_height + 0.26;
   const raised = spring_state(0);
-  // layar kosong berwarna sama dengan isian: tiket HTML adalah satu-satunya gambar di monitor ini
+  // layar kosong berwarna sama dengan isian: elemen HTML (isian, progres, hasil) adalah satu-satunya gambar di monitor ini
   const own = new THREE.Mesh(new THREE.PlaneGeometry(monitor_width, monitor_height),
     new THREE.MeshBasicMaterial({ color: 0x0e0e10, clippingPlanes: above_desk }));
   own.position.copy(monitor_center);
   lift.add(own);
   lift.position.y = -travel;
 
-  // kamera: meja (isi order), lantai (lihat tim bekerja), layar dinding (baca hasil)
+  // kamera: meja (monitor utama: isi order, lihat progres, baca hasil), lantai (lihat tim bekerja)
   let azimuth = 0.36;
   // opens on the main screen: starting from the floor overview showed a few frames of it before the first status arrived
   let view = 'desk';
@@ -592,7 +534,7 @@
   const move_seconds = 1.4;
   const turned = spring_state(azimuth);
   const fog_far = spring_state(portrait ? 54 : 36);
-  // denyut dan kilau layar hasil, pudar saat layar tidak sedang dibaca
+  // denyut dan kilau layar hasil, pudar saat monitor tidak sedang dibaca
   const live = spring_state(0);
   let replaying = false;
   let drag = null;
@@ -612,14 +554,6 @@
         monitor_width / (2 * half * camera.aspect * (portrait ? 0.97 : 0.94)));
       const y = monitor_center.y + (portrait ? 0.09 - covered : 0.18) * half * distance;
       return { position: new THREE.Vector3(0, y, monitor_center.z + distance), target: new THREE.Vector3(0, y, monitor_center.z) };
-    }
-    if (name === 'wall') {
-      // ruang tambahan di atas untuk tombol kamera
-      const covered = bar_inset / (canvas.clientHeight || 1);
-      const distance = Math.max((board.mesh_width / 2 + 0.1) / (half * camera.aspect),
-        (board.mesh_height / 2 + 0.35) / (half * (1 - covered)));
-      const y = board.y + 0.15 - covered * half * distance;
-      return { position: new THREE.Vector3(0, y, -4.81 + distance), target: new THREE.Vector3(0, y, -4.81) };
     }
     if (name === 'station') {
       const station = stations[watching];
@@ -642,10 +576,8 @@
   }
 
   function render_nav() {
-    const items = [['desk', 'Your desk', state.form], ['floor', 'Floor', true], ['wall', 'Result', Boolean(state.result)]]
-      .filter((item) => item[2]);
+    const items = [['desk', 'Your desk', state.form], ['floor', 'Floor', true]].filter((item) => item[2]);
     nav.hidden = items.length < 2;
-    if (view === 'wall' && !still) items.push(['replay', 'Replay', true]);
     const key = view + items.map((item) => item[0]).join();
     // tombol hanya dibangun ulang saat berubah, supaya fokus keyboard tidak hilang
     if (nav.dataset.key !== key) {
@@ -655,13 +587,8 @@
         button.type = 'button';
         button.className = 'tab';
         button.textContent = item[1];
-        if (item[0] !== 'replay') button.setAttribute('aria-pressed', item[0] === view);
-        button.addEventListener('click', () => {
-          if (item[0] !== 'replay') return go(item[0]);
-          fade_wall();
-          replay.replay();
-          wall_dirty = true;
-        });
+        button.setAttribute('aria-pressed', item[0] === view);
+        button.addEventListener('click', () => go(item[0]));
         return button;
       }));
     }
@@ -681,13 +608,10 @@
   function go(name) {
     if (name !== view) {
       retarget();
-      // meninggalkan layar di tengah putaran tidak boleh menyisakan grafik setengah jadi: putarannya diteruskan
-      if (view === 'wall' && state.result) {
+      // meninggalkan monitor di tengah putaran tidak boleh menyisakan grafik setengah jadi: putarannya diteruskan
+      if (view === 'desk' && monitor.mode() === 'result') {
         replaying = true;
-        if (replay.point(null)) {
-          fade_wall();
-          wall_dirty = true;
-        }
+        monitor.release();
       }
       view = name;
       if (desk.root.contains(document.activeElement)) document.activeElement.blur();
@@ -1099,8 +1023,6 @@
     const bot = bots[Math.floor(Math.random() * bots.length)];
     const free = bot.act === 'type' || bot.act === 'read' || bot.act === 'look';
     if (!free || bot.index === last_walker || (view === 'station' && bot.index === watching)) return;
-    // meja belakang ada di depan layar dinding: selama ada hasil untuk dibaca, mereka tidak berdiri
-    if ((bot.index === 1 || bot.index === 4) && state.result) return;
     const kinds = ['visit', 'visit', 'stretch'];
     if (routes[bot.index].wall) kinds.push('wall', 'wall');
     start_trip(bot, kinds[Math.floor(Math.random() * kinds.length)]);
@@ -1322,7 +1244,6 @@
     bot.body.getWorldPosition(body_at);
     const away = bot.trip !== null && bot.stand.value > 0.3;
     if (away && camera.position.y < 2.6 && Math.hypot(camera.position.x - body_at.x, camera.position.z - body_at.z) < 0.9) return true;
-    if (view === 'wall') return away && body_at.z < -2.4 && Math.abs(body_at.x) < 3;
     if (view !== 'station' || blend <= 0.2) return false;
     if (bot.index === watching) return !away || Math.abs(bot.walk.x) < 1.5;
     view_local.copy(body_at);
@@ -1377,49 +1298,37 @@
   let previous = null;
   let next_monitor = 0;
   let first_frame = true;
-  let wall_mode = 'ready';
-  let wall_wait = 0;
+  let board_wait = 0;
   let monitor_wait = 0;
 
   function paint_screens(time, step) {
-    const mode = state.result && !state.running ? 'result' : state.running ? 'running' : 'ready';
-    if (mode !== wall_mode) {
-      wall_mode = mode;
-      fade_wall();
-      wall_dirty = true;
-    }
-    if (ghost_left > 0) {
-      ghost_left = Math.max(0, ghost_left - step / 0.45);
-      ghost.mesh.material.opacity = ghost_left * ghost_left * (3 - 2 * ghost_left);
-      ghost.mesh.visible = ghost_left > 0;
-    }
+    const mode = monitor.mode();
     // angka di layar naik halus selama 3 detik, tidak pernah mendahului progres asli
     const share = still ? state.progress / 100 : Math.max(0, Math.min(state.progress / 100, (clock - state.started) / 3));
     motion.share = still ? share : motion.share + (share - motion.share) * toward(8, step);
 
-    const reading_result = mode === 'result' && view === 'wall' && blend === 1;
+    const reading_result = mode === 'result' && view === 'desk' && blend === 1 && raised.value > 0.9;
     const was_live = live.value;
     spring(live, reading_result ? 1 : 0, 9, step);
-    let wall_moving = mode === 'running' || live.value !== 0 || was_live !== 0;
+    let board_moving = mode === 'running' || live.value !== 0 || was_live !== 0;
     if (mode === 'result' && !still) {
       if (reading_result) replaying = true;
-      if (replaying && replay.advance(step)) wall_moving = true;
+      if (replaying && replay.advance(step)) board_moving = true;
     }
 
     // paling banyak satu unggahan tekstur besar per frame supaya gerak tidak tersendat
-    wall_wait += step;
+    board_wait += step;
     monitor_wait += step;
-    let wall_painted = false;
-    if (wall_dirty || (wall_moving && wall_wait > 0.03)) {
-      wall.redraw(time);
-      wall_dirty = false;
-      wall_wait = 0;
-      wall_painted = true;
+    let board_painted = false;
+    if (monitor.dirty() || (board_moving && board_wait > 0.03)) {
+      monitor.draw(time, motion.share, motion.noise, live.value, still);
+      board_wait = 0;
+      board_painted = true;
     }
     if (first_frame || still) {
-      monitors.forEach((monitor) => monitor.redraw(time));
+      monitors.forEach((display) => display.redraw(time));
       first_frame = false;
-    } else if (monitor_wait > (wall_painted ? 0.1 : 0.03)) {
+    } else if (monitor_wait > (board_painted ? 0.1 : 0.03)) {
       monitors[next_monitor].redraw(time);
       next_monitor = (next_monitor + 1) % monitors.length;
       monitor_wait = 0;
@@ -1465,51 +1374,13 @@
     return ray;
   }
 
-  const reading = () => view === 'wall' && blend === 1 && state.result && !state.running;
-  let scrubbing = false;
-
-  function scrub(event) {
-    const hit = ray_from(event).intersectObject(wall.mesh)[0];
-    const changed = hit ? replay.point(hit.uv.x * board.width, (1 - hit.uv.y) * board.height) : replay.point(null);
-    canvas.style.cursor = hit ? 'crosshair' : '';
-    if (!changed) return;
-    wall_dirty = true;
-    if (still) redraw_once();
-  }
-
-  canvas.addEventListener('pointerleave', () => {
-    if (!reading() || !replay.point(null)) return;
-    wall_dirty = true;
-    if (still) redraw_once();
-  });
-
-  canvas.addEventListener('keydown', (event) => {
-    if (!reading()) return;
-    const direction = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
-    if (direction) replay.step(direction);
-    else if (event.key === 'Escape') replay.point(null);
-    else return;
-    event.preventDefault();
-    wall_dirty = true;
-    if (still) redraw_once();
-  });
-
   canvas.addEventListener('pointerdown', (event) => {
-    // menyentuh layar hasil berarti membaca, bukan memutar kamera
-    if (reading() && ray_from(event).intersectObject(wall.mesh)[0]) {
-      scrubbing = true;
-      canvas.setPointerCapture(event.pointerId);
-      scrub(event);
-      return;
-    }
     drag = event.clientX;
     moved = 0;
     canvas.classList.add('dragging');
     canvas.setPointerCapture(event.pointerId);
   });
   canvas.addEventListener('pointermove', (event) => {
-    if (reading() && (drag === null || scrubbing)) return scrub(event);
-    canvas.style.cursor = '';
     if (drag === null) return;
     const delta = event.clientX - drag;
     drag = event.clientX;
@@ -1520,14 +1391,9 @@
     if (still) redraw_once();
   });
   canvas.addEventListener('pointerup', (event) => {
-    if (scrubbing) {
-      scrubbing = false;
-      return;
-    }
     drag = null;
     canvas.classList.remove('dragging');
     if (moved > 6) return;
-    if (view === 'wall') return go(state.form ? 'desk' : 'floor');
     if (view === 'station') {
       if (!portrait || peek === 1) return go('floor');
       retarget();
@@ -1536,7 +1402,6 @@
       return;
     }
     const ray = ray_from(event);
-    if (state.result && !state.running && ray.intersectObject(wall.mesh)[0]) return go('wall');
     if (state.form && view === 'floor' && ray.intersectObject(own_desk, true)[0]) return go('desk');
     const hit = ray.intersectObjects(stations, true)[0];
     if (!hit) return;
@@ -1548,7 +1413,6 @@
   });
 
   canvas.addEventListener('pointercancel', () => {
-    scrubbing = false;
     drag = null;
     canvas.classList.remove('dragging');
   });
@@ -1568,26 +1432,23 @@
       state.started = clock;
       motion.share = 0;
     }
-    desk.set_status(state.running, typeof data.error === 'string' ? data.error : '');
+    const error = typeof data.error === 'string' ? data.error : '';
+    desk.set_status(state.running, error);
     const raw = typeof data.result === 'string' ? data.result : '';
     let next = null;
     if (raw !== state.raw) {
       state.raw = raw;
-      const result = window.office.parse(raw);
-      state.result = result && result.metrics && result.fan ? result : null;
-      if (state.result) {
-        replay.load(state.result);
+      if (monitor.set_result(window.office.parse(raw))) {
         replaying = false;
         if (still) replay.finish();
+        next = 'desk';
       }
-      wall_dirty = true;
-      if (state.result) next = 'wall';
     }
-    if (state.running && !was_running) next = 'floor';
-    else if (!state.running && was_running && !state.result) next = state.form ? 'desk' : 'floor';
+    monitor.update(state.running, error);
+    if (state.running && !was_running) next = 'desk';
+    else if (!state.running && was_running && !monitor.has_result()) next = state.form ? 'desk' : 'floor';
     else if (!next && !state.running && state.form !== had_form) next = state.form ? 'desk' : 'floor';
-    wall_dirty = true;
-    if (!next && ((view === 'wall' && !state.result) || (view === 'desk' && !state.form))) next = 'floor';
+    if (!next && view === 'desk' && !state.form) next = 'floor';
     go(next || view);
     if (!opened) {
       opened = true;
@@ -1610,9 +1471,9 @@
     if (still) redraw_once();
   });
 
-  window.addEventListener('desk-changed', () => {
+  ['desk-changed', 'monitor-changed'].forEach((name) => window.addEventListener(name, () => {
     if (still) redraw_once();
-  });
+  }));
 
   window.addEventListener('resize', () => {
     // berpindah antara tegak dan lebar butuh adegan lain; aplikasi mengirim ulang isian dan hasil
@@ -1622,10 +1483,7 @@
   });
 
   // canvas 2D tidak menggambar ulang sendiri saat font selesai dimuat
-  document.fonts.load('40px Inter').then(() => {
-    wall_dirty = true;
-    if (still) redraw_once();
-  });
+  document.fonts.load('40px Inter').then(monitor.changed);
 
   resize();
   const start = pose(view);
@@ -1637,6 +1495,6 @@
   canvas.style.visibility = 'hidden';
   setTimeout(show_scene, 800);
   if (still) redraw_once(); else requestAnimationFrame(loop);
-  // aplikasi baru memindahkan hasil ke layar ini setelah adegan terbukti jalan
+  // without this message the app falls back to its plain form
   window.office.send({ type: 'office-ready' });
 })();

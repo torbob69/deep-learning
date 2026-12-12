@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 import 'package:wind_kit/wind_kit.dart';
 
+import '../widgets/glass.dart';
 import '../data/api.dart';
 import '../data/format.dart';
 import '../theme.dart';
@@ -281,13 +282,13 @@ class _SimulatorPageState extends State<SimulatorPage> {
     while (!is_weekday(initial)) {
       initial = initial.add(const Duration(days: 1));
     }
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: initial,
-      firstDate: earliest_backtest,
-      lastDate: yesterday,
-      selectableDayPredicate: is_weekday,
-      helpText: 'Start date',
+    final picked = await show_glass_date_picker(
+      context,
+      initial_date: initial,
+      first_date: earliest_backtest,
+      last_date: yesterday,
+      selectable_day_predicate: is_weekday,
+      help_text: 'Start date',
     );
     if (picked != null && mounted) setState(() => start_date = picked);
   }
@@ -298,7 +299,7 @@ class _SimulatorPageState extends State<SimulatorPage> {
     final phone = MediaQuery.sizeOf(context).width < 700;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: phone ? 8 : 16, children: [
       WDiv(className: phone ? 'px-4' : 'px-0', child: const PageTitle('Simulator')),
-      // di web, Android, dan iOS seluruh interaksi (isian, progres, hasil) ada di dalam monitor adegan
+      // di web, Android, dan iOS seluruh interaksi (isian, progres, hasil) ada di satu monitor utama dalam adegan
       if (scene_supported && !scene_failed)
         _stage(context)
       else
@@ -485,7 +486,7 @@ class _SimulatorPageState extends State<SimulatorPage> {
   }
 }
 
-/// Ringkasan untuk pembaca layar; teks di layar dinding 3D tidak bisa dibacanya.
+/// Ringkasan untuk pembaca layar; hasil di monitor utama digambar di kanvas, yang tidak bisa dibacanya.
 String result_summary(Map<String, dynamic> result) {
   final metrics = result['metrics'] as Map<String, dynamic>;
   return 'Simulation result. Median ${usd(metrics['median_final'] as num, 0)} from '

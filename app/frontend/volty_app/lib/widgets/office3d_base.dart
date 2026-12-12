@@ -24,7 +24,7 @@ abstract class OfficeScene extends StatefulWidget {
   /// Piksel di tepi bawah adegan yang tertutup bar navigasi.
   final double inset;
 
-  /// Hasil dari backend; kalau ada, ditampilkan di layar dinding.
+  /// Hasil dari backend; kalau ada, ditampilkan di monitor utama (monitor yang sama dengan isian).
   final Map<String, dynamic>? result;
   final String? error;
 

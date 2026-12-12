@@ -58,17 +58,16 @@
 
   /* mode datar (iOS): monitor yang sama sebagai halaman biasa */
   body.flat { display: flex; flex-direction: column; }
-  body.flat #nav { order: -1; position: static; align-self: flex-start; margin: 4px 4px 0; }
-  body.flat canvas#scene { display: none; flex: 1; min-height: 0; width: 100%; object-fit: contain; cursor: default;
-    background: #131119; touch-action: none; border: 6px solid #34303f; border-radius: 12px; }
+  body.flat #nav, body.flat #hint, body.flat canvas#scene { display: none; }
   body.flat #desk { position: static; flex: 1; min-height: 0; border: 6px solid #34303f; border-radius: 12px; }
-  body.flat #hint { display: block; position: static; padding: 4px 8px; text-align: center; text-shadow: none; }
-  body.flat #hint:empty { display: none; }
 
   /* layar monitor: ditempel ke bidang 3D lewat matrix3d dari office.js */
   #desk { position: absolute; left: 0; top: 0; transform-origin: 0 0; display: none; flex-direction: column; gap: 8px;
     padding: 14px 16px; background: var(--background); overflow: hidden; }
-  #desk header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  #order, #output { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+  #desk header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
+  #desk h1:focus { outline: none; }
+  #last_result { color: var(--primary-text); font-size: 13px; padding: 4px 8px; margin-right: auto; }
   #desk h1 { margin: 0; font-size: 17px; font-weight: 500; letter-spacing: -0.013em; }
   #desk header label { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; }
   #total { width: 132px; text-align: right; color: var(--text); font-size: 17px; font-weight: 400; }
@@ -117,6 +116,21 @@
   #error::before { content: '⚠ '; color: var(--muted); }
   #run { margin-left: auto; height: 40px; padding: 0 18px; background: var(--primary); color: #fff; font-weight: 500; }
   #run:hover:not(:disabled) { filter: brightness(1.12); }
+  /* layar utama: progres dan hasil di monitor yang sama dengan isian */
+  #actions { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
+  #actions button { border: 1px solid var(--border); padding: 0 14px; height: 34px; font-size: 13px; font-weight: 500; }
+  #actions button:hover:not(:disabled) { background: var(--raised); }
+  #actions #again { background: var(--primary); border-color: var(--primary); color: #fff; margin-left: auto; }
+  #actions #again:hover:not(:disabled) { background: var(--primary); filter: brightness(1.12); }
+  #board { flex: 1; min-height: 0; width: 100%; object-fit: contain; background: #131119; border-radius: 10px;
+    touch-action: none; cursor: crosshair; }
+  #output[data-mode="running"] #board { cursor: default; }
+  #output.enter { animation: enter 0.22s ease-out; }
+  @keyframes enter { from { opacity: 0; } }
+  .sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  #desk.narrow #actions button { height: 40px; }
+  @media (prefers-reduced-motion: reduce) { #output.enter { animation: none; } #replay { display: none; } }
+  body.flat #replay { display: none; }
   /* kerangka selagi data pasar dimuat */
   #desk.loading::after { content: ''; position: absolute; inset: 0; background: var(--background)
     repeating-linear-gradient(to bottom, transparent 0 18px, var(--raised) 18px 50px, transparent 50px 62px) content-box;
@@ -126,31 +140,43 @@
 </style>
 </head>
 <body>
-<canvas id="scene" tabindex="0" aria-label="Trading floor. On the result screen, left and right arrows read each day."></canvas>
+<canvas id="scene" aria-label="Trading floor with your main screen. Drag to look around."></canvas>
 
-<section id="desk" class="loading" aria-label="Your portfolio order">
-  <header>
-    <h1>Your portfolio</h1>
-    <label>Capital USD <input id="total" type="text" inputmode="decimal" aria-label="Total capital in USD"></label>
-  </header>
-  <div class="pick">
-    <input id="search" type="text" role="combobox" aria-expanded="false" aria-controls="options" aria-label="Add a stock"
-      autocomplete="off" spellcheck="false">
-    <button id="equal" type="button">Split equally</button>
-    <ul id="options" role="listbox" hidden></ul>
+<section id="desk" class="loading" aria-label="Main screen: your order, the running simulation and the result">
+  <div id="order">
+    <header>
+      <h1 tabindex="-1">Your portfolio</h1>
+      <button id="last_result" type="button" hidden>Last result</button>
+      <label>Capital USD <input id="total" type="text" inputmode="decimal" aria-label="Total capital in USD"></label>
+    </header>
+    <div class="pick">
+      <input id="search" type="text" role="combobox" aria-expanded="false" aria-controls="options" aria-label="Add a stock"
+        autocomplete="off" spellcheck="false">
+      <button id="equal" type="button">Split equally</button>
+      <ul id="options" role="listbox" hidden></ul>
+    </div>
+    <div class="columns" aria-hidden="true">
+      <span>Stock</span><span>Last</span><span>Amount (USD)</span><span>Shares</span><span>Weight</span><span></span>
+    </div>
+    <ul id="rows"></ul>
+    <p id="empty" hidden>No positions yet. Search above to add your first stock.</p>
+    <footer>
+      <div id="horizons" role="group" aria-label="Horizon"></div>
+      <div id="modes" role="group" aria-label="Start"></div>
+      <input id="start_date" type="date" min="2026-01-12" aria-label="Backtest start date" hidden>
+      <button id="run" type="button">Run 5,000 scenarios</button>
+      <div id="error" role="alert"></div>
+    </footer>
   </div>
-  <div class="columns" aria-hidden="true">
-    <span>Stock</span><span>Last</span><span>Amount (USD)</span><span>Shares</span><span>Weight</span><span></span>
+  <div id="output" tabindex="-1" hidden>
+    <div id="actions" hidden>
+      <button id="edit" type="button">Edit inputs</button>
+      <button id="replay" type="button">Replay</button>
+      <button id="again" type="button">Run again</button>
+    </div>
+    <canvas id="board" tabindex="0" role="img"></canvas>
+    <p id="summary" class="sr" role="status"></p>
   </div>
-  <ul id="rows"></ul>
-  <p id="empty" hidden>No positions yet. Search above to add your first stock.</p>
-  <footer>
-    <div id="horizons" role="group" aria-label="Horizon"></div>
-    <div id="modes" role="group" aria-label="Start"></div>
-    <input id="start_date" type="date" min="2026-01-12" aria-label="Backtest start date" hidden>
-    <button id="run" type="button">Run 5,000 scenarios</button>
-    <div id="error" role="alert"></div>
-  </footer>
 </section>
 
 <nav id="nav" aria-label="Camera"></nav>
@@ -158,6 +184,7 @@
 <script src="bridge.js"></script>
 <script src="desk.js"></script>
 <script src="result.js"></script>
+<script src="monitor.js"></script>
 <script>
   // ?flat=1 (iOS): tanpa 3D, jadi three.js tidak perlu dimuat
   (location.search.includes('flat=1') ? ['flat.js'] : ['three.min.js', 'office.js']).forEach((source) => {

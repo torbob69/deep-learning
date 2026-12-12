@@ -8,6 +8,7 @@ import '../data/format.dart';
 import '../theme.dart';
 import 'charts.dart';
 import 'common.dart';
+import 'glass.dart';
 import 'logo.dart';
 import 'price_chart.dart';
 import 'skeleton.dart';
@@ -40,18 +41,19 @@ List<double?> by_day(List<String> days, List<dynamic> series, String key) {
 Future<List<String>?> pick_compare(BuildContext context, String ticker, List<String> current) {
   final picked = [...current];
   var query = '';
-  return showDialog<List<String>>(
-    context: context,
+  return show_glass_dialog<List<String>>(
+    context,
+    max_width: 448,
     builder: (context) => StatefulBuilder(builder: (context, refresh) {
       final needle = query.trim().toLowerCase();
       final stocks = [
         for (final stock in Api.directory.values)
           if (stock['ticker'] != ticker && '${stock['ticker']} ${stock['name']}'.toLowerCase().contains(needle)) stock,
       ];
-      return AlertDialog(
-        title: WText('Compare $ticker with', className: 'text-heading font-medium text-ink'),
+      return GlassDialogBody(
+        title: 'Compare $ticker with',
         content: WDiv(
-          className: 'w-[400px] h-[420px] flex flex-col items-stretch gap-2',
+          className: 'h-[420px] flex flex-col items-stretch gap-2',
           children: [
             TextField(
               autofocus: true,

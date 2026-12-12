@@ -96,7 +96,7 @@ class _ChartState extends State<Chart> {
       if (low != null && high != null) parts.add('${band.name} ${widget.format(low)} – ${widget.format(high)}');
     }
     if (widget.bars != null) parts.add(widget.format(widget.bars![index]));
-    return parts.join(' · ');
+    return parts.join(', ');
   }
 
   @override

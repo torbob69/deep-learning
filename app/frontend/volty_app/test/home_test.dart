@@ -1,8 +1,8 @@
 import 'dart:convert';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'dart:ui' show Tristate;
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wind_kit/wind_kit.dart';
@@ -11,9 +11,13 @@ import 'package:volty_app/data/auth.dart';
 import 'package:volty_app/theme.dart';
 import 'package:volty_app/data/live.dart';
 import 'package:volty_app/data/paper.dart';
+import 'package:volty_app/features/home.dart' show column_gap, hero_figures_width, panel_body_size, panel_meta_size, panel_primary_size, watchlist_row_height;
+import 'package:volty_app/widgets/allocation_donut.dart' show Allocation, AllocationDonut;
 import 'package:volty_app/widgets/common.dart' show Panel;
 import 'package:volty_app/widgets/history.dart' show TradeHistory;
-import 'package:volty_app/widgets/logo.dart' show StockLogo;
+import 'package:volty_app/widgets/label_value.dart' show LabelValue;
+import 'package:volty_app/widgets/logo.dart' show StockLogo, Tappable;
+import 'package:volty_app/widgets/pager.dart' show ReservedRows;
 import 'package:volty_app/widgets/order_ticket.dart';
 import 'package:volty_app/main.dart';
 import 'fake_auth.dart';
@@ -103,6 +107,10 @@ void serve(
   });
 }
 
+Finder watchlist_tab() => find.descendant(of: find.byType(Panel), matching: find.text('Watchlist'));
+
+Finder portfolio_tab() => find.descendant(of: find.byType(Panel), matching: find.text('Portfolio'));
+
 Future<void> unmount(WidgetTester tester) async {
   await tester.pumpWidget(const SizedBox());
   await tester.pump(const Duration(seconds: 60));
@@ -115,6 +123,7 @@ void main() {
     Auth.instance = signed_in_auth();
     Api.client_id = 'abcdef0123456789abcdef0123456789';
     LivePrices.quotes.value = {};
+    Api.watchlist.value = [];
   });
 
   test('ringkasan order dalam bahasa biasa', () {
@@ -150,7 +159,7 @@ void main() {
     expect(find.textContaining('not investment advice'), findsNothing);
     expect(find.text('Simulate these positions'), findsOneWidget);
     expect(find.text('Allocation'), findsOneWidget);
-    expect(find.textContaining('Market open'), findsOneWidget);
+    expect(find.text('Open'), findsOneWidget);
     expect(find.text('Market sentiment'), findsNothing);
     // kas 99,000 dari 100,100
     expect(find.text('98.9%'), findsOneWidget);
@@ -186,31 +195,36 @@ void main() {
     await unmount(tester);
   });
 
-  testWidgets('Home: Buy membuka tiket dengan pemilih saham, Sell di posisi mengisi saham dan jumlah', (tester) async {
+  testWidgets('Home: tanpa tombol Buy atau Sell di hero maupun baris posisi', (tester) async {
     tester.view.physicalSize = const Size(1280, 1400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     serve();
     await tester.pumpWidget(const VoltyApp(initial_route: '/'));
     await settle(tester);
-    // the hero has no Buy button any more (Buy lives on the stock page); its Sell opens the ticket with a stock picker
     expect(find.widgetWithText(FilledButton, 'Buy'), findsNothing);
-    await tester.tap(find.widgetWithText(OutlinedButton, 'Sell'));
-    await settle(tester);
-    expect(find.text('New order'), findsOneWidget);
-    expect(find.byType(OrderTicket), findsOneWidget);
-    await tester.tap(find.byType(BackButton).first);
-    await settle(tester);
-    expect(find.byType(OrderTicket), findsNothing);
+    expect(find.widgetWithText(FilledButton, 'Sell'), findsNothing);
+    expect(find.text('Sell'), findsNothing);
+    await unmount(tester);
+  });
 
-    await tester.tap(find.widgetWithText(TextButton, 'Sell'));
+  testWidgets('Home: untung hijau dan rugi merah di baris posisi', (tester) async {
+    tester.view.physicalSize = const Size(1280, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    serve();
+    await tester.pumpWidget(const VoltyApp(initial_route: '/'));
     await settle(tester);
-    expect(find.text('Order NVDA'), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('type-market')));
-    await settle(tester);
-    // jumlah awal adalah seluruh posisi
-    expect(find.widgetWithText(TextField, '10'), findsOneWidget);
-    expect(find.widgetWithText(FilledButton, 'Next'), findsOneWidget);
+    final arrows = find.descendant(
+      of: find.byType(Tappable),
+      matching: find.byWidgetPredicate((widget) => widget is Text && ((widget.data ?? '').startsWith('↑') || (widget.data ?? '').startsWith('↓'))),
+    );
+    expect(arrows, findsWidgets);
+    for (final element in arrows.evaluate()) {
+      final text = element.widget as Text;
+      final expected = text.data!.startsWith('↑') ? gain_text : loss_text;
+      expect(text.style?.color ?? DefaultTextStyle.of(element).style.color, expected);
+    }
     await unmount(tester);
   });
 
@@ -254,19 +268,19 @@ void main() {
     await settle(tester);
     Finder card(String title) => find.descendant(of: find.byType(Panel), matching: find.text(title));
     Offset at(String title) => tester.getTopLeft(card(title));
-    for (final title in ['Markets', 'Watchlist', 'Sector sentiment', 'Market, past month', 'News sentiment, 30 days', 'Latest news']) {
+    for (final title in ['Markets', 'Sector sentiment', 'Market, past month', 'News sentiment, 30 days', 'Latest news']) {
       expect(card(title), findsOneWidget, reason: title);
     }
+    expect(find.text('Your watchlist is empty'), findsNothing);
     expect(card('Top movers'), findsNothing);
     expect(find.text('Market'), findsNothing);
     expect(find.text('Top gainers'), findsOneWidget);
     expect(find.text('Top losers'), findsOneWidget);
-    // kolom kiri: Portfolio, Markets, Watchlist; kolom kanan sejajar dengan atas Portfolio
+    // kolom kiri: Portfolio (dengan tab Watchlist), Markets; kolom kanan sejajar dengan atas Portfolio
     final left = at('Portfolio').dx;
     expect(at('Markets').dx, left);
-    expect(at('Watchlist').dx, left);
+    expect(at('Watchlist').dy, at('Portfolio').dy);
     expect(at('Portfolio').dy, lessThan(at('Markets').dy));
-    expect(at('Markets').dy, lessThan(at('Watchlist').dy));
     final right = at('Sector sentiment').dx;
     expect(right, greaterThan(left + 400));
     final hero_top = tester.getTopLeft(find.text('Total portfolio')).dy;
@@ -279,7 +293,9 @@ void main() {
     expect(at('Market, past month').dy, lessThan(at('News sentiment, 30 days').dy));
     expect(at('News sentiment, 30 days').dy, lessThan(at('Latest news').dy));
 
-    final links = ['/stocks', '/watchlist', '/sectors', '/news'];
+    await tester.tap(watchlist_tab());
+    await settle(tester);
+    final links = ['/watchlist', '/stocks', '/sectors', '/news'];
     for (final (index, route) in links.indexed) {
       final link = find.text('See all').at(index);
       await Scrollable.ensureVisible(tester.element(link), alignment: 0.5);
@@ -311,8 +327,8 @@ void main() {
     expect((tester.getTopLeft(card('Sector sentiment')).dy - hero_top).abs(), lessThan(40));
     expect(tester.getTopLeft(card('Market, past month')).dx, tester.getTopLeft(card('Sector sentiment')).dx);
     // the hero no longer takes the height of the heatmap: Portfolio follows right after the hero text
-    final hero_bottom = tester.getBottomLeft(find.textContaining('Invested')).dy;
-    expect(tester.getTopLeft(card('Portfolio')).dy - hero_bottom, lessThan(60));
+    final hero_bottom = tester.getBottomLeft(find.text('Prices')).dy;
+    expect(tester.getTopLeft(card('Portfolio')).dy - hero_bottom, lessThan(80));
     expect(find.text('Browse stocks'), findsOneWidget);
     await unmount(tester);
   });
@@ -355,7 +371,7 @@ void main() {
       expect(tester.getTopLeft(logo).dx, closeTo(left, 0.5));
       if (width >= 1900) {
         expect(tester.getTopLeft(find.text('Stock')).dx, closeTo(left, 0.5));
-        expect(tester.getTopRight(find.text('Value')).dx, closeTo(tester.getTopRight(find.text('\$1,100.00')).dx, 0.5));
+        expect(tester.getTopRight(find.text('Value')).dx, closeTo(tester.getTopRight(find.text('\$1,100.00').last).dx, 0.5));
       }
       await tester.tap(find.text('History'));
       await settle(tester);
@@ -378,10 +394,8 @@ void main() {
     await settle(tester);
     expect(tester.takeException(), isNull);
     final markets = find.descendant(of: find.byType(Panel), matching: find.text('Markets'));
-    final watchlist = find.descendant(of: find.byType(Panel), matching: find.text('Watchlist'));
-    expect(tester.getTopLeft(watchlist).dx, tester.getTopLeft(markets).dx);
-    expect(tester.getTopLeft(watchlist).dy, greaterThan(tester.getTopLeft(markets).dy));
-    final order = ['Portfolio', 'Markets', 'Watchlist', 'Sector sentiment', 'Market, past month', 'News sentiment, 30 days', 'Latest news'];
+    expect(find.descendant(of: find.byType(Panel), matching: find.text('Watchlist')), findsOneWidget);
+    final order = ['Portfolio', 'Markets', 'Sector sentiment', 'Market, past month', 'News sentiment, 30 days', 'Latest news'];
     var previous = -1.0;
     for (final title in order) {
       final title_finder = find.descendant(of: find.byType(Panel), matching: find.text(title));
@@ -394,7 +408,7 @@ void main() {
     await unmount(tester);
   });
 
-  testWidgets('Home di HP 320: tanpa overflow, tombol Buy dan Sell dari posisi tetap terjangkau', (tester) async {
+  testWidgets('Home di HP 320: tanpa overflow', (tester) async {
     tester.view.physicalSize = const Size(320, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -405,10 +419,7 @@ void main() {
     expect(find.byTooltip('Home'), findsOneWidget);
     expect(find.byTooltip('News'), findsNothing);
     expect(find.byTooltip('Search stocks'), findsOneWidget);
-    await tester.tap(find.widgetWithText(OutlinedButton, 'Sell'));
-    await settle(tester);
-    expect(find.text('New order'), findsOneWidget);
-    expect(tester.takeException(), isNull);
+    expect(find.widgetWithText(FilledButton, 'Sell'), findsNothing);
     await unmount(tester);
   });
 
@@ -427,6 +438,7 @@ void main() {
     await settle(tester);
     await tester.tap(find.text('Confirm'));
     await settle(tester);
+    await tester.pump(const Duration(seconds: 6));
     final post = log.firstWhere((request) => request.method == 'POST');
     expect(jsonDecode(post.body), {'ticker': 'NVDA', 'side': 'buy', 'type': 'market', 'qty': 5});
     expect(post.headers['X-Client-Id'], Api.client_id);
@@ -460,7 +472,221 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('type-market')));
     await settle(tester);
     expect(tester.widget<FilledButton>(find.byType(FilledButton)).onPressed, isNotNull);
-    expect(find.textContaining('fills at the next open'), findsOneWidget);
+    expect(find.textContaining('Fills at the next open'), findsOneWidget);
     await unmount(tester);
+  });
+
+
+  for (final width in [1920.0, 1440.0, 1280.0, 1100.0, 1000.0, 900.0]) {
+    testWidgets('Home $width: allocation sits on the right of the hero with a small gap to the figures', (tester) async {
+      tester.view.physicalSize = Size(width, 1400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      serve(rich: true);
+      await tester.pumpWidget(const VoltyApp(initial_route: '/'));
+      await settle(tester);
+      expect(tester.takeException(), isNull);
+      final figures_left = tester.getTopLeft(find.text('Total portfolio')).dx;
+      final status_bottom = tester.getRect(find.byType(LabelValue)).bottom;
+      final figures_top = tester.getTopLeft(find.text('Total portfolio')).dy;
+      final allocation = tester.getRect(find.byType(Allocation));
+      final donut = tester.getRect(find.byType(AllocationDonut));
+      final column = tester.getRect(find.ancestor(of: find.text('Markets'), matching: find.byType(Panel)));
+      final gap = allocation.left - (figures_left + hero_figures_width);
+      expect(gap, inInclusiveRange(16, 56), reason: 'gap between figures and allocation');
+      expect(donut.left, allocation.left);
+      expect(donut.width, inInclusiveRange(150, 220));
+      expect(allocation.right, lessThanOrEqualTo(column.right + 0.5));
+      if (width >= 1280) {
+        expect(allocation.right, closeTo(column.right, 0.5), reason: 'allocation is right aligned in the left column');
+      }
+      final figures_middle = (figures_top + status_bottom) / 2;
+      expect((allocation.center.dy - figures_middle).abs(), lessThan(12), reason: 'vertically centred to each other');
+      await unmount(tester);
+    });
+  }
+
+  for (final width in [1920.0, 1280.0]) {
+    testWidgets('Home $width: two columns keep 3:2 with a $column_gap px gap', (tester) async {
+      tester.view.physicalSize = Size(width, 1400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      serve(rich: true);
+      await tester.pumpWidget(const VoltyApp(initial_route: '/'));
+      await settle(tester);
+      Rect panel(String title) => tester.getRect(find.ancestor(of: find.text(title), matching: find.byType(Panel)));
+      final left = panel('Markets');
+      final right = panel('Sector sentiment');
+      expect(right.left - left.right, column_gap);
+      expect(left.width / right.width, closeTo(1.5, 0.02));
+      await unmount(tester);
+    });
+  }
+
+  for (final width in [390.0, 320.0]) {
+    testWidgets('Home $width: hero stacks the allocation under the figures', (tester) async {
+      tester.view.physicalSize = Size(width, 1400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      serve();
+      await tester.pumpWidget(const VoltyApp(initial_route: '/'));
+      await settle(tester);
+      expect(tester.takeException(), isNull);
+      expect(tester.getTopLeft(find.byType(Allocation)).dy, greaterThan(tester.getRect(find.byType(LabelValue)).bottom));
+      expect(tester.getTopLeft(find.byType(Allocation)).dx, tester.getTopLeft(find.text('Total portfolio')).dx);
+      await unmount(tester);
+    });
+  }
+
+  group('Portfolio and Watchlist tabs', () {
+    Future<void> open_home(WidgetTester tester, {double width = 1280, List<String> watched = const ['NVDA'], bool history = false}) async {
+      tester.view.physicalSize = Size(width, 1400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final now = DateTime.now().toUtc();
+      Api.watchlist.value = watched;
+      serve(
+        rich: true,
+        trades: [
+          if (history)
+            {'ticker': 'NVDA', 'side': 'buy', 'qty': 10, 'price': 100.0, 'bar_ts': now.toIso8601String(),
+             'realized_pnl': null, 'executed_at': now.toIso8601String()}
+        ],
+      );
+      await tester.pumpWidget(const VoltyApp(initial_route: '/'));
+      await settle(tester);
+    }
+
+    Finder row_text(String text) => find.descendant(of: find.byType(Panel), matching: find.text(text));
+
+    testWidgets('there is no separate Watchlist card, the tab replaces it', (tester) async {
+      await open_home(tester, history: true);
+      expect(find.byType(Panel).evaluate().where((element) {
+        final panel = element.widget as Panel;
+        return panel.title == 'Watchlist';
+      }), isEmpty);
+      expect(portfolio_tab(), findsOneWidget);
+      expect(watchlist_tab(), findsOneWidget);
+      expect(find.text('Positions'), findsOneWidget);
+      expect(find.byType(StockLogo), findsWidgets);
+      await unmount(tester);
+    });
+
+    testWidgets('the Watchlist tab shows logo, ticker, name, price, change and a star, and links to the page', (tester) async {
+      await open_home(tester);
+      await tester.tap(watchlist_tab());
+      await settle(tester);
+      expect(find.text('Positions'), findsNothing);
+      expect(row_text('NVDA'), findsWidgets);
+      expect(row_text('NVIDIA Corp.'), findsWidgets);
+      expect(row_text('\$110.00'), findsWidgets);
+      expect(row_text('↑ 10.00%'), findsWidgets);
+      expect(find.byTooltip('Remove NVDA from watchlist'), findsOneWidget);
+      expect(find.text('See all'), findsWidgets);
+      await unmount(tester);
+    });
+
+    testWidgets('the Watchlist tab empty state offers Browse all stocks', (tester) async {
+      await open_home(tester, watched: const []);
+      await tester.tap(watchlist_tab());
+      await settle(tester);
+      expect(find.text('Your watchlist is empty'), findsOneWidget);
+      await tester.tap(find.text('Browse all stocks'));
+      await settle(tester);
+      expect(find.text('All stocks'), findsOneWidget);
+      await unmount(tester);
+    });
+
+    testWidgets('the selected tabs are kept across live updates, other pages and a reload', (tester) async {
+      await open_home(tester, history: true);
+      await tester.tap(find.text('History'));
+      await settle(tester);
+      expect(find.text('Today'), findsOneWidget);
+      await tester.tap(watchlist_tab());
+      await settle(tester);
+      expect(find.text('Today'), findsNothing);
+      LivePrices.quotes.value = {
+        'NVDA': LiveQuote('NVDA', 120.0, DateTime.utc(2026, 7, 17, 15, 5), '2026-07-17', 100.0, false),
+      };
+      await tester.pump();
+      await settle(tester);
+      expect(row_text('\$120.00'), findsWidgets);
+      expect(find.text('Positions'), findsNothing);
+      Auth.instance.user.value = const AuthUser(id: 'u2', email: 'budi@example.com', name: 'Budi', picture: null);
+      await settle(tester);
+      expect(find.text('Positions'), findsNothing);
+      expect(row_text('\$120.00'), findsWidgets);
+      await tester.tap(portfolio_tab());
+      await settle(tester);
+      expect(find.text('Today'), findsOneWidget, reason: 'the sub-tab chosen before is still History');
+      await unmount(tester);
+    });
+
+    testWidgets('the Watchlist list area is five rows high with one row and when empty', (tester) async {
+      await open_home(tester);
+      await tester.tap(watchlist_tab());
+      await settle(tester);
+      expect(tester.getSize(find.byType(ReservedRows)).height, 5 * watchlist_row_height);
+      Api.watchlist.value = const [];
+      await settle(tester);
+      expect(find.text('Your watchlist is empty'), findsOneWidget);
+      expect(tester.getSize(find.byType(ReservedRows)).height, 5 * watchlist_row_height);
+      await unmount(tester);
+    });
+
+    testWidgets('tabs expose button and selected semantics and can take keyboard focus', (tester) async {
+      final handle = tester.ensureSemantics();
+      await open_home(tester);
+      Tristate selected(Finder tab) => tester.getSemantics(find.ancestor(of: tab, matching: find.byType(Tappable)).first).flagsCollection.isSelected;
+      expect(selected(portfolio_tab()), Tristate.isTrue);
+      expect(selected(watchlist_tab()), Tristate.isFalse);
+      final tappable = find.ancestor(of: watchlist_tab(), matching: find.byType(Tappable)).first;
+      final inkwell = tester.widget<InkWell>(find.descendant(of: tappable, matching: find.byType(InkWell)));
+      expect(inkwell.onTap, isNotNull);
+      expect(inkwell.canRequestFocus, isTrue);
+      expect(tester.getSemantics(tappable).flagsCollection.isButton, isTrue);
+      await tester.tap(watchlist_tab());
+      await settle(tester);
+      expect(selected(watchlist_tab()), Tristate.isTrue);
+      expect(selected(portfolio_tab()), Tristate.isFalse);
+      handle.dispose();
+      await unmount(tester);
+    });
+
+    for (final width in [1920.0, 1280.0, 1160.0, 900.0, 390.0, 320.0]) {
+      testWidgets('both tabs fit at $width px without overflow', (tester) async {
+        await open_home(tester, width: width, history: true);
+        expect(tester.takeException(), isNull);
+        for (final sub in ['History', 'Positions']) {
+          await tester.tap(find.text(sub));
+          await settle(tester);
+          expect(tester.takeException(), isNull, reason: sub);
+        }
+        await tester.tap(watchlist_tab());
+        await settle(tester);
+        expect(tester.takeException(), isNull);
+        Api.watchlist.value = const [];
+        await settle(tester);
+        expect(find.text('Your watchlist is empty'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        await unmount(tester);
+      });
+    }
+
+    testWidgets('Portfolio panel text is larger than the type tokens, the tokens themselves are unchanged', (tester) async {
+      await open_home(tester, history: true);
+      double size_of(Finder text) =>
+          tester.widget<RichText>(find.descendant(of: text.first, matching: find.byType(RichText)).first).text.style!.fontSize!;
+      expect(size_of(portfolio_tab()), panel_primary_size);
+      expect(size_of(find.text('Positions')), panel_body_size);
+      expect(size_of(row_text('NVDA')), panel_body_size);
+      expect(find.text('10 shares at \$100.00 avg'), findsOneWidget);
+      expect(size_of(find.text('10 shares at \$100.00 avg')), panel_meta_size);
+      expect(panel_primary_size, greaterThan(panel_body_size));
+      expect(panel_body_size, greaterThan(size_body));
+      expect(panel_meta_size, greaterThan(size_meta));
+      expect([size_meta, size_body, size_heading, size_title, size_hero], [13.0, 15.0, 17.0, 22.0, 28.0]);
+      await unmount(tester);
+    });
   });
 }

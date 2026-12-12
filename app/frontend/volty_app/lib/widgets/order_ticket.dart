@@ -10,8 +10,11 @@ import '../data/live.dart';
 import '../data/paper.dart';
 import '../theme.dart';
 import 'common.dart';
+import 'label_value.dart';
 import 'logo.dart';
 import 'market.dart';
+import 'trade_bird.dart';
+import 'trade_delivery.dart';
 
 const paper_disclaimer =
     'Practice account with virtual money, for education. These are not real trades and not investment advice. '
@@ -80,7 +83,7 @@ class OrderTicket extends StatefulWidget {
   State<OrderTicket> createState() => _OrderTicketState();
 }
 
-class _OrderTicketState extends State<OrderTicket> {
+class _OrderTicketState extends State<OrderTicket> with TickerProviderStateMixin {
   final qty = TextEditingController(text: '1');
   final price = TextEditingController();
   final amount = TextEditingController();
@@ -95,6 +98,9 @@ class _OrderTicketState extends State<OrderTicket> {
   Object? error;
   Map<String, dynamic>? account;
   Object? account_error;
+  DeliveryController? delivery;
+  final stage_key = GlobalKey();
+  final bar_key = GlobalKey<TradeStepBarState>();
 
   @override
   void initState() {
@@ -119,6 +125,7 @@ class _OrderTicketState extends State<OrderTicket> {
     qty.dispose();
     price.dispose();
     amount.dispose();
+    delivery?.dispose();
     super.dispose();
   }
 
@@ -258,7 +265,7 @@ class _OrderTicketState extends State<OrderTicket> {
     } else {
       final total = estimate();
       if (total != null && total > cash) {
-        return 'Not enough cash: this order costs about ${usd(total)} and you have ${usd(cash)}.';
+        return 'Not enough cash. Need ${usd(total)}, have ${usd(cash)}.';
       }
     }
     return null;
@@ -290,14 +297,38 @@ class _OrderTicketState extends State<OrderTicket> {
 
   void set_shares(int count) => edit(() => qty.text = '$count');
 
+  DeliveryController start_delivery(String tag) {
+    delivery?.dispose();
+    final stage = stage_key.currentContext!.findRenderObject()! as RenderBox;
+    final bar = bar_key.currentState!;
+    final run = DeliveryController(
+      vsync: this,
+      calm: calm,
+      closed: account != null && account!['market_open'] != true,
+      tag: tag,
+      buying: side == 'buy',
+      stage_size: stage.size,
+      perch_review: bar.perch_origin(_Step.review.index, stage),
+      perch_done: bar.perch_origin(_Step.done.index, stage),
+      on_finish: () {
+        if (mounted) setState(() => delivery = null);
+      },
+    );
+    setState(() => delivery = run);
+    return run;
+  }
+
   Future<void> confirm() async {
     final amount = entered_price();
     setState(() {
       busy = true;
       error = null;
     });
+    final run = start_delivery('$ticker ${shares()}');
+    Map<String, dynamic>? order;
+    Object? failure;
     try {
-      final order = await Paper.place({
+      order = await Paper.place({
         'ticker': ticker,
         'side': side,
         'type': type,
@@ -305,19 +336,37 @@ class _OrderTicketState extends State<OrderTicket> {
         if (type == 'limit') 'limit_price': amount,
         if (type == 'stop') 'stop_price': amount,
       });
-      if (mounted) {
-        setState(() {
-          message = _placed_message(order);
-          placed_ok = order['status'] != 'rejected';
-          step = _Step.done;
-        });
-      }
-      await load_account();
-      widget.on_done?.call();
     } catch (e) {
-      if (mounted) setState(() => error = e);
+      failure = e;
     }
-    if (mounted) setState(() => busy = false);
+    if (!mounted) return;
+    if (order == null) {
+      run.arrive(
+        DeliveryOutcome.rejected,
+        to_done: false,
+        message: ErrorBox(failure!).readable_message,
+        show: () => setState(() {
+          error = failure;
+          busy = false;
+        }),
+      );
+      return;
+    }
+    final placed = order;
+    final accepted = placed['status'] != 'rejected';
+    run.arrive(
+      accepted ? DeliveryOutcome.delivered : DeliveryOutcome.rejected,
+      to_done: true,
+      message: accepted ? null : '${placed['reason']}',
+      show: () => setState(() {
+        message = _placed_message(placed);
+        placed_ok = accepted;
+        step = _Step.done;
+        busy = false;
+      }),
+    );
+    await load_account();
+    widget.on_done?.call();
   }
 
   void finish() {
@@ -344,7 +393,7 @@ class _OrderTicketState extends State<OrderTicket> {
 
   bool get calm => MediaQuery.disableAnimationsOf(context);
 
-  Color get side_tone => side == 'buy' ? gain_bright : loss_bright;
+  Color get side_tone => side == 'buy' ? gain_text : loss_text;
 
   Widget mode_tab(String label, bool money) {
     final selected = by_amount == money;
@@ -479,38 +528,39 @@ class _OrderTicketState extends State<OrderTicket> {
   });
 
   Widget progress() {
-    final index = step == _Step.kind ? 0 : (step == _Step.amount ? 1 : 2);
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    final index = step.index;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        index == 0
-            ? const SizedBox(height: 40, width: 1)
-            : Tappable(
-                on_tap: go_back,
-                corner: 8,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(4, 8, 10, 8),
-                  child: Row(
-                    spacing: 2,
-                    children: [
-                      const Icon(Icons.chevron_left, size: 22, color: muted),
-                      const WText('Back', className: 'text-body text-muted'),
-                    ],
+        SizedBox(
+          height: 40,
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: index == 0 || step == _Step.done
+                ? null
+                : Tappable(
+                    on_tap: go_back,
+                    corner: 8,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(4, 8, 10, 8),
+                      child: Row(
+                        spacing: 2,
+                        children: [
+                          const Icon(Icons.chevron_left, size: 22, color: muted),
+                          const WText('Back', className: 'text-body text-muted'),
+                        ],
+                      ),
+                    ),
                   ),
-                ),
-              ),
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          spacing: 8,
-          children: [
-            for (var i = 0; i < 3; i++)
-              AnimatedContainer(
-                duration: calm ? Duration.zero : const Duration(milliseconds: 150),
-                width: 8,
-                height: 8,
-                decoration: BoxDecoration(shape: BoxShape.circle, color: i == index ? primary_strong : border),
-              ),
-          ],
+          ),
+        ),
+        TradeStepBar(
+          key: bar_key,
+          labels: const ['Type', 'Amount', 'Review', 'Done'],
+          index: index,
+          bird_away: delivery != null && !delivery!.calm,
+          complete: step == _Step.done && placed_ok,
+          droop: step == _Step.review && error != null,
         ),
       ],
     );
@@ -520,24 +570,33 @@ class _OrderTicketState extends State<OrderTicket> {
     child: _SideButton(
       key: ValueKey('side-$value'),
       label: label,
-      tone: value == 'buy' ? gain_bright : loss_bright,
+      tone: value == 'buy' ? gain : loss,
+      text_tone: value == 'buy' ? gain_text : loss_text,
+      on_tone: value == 'buy' ? on_gain : on_loss,
       selected: side == value,
       on_tap: () => edit(() => side = value),
     ),
   );
 
-  Widget action_button(String label, VoidCallback? on_pressed) => FilledButton(
-    style: FilledButton.styleFrom(
-      backgroundColor: side_tone,
-      foregroundColor: on_bright,
-      disabledBackgroundColor: surface_violet,
-      disabledForegroundColor: muted,
-      minimumSize: const Size.fromHeight(56),
-      textStyle: TextStyle(fontFamily: font_family, fontSize: size_heading, fontWeight: FontWeight.w500, letterSpacing: tracking(size_heading)),
-    ),
-    onPressed: on_pressed,
-    child: Text(label),
-  );
+  Widget action_button(String label, VoidCallback? on_pressed) {
+    final buying = side == 'buy';
+    final style = chunky_style(
+      face: buying ? gain : loss,
+      edge: buying ? gain_edge : loss_edge,
+      foreground: buying ? on_gain : on_loss,
+      height: 56,
+    );
+    return FilledButton(
+      style: style.copyWith(
+        minimumSize: const WidgetStatePropertyAll(Size.fromHeight(56)),
+        textStyle: WidgetStatePropertyAll(
+          TextStyle(fontFamily: font_family, fontSize: size_heading, fontWeight: FontWeight.w500, letterSpacing: tracking(size_heading)),
+        ),
+      ),
+      onPressed: on_pressed,
+      child: Text(label),
+    );
+  }
 
   Widget step_title(String title) => Semantics(
     header: true,
@@ -558,7 +617,7 @@ class _OrderTicketState extends State<OrderTicket> {
           className: 'flex-1 flex flex-col items-start gap-0.5',
           children: [
             WText(name, className: 'text-heading font-medium text-ink truncate'),
-            WText(live == null ? ticker! : '$ticker · ${LivePrices.note_for(live)}', className: 'text-meta text-muted truncate'),
+            WText(live == null ? ticker! : '$ticker, ${LivePrices.note_for(live)}', className: 'text-meta text-muted truncate'),
           ],
         ),
         SizedBox(
@@ -640,15 +699,43 @@ class _OrderTicketState extends State<OrderTicket> {
                 builder: (context, snapshot) =>
                     TickerField(stocks: snapshot.data ?? const [], value: ticker, on_selected: (value) => edit(() => ticker = value)),
               ),
-            if (ticker != null && working)
-              Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [header(), progress()]),
-            if (working)
-              ConstrainedBox(
-                constraints: BoxConstraints(minHeight: compact ? 420 : 470),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: gap, children: body),
-              )
-            else
-              ...body,
+            Stack(
+              key: stage_key,
+              clipBehavior: Clip.none,
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: gap,
+                  children: [
+                    if (ticker != null)
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        spacing: 12,
+                        children: [
+                          DeliveryDim(controller: delivery, low: 0.45, child: header()),
+                          progress(),
+                        ],
+                      ),
+                    if (working)
+                      DeliveryDim(
+                        controller: delivery,
+                        low: 0.2,
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(minHeight: compact ? 420 : 470),
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: gap, children: body),
+                        ),
+                      )
+                    else
+                      DeliveryDim(
+                        controller: delivery,
+                        low: 0,
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: gap, children: body),
+                      ),
+                  ],
+                ),
+                if (delivery != null && !delivery!.calm) Positioned.fill(child: DeliveryScene(controller: delivery!)),
+              ],
+            ),
             if (account_error != null) ErrorBox(account_error!, on_retry: load_account),
           ],
         );
@@ -763,6 +850,7 @@ class _OrderTicketState extends State<OrderTicket> {
     final count = amount_shares();
     var text = 'Enter an amount in dollars';
     var tone = muted;
+    List<(String, String)>? preview;
     if (reference == null) {
       text = type == 'market' ? 'Waiting for the latest price' : 'Enter the ${type == 'limit' ? 'limit' : 'stop'} price first';
     } else if (money != null && count != null && count < 1) {
@@ -770,11 +858,13 @@ class _OrderTicketState extends State<OrderTicket> {
       tone = loss_text;
     } else if (money != null && count != null) {
       final spent = count * reference;
-      final noun = count == 1 ? 'share' : 'shares';
-      text = side == 'buy'
-          ? '≈ ${number(count, 0)} $noun · ${usd(spent)} · ${usd(money - spent)} left'
-          : '≈ ${number(count, 0)} $noun · ${usd(spent)}';
+      preview = [
+        ('Shares', '≈ ${number(count, 0)}'),
+        (side == 'buy' ? 'Cost' : 'Proceeds', usd(spent)),
+        if (side == 'buy') ('Cash left', usd(money - spent)),
+      ];
     }
+    if (preview != null) return LabelValue(preview);
     return Center(
       child: Text(text, textAlign: TextAlign.center, style: display_style(size_body, weight: FontWeight.w400, color: tone)),
     );
@@ -859,7 +949,7 @@ class _OrderTicketState extends State<OrderTicket> {
       ),
       if (error != null) ErrorBox(error!),
       action_button('Next', can_continue ? review : null),
-      if (closed) const WText('Market closed: fills at the next open, 09:30 New York.', className: 'text-body text-muted text-center'),
+      if (closed) const WText('Fills at the next open, 09:30 New York.', className: 'text-body text-muted text-center'),
     ];
   }
 
@@ -922,10 +1012,20 @@ class _OrderTicketState extends State<OrderTicket> {
 
 /// Tombol sisi order: terisi hijau/merah saat dipilih, garis tipis saat tidak.
 class _SideButton extends StatefulWidget {
-  const _SideButton({super.key, required this.label, required this.tone, required this.selected, required this.on_tap});
+  const _SideButton({
+    super.key,
+    required this.label,
+    required this.tone,
+    required this.text_tone,
+    required this.on_tone,
+    required this.selected,
+    required this.on_tap,
+  });
 
   final String label;
   final Color tone;
+  final Color text_tone;
+  final Color on_tone;
   final bool selected;
   final VoidCallback on_tap;
 
@@ -982,7 +1082,7 @@ class _SideButtonState extends State<_SideButton> {
                   fontSize: size_heading,
                   fontWeight: FontWeight.w500,
                   letterSpacing: tracking(size_heading),
-                  color: selected ? on_bright : widget.tone,
+                  color: selected ? widget.on_tone : widget.text_tone,
                 ),
                 child: Text(widget.label),
               ),
@@ -1122,7 +1222,7 @@ class _SideSliderState extends State<_SideSlider> {
         showValueIndicator: calm ? ShowValueIndicator.never : ShowValueIndicator.onDrag,
         valueIndicatorShape: const RoundedRectSliderValueIndicatorShape(),
         valueIndicatorColor: tone,
-        valueIndicatorTextStyle: display_style(size_body, weight: FontWeight.w500, color: on_bright),
+        valueIndicatorTextStyle: display_style(size_body, weight: FontWeight.w500, color: background),
         mouseCursor: WidgetStateProperty.resolveWith(
           (states) => states.contains(WidgetState.disabled) ? SystemMouseCursors.basic : SystemMouseCursors.click,
         ),

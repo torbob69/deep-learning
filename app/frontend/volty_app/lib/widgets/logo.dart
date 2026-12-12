@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../theme.dart';
 
 // Logo yang aslinya putih, butuh alas gelap
-const _white_logos = {'AAPL', 'AMZN', 'BA', 'CAT', 'DIS', 'INTC', 'LMT', 'NKE', 'UNH', 'V'};
+const white_logos = {'AAPL', 'AMZN', 'BA', 'CAT', 'DIS', 'INTC', 'LMT', 'NKE', 'UNH', 'V'};
 
 /// Logo emiten (assets/logos). Kalau file tidak ada, huruf ticker dengan warna sektor.
 class StockLogo extends StatelessWidget {
@@ -21,7 +21,7 @@ class StockLogo extends StatelessWidget {
         // ruang lebih lega supaya sudut logo tidak terpotong lingkaran
         padding: EdgeInsets.all(size * 0.2),
         decoration: BoxDecoration(
-          color: _white_logos.contains(ticker) ? const Color(0xFF14121C) : Colors.white,
+          color: white_logos.contains(ticker) ? const Color(0xFF14121C) : Colors.white,
           shape: BoxShape.circle,
           border: Border.all(color: border),
         ),

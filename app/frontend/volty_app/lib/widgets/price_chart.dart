@@ -8,6 +8,8 @@ import '../data/format.dart';
 import '../theme.dart';
 import 'charts.dart';
 import 'common.dart';
+import 'glass.dart';
+import 'logo.dart';
 
 class Candle {
   const Candle(this.day, this.open, this.high, this.low, this.close, this.volume);
@@ -371,13 +373,27 @@ class PriceChartState extends State<PriceChart> with SingleTickerProviderStateMi
             TextTab('MA $length',
                 selected: averages.contains(length),
                 on_tap: () => setState(() => averages.remove(length) ? null : averages.add(length))),
-          Tooltip(
-            message: 'Scroll or pinch to zoom, drag to move, double-click to reset.\n'
-                'On touch, hold and slide to read a day. Keyboard: ← → read, + − zoom, Home reset.',
-            triggerMode: TooltipTriggerMode.tap,
-            child: const Padding(
-              padding: EdgeInsets.all(10),
-              child: Icon(Icons.info_outline, size: 18, color: muted, semanticLabel: 'Chart controls'),
+          GlassMenuButton(
+            items: (close) => [
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 300),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                  child: Text(
+                    'Scroll or pinch to zoom, drag to move, double-click to reset.\n'
+                    'On touch, hold and slide to read a day. Keyboard: ← → read, + − zoom, Home reset.',
+                    style: Theme.of(context).textTheme.bodyMedium!.copyWith(color: ink),
+                  ),
+                ),
+              ),
+            ],
+            button: (context, toggle) => Tappable(
+              on_tap: toggle,
+              corner: 20,
+              child: const Padding(
+                padding: EdgeInsets.all(10),
+                child: Icon(Icons.info_outline, size: 18, color: muted, semanticLabel: 'Chart controls'),
+              ),
             ),
           ),
         ]),

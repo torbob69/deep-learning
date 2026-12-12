@@ -7,10 +7,11 @@ import 'package:wind_kit/wind_kit.dart' hide tracking;
 import '../data/api.dart';
 import '../data/auth.dart';
 import 'common.dart';
+import 'glass.dart';
 import 'google_button.dart';
 
 const kept_existing_notice = 'You already had a portfolio; this device’s practice portfolio was not merged.';
-const _failed = 'Google sign-in didn’t go through. Please try again.';
+const _failed = 'Sign-in failed. Try again.';
 
 /// Halaman masuk yang minimal: judul, satu kalimat, tombol Google.
 class SignInPanel extends StatelessWidget {
@@ -106,7 +107,7 @@ class _GoogleSignInButtonState extends State<GoogleSignInButton> {
     });
     try {
       final claim = await Auth.instance.sign_in_with_id_token(id_token, Google.platform);
-      if (claim == 'kept_existing') messenger?.showSnackBar(const SnackBar(content: Text(kept_existing_notice)));
+      if (claim == 'kept_existing') show_toast(messenger, kept_existing_notice);
       done?.call();
     } catch (failure) {
       if (mounted) setState(() => error = failure is ApiError ? failure.message : _failed);

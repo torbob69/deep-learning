@@ -306,7 +306,7 @@ void main() {
       final tiles_before = tester.getTopLeft(find.byType(SectorHeatmap)).dy;
       await tester.tap(find.descendant(of: find.byType(SectorHeatmap), matching: find.byType(Tooltip)).first);
       await settle(tester);
-      expect(find.textContaining('show all'), findsOneWidget);
+      expect(find.textContaining('Show all'), findsOneWidget);
       expect(tester.getTopLeft(title).dy, before);
       // di HP tombol boleh turun ke baris sendiri; di layar lebar petak juga harus diam
       if (width > 700) expect(tester.getTopLeft(find.byType(SectorHeatmap)).dy, tiles_before);
@@ -486,7 +486,7 @@ void main() {
         await tester.pumpWidget(VoltyApp(initial_route: route));
         await settle(tester);
         expect(tester.takeException(), isNull);
-        expect(find.textContaining('Not investment advice'), findsNothing);
+        if (route != '/learn' && route != '/settings') expect(find.textContaining('Not investment advice'), findsNothing);
         expect(find.textContaining('tidak di-mock'), findsNothing);
         expect(find.text('Try again'), findsNothing);
         await tester.pumpWidget(const SizedBox());

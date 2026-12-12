@@ -54,9 +54,9 @@ const _topics = <(String, List<Object>)>[
   (
     'Limitations',
     [
-      'This app is not investment advice and does not place orders.',
+      'Not investment advice. No real orders.',
       'The forecast is made once a day, so news after 09:00 New York only affects tomorrow’s forecast.',
-      'The sentiment model was not trained on this exact kind of headline and can be wrong.',
+      'The model hasn’t seen headlines like this. It can be wrong.',
       'Price direction is not predicted. Extreme events can be underestimated. Values are in USD and ignore '
           'USD/IDR currency risk. Free price data can be delayed.',
     ],

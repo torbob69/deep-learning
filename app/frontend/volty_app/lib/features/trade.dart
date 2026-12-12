@@ -20,10 +20,6 @@ class TradePage extends StatelessWidget {
     final ticker = args?.ticker;
     final wide = MediaQuery.sizeOf(context).width >= 700;
     void leave() => Navigator.of(context).maybePop();
-    void sell(int qty) => Navigator.of(context).pushReplacementNamed(
-          '/trade',
-          arguments: TradeArgs(ticker: ticker, draft: OrderDraft(side: 'sell', qty: qty), on_done: args?.on_done),
-        );
     return ValueListenableBuilder<AuthUser?>(
       valueListenable: Auth.instance.user,
       builder: (context, user, _) {
@@ -47,7 +43,7 @@ class TradePage extends StatelessWidget {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                     ticket,
                     const SizedBox(height: 56),
-                    TradeContext(key: ValueKey(ticker), ticker: ticker, on_sell: sell),
+                    TradeContext(key: ValueKey(ticker), ticker: ticker),
                   ]),
                 ),
               ),
@@ -64,7 +60,7 @@ class TradePage extends StatelessWidget {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                     ticket,
                     const SizedBox(height: 48),
-                    TradePosition(key: ValueKey(ticker), ticker: ticker, on_sell: sell),
+                    TradePosition(key: ValueKey(ticker), ticker: ticker),
                   ]),
                 ),
               ),
@@ -73,7 +69,7 @@ class TradePage extends StatelessWidget {
                 flex: 5,
                 child: Padding(
                   padding: const EdgeInsets.only(top: 48),
-                  child: TradeContext(key: ValueKey(ticker), ticker: ticker, on_sell: sell, show_position: false),
+                  child: TradeContext(key: ValueKey(ticker), ticker: ticker, show_position: false),
                 ),
               ),
             ]),

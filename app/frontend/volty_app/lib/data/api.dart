@@ -31,13 +31,13 @@ const _backend_messages = {
   'harga asli belum cukup': 'Not enough actual prices for this horizon. Pick an earlier date.',
   'kappa belum tersedia': 'No forecast correction yet for this date. Pick a later start date.',
   'start_date di luar rentang': 'The start date is out of range.',
-  'pasar sedang tutup': 'The market is closed. Orders can be placed 09:30–16:00 New York, Monday to Friday.',
+  'pasar sedang tutup': 'Market closed. Opens 09:30 New York.',
   'harga live belum tersedia': 'There is no fresh live price yet. Try again in a minute.',
   'jumlah saham tidak cukup': 'You do not hold enough shares for this order.',
   'saldo tidak cukup': 'Not enough virtual cash for this order.',
   'terlalu banyak order yang menunggu': 'Too many waiting orders (the limit is 20). Cancel one first.',
   'order tidak ditemukan': 'The order was not found or is already finished.',
-  'token google tidak valid': 'Google sign-in didn’t go through. Please try again.',
+  'token google tidak valid': 'Sign-in failed. Try again.',
   'email belum terverifikasi': 'Your Google email is not verified yet.',
   'login google belum tersedia': 'Google sign-in is not available right now. Please try again later.',
   'login ulang diperlukan': 'Sign out and sign in again, then delete your account within 10 minutes.',
@@ -115,7 +115,7 @@ class Api {
     try {
       response = await request().timeout(const Duration(seconds: 30));
     } catch (_) {
-      throw ApiError('Can’t reach the server. Check your connection and try again.');
+      throw ApiError('No connection. Try again.');
     }
     if (response.statusCode == 401 && token != null) Auth.instance.expired(token);
     if (response.statusCode == 204 || (response.bodyBytes.isEmpty && response.statusCode < 400)) return null;

@@ -405,7 +405,7 @@ void main() {
       expect(chart_state(tester).widget.forecast!.h, 5);
       await press(tester, find.text('1 month'));
       expect(chart_state(tester).widget.forecast!.h, 21);
-      expect(find.textContaining('less accurate'), findsOneWidget);
+      expect(find.textContaining('Less accurate'), findsOneWidget);
       expect(find.textContaining('Measured from'), findsOneWidget);
 
       await press(tester, find.text('Stop-loss'));

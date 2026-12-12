@@ -9,8 +9,8 @@ import '../data/api.dart';
 import '../data/format.dart';
 import '../theme.dart';
 import 'common.dart';
+import 'glass.dart';
 import 'skeleton.dart';
-import 'progressive_blur.dart';
 
 const _meta_class = 'font-sans text-meta font-normal leading-[18.85] text-muted';
 
@@ -261,13 +261,7 @@ class _DayNewsState extends State<_DayNews> {
       container: true,
       label: 'News of ${date_label(widget.day)}',
       // kaca yang sama dengan saran pencarian, supaya grafik di belakangnya tetap terasa
-      child: GlassBlur(
-        corners: BorderRadius.circular(radius),
-        child: Material(
-            color: surface.withValues(alpha: 0.62),
-            shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(radius), side: BorderSide(color: Colors.white.withValues(alpha: 0.12))),
-            clipBehavior: Clip.antiAlias,
+      child: GlassSurface(
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               WDiv(
                 className: 'flex flex-row items-center pl-[14px] pr-1 pt-1',
@@ -314,7 +308,6 @@ class _DayNewsState extends State<_DayNews> {
                 ),
               ),
             ]),
-          ),
       ),
     );
   }

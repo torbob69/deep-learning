@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:wind_kit/wind_kit.dart' hide tracking;
@@ -10,13 +9,16 @@ import '../data/format.dart';
 import '../data/live.dart';
 import '../data/paper.dart';
 import '../theme.dart';
+import '../widgets/allocation_donut.dart';
 import '../widgets/common.dart';
 import '../widgets/history.dart';
+import '../widgets/label_value.dart';
 import '../widgets/logo.dart';
 import '../widgets/market.dart';
-import '../widgets/order_ticket.dart';
+import '../widgets/pager.dart';
 import '../widgets/pulse.dart';
 import '../widgets/skeleton.dart';
+import '../widgets/waiting_orders.dart';
 
 /// Nilai akun latihan dengan harga live yang sedang berjalan; harga server dipakai kalau saham belum punya harga live.
 class Portfolio {
@@ -43,11 +45,33 @@ class Portfolio {
 }
 
 const wide_width = 900.0;
-const column_gap = 24.0;
+const column_gap = 56.0;
 // the hero lives in the left column, so figures and donut sit side by side from this width
-const hero_side_by_side = 520.0;
+const hero_side_by_side = 570.0;
+const hero_gap = 32.0;
+const hero_total_size = 40.0;
+const hero_label_size = 15.0;
+const hero_change_size = 17.0;
+const hero_figures_width = 264.0;
+const hero_max_width = 820.0;
+const allocation_max_width = 520.0;
+const allocation_max_donut = 220.0;
 
-TextStyle _figure_style(double size) => TextStyle(fontFeatures: tabular, letterSpacing: tracking(size));
+// the Portfolio panel reads larger than the type tokens; only this panel uses these sizes
+const panel_primary_size = 20.0;
+const panel_body_size = 16.0;
+const panel_meta_size = 14.0;
+
+// every list shows five rows per page and reserves their height, so short pages leave the space empty
+const position_row_height_wide = 60.0;
+const position_row_height_narrow = 76.0;
+const watchlist_row_height = 60.0;
+const positions_wide_width = 800.0;
+
+Widget _fixed_row(Widget line, double height) => WDiv(className: 'px-3', child: SizedBox(height: height, child: Center(child: line)));
+
+TextStyle _panel_style(double size, {FontWeight weight = FontWeight.w400, Color color = ink}) =>
+    display_style(size, weight: weight, color: color, height: 1.4);
 
 String signed_usd(num value) => '${value >= 0 ? '+' : '−'}${usd(value.abs())}';
 
@@ -65,7 +89,12 @@ class _HomePageState extends State<HomePage> {
   StreamSubscription<dynamic>? market_subscription;
   var refresh = 0;
   var market_refresh = 0;
-  var portfolio_tab = 0;
+  var show_watchlist = false;
+  var sub_tab = 'Positions';
+  var positions_page = 0;
+  var waiting_page = 0;
+  var history_page = 0;
+  var watchlist_page = 0;
 
   @override
   void dispose() {
@@ -124,7 +153,7 @@ class _HomePageState extends State<HomePage> {
 
   /// Tidak ada judul halaman: "Total portfolio" membuka layar, dan di HP tombol cari menempel di baris ini.
   Widget _label(TitleActions? actions) => WDiv(className: 'flex items-center gap-2 w-full', children: [
-        WDiv(className: 'flex-1', child: WText('Total portfolio', className: 'font-sans text-meta text-muted')),
+        WDiv(className: 'flex-1', child: Text('Total portfolio', style: _panel_style(hero_label_size, color: muted))),
         if (actions != null) actions.search,
       ]);
 
@@ -142,7 +171,6 @@ class _HomePageState extends State<HomePage> {
           hero,
           portfolio,
           const _MarketsCard(),
-          const _WatchlistCard(),
           sector,
           MarketTrend(refresh: market_refresh),
           SentimentTrend(refresh: market_refresh),
@@ -151,20 +179,25 @@ class _HomePageState extends State<HomePage> {
       }
       // Dua kolom yang berdiri sendiri: hero ada di kolom kiri, jadi tinggi kartu di kanan tidak menahan jarak
       // di atas Portfolio.
-      return WDiv(className: 'flex items-start gap-6', children: [
-        WDiv(className: 'flex-3 flex flex-col items-stretch gap-4', children: [
-          hero,
-          WDiv(className: 'h-2'),
-          portfolio,
-          const _MarketsCard(),
-          const _WatchlistCard(),
-        ]),
-        WDiv(className: 'flex-2 flex flex-col items-stretch gap-4', children: [
-          sector,
-          MarketTrend(refresh: market_refresh),
-          SentimentTrend(refresh: market_refresh),
-          _LatestNewsCard(refresh: market_refresh),
-        ]),
+      return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Expanded(
+          flex: 3,
+          child: WDiv(className: 'flex flex-col items-stretch gap-4', children: [
+            hero,
+            portfolio,
+            const _MarketsCard(),
+          ]),
+        ),
+        const SizedBox(width: column_gap),
+        Expanded(
+          flex: 2,
+          child: WDiv(className: 'flex flex-col items-stretch gap-4', children: [
+            sector,
+            MarketTrend(refresh: market_refresh),
+            SentimentTrend(refresh: market_refresh),
+            _LatestNewsCard(refresh: market_refresh),
+          ]),
+        ),
       ]);
     });
   }
@@ -177,7 +210,10 @@ class _HomePageState extends State<HomePage> {
         TextButton(onPressed: () => Navigator.pushNamed(context, '/sign-in'), child: const Text('Sign in')),
       ]),
       const _MarketsCard(),
-      const _WatchlistCard(),
+      Panel(
+        title: 'Watchlist',
+        child: _WatchlistTab(page: watchlist_page, on_page: (page) => setState(() => watchlist_page = page)),
+      ),
     ]);
     final side = WDiv(className: 'flex flex-col items-stretch gap-4', children: [
       _SectorCard(refresh: market_refresh),
@@ -189,9 +225,10 @@ class _HomePageState extends State<HomePage> {
       if (constraints.maxWidth < wide_width) {
         return WDiv(className: 'flex flex-col items-stretch gap-4', children: [markets, side]);
       }
-      return WDiv(className: 'flex items-start gap-6', children: [
-        WDiv(className: 'flex-3', child: markets),
-        WDiv(className: 'flex-2', child: side),
+      return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Expanded(flex: 3, child: markets),
+        const SizedBox(width: column_gap),
+        Expanded(flex: 2, child: side),
       ]);
     });
   }
@@ -199,89 +236,138 @@ class _HomePageState extends State<HomePage> {
   Widget _hero(BuildContext context, Portfolio portfolio, Widget label) {
     final text = Theme.of(context).textTheme;
     final up = portfolio.pnl >= 0;
-    final change = Text.rich(TextSpan(children: [
-      TextSpan(
-          text: '${up ? '↑' : '↓'} ${signed_usd(portfolio.pnl)} (${percent((portfolio.pnl / portfolio.initial).abs(), 2)})',
-          style: display_style(size_body, color: up ? gain_text : loss_text)),
-      TextSpan(text: '  since the start', style: text.bodySmall),
-    ]));
+    final change = Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 8, children: [
+      Text(
+        '${up ? '↑' : '↓'} ${signed_usd(portfolio.pnl)} (${percent((portfolio.pnl / portfolio.initial).abs(), 2)})',
+        style: display_style(hero_change_size, weight: FontWeight.w500, color: up ? gain_text : loss_text),
+      ),
+      Text('since the start', style: text.bodySmall!.copyWith(fontSize: panel_meta_size)),
+    ]);
     final note = LivePrices.note();
     final status = [
-      'Invested ${usd(portfolio.invested)}',
-      portfolio.market_open ? 'Market open' : 'Market closed',
-      if (note.isNotEmpty) note,
-    ].join(' · ');
+      ('Invested', usd(portfolio.invested)),
+      ('Market status', portfolio.market_open ? 'Open' : 'Closed'),
+      if (note.isNotEmpty) ('Prices', note),
+    ];
     final figures = WDiv(className: 'flex flex-col items-start gap-1', children: [
       label,
-      WText(usd(portfolio.equity), className: 'font-sans text-hero font-normal text-ink', textStyle: _figure_style(size_hero)),
+      FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: Text(usd(portfolio.equity), style: display_style(hero_total_size, weight: FontWeight.w400, height: 1.15)),
+      ),
       change,
-      WText('Active balance ${usd(portfolio.cash)}', className: 'font-sans text-meta text-muted'),
-      WDiv(className: 'h-2'),
-      if (portfolio.positions.isNotEmpty) ...[
-        OutlinedButton(onPressed: () => show_order_ticket(context, side: 'sell', on_done: reload), child: const Text('Sell')),
-        WDiv(className: 'h-2'),
-      ],
-      WText(status, className: 'font-sans text-meta text-muted'),
+      Text('Active balance ${usd(portfolio.cash)}', style: _panel_style(hero_label_size, color: muted)),
+      WDiv(className: 'h-3'),
+      SizedBox(width: hero_figures_width, child: LabelValue(status, size: panel_meta_size)),
     ]);
     if (portfolio.positions.isEmpty) return figures;
-    final allocation = _Allocation(allocation_slices(portfolio));
+    final allocation = Allocation(allocation_slices(portfolio), max_donut: allocation_max_donut);
     return LayoutBuilder(builder: (context, constraints) {
       if (constraints.maxWidth < hero_side_by_side) {
         return WDiv(className: 'flex flex-col items-stretch gap-6', children: [figures, allocation]);
       }
-      return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Flexible(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 260), child: figures)),
-        const SizedBox(width: 40),
-        Flexible(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 290), child: allocation)),
-      ]);
+      return Align(
+        alignment: Alignment.topLeft,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: hero_max_width),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+            SizedBox(width: hero_figures_width, child: figures),
+            const SizedBox(width: hero_gap),
+            Expanded(
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: allocation_max_width), child: allocation),
+              ),
+            ),
+          ]),
+        ),
+      );
     });
   }
 
-  /// Posisi, dan di bawahnya (sebagai tab) order menunggu dan transaksi terakhir bila ada.
+  /// Dua tab utama, Portfolio dan Watchlist. Portfolio berisi sub-tab Positions, order menunggu, dan History bila ada.
   Widget _portfolio(BuildContext context, Portfolio portfolio, List<dynamic> open, List<dynamic> trades, List<dynamic> orders) {
-    final history = history_groups(trades, orders, limit: 1).isNotEmpty;
-    final tabs = ['Positions', if (open.isNotEmpty) 'Waiting orders (${open.length})', if (history) 'History'];
-    final current = portfolio_tab < tabs.length ? portfolio_tab : 0;
-    final body = switch (tabs[current].split(' (').first) {
-      'Waiting orders' => _waiting(context, open),
-      'History' => TradeHistory(trades: trades, orders: orders),
+    final history = history_entries(trades, orders).isNotEmpty;
+    final names = ['Positions', if (open.isNotEmpty || sub_tab == 'Waiting orders') 'Waiting orders', if (history) 'History'];
+    final current = names.contains(sub_tab) ? sub_tab : 'Positions';
+    final body = switch (current) {
+      'Waiting orders' => _waiting(portfolio, open),
+      'History' => _history(trades, orders),
       _ => _positions(context, portfolio),
     };
     return Panel(
-      title: 'Portfolio',
       child: WDiv(className: 'flex flex-col items-stretch', children: [
-        // the tab label, not its hover area, lines up with the panel title and the rows below
-        if (tabs.length > 1)
-          Transform.translate(
-            offset: const Offset(-10, 0),
-            child: WDiv(className: 'wrap', children: [
-              for (final (index, name) in tabs.indexed)
-                TextTab(name, selected: current == index, on_tap: () => setState(() => portfolio_tab = index)),
+        _tab_row([
+          TextTab('Portfolio', size: panel_primary_size, selected: !show_watchlist, on_tap: () => setState(() => show_watchlist = false)),
+          TextTab('Watchlist', size: panel_primary_size, selected: show_watchlist, on_tap: () => setState(() => show_watchlist = true)),
+        ]),
+        if (show_watchlist)
+          _WatchlistTab(page: watchlist_page, on_page: (page) => setState(() => watchlist_page = page))
+        else ...[
+          if (names.length > 1)
+            _tab_row([
+              for (final name in names)
+                TextTab(
+                  name == 'Waiting orders' && open.isNotEmpty ? 'Waiting orders (${open.length})' : name,
+                  size: panel_body_size,
+                  selected: current == name,
+                  on_tap: () => setState(() => sub_tab = name),
+                ),
             ]),
-          ),
-        body,
+          body,
+        ],
       ]),
+    );
+  }
+
+  // the tab label, not its hover area, lines up with the rows below
+  Widget _tab_row(List<Widget> tabs) => Transform.translate(offset: const Offset(-10, 0), child: WDiv(className: 'wrap', children: tabs));
+
+  Widget _history(List<dynamic> trades, List<dynamic> orders) {
+    history_page = clamp_page(history_entries(trades, orders).length, history_page);
+    return TradeHistory(
+      trades: trades,
+      orders: orders,
+      page: history_page,
+      on_page: (page) => setState(() => history_page = page),
+      body_size: panel_body_size,
+      meta_size: panel_meta_size,
     );
   }
 
   Widget _positions(BuildContext context, Portfolio portfolio) {
     final positions = portfolio.positions;
     if (positions.isEmpty) {
-      return WDiv(className: 'pt-2 flex flex-col items-start gap-3', children: [
-        WText(
-            'You have not bought anything yet. Your ${usd(portfolio.cash, 0)} of virtual money is all cash. '
-            'Buy a stock at the latest live price and follow it here.',
-            className: 'font-sans text-body text-ink'),
-        FilledButton(onPressed: () => Navigator.pushNamed(context, '/stocks'), child: const Text('Browse stocks')),
-      ]);
+      return ReservedRows(
+        height: page_size_default * position_row_height_wide,
+        child: WDiv(className: 'pt-2 flex flex-col items-start gap-3', children: [
+          Text('Nothing bought yet. Your ${usd(portfolio.cash, 0)} is all cash.', style: _panel_style(panel_body_size)),
+          FilledButton(onPressed: () => Navigator.pushNamed(context, '/stocks'), child: const Text('Browse stocks')),
+        ]),
+      );
     }
+    positions_page = clamp_page(positions.length, positions_page);
     return WDiv(
       className: 'pt-2',
       child: LayoutBuilder(builder: (context, constraints) {
-        final wide = constraints.maxWidth >= 760;
+        final wide = constraints.maxWidth >= positions_wide_width;
+        final row_height = wide ? position_row_height_wide : position_row_height_narrow;
         return WDiv(className: 'flex flex-col items-stretch', children: [
           if (wide) _table_header(context),
-          for (final position in positions) _position_row(context, position, portfolio.prices[position['ticker']]!, wide),
+          ReservedRows(
+            height: page_size_default * row_height,
+            child: WDiv(className: 'flex flex-col items-stretch', children: [
+              for (final position in page_items(positions, positions_page))
+                _position_row(context, position, portfolio.prices[position['ticker']]!, wide),
+            ]),
+          ),
+          Pager(
+            total: positions.length,
+            page: positions_page,
+            label_size: panel_meta_size,
+            on_page: (page) => setState(() => positions_page = page),
+          ),
           Align(
             alignment: Alignment.centerLeft,
             child: Transform.translate(
@@ -299,19 +385,18 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  Widget _table_line(Widget stock, List<Widget> cells, Widget action) => WDiv(className: 'flex items-center gap-3', children: [
+  Widget _table_line(Widget stock, List<Widget> cells) => WDiv(className: 'flex items-center gap-3', children: [
         WDiv(className: 'flex-1', child: stock),
-        for (final cell in cells) WDiv(className: 'w-[92px] flex flex-col items-end', child: cell),
-        WDiv(className: 'w-14', child: action),
+        for (final cell in cells) WDiv(className: 'w-[112px] flex flex-col items-end', child: cell),
       ]);
 
   Widget _table_header(BuildContext context) {
+    final heading = _panel_style(panel_meta_size, weight: FontWeight.w500, color: muted);
     return WDiv(
       className: 'pb-2',
-      child: _table_line(WText('Stock', className: 'font-sans text-meta font-medium text-muted'), [
-        for (final name in ['Shares', 'Avg cost', 'Last', 'Value', 'Profit / loss'])
-          WText(name, className: 'font-sans text-meta font-medium text-muted text-right'),
-      ], const SizedBox.shrink()),
+      child: _table_line(Text('Stock', style: heading), [
+        for (final name in ['Shares', 'Avg cost', 'Last', 'Value', 'Profit / loss']) Text(name, style: heading, textAlign: TextAlign.right),
+      ]),
     );
   }
 
@@ -322,16 +407,19 @@ class _HomePageState extends State<HomePage> {
     final pnl = (price - cost) * qty;
     final up = pnl >= 0;
     final pnl_percent = cost == 0 ? 0.0 : (price / cost - 1).abs();
-    final sell = TextButton(
-        onPressed: () => show_order_ticket(context, ticker: ticker, side: 'sell', on_done: reload), child: const Text('Sell'));
-    final name = WText(Api.directory[ticker]?['name'] as String? ?? '', className: 'font-sans text-meta text-muted truncate');
-    final logo = StockLogo(ticker, size: 30);
-    Widget figure(String value) => WText(value, className: 'font-sans text-body font-medium text-ink', textStyle: _figure_style(size_body));
-    Widget change(String value) => WText(value, className: up ? 'font-sans text-meta text-gain-text' : 'font-sans text-meta text-loss-text');
+    final name = Text(
+      Api.directory[ticker]?['name'] as String? ?? '',
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: _panel_style(panel_meta_size, color: muted),
+    );
+    final logo = StockLogo(ticker, size: 32);
+    Widget figure(String value) => Text(value, style: _panel_style(panel_body_size, weight: FontWeight.w500));
+    Widget change(String value) => Text(value, style: _panel_style(panel_meta_size, color: up ? gain_text : loss_text));
     Widget head(Widget second) => WDiv(className: 'flex items-center gap-[10px]', children: [
           logo,
           WDiv(className: 'flex-1 flex flex-col items-start', children: [
-            WText(ticker, className: 'font-sans text-body font-medium text-ink'),
+            Text(ticker, style: _panel_style(panel_body_size, weight: FontWeight.w500)),
             second,
           ]),
         ]);
@@ -347,12 +435,13 @@ class _HomePageState extends State<HomePage> {
           change('${up ? '↑' : '↓'} ${signed_usd(pnl)}'),
           change(percent(pnl_percent, 2)),
         ]),
-      ], sell);
+      ]);
     } else {
+      final detail = Text('$qty shares at ${usd(cost)} avg', maxLines: 2, overflow: TextOverflow.ellipsis, style: _panel_style(panel_meta_size, color: muted));
       line = WDiv(className: 'flex items-center gap-2', children: [
-        WDiv(className: 'flex-1', child: head(WText('$qty shares · avg ${usd(cost)}', className: 'font-sans text-meta text-muted line-clamp-2'))),
+        WDiv(className: 'flex-1', child: head(detail)),
         ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 104),
+          constraints: const BoxConstraints(maxWidth: 128),
           child: FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerRight,
@@ -363,36 +452,35 @@ class _HomePageState extends State<HomePage> {
             ]),
           ),
         ),
-        sell,
       ]);
     }
-    return bleed(Tappable(
-      on_tap: () => Navigator.pushNamed(context, '/stocks/$ticker'),
-      hover: primary_soft,
-      child: WDiv(className: 'py-[6px] px-1', child: line),
-    ));
-  }
-
-  Widget _waiting(BuildContext context, List<dynamic> open) {
-    return WDiv(
-      className: 'pt-2',
-      child: WDiv(className: 'flex flex-col items-stretch', children: [
-        for (final order in open)
-          WDiv(className: 'flex items-center gap-2', children: [
-            WDiv(className: 'flex-1', child: WText(order_summary(order), className: 'font-sans text-body text-ink')),
-            TextButton(
-                onPressed: () async {
-                  try {
-                    await Paper.cancel(order['id'] as String);
-                  } catch (_) {}
-                  reload();
-                },
-                child: const Text('Cancel')),
-          ]),
-      ]),
+    return bleed(
+      Tappable(
+        on_tap: () => Navigator.pushNamed(context, '/stocks/$ticker'),
+        hover: primary_soft,
+        child: _fixed_row(line, wide ? position_row_height_wide : position_row_height_narrow),
+      ),
+      12,
     );
   }
 
+  Widget _waiting(Portfolio portfolio, List<dynamic> open) {
+    waiting_page = clamp_page(open.length, waiting_page);
+    return WDiv(
+      className: 'pt-2',
+      child: WaitingOrders(
+        orders: open,
+        page: waiting_page,
+        on_page: (page) => setState(() => waiting_page = page),
+        price_of: (ticker) => LivePrices.quotes.value[ticker]?.price ?? portfolio.prices[ticker],
+        market_open: portfolio.market_open,
+        on_cancel: Paper.cancel,
+        on_changed: reload,
+        body_size: panel_body_size,
+        meta_size: panel_meta_size,
+      ),
+    );
+  }
 }
 
 Widget _see_all(BuildContext context, String route) => WDiv(
@@ -431,8 +519,12 @@ class _MarketsCard extends StatelessWidget {
   }
 }
 
-class _WatchlistCard extends StatelessWidget {
-  const _WatchlistCard();
+/// Isi tab Watchlist di Home: harga live saham berbintang, lima per halaman, dan tautan ke halaman Watchlist.
+class _WatchlistTab extends StatelessWidget {
+  const _WatchlistTab({required this.page, required this.on_page});
+
+  final int page;
+  final ValueChanged<int> on_page;
 
   @override
   Widget build(BuildContext context) {
@@ -443,17 +535,73 @@ class _WatchlistCard extends StatelessWidget {
         builder: (context) => ValueListenableBuilder<List<String>>(
           valueListenable: Api.watchlist,
           builder: (context, watched, _) {
-            final starred = [for (final quote in quotes) if (watched.contains(quote.ticker)) quote].take(6);
-            return Panel(
-              title: 'Watchlist',
-              child: WDiv(className: 'flex flex-col items-stretch', children: [
-                if (starred.isEmpty) WText('Star a stock to keep it here.', className: 'font-sans text-body text-ink') else ...starred.map(_stock_row),
-                _see_all(context, '/watchlist'),
-              ]),
-            );
+            final starred = [for (final quote in quotes) if (watched.contains(quote.ticker)) quote];
+            final current = clamp_page(starred.length, page);
+            return WDiv(className: 'pt-2 flex flex-col items-stretch', children: [
+              ReservedRows(
+                height: page_size_default * watchlist_row_height,
+                child: starred.isEmpty
+                    ? _empty(context)
+                    : WDiv(className: 'flex flex-col items-stretch', children: [
+                        for (final quote in page_items(starred, current)) _row(context, quote),
+                      ]),
+              ),
+              if (starred.isNotEmpty) Pager(total: starred.length, page: current, label_size: panel_meta_size, on_page: on_page),
+              _see_all(context, '/watchlist'),
+            ]);
           },
         ),
       ),
+    );
+  }
+
+  Widget _empty(BuildContext context) {
+    return WDiv(className: 'flex flex-col items-start gap-3 pb-1', children: [
+      WDiv(className: 'flex flex-col items-start gap-1', children: [
+        Text('Your watchlist is empty', style: _panel_style(size_heading, weight: FontWeight.w500)),
+        Text('Tap the star next to any stock to follow it here.', style: _panel_style(panel_body_size, color: muted)),
+      ]),
+      FilledButton(onPressed: () => Navigator.pushNamed(context, '/stocks'), child: const Text('Browse all stocks')),
+    ]);
+  }
+
+  Widget _row(BuildContext context, Quote quote) {
+    final ticker = quote.ticker;
+    final up = quote.change >= 0;
+    final name = Api.directory[ticker]?['name'] as String? ?? '';
+    final line = WDiv(className: 'flex items-center gap-[10px]', children: [
+      StockLogo(ticker, size: 32),
+      WDiv(className: 'flex-1 flex flex-col items-start', children: [
+        Text(ticker, style: _panel_style(panel_body_size, weight: FontWeight.w500)),
+        Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: _panel_style(panel_meta_size, color: muted)),
+      ]),
+      ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 128),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerRight,
+          child: WDiv(className: 'flex flex-col items-end', children: [
+            Text(usd(quote.close), style: _panel_style(panel_body_size, weight: FontWeight.w500)),
+            Text(
+              '${up ? '↑' : '↓'} ${percent(quote.change.abs(), 2)}',
+              style: _panel_style(panel_meta_size, color: up ? gain_text : loss_text),
+            ),
+          ]),
+        ),
+      ),
+    ]);
+    return bleed(
+      Row(children: [
+        Expanded(
+          child: Tappable(
+            on_tap: () => Navigator.pushNamed(context, '/stocks/$ticker'),
+            hover: primary_soft,
+            child: _fixed_row(line, watchlist_row_height),
+          ),
+        ),
+        WatchStar(ticker, size: 20),
+      ]),
+      12,
     );
   }
 }
@@ -518,92 +666,23 @@ class _LatestNewsCard extends StatelessWidget {
   }
 }
 
-/// (nama, nilai, warna): kas dan lima posisi terbesar; sisanya digabung. Tanpa hijau/merah, itu untuk naik/turun.
-List<(String, double, Color)> allocation_slices(Portfolio portfolio) {
-  final palette = [primary_strong, ink, compare_colors[2], compare_colors[3], primary];
+/// (nama, nilai): kas dan lima posisi terbesar; sisanya digabung.
+List<(String, double)> allocation_slices(Portfolio portfolio) {
+  const largest_count = 5;
   final rows = [
     for (final position in portfolio.positions)
       (position['ticker'] as String, portfolio.prices[position['ticker']]! * (position['qty'] as num))
   ]..sort((a, b) => b.$2.compareTo(a.$2));
-  final slices = <(String, double, Color)>[];
+  final slices = <(String, double)>[];
   var other = 0.0;
   for (final (index, row) in rows.indexed) {
-    if (index < palette.length) {
-      slices.add((row.$1, row.$2, palette[index]));
+    if (index < largest_count) {
+      slices.add((row.$1, row.$2));
     } else {
       other += row.$2;
     }
   }
-  if (other > 0) slices.add(('Other', other, border));
-  slices.add(('Cash', portfolio.cash, muted));
+  if (other > 0) slices.add(('Other', other));
+  slices.add(('Cash', portfolio.cash));
   return slices;
-}
-
-/// Donat alokasi portofolio dengan legenda; persen di legenda membawa angkanya, warna bukan satu-satunya penanda.
-class _Allocation extends StatelessWidget {
-  const _Allocation(this.slices);
-
-  final List<(String, double, Color)> slices;
-
-  @override
-  Widget build(BuildContext context) {
-    final total = slices.fold(0.0, (sum, slice) => sum + slice.$2);
-    return WDiv(className: 'flex flex-col items-start gap-3', children: [
-      Semantics(header: true, child: WText('Allocation', className: 'font-sans text-heading font-medium text-ink')),
-      LayoutBuilder(builder: (context, constraints) {
-        final donut = ExcludeSemantics(child: CustomPaint(size: const Size.square(120), painter: _DonutPainter(slices)));
-        final legend = WDiv(className: 'flex flex-col gap-[6px]', children: [
-          for (final (name, value, color) in slices)
-            WDiv(className: 'flex items-center gap-2', children: [
-              WDiv(className: 'size-[10px] rounded-full', backgroundColor: color),
-              WDiv(className: 'flex-1', child: WText(name, className: 'font-sans text-body text-ink truncate')),
-              WText(percent(total == 0 ? 0 : value / total, 1),
-                  className: 'font-sans text-meta font-medium text-ink', textStyle: _figure_style(size_meta)),
-            ]),
-        ]);
-        // in a narrow slot the legend does not fit beside the donut, so it goes below it
-        if (constraints.maxWidth < 280) {
-          return WDiv(className: 'flex flex-col items-stretch gap-3', children: [
-            WDiv(className: 'flex flex-col items-start', child: donut),
-            legend,
-          ]);
-        }
-        return WDiv(className: 'flex items-center gap-5', children: [donut, WDiv(className: 'flex-1', child: legend)]);
-      }),
-    ]);
-  }
-}
-
-class _DonutPainter extends CustomPainter {
-  _DonutPainter(this.slices);
-
-  final List<(String, double, Color)> slices;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    const stroke = 16.0;
-    final total = slices.fold(0.0, (sum, slice) => sum + slice.$2);
-    if (total <= 0) return;
-    final rect = Offset.zero & size;
-    final arc_area = rect.deflate(stroke / 2);
-    var start = -pi / 2;
-    for (final (_, value, color) in slices) {
-      final sweep = 2 * pi * value / total;
-      // celah kecil antar irisan; irisan tunggal tetap satu cincin penuh
-      final gap = slices.length > 1 ? min(0.04, sweep / 2) : 0.0;
-      canvas.drawArc(
-          arc_area,
-          start + gap / 2,
-          max(sweep - gap, 0.001),
-          false,
-          Paint()
-            ..color = color
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = stroke);
-      start += sweep;
-    }
-  }
-
-  @override
-  bool shouldRepaint(_DonutPainter old) => old.slices != slices;
 }

@@ -77,7 +77,8 @@ void main() {
 
   test('dikelompokkan per hari New York, terbaru dulu, order terisi dan menunggu tidak ikut', () {
     final groups = history_groups(trades, orders);
-    expect([for (final group in groups) group.$1], ['2026-12-10', '2026-12-09', '2026-12-01', '2026-11-20']);
+    expect([for (final group in groups) group.$1], ['2026-12-10', '2026-12-09']);
+    expect([for (final group in history_groups(trades, orders, page: 1)) group.$1], ['2026-12-01', '2026-11-20']);
     expect([for (final entry in groups.first.$2) entry.is_trade], [false, true, true]);
     expect(groups[1].$2.length, 2);
     // 01:00 UTC is still the previous evening in New York
@@ -92,21 +93,28 @@ void main() {
   });
 
   test('ringkasan dan laba terealisasi hanya untuk bulan ini', () {
-    expect(history_summary(trades, now), '4 trades this month · 2 buys, 2 sells');
+    expect(history_summary(trades, now), '4 trades this month: 2 buys, 2 sells');
     expect(history_realized(trades, now), closeTo(43.3, 1e-9));
     expect(history_summary([trades.last], now), isNull);
     expect(history_realized([trades.last], now), isNull);
   });
 
   test('jam ditampilkan di New York dan WIB', () {
-    expect(history_clock(DateTime.utc(2026, 12, 10, 14, 40)), '09:40\u00a0NY\u00a0·\u00a021:40\u00a0WIB');
+    expect(history_clock(DateTime.utc(2026, 12, 10, 14, 40)), '09:40\u00a0NY,\u00a021:40\u00a0WIB');
   });
 
   testWidgets('baris jual memakai panah, tanda, dan warna untung/rugi; beli tanpa laba', (tester) async {
-    await show(tester, TradeHistory(trades: trades, orders: orders, now: now));
+    var page = 0;
+    await show(
+      tester,
+      StatefulBuilder(
+        builder: (context, set_state) =>
+            TradeHistory(trades: trades, orders: orders, now: now, page: page, on_page: (value) => set_state(() => page = value)),
+      ),
+    );
     expect(find.text('Today'), findsOneWidget);
     expect(find.text('Yesterday'), findsOneWidget);
-    expect(find.text('Tue, 1 Dec'), findsOneWidget);
+    expect(find.text('Tue, 1 Dec'), findsNothing);
     expect(find.text('↓ −\$41.00'), findsOneWidget);
     expect(color_of(tester, '↓ −\$41.00'), loss_text);
     expect(find.text('↑ +\$84.30'), findsOneWidget);
@@ -117,6 +125,11 @@ void main() {
     expect(find.textContaining('Waiting'), findsNothing);
     expect(find.textContaining('4 trades this month', findRichText: true), findsOneWidget);
     expect(find.textContaining('↑ +\$43.30', findRichText: true), findsOneWidget);
+    await tester.tap(find.byWidgetPredicate((widget) => widget is Tooltip && widget.message == 'Next page'));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Tue, 1 Dec'), findsOneWidget);
+    expect(find.text('Today'), findsNothing);
+    expect(find.textContaining('4 trades this month', findRichText: true), findsOneWidget);
   });
 
   testWidgets('kosong: satu kalimat yang menjelaskan', (tester) async {

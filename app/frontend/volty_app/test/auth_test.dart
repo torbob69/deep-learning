@@ -81,7 +81,7 @@ void main() {
       serve({'POST /auth/google': (401, {'detail': 'token google tidak valid'})});
       await expectLater(
         Auth.instance.sign_in_with_id_token('bad', 'android'),
-        throwsA(isA<ApiError>().having((error) => error.message, 'message', contains('Google sign-in'))),
+        throwsA(isA<ApiError>().having((error) => error.message, 'message', contains('Sign-in failed'))),
       );
       expect(Auth.instance.token, 'old-token');
     });
@@ -192,7 +192,7 @@ void main() {
       expect(find.text('About volty'), findsOneWidget);
       expect(find.text('Sign out'), findsOneWidget);
 
-      await trade.tap(tester, find.text('Delete account...'));
+      await trade.tap(tester, find.text('Delete account'));
       final delete = find.widgetWithText(FilledButton, 'Delete');
       expect(tester.widget<FilledButton>(delete).onPressed, isNull);
       await tester.enterText(find.byType(TextField).last, 'DELETE');

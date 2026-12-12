@@ -93,11 +93,11 @@ class TradeButtons extends StatelessWidget {
         final held = controller.held;
         return WDiv(className: 'flex flex-col gap-[6px]', children: [
           WDiv(className: 'flex flex-row items-center gap-3', children: [
-            Expanded(child: FilledButton(onPressed: on_buy, child: const Text('Buy'))),
+            Expanded(child: FilledButton(style: buy_button_style(height: button_height), onPressed: on_buy, child: const Text('Buy'))),
             Expanded(
               child: Tooltip(
                 message: held == 0 ? 'You hold no shares of $ticker' : 'Sell your shares',
-                child: OutlinedButton(onPressed: held == 0 ? null : on_sell, child: const Text('Sell')),
+                child: FilledButton(style: sell_button_style(height: button_height), onPressed: held == 0 ? null : on_sell, child: const Text('Sell')),
               ),
             ),
           ]),
@@ -111,12 +111,12 @@ class TradeButtons extends StatelessWidget {
 
 /// "Your position": jumlah, harga rata-rata, nilai live, dan untung rugi. Hanya tampil kalau ada saham.
 class PositionCard extends StatelessWidget {
-  const PositionCard({super.key, required this.controller, required this.ticker, required this.on_sell, required this.on_sell_all});
+  const PositionCard({super.key, required this.controller, required this.ticker, this.on_sell, this.on_sell_all});
 
   final TradingController controller;
   final String ticker;
-  final VoidCallback on_sell;
-  final VoidCallback on_sell_all;
+  final VoidCallback? on_sell;
+  final VoidCallback? on_sell_all;
 
   @override
   Widget build(BuildContext context) {
@@ -149,10 +149,11 @@ class PositionCard extends StatelessWidget {
                   Text('${up ? '↑' : '↓'} ${up ? '+' : '−'}${usd(pnl.abs())} (${percent(pnl_percent, 2)})',
                       style: display_style(size_heading, color: tone))),
             ]),
-            WDiv(className: 'wrap gap-x-3 gap-y-2', children: [
-              OutlinedButton(onPressed: on_sell, child: const Text('Sell')),
-              OutlinedButton(onPressed: on_sell_all, child: const Text('Sell all')),
-            ]),
+            if (on_sell != null && on_sell_all != null)
+              WDiv(className: 'wrap gap-x-3 gap-y-2', children: [
+                FilledButton(style: sell_button_style(height: button_height), onPressed: on_sell, child: const Text('Sell')),
+                FilledButton(style: sell_button_style(height: button_height), onPressed: on_sell_all, child: const Text('Sell all')),
+              ]),
           ]);
         });
       },

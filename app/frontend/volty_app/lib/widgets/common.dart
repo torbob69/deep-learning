@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:wind_kit/wind_kit.dart';
+import 'package:wind_kit/wind_kit.dart' hide tracking;
 
 import '../data/api.dart';
 import '../data/format.dart';
@@ -9,6 +9,7 @@ import 'glass.dart';
 import 'logo.dart';
 import 'motion.dart';
 import 'skeleton.dart';
+import 'volty_error.dart';
 
 /// Tombol yang di HP menempel pada judul halaman (HP tidak punya bar atas).
 class TitleActions extends InheritedWidget {
@@ -81,25 +82,31 @@ class Panel extends StatelessWidget {
 
 /// Pilihan berupa teks saja; yang aktif berwarna ungu dan lebih tebal.
 class TextTab extends StatelessWidget {
-  const TextTab(this.label, {super.key, required this.selected, required this.on_tap});
+  const TextTab(this.label, {super.key, required this.selected, required this.on_tap, this.size, this.min_height = 0});
 
   final String label;
   final bool selected;
   final VoidCallback on_tap;
+  final double? size;
+  final double min_height;
 
   @override
   Widget build(BuildContext context) {
+    final base = Theme.of(context).textTheme.labelLarge!;
+    final sized = size == null ? base : base.copyWith(fontSize: size, letterSpacing: tracking(size!));
+    final padded = WDiv(
+      className: 'px-2.5 py-3',
+      child: AnimatedDefaultTextStyle(
+          duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 150),
+          style: sized.copyWith(color: selected ? primary_strong : muted, fontWeight: selected ? FontWeight.w500 : FontWeight.w400),
+          child: Text(label)),
+    );
     return Tappable(
       on_tap: on_tap,
       selected: selected,
-      child: WDiv(
-        className: 'px-2.5 py-3',
-        child: AnimatedDefaultTextStyle(
-            duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 150),
-            style: Theme.of(context).textTheme.labelLarge!.copyWith(
-                color: selected ? primary_strong : muted, fontWeight: selected ? FontWeight.w500 : FontWeight.w400),
-            child: Text(label)),
-      ),
+      child: min_height > 0
+          ? ConstrainedBox(constraints: BoxConstraints(minHeight: min_height), child: Center(widthFactor: 1, child: padded))
+          : padded,
     );
   }
 }
@@ -167,7 +174,7 @@ class SentimentText extends StatelessWidget {
         style: Theme.of(context).textTheme.labelLarge!.copyWith(
             fontFeatures: tabular, fontWeight: FontWeight.w500, color: label == 'no_news' ? muted : sentiment_color(label)));
     if (!shows_score) return text;
-    return Tooltip(message: '$name · model score from −1 to +1', child: text);
+    return Tooltip(message: '$name, model score from −1 to +1', child: text);
   }
 }
 
@@ -206,24 +213,31 @@ class Metric extends StatelessWidget {
 }
 
 class ErrorBox extends StatelessWidget {
-  const ErrorBox(this.error, {super.key, this.on_retry});
+  const ErrorBox(this.error, {super.key, this.on_retry, this.compact});
 
   final Object error;
   final VoidCallback? on_retry;
+  final bool? compact;
+
+  bool get is_network_error => error is ApiError && (error as ApiError).status == null && error.toString().startsWith('No connection');
+
+  String get readable_message {
+    final text = error.toString().replaceFirst(RegExp(r'^\w*(Exception|Error):\s*'), '');
+    return text.isEmpty ? 'Please try again in a moment.' : text;
+  }
 
   @override
   Widget build(BuildContext context) {
+    final is_compact = compact ?? on_retry == null;
+    final network = is_network_error;
+    final message = network && !is_compact ? 'A bird got tangled in the cable.' : readable_message;
     return Semantics(
       liveRegion: true,
-      child: WDiv(
-        className: 'py-2 flex flex-col items-start axis-max',
-        children: [
-          WDiv(className: 'flex flex-row items-center gap-2', children: [
-            const Icon(Icons.error_outline, color: muted, size: 20),
-            Flexible(child: Text(error.toString())),
-          ]),
-          if (on_retry != null) TextButton(onPressed: on_retry, child: const Text('Try again')),
-        ],
+      child: VoltyError(
+        title: network ? 'Connection lost' : 'Something went wrong',
+        message: message,
+        on_retry: on_retry,
+        compact: is_compact,
       ),
     );
   }
@@ -282,7 +296,7 @@ Future<void> open_article(BuildContext context, String? url) async {
   if (uri == null || !(uri.isScheme('http') || uri.isScheme('https'))) return;
   final messenger = ScaffoldMessenger.of(context);
   if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
-    messenger.showSnackBar(const SnackBar(content: Text('Couldn’t open the link.')));
+    show_toast(messenger, 'Couldn’t open the link.');
   }
 }
 
@@ -322,25 +336,28 @@ class _NewsTile extends StatelessWidget {
 
   Future<void> report(BuildContext context) async {
     final messenger = ScaffoldMessenger.of(context);
-    final label = await showDialog<String>(
-      context: context,
-      builder: (context) => SimpleDialog(
-          title: Text('Labelled ${sentiment_labels[item['label']] ?? item['label']}. What should it be?'),
-          children: [
-        for (final option in ['positive', 'neutral', 'negative'])
-          if (option != item['label'])
-            SimpleDialogOption(
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-                onPressed: () => Navigator.pop(context, option),
-                child: Text(sentiment_labels[option]!)),
-      ]),
+    final label = await show_glass_dialog<String>(
+      context,
+      max_width: 400,
+      builder: (context) => GlassDialogBody(
+        title: 'Labelled ${sentiment_labels[item['label']] ?? item['label']}. What should it be?',
+        content: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          for (final option in ['positive', 'neutral', 'negative'])
+            if (option != item['label'])
+              InkWell(
+                  onTap: () => Navigator.pop(context, option),
+                  child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      child: Text(sentiment_labels[option]!, style: Theme.of(context).textTheme.bodyLarge))),
+        ]),
+      ),
     );
     if (label == null) return;
     try {
       await Api.post('/feedback/label', {'headline_id': item['id'], 'user_label': label, 'client_id': Api.client_id});
-      messenger.showSnackBar(const SnackBar(content: Text('Thanks, your feedback was saved.')));
+      show_toast(messenger, 'Thanks, your feedback was saved.');
     } catch (error) {
-      messenger.showSnackBar(SnackBar(content: Text(error.toString())));
+      show_toast(messenger, error.toString());
     }
   }
 
@@ -373,7 +390,7 @@ class _NewsTile extends StatelessWidget {
                 Text(time_wib(item['published_at'] as String?).replaceAll(' WIB', ''), style: text.bodySmall),
                 // tanda +/− pada skor membawa arah tanpa bergantung warna
                 Tooltip(
-                  message: '$label_name · model score from −1 to +1',
+                  message: '$label_name, model score from −1 to +1',
                   child: Text(score(item['score'] as num? ?? 0),
                       semanticsLabel: '$label_name, score ${score(item['score'] as num? ?? 0)}',
                       style: text.labelMedium!.copyWith(fontFeatures: tabular, fontWeight: FontWeight.w500, color: tone)),
@@ -393,7 +410,7 @@ class _NewsTile extends StatelessWidget {
           Semantics(
             link: true,
             child: Tooltip(
-              message: '${item['source']} · opens the article',
+              message: '${item['source']}, opens the article',
               child: Tappable(
                 on_tap: () => open_article(context, item['url'] as String?),
                 child: Text(item['title'] as String,

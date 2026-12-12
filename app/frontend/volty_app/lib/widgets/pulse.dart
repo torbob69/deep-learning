@@ -123,7 +123,7 @@ class SentimentTrend extends StatelessWidget {
               Text(score(last), style: display_style(size_hero)),
               Flexible(child: SentimentText(label)),
             ]),
-            '${articles(count)} · −1 to +1'),
+            '${articles(count)}, scale −1 to +1'),
         DayNewsChart(
           days: [for (final point in series) point.$1],
           plot_height: 120,

@@ -1,9 +1,10 @@
-// Tiket order di monitor milik pengguna. Hanya mengurus isian; validasi akhir dan permintaan
-// simulasi tetap di aplikasi (pesan 'office-draft' dan 'office-run').
+// Tiket order di layar utama. Hanya mengurus isian; progres dan hasil ada di monitor.js. Validasi akhir dan
+// permintaan simulasi tetap di aplikasi (pesan 'office-draft' dan 'office-run').
 (function () {
   'use strict';
 
   const root = document.getElementById('desk');
+  const order = document.getElementById('order');
   const rows = document.getElementById('rows');
   const search = document.getElementById('search');
   const options = document.getElementById('options');
@@ -325,7 +326,7 @@
     },
     set_status(running, error) {
       busy = running;
-      root.querySelectorAll('input, button').forEach((control) => { control.disabled = running; });
+      order.querySelectorAll('input, button').forEach((control) => { control.disabled = running; });
       rows.inert = running;
       run_button.textContent = running ? 'The team is working…' : 'Run 5,000 scenarios';
       if (error !== error_box.textContent) error_box.textContent = error;

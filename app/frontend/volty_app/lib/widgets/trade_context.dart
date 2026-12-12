@@ -20,15 +20,12 @@ const _three_months = 63;
 /// Data asli tentang saham yang sedang diorder, di samping (atau di bawah) wizard: grafik close 3 bulan dengan
 /// harga live, angka kunci, posisi dan order yang menunggu, lalu berita terbaru. Blok tanpa data tidak tampil.
 class TradeContext extends StatefulWidget {
-  const TradeContext({super.key, required this.ticker, this.on_sell, this.show_position = true});
+  const TradeContext({super.key, required this.ticker, this.show_position = true});
 
   final String ticker;
 
   /// Lebar: posisi tampil di bawah wizard (lihat [TradePosition]), supaya kedua kolom kira-kira sama tinggi.
   final bool show_position;
-
-  /// Membuka alur jual untuk sejumlah saham (dari "Your position").
-  final void Function(int qty)? on_sell;
 
   @override
   State<TradeContext> createState() => _TradeContextState();
@@ -106,7 +103,7 @@ class _TradeContextState extends State<TradeContext> {
           );
         },
       ),
-      if (widget.show_position) TradePosition(ticker: widget.ticker, on_sell: widget.on_sell),
+      if (widget.show_position) TradePosition(ticker: widget.ticker),
       FutureBuilder<List<dynamic>>(
         future: news,
         builder: (context, snapshot) {
@@ -127,10 +124,9 @@ class _TradeContextState extends State<TradeContext> {
 
 /// "Your position" dan order yang menunggu untuk saham ini; tidak tampil sama sekali kalau keduanya kosong.
 class TradePosition extends StatefulWidget {
-  const TradePosition({super.key, required this.ticker, this.on_sell});
+  const TradePosition({super.key, required this.ticker});
 
   final String ticker;
-  final void Function(int qty)? on_sell;
 
   @override
   State<TradePosition> createState() => _TradePositionState();
@@ -155,12 +151,7 @@ class _TradePositionState extends State<TradePosition> {
         if (!has_position && !has_orders) return const SizedBox.shrink();
         return WDiv(className: 'flex flex-col items-stretch gap-6', children: [
           if (has_position)
-            PositionCard(
-              controller: trading,
-              ticker: widget.ticker,
-              on_sell: () => widget.on_sell?.call(1),
-              on_sell_all: () => widget.on_sell?.call(trading.held),
-            ),
+            PositionCard(controller: trading, ticker: widget.ticker),
           if (has_orders) OpenOrders(controller: trading),
         ]);
       },
@@ -319,7 +310,7 @@ class _CloseChartState extends State<_CloseChart> with SingleTickerProviderState
     }
     final live = widget.live;
     return Text(
-      live == null ? 'Daily closes, last ${short_date(candles.last.day)}' : 'Daily closes · dot: live price, ${LivePrices.note_for(live)}',
+      live == null ? 'Daily closes, last ${short_date(candles.last.day)}' : 'Daily closes. Dot: live price, ${LivePrices.note_for(live)}',
       style: style,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
@@ -622,7 +613,7 @@ class _HeadlineState extends State<_Headline> {
     return Semantics(
       link: true,
       child: Tooltip(
-        message: '${item['source']} · opens the article',
+        message: '${item['source']}, opens the article',
         waitDuration: const Duration(milliseconds: 500),
         child: MouseRegion(
           onEnter: (_) => setState(() => hovered = true),

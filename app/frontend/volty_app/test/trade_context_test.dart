@@ -40,7 +40,7 @@ Future<void> show(WidgetTester tester, double width) async {
     home: Scaffold(
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(12),
-        child: TradeContext(ticker: 'NVDA', on_sell: (_) {}),
+        child: TradeContext(ticker: 'NVDA'),
       ),
     ),
   ));

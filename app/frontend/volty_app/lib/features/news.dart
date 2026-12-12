@@ -202,6 +202,11 @@ class _NewsSectionState extends State<NewsSection> {
           onChanged: on_search_text,
           textInputAction: TextInputAction.search,
           decoration: InputDecoration(
+            filled: false,
+            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16.5),
+            border: search_border,
+            enabledBorder: search_border,
+            focusedBorder: search_focus_border,
             hintText: 'Search news by ticker or headline',
             prefixIcon: const Icon(Icons.search, size: 20),
             suffixIcon: ListenableBuilder(
@@ -262,14 +267,13 @@ class _NewsSectionState extends State<NewsSection> {
 
   Future<void> open_calendar(List<String> names, String day) async {
     final available = names.toSet();
-    final chosen = await showDatePicker(
-      context: context,
-      initialDate: DateTime.parse(day),
-      firstDate: DateTime.parse(names.last),
-      lastDate: DateTime.parse(names.first),
-      selectableDayPredicate: (date) => available.contains(_iso(date)),
-      initialEntryMode: DatePickerEntryMode.calendarOnly,
-      helpText: 'Pick a day with news',
+    final chosen = await show_glass_date_picker(
+      context,
+      initial_date: DateTime.parse(day),
+      first_date: DateTime.parse(names.last),
+      last_date: DateTime.parse(names.first),
+      selectable_day_predicate: (date) => available.contains(_iso(date)),
+      help_text: 'Pick a day with news',
     );
     if (chosen != null && mounted) pick(_iso(chosen));
   }
@@ -346,7 +350,7 @@ class _NewsSectionState extends State<NewsSection> {
               child: TextButton.icon(
                   onPressed: () => change(() => sector = null),
                   icon: const Icon(Icons.close, size: 18),
-                  label: Text('$sector · show all')),
+                  label: Text('Show all, $sector')),
             ),
         ],
       ),

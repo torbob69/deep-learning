@@ -1,0 +1,459 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>volty waiting orders</title>
+<style>
+@font-face { font-family: "Inter"; src: url("../frontend/volty_app/assets/fonts/Inter.ttf") format("truetype"); font-weight: 100 900; }
+:root {
+  --bg: #0E0E10; --shell: #070708; --surface: #18181B; --raised: #1F1F23; --border: #2F2F35; --tone: #26262b;
+  --ink: #EFEFF1; --muted: #ADADB8; --quiet: #6e6e78;
+  --primary: #5B2C9E; --strong: #A87FE6; --soft: #1F1338;
+  --gain: #1E5645; --loss: #7C3440; --on_gain: #F2FAF7; --on_loss: #FBEFF1;
+  --gain_text: #55C4A2; --loss_text: #E7556E;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 Inter, system-ui, sans-serif; letter-spacing: -0.13px; padding: 0 32px 96px; }
+main { max-width: 1000px; margin: 0 auto; }
+h1 { font-size: 28px; font-weight: 450; letter-spacing: -0.02em; margin: 40px 0 8px; }
+h2 { font-size: 22px; font-weight: 450; letter-spacing: -0.4px; margin: 0 0 6px; }
+p { margin: 0; }
+button { font-family: inherit; }
+.intro { color: var(--muted); max-width: 70ch; margin-bottom: 28px; }
+section { margin: 0 0 88px; scroll-margin-top: 72px; }
+.spec { color: var(--muted); max-width: 72ch; margin-bottom: 16px; }
+.id { color: var(--strong); font-weight: 600; }
+.note { color: var(--muted); font-size: 13px; margin: 10px 0 0; }
+.top { position: sticky; top: 0; z-index: 10; margin: 0 -32px; padding: 10px 32px; background: rgba(14,14,16,.9); backdrop-filter: blur(14px); display: flex; gap: 6px 18px; align-items: center; font-size: 14px; }
+.top a { color: var(--muted); text-decoration: none; }
+.top a:hover { color: var(--strong); }
+.top .sw { margin-left: auto; display: flex; gap: 6px; align-items: center; color: var(--muted); }
+.top .sw button { width: 22px; height: 22px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; padding: 0; }
+.top .sw button.on { border-color: var(--ink); }
+
+/* chunky buttons, same recipe as revisions.html */
+.btn { font: 500 15px/1 Inter, sans-serif; letter-spacing: -0.13px; height: 44px; padding: 0 16px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid transparent; border-bottom-width: 3px; border-radius: 12px; background: none; color: var(--ink); cursor: pointer; }
+.btn.out { border-color: #4a4a52; }
+.btn.out.on { background: var(--primary); border-color: var(--primary); border-bottom-color: #3b2178; color: #fff; }
+.btn:active { transform: translateY(2px); border-bottom-width: 1px; }
+.btn:focus-visible, .xbtn:focus-visible { outline: 2px solid var(--strong); outline-offset: 2px; }
+.ctl { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 18px; }
+.stage { display: flex; flex-direction: column; gap: 28px; align-items: flex-start; }
+.stage .lbl { color: var(--muted); font-size: 13px; margin-bottom: 8px; }
+
+/* mock frame, tonal fill and no border */
+.ox { position: relative; background: var(--surface); border-radius: 16px; padding: 18px 20px 22px; width: 100%; max-width: 900px; min-height: 380px; font-feature-settings: "tnum"; overflow: hidden; }
+.ox.ph { width: 360px; max-width: 100%; border-radius: 28px; padding: 20px 16px 24px; min-height: 640px; }
+.tabs { display: flex; gap: 22px; margin-bottom: 12px; font-size: 15px; }
+.tabs span { padding: 8px 0 10px; color: var(--muted); border-bottom: 2px solid transparent; }
+.tabs span.on { color: var(--ink); font-weight: 500; border-bottom-color: var(--strong); }
+.tabs em { font-style: normal; color: var(--strong); margin-left: 6px; }
+.ox.ph .tabs { gap: 16px; font-size: 14px; }
+.ic { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.ic.s { width: 16px; height: 16px; }
+.lg { width: 32px; height: 32px; border-radius: 50%; background: #fff; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.lg.dk { background: #2a2a30; }
+.lg img { width: 22px; height: 22px; object-fit: contain; }
+.nm { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.nm b { font-weight: 500; }
+.nm span, .mut { color: var(--muted); font-size: 13px; }
+.tag { display: inline-block; font: 500 12px/1 Inter, sans-serif; padding: 4px 8px; border-radius: 6px; }
+.tag.buy { background: var(--gain); color: var(--on_gain); }
+.tag.sell { background: var(--loss); color: var(--on_loss); }
+.r { text-align: right; }
+.mkt { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin: 0 0 8px; color: var(--muted); font-size: 13px; }
+.mkt .ic { color: var(--strong); }
+.mkt .it { display: inline-flex; align-items: center; gap: 6px; color: var(--ink); }
+.mkt b { color: var(--ink); font-weight: 500; }
+.pair { display: flex; flex-direction: column; line-height: 1.3; min-width: 0; }
+.pair small { color: var(--muted); font-size: 12px; }
+.pair span { font-size: 14px; }
+.xbtn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; min-width: 44px; padding: 0 10px; border: 0; background: none; color: var(--muted); font: 500 13px Inter, sans-serif; border-radius: 10px; cursor: pointer; }
+.xbtn:hover { color: var(--loss_text); background: rgba(231,85,110,.1); }
+.bar { position: relative; height: 4px; border-radius: 2px; background: var(--tone); margin-top: 6px; }
+.bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 2px; background: var(--strong); }
+.bar b { position: absolute; right: -1px; top: -3px; width: 2px; height: 10px; border-radius: 1px; background: var(--ink); }
+.queued { display: inline-flex; align-items: center; gap: 6px; color: var(--strong); font-size: 13px; line-height: 1.3; }
+
+/* row collapse */
+.gone { height: 0 !important; opacity: 0; margin-top: 0 !important; margin-bottom: 0 !important; padding-top: 0 !important; padding-bottom: 0 !important; overflow: hidden; transition: height .26s ease, opacity .18s, margin .26s, padding .26s; }
+.toast { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 5; background: var(--raised); border-radius: 12px; padding: 0 16px 0 12px; height: 44px; display: none; align-items: center; gap: 8px; white-space: nowrap; box-shadow: 0 6px 20px rgba(0,0,0,.4); animation: pop .24s ease-out; }
+.toast.show { display: inline-flex; }
+.toast .ic { color: var(--gain_text); }
+@keyframes pop { from { opacity: 0; transform: translate(-50%, 8px); } }
+
+/* A: aligned table */
+.a_head, .a_row { display: grid; grid-template-columns: 1.7fr 1.5fr .5fr 1fr 1.3fr 1.1fr 104px; gap: 0 8px; align-items: center; }
+.a_head { color: var(--muted); font-size: 12.5px; font-weight: 500; padding: 6px 0; border-bottom: 1px solid #222226; }
+.a_row { margin: 0 -12px; padding: 4px 12px; min-height: 60px; border-radius: 10px; font-size: 14px; }
+.a_row:hover { background: var(--soft); }
+.a_row .stock { display: flex; gap: 10px; align-items: center; }
+.a_row .ty { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+.a_row .ty .l { display: flex; gap: 8px; align-items: center; }
+.a_dist { padding-left: 18px; }
+.a_dist span { font-size: 13px; }
+.a_dist .bar { width: 72px; }
+.a_row .x { text-align: right; }
+.ox.ph .a_row { display: block; margin: 0 -8px; padding: 10px 8px 2px; }
+.a_p_top { display: flex; align-items: center; gap: 10px; }
+.a_p_top .nm { flex: 1; }
+.a_p_top .val { text-align: right; line-height: 1.3; }
+.a_p_top .val small { display: block; color: var(--muted); font-size: 12px; }
+.a_p_pairs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0 0 42px; }
+.a_p_row .bar { margin: 8px 0 0 42px; }
+.a_p_foot { display: flex; align-items: center; justify-content: space-between; margin-left: 42px; }
+
+/* B: grouped rows with rail and bar */
+.grp { margin: 14px 0 6px; font-size: 13px; font-weight: 500; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+.grp .ic { color: var(--strong); }
+.b_row { position: relative; background: var(--raised); border-radius: 12px; padding: 12px 8px 8px 20px; margin-bottom: 8px; }
+.b_row::before { content: ""; position: absolute; left: 8px; top: 12px; bottom: 12px; width: 3px; border-radius: 2px; background: var(--gain_text); }
+.b_row.sell::before { background: var(--loss_text); }
+.b_top { display: grid; grid-template-columns: 200px 1fr 104px; align-items: center; gap: 12px; }
+.b_pairs { display: grid; grid-template-columns: 1fr .6fr 1fr 1fr 1fr; gap: 12px; }
+.b_pairs .tag { align-self: flex-start; margin-top: 2px; }
+.b_foot { display: flex; align-items: center; gap: 14px; padding: 4px 0 4px 44px; font-size: 13px; color: var(--muted); }
+.b_foot .bar { flex: 1; margin: 0; max-width: 360px; }
+.b_foot > span:first-child { flex: none; width: 150px; }
+.ox.ph .b_foot > span:first-child { width: auto; }
+.b_foot b { color: var(--ink); font-weight: 500; }
+.ox.ph .b_row { padding: 12px 8px 4px 20px; }
+.ox.ph .b_top { grid-template-columns: 1fr auto; gap: 8px 10px; }
+.ox.ph .b_pairs { grid-column: 1 / -1; grid-template-columns: repeat(3, 1fr); margin-left: 44px; gap: 8px; }
+.ox.ph .b_foot { padding: 6px 0 0 44px; flex-wrap: wrap; gap: 0 12px; }
+.ox.ph .b_foot .bar { flex: 1 1 100%; max-width: none; }
+.ox.ph .b_foot > span { flex: 0 0 auto; }
+.ox.ph .b_foot .xbtn { margin-left: auto; }
+.ox.ph .b_foot .bar { margin: 6px 0; }
+
+/* C: timeline */
+.c_top { display: flex; align-items: center; gap: 14px; background: var(--soft); border-radius: 14px; padding: 14px 16px; margin-bottom: 18px; }
+.c_top .ic { width: 28px; height: 28px; color: var(--strong); }
+.c_top .big { font-size: 22px; font-weight: 450; letter-spacing: -0.4px; line-height: 1.2; }
+.c_top .pair { margin-left: 0; }
+.c_top .pair + .pair { margin-left: auto; text-align: right; }
+.c_list { position: relative; }
+.c_list::before { content: ""; position: absolute; left: 16px; top: 8px; bottom: 8px; width: 1px; background: #3a3a42; }
+.c_item { position: relative; display: grid; grid-template-columns: 32px 1fr; gap: 16px; padding: 10px 0; }
+.c_item .lg { position: relative; box-shadow: 0 0 0 5px var(--surface); }
+.c_head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.c_head .nm { flex-direction: row; gap: 8px; align-items: baseline; }
+.c_head .sp { flex: 1; }
+.chip { font: 500 12px/1 Inter, sans-serif; padding: 5px 9px; border-radius: 999px; background: var(--tone); color: var(--muted); display: inline-flex; gap: 5px; align-items: center; }
+.chip.nx { background: var(--soft); color: var(--strong); }
+.c_pairs { display: flex; flex-wrap: wrap; gap: 8px 28px; margin-top: 6px; }
+.c_foot { display: flex; align-items: center; justify-content: space-between; color: var(--muted); font-size: 13px; }
+.c_item:hover .c_head b { color: var(--strong); }
+.c_mile { position: relative; display: grid; grid-template-columns: 32px 1fr; gap: 16px; padding: 12px 0; align-items: center; }
+.c_mile .dot { width: 32px; height: 32px; border-radius: 50%; background: var(--primary); color: #fff; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 5px var(--surface); position: relative; }
+.c_mile b { font-weight: 500; }
+.ox.ph .c_item, .ox.ph .c_mile { gap: 12px; }
+.ox.ph .c_pairs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.ox.ph .c_top { flex-wrap: wrap; }
+.ox.ph .c_head .sp { display: none; }
+
+/* empty states */
+.empty { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 28px 0 12px; }
+.empty svg.art { width: 230px; height: auto; overflow: visible; }
+.empty h3 { font-size: 17px; font-weight: 500; margin: 10px 0 2px; }
+.empty p { color: var(--muted); font-size: 14px; max-width: 30ch; }
+.bird_body { fill: #fff; stroke: #fff; stroke-width: 4; stroke-linejoin: round; }
+.eye { fill: var(--primary); }
+.tbx { transform-box: fill-box; }
+@keyframes blink { 0%,92%,100% { transform: scaleY(1) } 96% { transform: scaleY(.1) } }
+@keyframes tilt { 0%,100% { transform: rotate(0) } 35% { transform: rotate(-6deg) } 70% { transform: rotate(4deg) } }
+@keyframes spin { to { transform: rotate(360deg) } }
+@keyframes zz { 0% { opacity: 0; transform: translate(0,0) scale(.7) } 30% { opacity: 1 } 100% { opacity: 0; transform: translate(14px,-26px) scale(1.1) } }
+@keyframes breathe { 0%,100% { transform: scale(1) } 50% { transform: scale(1.025) } }
+@keyframes twinkle { 0%,100% { opacity: 1 } 50% { opacity: .3 } }
+.a_blink { animation: blink 4s infinite; transform-box: fill-box; transform-origin: center; }
+.a_tilt { animation: tilt 5s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 90%; }
+.a_hand { animation: spin 6s linear infinite; }
+.a_zz { animation: zz 2.8s ease-out infinite; }
+.a_zz.d2 { animation-delay: 1.4s; }
+.a_breathe { animation: breathe 3.4s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+.a_twinkle { animation: twinkle 2.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+@media (max-width: 700px) { body { padding: 0 16px 80px; } .top { margin: 0 -16px; padding: 10px 16px; } .ox { padding: 14px 12px 20px; overflow-x: auto; } }
+</style></head><body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="bird" viewBox="30 60 205 142">
+    <path d="M120 150C110 118 116 88 134 66C138 96 146 124 156 146Z" fill="#E9DDFF"/>
+    <path d="M206 136C218 135 228 140 229 146C229 152 218 155 206 152Z" fill="#9D7BEA"/>
+    <g class="bird_body"><path d="M64 168C86 150 120 142 150 146C162 128 184 120 202 128C214 134 216 148 208 156C198 166 182 170 168 172C140 190 104 194 72 186C60 194 48 196 36 196C46 188 54 178 64 168Z"/><path d="M140 150C150 112 176 86 210 74C200 110 182 136 166 154Z"/></g>
+  </symbol>
+</defs></svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i_x" viewBox="0 0 20 20"><path d="M5.5 5.5l9 9M14.5 5.5l-9 9"/></symbol>
+  <symbol id="i_moon" viewBox="0 0 20 20"><path d="M16.5 11.8A6.8 6.8 0 1 1 8.2 3.5a5.4 5.4 0 0 0 8.3 8.3z"/></symbol>
+  <symbol id="i_clock" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7.5"/><path d="M10 5.8V10l2.9 1.8"/></symbol>
+  <symbol id="i_check" viewBox="0 0 20 20"><path d="M4.5 10.5l3.8 3.8 7.2-8"/></symbol>
+  <symbol id="i_target" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7.5"/><circle cx="10" cy="10" r="3.5"/><path d="M10 2v2.5M10 15.5V18M2 10h2.5M15.5 10H18"/></symbol>
+</defs></svg>
+
+<main>
+<nav class="top"><b>Waiting orders</b><a href="#a">A Table</a><a href="#b">B Grouped</a><a href="#c">C Timeline</a>
+  <span class="sw">Purple <span id="sw_list" style="display:flex;gap:6px"></span></span></nav>
+
+<h1>Waiting orders</h1>
+<p class="intro">Three ways to rework the Waiting orders tab on Home. The old tab is one sentence plus a text Cancel per order. Each option shows the same four sample orders, with desktop (900 px) and phone (360 px) mocks. Use the state buttons under each title. Prices are sample numbers.</p>
+
+<section id="a"><h2><span class="id">A</span> Table in the Positions grid</h2>
+<p class="spec">Same columns and row hover as the Positions table, so the two tabs read as one system. Distance gets a thin bar with a tick at the trigger. On the phone each row becomes a compact stack.</p>
+<div class="ctl" data-opt="a"></div><div class="stage" id="stage_a"></div></section>
+
+<section id="b"><h2><span class="id">B</span> Grouped rows with a colour rail</h2>
+<p class="spec">Two groups, Waiting for price and Waiting for open. Each order is a tonal row with a rail in the Buy or Sell colour and a proximity bar underneath. Pairs of label and value carry the numbers.</p>
+<div class="ctl" data-opt="b"></div><div class="stage" id="stage_b"></div></section>
+
+<section id="c"><h2><span class="id">C</span> Timeline to the next open</h2>
+<p class="spec">A vertical line with the stock logo as marker. Orders that wait for a price sit above the Market opens milestone, and orders queued for the open sit below it. A countdown tops the list.</p>
+<div class="ctl" data-opt="c"></div><div class="stage" id="stage_c"></div></section>
+</main>
+
+<script>
+const purples = [
+  { id: 'cur', primary: '#5E35B1', strong: '#9D7BEA', soft: '#201540' },
+  { id: 'A', primary: '#4B2A8F', strong: '#9A78E8', soft: '#1B1233' },
+  { id: 'B', primary: '#5B2C9E', strong: '#A87FE6', soft: '#1F1338' },
+  { id: 'C', primary: '#4A2776', strong: '#B189E0', soft: '#1D1129' },
+  { id: 'D', primary: '#3F2B9C', strong: '#8B7BF0', soft: '#151337' },
+  { id: 'E', primary: '#6A2C8C', strong: '#C07FDD', soft: '#221030' }
+];
+function apply_purple(p) {
+  const root = document.documentElement.style;
+  root.setProperty('--primary', p.primary);
+  root.setProperty('--strong', p.strong);
+  root.setProperty('--soft', p.soft);
+  document.querySelectorAll('#sw_list button').forEach(function (b) { b.classList.toggle('on', b.dataset.id === p.id); });
+}
+const sw_list = document.getElementById('sw_list');
+purples.forEach(function (p) {
+  const dot = document.createElement('button');
+  dot.dataset.id = p.id; dot.title = p.id; dot.style.background = p.primary;
+  dot.setAttribute('aria-label', 'Purple ' + p.id);
+  dot.onclick = function () { apply_purple(p); };
+  sw_list.appendChild(dot);
+});
+apply_purple(purples[2]);
+
+const sample = [
+  { id: 1, ticker: 'NVDA', name: 'NVIDIA', side: 'buy', type: 'limit', qty: 10, trigger: 118.50, price: 121.02, placed: 'Today 10:42' },
+  { id: 2, ticker: 'AAPL', name: 'Apple', side: 'sell', type: 'stop', qty: 25, trigger: 226.00, price: 231.40, placed: 'Yesterday 15:08' },
+  { id: 3, ticker: 'MSFT', name: 'Microsoft', side: 'buy', type: 'market', qty: 5, trigger: null, price: 438.10, placed: 'Today 17:20' },
+  { id: 4, ticker: 'META', name: 'Meta Platforms', side: 'sell', type: 'limit', qty: 8, trigger: 612.00, price: 598.30, placed: 'Mon 11:15' }
+];
+const dark_logos = ['AAPL'];
+const states = [['orders', 'With orders'], ['empty', 'Empty'], ['cancel', 'Cancelling one order'], ['open', 'Market open']];
+
+function usd(n) { return '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+function ico(name, cls) { return '<svg class="ic ' + (cls || '') + '" aria-hidden="true"><use href="#i_' + name + '"/></svg>'; }
+function logo(t) { return '<span class="lg' + (dark_logos.indexOf(t) >= 0 ? ' dk' : '') + '"><img src="../frontend/volty_app/assets/logos/' + t + '.png" alt=""></span>'; }
+function type_label(o) { return o.type === 'limit' ? 'Limit' : o.type === 'stop' ? 'Stop' : 'Market'; }
+function tag(o) { return '<span class="tag ' + o.side + '">' + (o.side === 'buy' ? 'Buy' : 'Sell') + '</span>'; }
+function est_value(o) { return o.qty * (o.trigger || o.price); }
+function dist_pct(o) { return Math.abs(o.trigger - o.price) / o.price * 100; }
+function bar(o) {
+  const close = Math.max(0.06, Math.min(1, 1 - dist_pct(o) / 8));
+  return '<div class="bar" role="img" aria-label="' + dist_pct(o).toFixed(1) + ' percent away from trigger"><i style="width:' + (close * 100).toFixed(0) + '%"></i><b></b></div>';
+}
+function pair(label, value) { return '<div class="pair"><small>' + label + '</small><span>' + value + '</span></div>'; }
+function queued_note() { return '<span class="queued">' + ico('moon', 's') + 'Fills at the next open</span>'; }
+function cancel_btn(o, label) {
+  return '<button class="xbtn" data-cancel="' + o.id + '" aria-label="Cancel ' + o.side + ' ' + o.ticker + ' order">' + ico('x', 's') + (label === false ? '' : 'Cancel') + '</button>';
+}
+function market_line(m) {
+  if (m.market === 'open') return '<div class="mkt"><span class="it">' + ico('clock', 's') + 'Market open</span><span>Closes in <b>5 h 40 min</b></span></div>';
+  return '<div class="mkt"><span class="it">' + ico('moon', 's') + 'Market closed</span><span>Opens in <b>38 h 12 min</b></span><span>Monday 09:30 New York</span></div>';
+}
+function visible(m) {
+  return m.orders.filter(function (o) { return !(m.market === 'open' && o.type === 'market'); });
+}
+
+/* ---------- option A ---------- */
+function a_render(m, list) {
+  let html = market_line(m);
+  if (!m.ph) html += '<div class="a_head"><div>Stock</div><div>Type</div><div class="r">Qty</div><div class="r">Trigger</div><div>Distance</div><div class="r">Est. value</div><div></div></div>';
+  list.forEach(function (o) {
+    const is_market = o.type === 'market';
+    const dist = is_market ? queued_note() : '<span>' + dist_pct(o).toFixed(1) + '% away</span>' + bar(o);
+    if (!m.ph) {
+      html += '<div class="a_row" data-row="' + o.id + '">' +
+        '<div class="stock">' + logo(o.ticker) + '<div class="nm"><b>' + o.ticker + '</b><span>' + o.name + '</span></div></div>' +
+        '<div class="ty"><div class="l">' + tag(o) + '<span>' + type_label(o) + '</span></div><span class="mut">Placed ' + o.placed + '</span></div>' +
+        '<div class="r">' + o.qty + '</div>' +
+        '<div class="r">' + (is_market ? 'Market' : usd(o.trigger)) + '</div>' +
+        '<div class="a_dist">' + dist + '</div>' +
+        '<div class="r">' + usd(est_value(o)) + '</div>' +
+        '<div class="x">' + cancel_btn(o) + '</div></div>';
+    } else {
+      html += '<div class="a_row a_p_row" data-row="' + o.id + '">' +
+        '<div class="a_p_top">' + logo(o.ticker) + '<div class="nm"><b>' + o.ticker + '</b><span>' + o.name + '</span></div>' +
+        '<div class="val">' + usd(est_value(o)) + '<small>Est. value</small></div></div>' +
+        '<div class="a_p_pairs">' + pair('Order', tag(o) + ' ' + type_label(o)) + pair('Qty', o.qty) + pair(is_market ? 'Price' : 'Trigger', is_market ? 'Market' : usd(o.trigger)) + '</div>' +
+        (is_market ? '<div style="margin:8px 0 0 42px">' + queued_note() + '</div>' : '<div style="margin:8px 0 0 42px"><span class="mut">' + dist_pct(o).toFixed(1) + '% away</span></div>' + bar(o)) +
+        '<div class="a_p_foot"><span class="mut">Placed ' + o.placed + '</span>' + cancel_btn(o) + '</div></div>';
+    }
+  });
+  return html;
+}
+
+/* ---------- option B ---------- */
+function b_row(m, o) {
+  const is_market = o.type === 'market';
+  const pairs = is_market
+    ? pair('Order', type_label(o)) + pair('Qty', o.qty) + pair('Now', usd(o.price)) + (m.ph ? '' : pair('Est. value', usd(est_value(o))))
+    : (m.ph
+      ? pair('Qty', o.qty) + pair('Trigger', usd(o.trigger)) + pair('Now', usd(o.price))
+      : pair('Order', type_label(o)) + pair('Qty', o.qty) + pair('Trigger', usd(o.trigger)) + pair('Now', usd(o.price)) + pair('Est. value', usd(est_value(o))));
+  const foot = is_market
+    ? '<span>' + queued_note() + '</span><span>Placed ' + o.placed + '</span>'
+    : '<span>Placed ' + o.placed + '</span>' + bar(o) + '<span><b>' + dist_pct(o).toFixed(1) + '%</b> away</span>';
+  const phone_pairs = m.ph && is_market ? pair('Qty', o.qty) + pair('Now', usd(o.price)) + pair('Est. value', usd(est_value(o))) : pairs;
+  const head_right = m.ph
+    ? '<div class="r">' + tag(o) + ' <span class="mut">' + type_label(o) + '</span></div>'
+    : '';
+  const tag_in_desk = m.ph ? '' : '';
+  return '<div class="b_row ' + o.side + '" data-row="' + o.id + '"><div class="b_top">' +
+    '<div class="stock" style="display:flex;gap:10px;align-items:center">' + logo(o.ticker) + '<div class="nm"><b>' + o.ticker + '</b><span>' + o.name + '</span></div></div>' +
+    (m.ph ? head_right : '<div class="b_pairs">' + pairs.replace('<span>' + type_label(o) + '</span>', '<span>' + tag(o) + ' ' + type_label(o) + '</span>') + '</div>') +
+    (m.ph ? '' : '<div class="r">' + cancel_btn(o) + '</div>') +
+    (m.ph ? '<div class="b_pairs">' + phone_pairs + '</div>' : '') + '</div>' +
+    '<div class="b_foot">' + foot + (m.ph ? cancel_btn(o) : '') + '</div></div>' + tag_in_desk;
+}
+function b_render(m, list) {
+  const price = list.filter(function (o) { return o.type !== 'market'; });
+  const open = list.filter(function (o) { return o.type === 'market'; });
+  let html = market_line(m);
+  if (price.length) html += '<div class="grp">' + ico('target', 's') + 'Waiting for price</div>' + price.map(function (o) { return b_row(m, o); }).join('');
+  if (open.length) html += '<div class="grp">' + ico('moon', 's') + 'Waiting for open</div>' + open.map(function (o) { return b_row(m, o); }).join('');
+  return html;
+}
+
+/* ---------- option C ---------- */
+function c_item(m, o) {
+  const is_market = o.type === 'market';
+  const chip = is_market ? '<span class="chip nx">' + ico('moon', 's') + 'Next open</span>' : '<span class="chip">' + ico('target', 's') + 'Waiting for price</span>';
+  const pairs = is_market
+    ? pair('Order', tag(o) + ' Market') + pair('Qty', o.qty) + pair('Now', usd(o.price)) + pair('Est. value', usd(est_value(o)))
+    : pair('Order', tag(o) + ' ' + type_label(o)) + pair('Qty', o.qty) + pair('Trigger', usd(o.trigger)) + pair('Away', dist_pct(o).toFixed(1) + '%') + pair('Est. value', usd(est_value(o)));
+  return '<div class="c_item" data-row="' + o.id + '">' + logo(o.ticker) + '<div>' +
+    '<div class="c_head"><div class="nm"><b>' + o.ticker + '</b><span>' + o.name + '</span></div><span class="sp"></span>' + chip + '</div>' +
+    '<div class="c_pairs">' + pairs + '</div>' +
+    (is_market ? '' : '<div style="margin-top:6px;max-width:280px">' + bar(o) + '</div>') +
+    '<div class="c_foot"><span>Placed ' + o.placed + '</span>' + cancel_btn(o) + '</div></div></div>';
+}
+function c_render(m, list) {
+  const price = list.filter(function (o) { return o.type !== 'market'; });
+  const open = list.filter(function (o) { return o.type === 'market'; });
+  let html;
+  if (m.market === 'open') {
+    html = '<div class="c_top">' + ico('clock') + '<div class="pair"><small>Market</small><span class="big">Open</span></div><div class="pair"><small>Closes in</small><span class="big">5 h 40 min</span></div></div>';
+  } else {
+    html = '<div class="c_top">' + ico('moon') + '<div class="pair"><small>Next open</small><span class="big">Monday 09:30</span></div><div class="pair"><small>Opens in</small><span class="big">38 h 12 min</span></div></div>';
+  }
+  html += '<div class="c_list">' + price.map(function (o) { return c_item(m, o); }).join('');
+  if (open.length) {
+    html += '<div class="c_mile"><span class="dot">' + ico('moon', 's') + '</span><div><b>Market opens</b> <span class="mut">Monday 09:30 New York</span></div></div>' + open.map(function (o) { return c_item(m, o); }).join('');
+  }
+  return html + '</div>';
+}
+
+/* ---------- empty states ---------- */
+function eye(x, y) { return '<g class="a_blink"><rect class="eye" x="' + x + '" y="' + y + '" width="9" height="17" rx="4.5"/></g>'; }
+function empty_html(opt, ph) {
+  const perch = '<path d="M14 200H262" stroke="#3a3a42" stroke-width="3" stroke-linecap="round"/>';
+  if (opt === 'a') {
+    return '<div class="empty"><svg class="art" viewBox="10 40 275 175" aria-hidden="true">' + perch +
+      '<use href="#bird" x="30" y="60" width="205" height="142"/>' + eye(190, 130) +
+      '<g transform="translate(262 108)"><circle r="19" fill="#26262b"/><circle r="19" fill="none" stroke="var(--strong)" stroke-width="2.5"/>' +
+      '<path d="M0 -11V0" stroke="#EFEFF1" stroke-width="2.5" stroke-linecap="round"/>' +
+      '<g class="a_hand tbx" style="transform-origin:center"><path d="M0 -12V12" stroke="var(--strong)" stroke-width="2.5" stroke-linecap="round" stroke-opacity="1"/></g></g></g></svg>' +
+      '<h3>No waiting orders</h3><p>Orders waiting for a price show here.</p></div>';
+  }
+  if (opt === 'b') {
+    return '<div class="empty"><svg class="art" viewBox="10 30 305 185" aria-hidden="true">' +
+      '<rect x="248" y="52" width="62" height="100" rx="8" fill="#26262b"/><path d="M279 52V152M248 102H310" stroke="#18181B" stroke-width="4"/>' +
+      '<path d="M268 70a8 8 0 1 0 10 10a6 6 0 0 1 -10 -10z" fill="var(--strong)"/>' +
+      '<g class="a_twinkle"><circle cx="296" cy="128" r="2.5" fill="#EFEFF1"/><circle cx="262" cy="118" r="2" fill="#EFEFF1"/></g>' +
+      '<path d="M14 200H312" stroke="#3a3a42" stroke-width="3" stroke-linecap="round"/>' +
+      '<g class="a_tilt"><use href="#bird" x="30" y="60" width="205" height="142"/>' + eye(190, 130) + '</g></svg>' +
+      '<h3>Nothing waiting</h3><p>Limit and stop orders wait here.</p></div>';
+  }
+  return '<div class="empty"><svg class="art" viewBox="10 20 275 195" aria-hidden="true">' + perch +
+    '<g class="a_breathe"><g transform="rotate(5 130 190)"><use href="#bird" x="30" y="60" width="205" height="142"/>' +
+    '<path d="M187 141q6.5 7 13 0" fill="none" stroke="var(--primary)" stroke-width="3.5" stroke-linecap="round"/></g></g>' +
+    '<g fill="var(--strong)" font-family="Inter" font-weight="600"><text class="a_zz tbx" x="226" y="100" font-size="22">z</text><text class="a_zz d2 tbx" x="244" y="76" font-size="16">z</text></g></svg>' +
+    '<h3>All quiet</h3><p>No orders in line.</p></div>';
+}
+
+/* ---------- mocks ---------- */
+const renderers = { a: a_render, b: b_render, c: c_render };
+const mocks = [];
+
+function render(m) {
+  const list = visible(m);
+  const tabs = '<div class="tabs"><span>Positions</span><span class="on">Waiting orders<em>' + list.length + '</em></span><span>History</span></div>';
+  const body = list.length ? renderers[m.opt](m, list) : empty_html(m.opt, m.ph);
+  m.el.innerHTML = tabs + body + '<div class="toast" role="status">' + ico('check') + 'Order cancelled</div>';
+}
+
+function cancel_order(m, id) {
+  const row = m.el.querySelector('[data-row="' + id + '"]');
+  const done = function () {
+    m.orders = m.orders.filter(function (o) { return o.id !== id; });
+    render(m);
+    const toast = m.el.querySelector('.toast');
+    toast.classList.add('show');
+    clearTimeout(m.timer);
+    m.timer = setTimeout(function () { toast.classList.remove('show'); }, 2200);
+  };
+  if (!row) { done(); return; }
+  row.style.height = row.offsetHeight + 'px';
+  row.getBoundingClientRect();
+  row.classList.add('gone');
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  setTimeout(done, reduced ? 0 : 280);
+}
+
+function set_state(opt, state) {
+  document.querySelectorAll('.ctl[data-opt="' + opt + '"] .btn').forEach(function (b) { b.classList.toggle('on', b.dataset.state === state); });
+  mocks.filter(function (m) { return m.opt === opt; }).forEach(function (m) {
+    clearTimeout(m.timer);
+    m.orders = state === 'empty' ? [] : sample.map(function (o) { return Object.assign({}, o); });
+    m.market = state === 'open' ? 'open' : 'closed';
+    render(m);
+    if (state === 'cancel') setTimeout(function () { cancel_order(m, 2); }, 700);
+  });
+}
+
+['a', 'b', 'c'].forEach(function (opt) {
+  const stage = document.getElementById('stage_' + opt);
+  [false, true].forEach(function (ph) {
+    const wrap = document.createElement('div');
+    wrap.style.width = ph ? '360px' : '100%';
+    wrap.style.maxWidth = '100%';
+    wrap.innerHTML = '<div class="lbl">' + (ph ? 'Phone 360 px' : 'Desktop 900 px') + '</div>';
+    const el = document.createElement('div');
+    el.className = 'ox' + (ph ? ' ph' : '');
+    wrap.appendChild(el);
+    stage.appendChild(wrap);
+    const m = { opt: opt, ph: ph, el: el, orders: [], market: 'closed', timer: null };
+    el.addEventListener('click', function (e) {
+      const btn = e.target.closest('[data-cancel]');
+      if (btn) cancel_order(m, Number(btn.dataset.cancel));
+    });
+    mocks.push(m);
+  });
+  const ctl = document.querySelector('.ctl[data-opt="' + opt + '"]');
+  states.forEach(function (s) {
+    const b = document.createElement('button');
+    b.className = 'btn out'; b.dataset.state = s[0]; b.textContent = s[1];
+    b.onclick = function () { set_state(opt, s[0]); };
+    ctl.appendChild(b);
+  });
+  set_state(opt, 'orders');
+});
+const q_state = new URLSearchParams(location.search).get('state');
+if (q_state) ['a', 'b', 'c'].forEach(function (o) { set_state(o, q_state); });
+</script>
+</body></html>

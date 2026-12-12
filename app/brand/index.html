@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>volty brand: wordmark options</title>
+<title>volty design record</title>
 <style>
 @font-face { font-family: "Inter"; src: url("../frontend/volty_app/assets/fonts/Inter.ttf") format("truetype"); font-weight: 100 900; }
 :root { --bg: #0E0E10; --shell: #070708; --surface: #18181B; --border: #2F2F35; --text: #EFEFF1; --muted: #ADADB8; --violet: #9D7BEA; }
@@ -31,10 +31,797 @@ h1 { font-size: 28px; font-weight: 450; letter-spacing: -0.02em; margin: 0 0 8px
 .menu .on { background: var(--surface); color: var(--violet); }
 .files { color: #6e6e78; font-size: 12px; margin-top: 10px; }
 @media (max-width: 720px) { .row { grid-template-columns: 1fr; } body { padding: 24px 16px 64px; } }
+
+/* ---- design record additions (tokens mirror frontend/volty_app/lib/theme.dart) ---- */
+@font-face { font-family: "Phosphor"; src: url("../frontend/volty_app/assets/fonts/Phosphor.ttf") format("truetype"); }
+:root {
+  --background: #0E0E10; --raised: #1F1F23; --ink: #EFEFF1;
+  --primary: #5E35B1; --primary-strong: #9D7BEA; --primary-soft: #201540;
+  --gain: #1E5645; --loss: #7C3440; --gain-text: #55C4A2; --loss-text: #E7556E;
+  --gain-bright: #0ECB81; --loss-bright: #F6465D; --on-bright: #0E0E10;
+  --star: #FFC83D; --cmp3: #F0B95A; --cmp4: #5BB8E8;
+  --quiet: #6e6e78;
+}
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 0.86em; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 1px 5px; }
+.ph { font-family: "Phosphor"; font-style: normal; font-weight: 400; line-height: 1; }
+main.wide { max-width: 1120px; }
+.topnav { position: sticky; top: 0; z-index: 10; margin: -48px -32px 36px; padding: 12px 32px; background: rgba(14,14,16,.86); backdrop-filter: blur(14px); border-bottom: 1px solid var(--border); display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 13px; }
+.topnav a { color: var(--muted); text-decoration: none; padding: 2px 0; }
+.topnav a:hover { color: var(--violet); }
+.topnav b { color: var(--text); font-weight: 500; margin-right: 6px; }
+h2.sec { font-size: 22px; font-weight: 450; letter-spacing: -0.4px; margin: 0 0 6px; }
+h3 { font-size: 17px; font-weight: 500; letter-spacing: -0.2px; margin: 28px 0 8px; }
+h4 { font-size: 13px; font-weight: 500; color: var(--muted); margin: 18px 0 6px; text-transform: none; }
+section.sec { margin: 0 0 72px; }
+section.sec > .intro { color: var(--muted); max-width: 72ch; margin: 0 0 20px; }
+.tag { display: inline-block; font-size: 11px; font-weight: 500; padding: 1px 7px; border-radius: 6px; vertical-align: 1px; margin-left: 4px; border: 1px solid var(--border); color: var(--muted); }
+.tag.inf { color: var(--cmp3); border-color: #5a4a26; }
+.tag.chg { color: var(--primary-strong); border-color: #3d2f6b; }
+.tag.doc { color: var(--cmp4); border-color: #274a60; }
+.ref { color: var(--quiet); font-size: 12px; font-family: ui-monospace, Consolas, monospace; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+.grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px; }
+.card h4:first-child, .card h3:first-child { margin-top: 0; }
+.card p { margin: 6px 0; }
+.small { font-size: 13px; color: var(--muted); }
+ul.plain { margin: 6px 0; padding-left: 18px; } ul.plain li { margin: 5px 0; }
+table.t { width: 100%; border-collapse: collapse; font-size: 14px; }
+table.t th { text-align: left; font-size: 13px; font-weight: 500; color: var(--muted); padding: 8px 10px 8px 0; border-bottom: 1px solid var(--border); }
+table.t td { padding: 9px 10px 9px 0; border-bottom: 1px solid #1c1c20; vertical-align: top; }
+table.t td.num, table.t th.num { text-align: right; font-feature-settings: "tnum"; }
+.scroll { overflow-x: auto; }
+
+/* swatches */
+.swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
+.sw { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: var(--surface); }
+.sw .chip { height: 56px; display: flex; align-items: flex-end; padding: 6px 10px; font-size: 12px; font-feature-settings: "tnum"; }
+.sw .meta { padding: 8px 10px 10px; font-size: 12.5px; color: var(--muted); }
+.sw .meta b { color: var(--text); font-weight: 500; font-size: 13.5px; display: block; }
+.sw .meta code { font-size: 11px; }
+
+/* type specimens */
+.spec-row { display: grid; grid-template-columns: 150px 1fr; gap: 6px 20px; align-items: baseline; padding: 11px 0; border-bottom: 1px solid #1c1c20; }
+.spec-row .k { font-size: 12.5px; color: var(--muted); }
+@media (max-width: 720px) { .spec-row { grid-template-columns: 1fr; } .topnav { margin: -24px -16px 28px; padding: 10px 16px; } }
+
+/* component stage */
+.demo { background: var(--shell); border: 1px solid var(--border); border-radius: 14px; padding: 20px; }
+.demo.bg { background: var(--background); }
+.demo + .small, .demo + p.small { margin-top: 8px; }
+.lbl { font-size: 12px; color: var(--quiet); margin: 0 0 8px; }
+.row-flex { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+
+/* buttons */
+.btn { font: 500 15px/1.3 Inter, sans-serif; letter-spacing: -0.132px; min-width: 44px; height: 40px; padding: 0 16px; border-radius: 8px; border: 1px solid transparent; display: inline-flex; align-items: center; justify-content: center; cursor: default; background: none; color: var(--text); }
+.btn.fill { background: var(--primary); color: #fff; }
+.btn.out { border-color: var(--border); }
+.btn.txt { color: var(--primary-strong); padding: 0 10px; }
+.btn.off { background: var(--raised); color: var(--muted); }
+.btn.focus { box-shadow: 0 0 0 2px var(--ink); }
+.btn.danger { color: var(--loss-text); padding: 0 12px; }
+.btn.big { height: 56px; font-size: 17px; letter-spacing: -0.217px; min-width: 150px; border-radius: 8px; }
+.btn.buy { background: var(--gain-bright); color: var(--on-bright); }
+.btn.sell { background: var(--loss-bright); color: var(--on-bright); }
+.sidebtn { width: 150px; height: 60px; border-radius: 10px; border: 1px solid var(--border); display: inline-flex; align-items: center; justify-content: center; font: 500 17px Inter, sans-serif; letter-spacing: -0.217px; }
+.sidebtn.buy { color: var(--gain-bright); } .sidebtn.sell { color: var(--loss-bright); }
+.sidebtn.buy.on { background: var(--gain-bright); border-color: var(--gain-bright); color: var(--on-bright); }
+
+/* tabs */
+.tabs { display: flex; flex-wrap: wrap; }
+.tab { padding: 12px 10px; font: 400 15px/1.3 Inter, sans-serif; letter-spacing: -0.132px; color: var(--muted); }
+.tab.on { color: var(--primary-strong); font-weight: 500; }
+
+/* inputs */
+.field { display: flex; flex-direction: column; gap: 6px; max-width: 320px; }
+.field label { font-size: 13px; font-weight: 500; color: var(--muted); }
+.input { height: 56px; border: 1px solid var(--border); border-radius: 10px; padding: 0 12px; display: flex; align-items: center; color: var(--muted); font-size: 15px; letter-spacing: -0.132px; }
+.input.focus { border: 1.5px solid var(--primary-strong); color: var(--text); }
+.input.under { border: 0; border-bottom: 1px solid var(--border); border-radius: 0; height: 42px; padding: 0; color: var(--text); }
+.input.under.focus { border-bottom: 1.5px solid var(--primary-strong); }
+
+/* sidebar replica */
+.sb { width: 212px; background: var(--shell); border: 1px solid var(--border); border-radius: 14px; padding: 20px 12px; }
+.sb .brand { display: flex; align-items: center; gap: 10px; padding: 0 0 18px 6px; }
+.sb .word { font-family: Inter; font-size: 20px; line-height: 1; font-variation-settings: "wght" 380, "opsz" 32; letter-spacing: -0.6px; padding-bottom: 3.5px; }
+.sb .item { display: flex; align-items: center; gap: 12px; padding: 11px 12px; border-radius: 8px; font: 400 15px/1.3 Inter, sans-serif; letter-spacing: -0.132px; color: var(--muted); margin-bottom: 2px; }
+.sb .item .ph { font-size: 19px; }
+.sb .item.on { background: var(--surface); color: #fff; font-weight: 500; }
+.sb .item.on .ph { color: var(--primary-strong); }
+.sb .acct { margin-top: 18px; display: flex; align-items: center; gap: 4px; }
+.avatar { width: 24px; height: 24px; border-radius: 50%; background: var(--raised); display: inline-grid; place-items: center; font-size: 12px; font-weight: 500; }
+
+/* shell diagram */
+.shell { display: grid; grid-template-columns: 150px 1fr; background: var(--shell); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; height: 330px; position: relative; }
+.shell .nav { padding: 14px 10px; font-size: 11px; color: var(--muted); }
+.shell .nav div { padding: 7px 8px; border-radius: 6px; margin-bottom: 2px; }
+.shell .nav .on { background: var(--surface); color: #fff; }
+.shell .panel { margin: 8px 8px 8px 0; border: 1px solid var(--border); border-radius: 14px; position: relative; overflow: hidden; background: var(--shell); }
+.shell .top { height: 40px; padding: 8px 14px; }
+.shell .search { max-width: 220px; height: 24px; border: 1px solid var(--border); border-radius: 8px; font-size: 11px; color: var(--muted); padding: 4px 8px; }
+.shell .tape { position: absolute; left: 0; right: 0; top: 40px; height: 26px; background: rgba(24,24,27,.5); border-bottom: 1px solid rgba(255,255,255,.08); backdrop-filter: blur(18px); font-size: 11px; display: flex; gap: 14px; align-items: center; padding: 0 12px; color: #fff; }
+.shell .content { position: absolute; top: 76px; left: 14px; right: 14px; bottom: 0; display: grid; grid-template-columns: 3fr 2fr; gap: 14px; }
+.shell .blk { background: var(--surface); border-radius: 8px; opacity: .8; }
+.phone { width: 240px; height: 420px; border: 1px solid var(--border); border-radius: 22px; background: var(--background); position: relative; overflow: hidden; }
+.phone .ttl { padding: 18px 16px 0; font-size: 22px; font-weight: 450; letter-spacing: -0.4px; display: flex; justify-content: space-between; }
+.phone .tape2 { position: absolute; top: 0; left: 0; right: 0; height: 46px; }
+.phone .bar { position: absolute; left: 0; right: 0; bottom: 0; height: 104px; background: linear-gradient(to bottom, rgba(14,14,16,0), rgba(14,14,16,.28) 55%, rgba(14,14,16,.55)); display: flex; align-items: flex-end; }
+.phone .bar div { flex: 1; height: 56px; display: grid; place-items: center; color: var(--muted); font-size: 24px; }
+.phone .bar .on { color: var(--primary-strong); }
+
+/* stock rows, tables */
+.logo { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--border); background: #fff; padding: 6.4px; object-fit: contain; flex: none; }
+.logo.dk { background: #14121C; }
+.logo.l30 { width: 30px; height: 30px; padding: 6px; }
+.logo.l24 { width: 24px; height: 24px; padding: 4.8px; }
+.logo.l48 { width: 48px; height: 48px; padding: 9.6px; }
+.srow { display: flex; align-items: center; gap: 10px; padding: 8px 4px; }
+.srow .nm { flex: 1; min-width: 0; line-height: 1.3; }
+.srow .tk { font: 500 15px Inter; letter-spacing: -0.132px; }
+.srow .co { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fig { font-feature-settings: "tnum"; letter-spacing: -0.132px; }
+.up { color: var(--gain-text); } .dn { color: var(--loss-text); }
+.mut { color: var(--muted); }
+.cell { width: 92px; text-align: right; flex: none; }
+.th { font-size: 13px; font-weight: 500; color: var(--muted); }
+.tbl .hrow { display: flex; gap: 12px; padding: 0 4px 8px; }
+.tbl .r { display: flex; gap: 12px; align-items: center; padding: 6px 4px; border-radius: 10px; }
+.tbl .r:hover { background: var(--primary-soft); }
+
+/* heatmap */
+.heat { position: relative; height: 230px; border-radius: 10px; overflow: hidden; background: var(--shell); }
+.heat > div { position: absolute; padding: 6px 10px; font-size: 13px; font-weight: 500; color: var(--ink); line-height: 1.25; }
+.heat > div small { display: block; font-size: 17px; font-weight: 400; letter-spacing: -0.217px; font-feature-settings: "tnum"; }
+.heat .g { background: var(--gain); } .heat .l { background: var(--loss); } .heat .n { background: var(--surface); } .heat .s { background: var(--primary); }
+
+/* glass */
+.glassbox { position: relative; border-radius: 14px; overflow: hidden; padding: 24px; background: linear-gradient(135deg, #5E35B1 0%, #1E5645 55%, #7C3440 100%); }
+.glass { background: rgba(24,24,27,.62); border: 1px solid rgba(255,255,255,.12); border-radius: 10px; backdrop-filter: blur(12px); padding: 6px 0; width: 200px; }
+.glass div { padding: 11px 14px; font: 500 15px Inter; letter-spacing: -0.132px; }
+.glass .on { color: var(--primary-strong); }
+
+/* skeleton */
+@keyframes pulse { from { opacity: .45; } to { opacity: 1; } }
+.skel { animation: pulse 900ms ease-in-out infinite alternate; }
+.bone { background: var(--raised); border-radius: 4px; height: 14px; }
+@media (prefers-reduced-motion: reduce) { .skel { animation: none; } }
+
+/* misc replicas */
+.dialog { background: var(--surface); border-radius: 10px; padding: 24px; max-width: 420px; }
+.dialog h5 { font: 500 17px Inter; letter-spacing: -0.217px; margin: 0 0 12px; }
+.tip { display: inline-block; background: var(--raised); border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; font-size: 13px; line-height: 1.4; }
+.donutrow { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; }
+.legend { display: flex; flex-direction: column; gap: 6px; min-width: 150px; font-size: 15px; }
+.legend div { display: flex; align-items: center; gap: 8px; }
+.legend i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.legend span.p { margin-left: auto; font-size: 13px; font-weight: 500; font-feature-settings: "tnum"; }
+.hero-n { font-size: 28px; line-height: 1.2; letter-spacing: -0.585px; font-feature-settings: "tnum"; }
+.steps { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; font-size: 13px; color: var(--muted); }
+.steps b { color: var(--text); font-weight: 500; }
+.steps .arrow { color: var(--quiet); }
+.round { width: 52px; height: 52px; border-radius: 50%; background: var(--raised); display: inline-grid; place-items: center; font-size: 26px; }
+.big-num { font-size: 56px; letter-spacing: -1px; font-feature-settings: "tnum"; line-height: 1.1; }
+
+.issue { padding: 12px 0 4px; margin: 0; border-top: 1px solid var(--border); }
+.sev { display: inline-block; font-size: 11px; font-weight: 500; padding: 1px 7px; border-radius: 6px; margin-right: 8px; vertical-align: 1px; }
+.sev.hi { background: #3a1820; color: var(--loss-text); } .sev.mid { background: #3a3018; color: var(--cmp3); } .sev.lo { background: var(--raised); color: var(--muted); }
+.issue h4 { margin: 0 0 4px; font-size: 15px; font-weight: 500; color: var(--text); }
+.issue p { margin: 4px 0; max-width: 78ch; }
+.q { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px 16px; margin: 0 0 10px; }
+.q b { font-weight: 500; }
+.quote { font-size: 14px; padding: 8px 12px; margin: 8px 0; color: var(--text); background: var(--surface); border-radius: 8px; }
+.quote span { display: block; color: var(--quiet); font-size: 12px; font-family: ui-monospace, Consolas, monospace; }
+.legendkey { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; font-size: 13px; color: var(--muted); }
 </style></head>
 <body><main>
-<h1>volty: wordmark options</h1>
-<p class="lead">Six directions for the name in the sidebar, set with the same Inter the app uses (variable: weight and optical size), outlined with real kerning. The mark is redrawn in the current palette: violet <code>#5E35B1</code> tile, white bird, <code>#9D7BEA</code> beak. <strong>Chosen: B, Display tight.</strong> The logo files (<code>volty-logo*.svg</code>, <code>volty-wordmark.svg</code>) and the sidebar follow B; the rest stay here as the record.</p>
+<nav class="topnav" aria-label="Sections">
+<b>volty design record</b>
+<a href="#product">Product</a><a href="#principles">Principles</a><a href="#colour">Colour</a><a href="#type">Type</a><a href="#shape">Space &amp; shape</a><a href="#motion">Motion</a><a href="#layout">Layout</a><a href="#screens">Screens</a><a href="#components">Components</a><a href="#voice">Voice</a><a href="#inconsistencies">Inconsistencies</a><a href="#critique">Critique</a><a href="#corrections">Page corrections</a><a href="#marks">Wordmarks</a><a href="#unknown">Unknown</a>
+</nav>
+
+<h1>volty: design record</h1>
+<p class="lead">One page with the system as the code builds it, so it can be argued with. Every token and rule below was read from the Dart source in <code>frontend/volty_app/lib</code> (paths are relative to that folder, written as <span class="ref">file:line</span>). Colours, sizes and strings are exact; the replicas are drawn with those values, not redesigned. The wordmark study that used to be this whole page is kept at the bottom.</p>
+<div class="legendkey">
+  <span><span class="tag">code</span> read straight from the source (no tag means this)</span>
+  <span><span class="tag inf">inferred</span> my reading of a pattern, not stated in code</span>
+  <span><span class="tag doc">doc differs</span> DESIGN.md or PRODUCT.md says something else</span>
+  <span><span class="tag chg">changed</span> this page was corrected to match the code</span>
+</div>
+
+<!-- ============ PRODUCT ============ -->
+<section class="sec" id="product" style="margin-top:48px">
+<h2 class="sec">Product</h2>
+<p class="intro">What the app is for, who uses it, how data reaches the screen. Product statements come from UI strings and structure; the scope documents are quoted where the code is silent.</p>
+<div class="grid2">
+  <div class="card">
+    <h4>Purpose</h4>
+    <p>Helps a retail investor understand the <b>news</b> and <b>risk</b> of 50 popular US stocks, and practise with virtual money. The in-app limitations text says "This app is not investment advice and does not place orders." <span class="ref">features/learn.dart:57</span></p>
+    <p class="small">Practice trading is real in the UI (market, limit and stop orders against a virtual account), but the copy always frames it as "Practice account with virtual money, for education. These are not real trades and not investment advice." <span class="ref">widgets/order_ticket.dart:16</span></p>
+  </div>
+  <div class="card">
+    <h4>Users</h4>
+    <p>Indonesian retail investors who buy US stocks, on phone or laptop, often at night when the US market is open. Also a lecturer or examiner during a demo. <span class="tag doc">PRODUCT.md, DESIGN.md Rationale</span></p>
+    <p class="small">Visible in code: every time shows New York and, in places, WIB (UTC+7): <code>10:15 NY · 21:15 WIB</code> style strings, <span class="ref">widgets/history.dart:19-22</span>, <span class="ref">data/format.dart:44</span>. UI language is English, numbers are <code>1,234.56</code>, minus is the true minus sign U+2212. <span class="ref">data/format.dart:1-12</span></p>
+  </div>
+  <div class="card">
+    <h4>Core flows</h4>
+    <ul class="plain">
+      <li><b>Read</b>: Home overview, News by sentiment day, Sectors heatmap, Markets list, stock page with chart and a tabbed side panel (News, Price range, Stop-loss). <span class="ref">features/stock_detail.dart:24</span></li>
+      <li><b>Test a headline</b>: Check page scores one English headline from -1 to +1. <span class="ref">features/headline_check.dart</span></li>
+      <li><b>Simulate risk</b>: Simulator runs "5,000 scenarios" on a portfolio, from today or a past date, shown inside a 3D office scene with a flat fallback. <span class="ref">features/simulator.dart:300-305, :480</span></li>
+      <li><b>Practise</b>: Buy or Sell as a full page <code>/trade</code> wizard: type, amount, review, done. Needs sign-in. <span class="ref">features/trade.dart:30</span></li>
+      <li><b>Follow</b>: star a stock to put it on the Watchlist. <span class="ref">widgets/market.dart:138</span></li>
+    </ul>
+  </div>
+  <div class="card">
+    <h4>How it handles data</h4>
+    <ul class="plain">
+      <li>Prices and sentiment come from the backend over REST, with a WebSocket for live events (<code>news</code>, <code>forecast</code>, <code>account:&lt;token&gt;</code>); each signal reloads over REST. <span class="ref">features/home.dart:82-94</span></li>
+      <li>Live prices are IEX; the ticker says so (template: <code>IEX · last session 4 Dec, 15:55 NY</code>, the date part only when the quote is not from today). <span class="ref">data/live.dart:139-140</span></li>
+      <li>Watchlist is stored only in local preferences, and the page says so: "Saved on this device only." <span class="ref">data/api.dart:81, :254-261</span>, <span class="ref">features/watchlist.dart:27</span></li>
+      <li>Google sign-in via ID token, session token in secure storage; account deletion needs typing <code>DELETE</code>. <span class="ref">widgets/account.dart:192</span></li>
+      <li>Article links only open if the scheme is http or https. <span class="ref">widgets/common.dart:279-287</span></li>
+      <li>Sentiment: a headline is positive at +0.15 or higher, negative at -0.15 or lower, neutral between; a "day" runs 09:00 to 09:00 New York. <span class="ref">features/learn.dart:14-17</span>, <span class="ref">widgets/market.dart:359</span></li>
+    </ul>
+  </div>
+</div>
+<h3>Tone and voice</h3>
+<div class="grid3">
+  <div class="card"><h4>Plain and short</h4><p class="small">Sentences, not slogans. Empty states say what to do next: "Tap the star next to any stock to follow it here." <span class="ref">features/watchlist.dart:64</span></p></div>
+  <div class="card"><h4>Honest about limits</h4><p class="small">"It is an estimate, not a promise." <span class="ref">features/learn.dart:38</span> and "In our check the simulated ranges were wider than needed, so it tends to overstate risk." <span class="ref">:51</span></p></div>
+  <div class="card"><h4>Numbers over adjectives</h4><p class="small">Claims are backed by figures or are left out: "Jangan menambah angka tanpa sumber" is a comment on the copy. <span class="ref">features/learn.dart:7</span> Full quotes in <a href="#voice" style="color:var(--violet)">Voice</a>.</p></div>
+</div>
+</section>
+
+<!-- ============ PRINCIPLES ============ -->
+<section class="sec" id="principles">
+<h2 class="sec">Principles found in the code</h2>
+<p class="intro">Each rule below is something the code does consistently enough to count as a decision. "Inferred" marks where I generalised from a pattern. PRODUCT.md lists four design principles; those that the code backs up are noted.</p>
+<div class="scroll"><table class="t">
+<thead><tr><th style="width:26%">Principle</th><th>Evidence</th></tr></thead>
+<tbody>
+<tr><td><b>Colour means direction or state, nothing else.</b> Green/red for up/down and sentiment, violet for active, selected or clickable. Sectors have no identity colour.</td><td><code>theme.dart:21-23</code> comment; <code>theme.dart:55</code> "tidak diberi warna sendiri supaya warna hanya berarti naik/turun"; <code>common.dart:147-151</code> sentiment colours equal the price colours; compare lines skip green and red <code>theme.dart:36</code>. <span class="tag doc">PRODUCT.md</span> says the same.</td></tr>
+<tr><td><b>Never colour alone.</b> Arrow, sign or word always comes with the colour.</td><td><code>ChangeText</code> prints "↑ 1.23%" <span class="ref">common.dart:184</span>; heatmap tile adds an arrow and a check on the selected tile <span class="ref">market.dart:357-368</span>; score text carries "+" or "−" <span class="ref">common.dart:374</span>; donut legend repeats the percentage <span class="ref">home.dart:542</span>.</td></tr>
+<tr><td><b>Big numbers are large, never bold.</b> Titles are light.</td><td><code>display_style</code> gives size ≥ 17 weight 400 <span class="ref">theme.dart:104</span>; <code>title_weight = 450</code> <span class="ref">theme.dart:95</span>; hero 28 px normal weight <span class="ref">home.dart:216</span>.</td></tr>
+<tr><td><b>Flat. No cards, no shadows, no elevation.</b> Sections are separated by space; the only boxes are the headline input, dialogs, menus.</td><td>No <code>BoxShadow</code> or elevation in <code>lib</code> (searched; only a slider thumb sets <code>elevation: 0</code> <span class="ref">order_ticket.dart:1148</span>). <code>Panel</code>: "Bagian datar: tanpa kartu" <span class="ref">common.dart:56</span>. Settings: "tanpa kartu atau garis" <span class="ref">settings.dart:29</span>. Splash disabled <span class="ref">theme.dart:142</span>.</td></tr>
+<tr><td><b>Every stock is recognised by its logo.</b> A round logo appears on every row, news tile, ticker item and order header.</td><td><code>StockLogo</code> used at 24, 28, 30, 32, 40, 48 px <span class="ref">logo.dart:9</span>; fallback is the ticker letters in violet <span class="ref">logo.dart:32</span>. <span class="tag doc">PRODUCT.md</span> principle 1.</td></tr>
+<tr><td><b>Allocation sits next to the figures.</b> The donut and legend are beside the portfolio value, and drop below it only under 520 px.</td><td><code>hero_side_by_side = 520</code> <span class="ref">home.dart:48</span>, layout <span class="ref">:226-237</span>. Commit "Home allocation next to figures" (git log).</td></tr>
+<tr><td><b>Learn is not a destination.</b> The explainer moved into Settings, "About volty"; <code>/learn</code> redirects there.</td><td><span class="ref">main.dart:62-63</span>, <span class="ref">features/settings.dart:52-54</span>. Everything is on one page, "tidak ada yang tersembunyi di balik klik" <span class="ref">learn.dart:84</span>.</td></tr>
+<tr><td><b>Page changes are instant.</b> No route animation anywhere.</td><td><code>transitionDuration: Duration.zero</code> both ways <span class="ref">main.dart:80-86</span>.</td></tr>
+<tr><td><b>Loading is a skeleton shaped like the content, never a spinner.</b></td><td><code>Skeleton.lines/rows/news/block</code> <span class="ref">skeleton.dart</span>; the <code>Loader</code> default <span class="ref">common.dart:271</span>. No <code>CircularProgressIndicator</code> exists in <code>lib</code> (only a theme entry <span class="ref">theme.dart:227</span>).</td></tr>
+<tr><td><b>Motion reports state change, and respects reduced motion.</b> Every animation checks <code>disableAnimationsOf</code>.</td><td><span class="ref">motion.dart:15</span>, <span class="ref">common.dart:98</span>, <span class="ref">skeleton.dart:90</span>, <span class="ref">order_ticket.dart:360, :950</span>. Exception, intentional: the ticker keeps moving until the user pauses it <span class="ref">market.dart:540-547</span>.</td></tr>
+<tr><td><b>Everything is keyboard and screen-reader reachable.</b> Visible focus ring, <code>Semantics</code> headers and live regions, tooltips that carry the name of icon-only buttons.</td><td><code>Tappable</code> focus ring <span class="ref">logo.dart:72-73</span>; <code>ExcludeSemantics</code> on logos and charts; bottom bar is icons only with names as tooltips <span class="ref">main.dart:316-329</span>; errors are <code>liveRegion</code> <span class="ref">common.dart:217</span>.</td></tr>
+<tr><td><b>Data is shown as of a moment, and says which.</b> Timestamps, source and delay are always printed.</td><td>"Prices: IEX · … NY. Change is against the previous close." <span class="ref">live.dart:180</span>; "As of 09:00 New York, …" <span class="ref">sectors.dart:43</span>; "News from 3 Dec 09:00 to 4 Dec 09:00 New York" <span class="ref">news.dart:312</span>. <span class="tag inf">inferred</span> from repetition.</td></tr>
+<tr><td><b>Honest empty and failure states.</b> Missing data is a plain sentence, not a blank area.</td><td>"The sector summary is not available yet." <span class="ref">sectors.dart:38</span>; "The forecast is not available yet." <span class="ref">stock_detail.dart:554</span>; the dash <code>–</code> for no score.</td></tr>
+<tr><td><b>Safe by default for money and identity.</b> Orders confirm on a review step; delete needs a typed word; a held position is checked before selling.</td><td>Review step <span class="ref">order_ticket.dart:876-886</span>; <code>DELETE</code> <span class="ref">account.dart:192</span>; validations <span class="ref">order_ticket.dart:245-261</span>. <span class="tag inf">inferred</span> as intent.</td></tr>
+<tr><td><b>Dense on desktop, one column on phone, same content.</b> Two columns appear from about 900 px; the phone swaps the sidebar for a bottom bar and puts search beside the page title.</td><td><span class="ref">main.dart:122</span>, <span class="ref">common.dart:122</span>, <span class="ref">home.dart:140-169</span>. Stated also in <span class="tag doc">DESIGN.md §4</span>.</td></tr>
+<tr><td><b>Dark theme only.</b></td><td>One <code>ThemeData</code>, <code>ColorScheme.dark</code> <span class="ref">theme.dart:162</span>; Wind <code>syncWithSystem: false</code> <span class="ref">theme.dart:239</span>.</td></tr>
+</tbody></table></div>
+</section>
+
+<!-- ============ COLOUR ============ -->
+<section class="sec" id="colour">
+<h2 class="sec">Colour</h2>
+<p class="intro">Dark theme only. Constants live in <span class="ref">theme.dart:7-37</span>; the Wind class names (<code>bg-surface</code>, <code>text-gain-text</code>) are aliases of the same values <span class="ref">theme.dart:236-263</span>. Contrast figures are WCAG ratios I computed from the hex values, not numbers from the code.</p>
+<div class="swatches">
+  <div class="sw"><div class="chip" style="background:#5E35B1;color:#fff">#5E35B1</div><div class="meta"><b>primary</b>Filled button, logo tile, selected heatmap tile, donut slice. White label 8.0:1.</div></div>
+  <div class="sw"><div class="chip" style="background:#9D7BEA;color:#0E0E10">#9D7BEA</div><div class="meta"><b>primary_strong</b>Active tab, active icon, links, text buttons, focus border, chart lines. 5.9:1 on background, 5.1:1 on raised.</div></div>
+  <div class="sw"><div class="chip" style="background:#201540;color:#EFEFF1">#201540</div><div class="meta"><b>primary_soft</b>Row hover on stock and position rows, selected chip, progress track. <span class="ref">home.dart:371</span></div></div>
+  <div class="sw"><div class="chip" style="background:#0E0E10;color:#EFEFF1;border-bottom:1px solid #2F2F35">#0E0E10</div><div class="meta"><b>background</b>Scaffold on phone, bottom-bar fade, and the dark label on Buy/Sell buttons (<code>on_bright</code> is the same hex).</div></div>
+  <div class="sw"><div class="chip" style="background:#070708;color:#EFEFF1;border-bottom:1px solid #2F2F35">#070708</div><div class="meta"><b>shell</b>Desktop window, sidebar and the main panel (the panel is the same colour; only a border separates them). <span class="ref">main.dart:257</span></div></div>
+  <div class="sw"><div class="chip" style="background:#18181B;color:#EFEFF1">#18181B</div><div class="meta"><b>surface</b>Selected sidebar item, menus, dialogs, headline input, "no news" heat tile, glass base at 62% (ticker at 50%).</div></div>
+  <div class="sw"><div class="chip" style="background:#1F1F23;color:#EFEFF1">#1F1F23</div><div class="meta"><b>surface_violet</b> (Wind: <code>raised</code>)<br>Tooltip, disabled button, skeleton bone, default hover, avatar fallback, round -/+ buttons. Not violet at all.</div></div>
+  <div class="sw"><div class="chip" style="background:#EFEFF1;color:#0E0E10">#EFEFF1</div><div class="meta"><b>ink</b>Primary text; 15.4:1 on surface. Also a series colour in compare lines and the donut.</div></div>
+  <div class="sw"><div class="chip" style="background:#ADADB8;color:#0E0E10">#ADADB8</div><div class="meta"><b>muted</b>Secondary text, inactive icons, hints, "Cash" donut slice. 8.0:1 on surface.</div></div>
+  <div class="sw"><div class="chip" style="background:#2F2F35;color:#EFEFF1">#2F2F35</div><div class="meta"><b>border</b>Field outlines, outlined buttons, panel edge, logo ring, "Other" donut slice.</div></div>
+  <div class="sw"><div class="chip" style="background:#1E5645;color:#EFEFF1">#1E5645</div><div class="meta"><b>gain</b>Fills: positive heat tile, candle bodies, volume and bars. Ink on it 7.4:1.</div></div>
+  <div class="sw"><div class="chip" style="background:#7C3440;color:#EFEFF1">#7C3440</div><div class="meta"><b>loss</b>Fills for losses. Ink on it 7.6:1.</div></div>
+  <div class="sw"><div class="chip" style="background:#55C4A2;color:#0E0E10">#55C4A2</div><div class="meta"><b>gain_text</b>Arrows, text, lines, wicks on dark. 8.3:1 on surface.</div></div>
+  <div class="sw"><div class="chip" style="background:#E7556E;color:#0E0E10">#E7556E</div><div class="meta"><b>loss_text</b>Same for losses. 5.0:1 on surface, 4.6:1 on raised: closest to the AA line of any text colour.</div></div>
+  <div class="sw"><div class="chip" style="background:#0ECB81;color:#0E0E10">#0ECB81</div><div class="meta"><b>gain_bright</b>Buy only: side button, Next, Confirm. Dark label 9.1:1; white would be 2.1:1. <span class="ref">theme.dart:30-34</span></div></div>
+  <div class="sw"><div class="chip" style="background:#F6465D;color:#0E0E10">#F6465D</div><div class="meta"><b>loss_bright</b>Sell only, same places. Dark label 5.5:1.</div></div>
+  <div class="sw"><div class="chip" style="background:#FFC83D;color:#0E0E10">#FFC83D</div><div class="meta"><b>star_color</b>Watchlist star when active. The only yellow in the system.</div></div>
+  <div class="sw"><div class="chip" style="background:#F0B95A;color:#0E0E10">#F0B95A</div><div class="meta"><b>compare_colors[2]</b>Third compare line. Also reused as donut slice 3.</div></div>
+  <div class="sw"><div class="chip" style="background:#5BB8E8;color:#0E0E10">#5BB8E8</div><div class="meta"><b>compare_colors[3]</b>Fourth compare line, donut slice 4. The only blue.</div></div>
+</div>
+
+<h3>Colours that bypass the tokens <span class="tag">code</span></h3>
+<div class="scroll"><table class="t">
+<thead><tr><th>Value</th><th>Where</th><th>Note</th></tr></thead>
+<tbody>
+<tr><td><code>Colors.white</code> #FFFFFF</td><td><span class="ref">main.dart:307</span> selected sidebar label; <span class="ref">market.dart:586, 602, 664, 671</span> ticker tape text; <span class="ref">market.dart:640</span> <code>text-white/70</code>; <span class="ref">theme.dart:166, 191</span> button labels</td><td>Everywhere else text is <code>ink</code> #EFEFF1. Button labels are intentional (8.0:1 on primary); sidebar and ticker are not.</td></tr>
+<tr><td><code>#14121C</code></td><td><span class="ref">logo.dart:24</span></td><td>Backing for logos that are white themselves (AAPL, AMZN, BA, CAT, DIS, INTC, LMT, NKE, UNH, V, <span class="ref">logo.dart:6</span>).</td></tr>
+<tr><td><code>#E9DDFF</code></td><td><span class="ref">brand.dart:43</span></td><td>Back fin of the bird mark.</td></tr>
+<tr><td>White at 12%, 8%, 18%, 10%</td><td>glass edge <span class="ref">glass.dart:32</span>; ticker edge <span class="ref">market.dart:570</span>; sector shine peak <span class="ref">market.dart:500</span>; day-news hover <span class="ref">day_news.dart:341</span></td><td>Four different "light on dark" alphas.</td></tr>
+<tr><td><code>Colors.black26 / black12</code></td><td>heatmap hover and focus <span class="ref">market.dart:347, 379</span>; dialog scrim <span class="ref">glass.dart:48, 74</span>; Buy/Sell press blend <span class="ref">order_ticket.dart:943-944</span></td><td>Scrims and hover darkening.</td></tr>
+</tbody></table></div>
+
+<h3>Semantic use <span class="tag inf">inferred</span> <span class="small" style="font-weight:400">from the places each colour appears</span></h3>
+<div class="grid3">
+  <div class="card"><h4>Violet</h4><p class="small">Selected, active, clickable. Active tab is violet text on no background; active sidebar item is a violet icon on <code>surface</code> (label is white, see Inconsistencies). Buttons: filled = violet.</p></div>
+  <div class="card"><h4>Green / red (muted)</h4><p class="small">Price change, sentiment, chart marks, heatmap. Fills are dark (#1E5645, #7C3440) so ink text on top stays above 7:1; text versions are lighter.</p></div>
+  <div class="card"><h4>Green / red (bright)</h4><p class="small">Only the order direction controls. Reserved so Buy and Sell read at a glance and never as "price up/down".</p></div>
+</div>
+</section>
+
+<!-- ============ TYPE ============ -->
+<section class="sec" id="type">
+<h2 class="sec">Typography</h2>
+<p class="intro">One family, Inter (variable, bundled as <code>assets/fonts/Inter.ttf</code>, <span class="ref">pubspec.yaml:73-76</span>). Five sizes, <span class="ref">theme.dart:49-53</span>. Tracking is computed per size with Inter's own formula <code>size × (-0.0223 + 0.185 × e^(-0.1745 × size))</code>, <span class="ref">theme.dart:81</span>. Figures are tabular wherever <code>display_style</code> or <code>tabular</code> is applied.</p>
+<div class="demo">
+  <div class="spec-row"><div class="k">hero 28<br>weight 400, tracking -0.585 px</div><div style="font-size:28px;line-height:1.2;letter-spacing:-0.585px;font-feature-settings:'tnum'">$128,540.62</div></div>
+  <div class="spec-row"><div class="k">page title 28 / 450<br><code>PageTitle</code> <span class="ref">common.dart:35</span></div><div style="font-size:28px;line-height:1.2;letter-spacing:-0.585px;font-variation-settings:'wght' 450">Markets</div></div>
+  <div class="spec-row"><div class="k">title 22 / 450 or 400<br>metric figures, stock symbol</div><div style="font-size:22px;line-height:1.2;letter-spacing:-0.403px;font-variation-settings:'wght' 450">NVDA &nbsp;<span style="font-weight:400;font-feature-settings:'tnum'">$185.04</span></div></div>
+  <div class="spec-row"><div class="k">heading 17 / 500<br>section titles (<code>titleLarge</code>)</div><div style="font-size:17px;line-height:1.3;letter-spacing:-0.217px;font-weight:500">Portfolio &nbsp; Sector sentiment &nbsp; Latest news</div></div>
+  <div class="spec-row"><div class="k">body 15 / 400, label 15 / 500<br>rows, buttons, tabs</div><div style="font-size:15px;line-height:1.5;letter-spacing:-0.132px">Buy a stock at the latest live price and follow it here. <b style="font-weight:500">Browse stocks</b></div></div>
+  <div class="spec-row"><div class="k">meta 13 / 400 muted, label 13 / 500<br>captions, column heads, company names</div><div style="font-size:13px;line-height:1.45;letter-spacing:-0.041px;color:var(--muted)">Invested $91,310.40 · Market open · IEX · 15:55 NY</div></div>
+</div>
+<div class="grid2" style="margin-top:16px">
+  <div class="card">
+    <h4>Text styles in the theme <span class="ref">theme.dart:173-187</span></h4>
+    <table class="t">
+    <tr><td>headlineLarge</td><td>28 · 400 · h1.2</td></tr>
+    <tr><td>headlineSmall</td><td>22 · 450 · h1.2</td></tr>
+    <tr><td>titleLarge</td><td>17 · 500 · h1.3</td></tr>
+    <tr><td>titleMedium</td><td>15 · 500 · h1.35</td></tr>
+    <tr><td>bodyLarge, bodyMedium</td><td>15 · 400 · h1.5</td></tr>
+    <tr><td>bodySmall</td><td>13 · 400 · h1.45 · muted</td></tr>
+    <tr><td>labelLarge</td><td>15 · 500 · h1.3</td></tr>
+    <tr><td>labelMedium</td><td>13 · 500 · h1.3</td></tr>
+    <tr><td>labelSmall</td><td>13 · 500 · h1.4 · muted (column heads, field labels)</td></tr>
+    </table>
+  </div>
+  <div class="card">
+    <h4>Weights and a few oddities</h4>
+    <ul class="plain">
+      <li>Weights in use: 400, 450 (<code>title_weight</code>, needs the variable axis, <span class="ref">theme.dart:106</span>), 500. Nothing at 600 or more.</li>
+      <li>Wordmark: 380 with optical size 32, 20 px, tracking -0.6 px <span class="ref">theme.dart:84-92</span>. Outside the 400/450/500 set.</li>
+      <li>Hero headline field on Check uses 22 or 17 px at weight 450 and height 1.4 <span class="ref">headline_check.dart:180</span>.</li>
+      <li>Order estimate: 28 px (22 when compact), counted up and down in 200 ms <span class="ref">order_ticket.dart:851</span>.</li>
+      <li>Line heights are set in <code>TextTheme</code> <em>and</em> repeated as Wind arbitrary values (<code>leading-[18.85]</code>, <code>[22.1]</code>, <code>[22.5]</code>); see Inconsistencies.</li>
+    </ul>
+  </div>
+</div>
+<h3>Number and date format <span class="ref">data/format.dart</span></h3>
+<div class="grid3">
+  <div class="card"><h4>Money</h4><p class="fig">$1,234.56 &nbsp; −$12.30 &nbsp; +$48.20</p><p class="small"><code>usd()</code>, U+2212 minus, grouped thousands. Signed values print an arrow too: "↑ +$48.20".</p></div>
+  <div class="card"><h4>Percent and score</h4><p class="fig">↑ 1.23% &nbsp; +0.42 &nbsp; −0.31 &nbsp; –</p><p class="small"><code>percent()</code> two decimals for change; <code>score()</code> adds "+" from 0.005; an en dash means no score.</p></div>
+  <div class="card"><h4>Dates and time</h4><p class="fig">Tue, 8 Dec 2026 &nbsp; 4 Dec &nbsp; 4 Dec 20:15 WIB</p><p class="small">Weekday-first English, 24-hour clock, New York and WIB side by side in history.</p></div>
+</div>
+</section>
+
+<!-- ============ SPACE & SHAPE ============ -->
+<section class="sec" id="shape">
+<h2 class="sec">Spacing, radii, borders, elevation</h2>
+<p class="intro">The code has radii and sizes as tokens but <b>no spacing tokens</b>. Spacing is written as literals or Wind class names at each use. DESIGN.md states a 4 px base with scale 4, 8, 12, 16, 20, 24, 32, 40, 56, 72 <span class="tag doc">DESIGN.md</span>; there is no code that enforces it.</p>
+<div class="grid2">
+  <div class="card">
+    <h4>Radii <span class="ref">theme.dart:18-19</span></h4>
+    <div class="row-flex" style="gap:18px;align-items:flex-end">
+      <div style="text-align:center"><div style="width:72px;height:56px;border:1px solid var(--border);border-radius:10px;background:var(--surface)"></div><div class="small">10 radius</div></div>
+      <div style="text-align:center"><div style="width:72px;height:56px;border:1px solid var(--border);border-radius:8px;background:var(--surface)"></div><div class="small">8 buttons, sidebar items</div></div>
+      <div style="text-align:center"><div style="width:72px;height:56px;border:1px solid var(--border);border-radius:14px;background:var(--surface)"></div><div class="small">14 panel_radius</div></div>
+      <div style="text-align:center"><div style="width:56px;height:56px;border:1px solid var(--border);border-radius:50%;background:var(--surface)"></div><div class="small">circle: logos, avatars, -/+</div></div>
+    </div>
+    <p class="small" style="margin-top:10px">10: fields, menus, dialogs, tooltip, glass, chip, skeleton block, heat map outer edge. 8: buttons <span class="ref">theme.dart:121</span>, Tappable in sidebar <span class="ref">main.dart:213, 295</span>. Also seen: 0 (heat tiles), 2 (sheet handle), 4 (chart boxes, skeleton bones), 4.5, 6 (chart tooltip <span class="ref">charts.dart:261</span>), 20 (Tappable around a 40 px logo <span class="ref">common.dart:361</span>), 58 on 256 (logo tile).</p>
+  </div>
+  <div class="card">
+    <h4>Sizes that behave like tokens <span class="tag inf">inferred</span></h4>
+    <table class="t">
+    <tr><td>Button min size</td><td class="num">44 × 40</td><td class="ref">theme.dart:120</td></tr>
+    <tr><td>Order buttons</td><td class="num">56 tall</td><td class="ref">order_ticket.dart:535</td></tr>
+    <tr><td>Buy/Sell selector</td><td class="num">60 tall</td><td class="ref">order_ticket.dart:959</td></tr>
+    <tr><td>Round -/+</td><td class="num">60 (52 under 520 px)</td><td class="ref">order_ticket.dart:1046</td></tr>
+    <tr><td>Field height</td><td class="num">56 (16.5 padding)</td><td class="ref">theme.dart:131</td></tr>
+    <tr><td>Page padding</td><td class="num">24 desktop · 16 phone</td><td class="ref">main.dart:136</td></tr>
+    <tr><td>Column gap</td><td class="num">24 between, 16 inside</td><td class="ref">home.dart:154, 141</td></tr>
+    <tr><td>Top bar (desktop)</td><td class="num">68</td><td class="ref">main.dart:263</td></tr>
+    <tr><td>Price ticker</td><td class="num">46</td><td class="ref">market.dart:512</td></tr>
+    <tr><td>Bottom bar item</td><td class="num">56 + 48 fade</td><td class="ref">main.dart:424, 325</td></tr>
+    <tr><td>Logo sizes</td><td class="num">24 · 28 · 30 · 32 · 40 · 48</td><td class="ref">logo.dart</td></tr>
+    </table>
+  </div>
+</div>
+<div class="grid3" style="margin-top:16px">
+  <div class="card"><h4>Borders</h4><p class="small">1 px <code>border</code> #2F2F35 on fields, outlined buttons, main panel (drawn over the content so the ticker cannot cover its corners, <span class="ref">main.dart:252-256</span>), logos. Focus: 1.5 px violet on fields <span class="ref">theme.dart:136</span>; 2 px rings on buttons and tappables (colour differs, see Inconsistencies). Heat tiles are separated by a 1 px gap, not a border <span class="ref">market.dart:320, 331</span>.</p></div>
+  <div class="card"><h4>Elevation and shadow</h4><p class="small">None. There is no shadow, no Material elevation, no raised card. Depth is expressed by three dark tints (shell, surface, raised) and by glass (blur plus a 12% white edge) for things that float. Splash and ripple are turned off <span class="ref">theme.dart:142</span>.</p></div>
+  <div class="card"><h4>Glass</h4><p class="small">Surface at 62% opacity with backdrop blur, white 12% edge, radius 10 <span class="ref">glass.dart:10-38</span>. Used by: dropdown menus, search suggestions, ticker picker, the phone "More" sheet, the day-news popup. Ticker: blur 18, 50% surface <span class="ref">market.dart:563-568</span>. Bottom bar: progressive blur plus a gradient of the background colour 0 / 28 / 55% <span class="ref">main.dart:440-446</span>.</p></div>
+</div>
+</section>
+
+<!-- ============ MOTION ============ -->
+<section class="sec" id="motion">
+<h2 class="sec">Motion</h2>
+<p class="intro">Curve of record is ease-out-quart. Every animation is gated by <code>MediaQuery.disableAnimationsOf</code>. Pages never animate.</p>
+<div class="scroll"><table class="t">
+<thead><tr><th>What</th><th class="num">Duration</th><th>Curve</th><th>Source</th></tr></thead>
+<tbody>
+<tr><td>Page change</td><td class="num">0</td><td>none</td><td class="ref">main.dart:82-83</td></tr>
+<tr><td>Tab label colour, wizard tab, history fade</td><td class="num">150 ms</td><td>default / easeOut</td><td class="ref">common.dart:98, order_ticket.dart:360, history.dart:173</td></tr>
+<tr><td>Round -/+ press scale (0.9)</td><td class="num">120 ms</td><td>easeOutQuart</td><td class="ref">order_ticket.dart:1051-1052</td></tr>
+<tr><td>Buy/Sell side fill</td><td class="num">180 ms</td><td>easeOutQuart</td><td class="ref">order_ticket.dart:950, 958</td></tr>
+<tr><td>Estimate counts up or down</td><td class="num">200 ms</td><td>easeOutQuart</td><td class="ref">order_ticket.dart:848-849</td></tr>
+<tr><td>Content fade-in after load; watch-star scale 0.6→1; reading words</td><td class="num">220 ms</td><td>easeOutQuart</td><td class="ref">motion.dart:15-16, market.dart:158-159, headline_check.dart:118</td></tr>
+<tr><td>Glass dialog (scale 0.96→1)</td><td class="num">200 ms</td><td>easeOutCubic / easeInCubic</td><td class="ref">glass.dart:75, 87-89</td></tr>
+<tr><td>Glass bottom sheet slide</td><td class="num">250 ms</td><td>easeOutCubic / easeInCubic</td><td class="ref">glass.dart:49, 57-59</td></tr>
+<tr><td>Hold -/+ repeat</td><td class="num">400 ms then every 70 ms</td><td>n/a</td><td class="ref">order_ticket.dart:1019-1020</td></tr>
+<tr><td>Chart draw-in (once)</td><td class="num">900 ms</td><td>easeOutQuart</td><td class="ref">charts.dart:148-149, price_chart.dart:497-498</td></tr>
+<tr><td>Chart range glide</td><td class="num">220 ms</td><td>easeOutQuart</td><td class="ref">price_chart.dart:173, 195</td></tr>
+<tr><td>Skeleton pulse (opacity 0.45↔1, loops)</td><td class="num">900 ms</td><td>easeInOut</td><td class="ref">skeleton.dart:85, 107</td></tr>
+<tr><td>Sector shine on green tiles (loops, sweeps in the first third of each cycle)</td><td class="num">3600 ms</td><td>easeInOut</td><td class="ref">market.dart:442, 491</td></tr>
+<tr><td>Ticker tape scroll (loops forever until paused)</td><td class="num">40 px per second</td><td>linear</td><td class="ref">market.dart:547</td></tr>
+<tr><td>Trade-context pulse</td><td class="num">1200 ms</td><td>easeOut</td><td class="ref">trade_context.dart:228, 450</td></tr>
+</tbody></table></div>
+<p class="small" style="margin-top:10px">A single pause control (in the ticker) stops the ticker and the sector shine through one shared notifier <span class="ref">motion.dart:4</span>.</p>
+<div class="demo bg row-flex" style="gap:28px;margin-top:12px">
+  <div style="flex:1;min-width:220px"><p class="lbl">Skeleton (replica, 900 ms, disabled under reduced motion)</p>
+    <div class="skel" style="display:flex;flex-direction:column;gap:10px"><div class="bone"></div><div class="bone"></div><div class="bone" style="width:55%"></div></div></div>
+  <div style="flex:1;min-width:220px"><p class="lbl">Rows skeleton</p>
+    <div class="skel" style="display:flex;gap:12px;align-items:center"><div class="bone" style="width:32px;height:32px;border-radius:16px"></div><div style="flex:1;display:flex;flex-direction:column;gap:6px"><div class="bone" style="width:35%"></div><div class="bone" style="width:60%;height:10px"></div></div><div class="bone" style="width:64px"></div></div></div>
+</div>
+</section>
+
+<!-- ============ LAYOUT ============ -->
+<section class="sec" id="layout">
+<h2 class="sec">Layout and navigation</h2>
+<p class="intro">One <code>Shell</code> wraps every route <span class="ref">main.dart:106-286</span>. Below 700 px it is a phone shell; otherwise a Railway-style desktop shell with the sidebar on the window colour and the content in one inset rounded panel.</p>
+<div class="grid2">
+  <div>
+    <p class="lbl">Desktop, 700 px and wider (schematic, real proportions of the chrome)</p>
+    <div class="shell">
+      <div class="nav"><div style="display:flex;gap:6px;align-items:center;padding-left:2px"><svg width="18" height="18" viewBox="0 0 256 256"><rect width="256" height="256" rx="58" fill="#5E35B1"/></svg> volty</div><div class="on">Home</div><div>Markets</div><div>News</div><div>Sectors</div><div>Watchlist</div><div>Simulator</div><div>Check</div></div>
+      <div class="panel"><div class="top"><div class="search">Search stocks, pages, or news</div></div><div class="tape"><span>AAPL $…</span><span class="up">↑ 0.84%</span><span>NVDA $…</span><span class="dn">↓ 1.10%</span><span style="opacity:.7;margin-left:auto">IEX · NY</span></div><div class="content"><div class="blk"></div><div class="blk"></div></div></div>
+    </div>
+    <ul class="plain small">
+      <li>Sidebar 212 px from 1100 px wide, 152 px below <span class="ref">main.dart:196</span>; items 11 px / 12 px padding, 19 px icons.</li>
+      <li>Panel: margin 8 on top, right, bottom; radius 14; 1 px border; same colour as the sidebar <span class="ref">main.dart:249-258</span>.</li>
+      <li>Top bar 68 px holding search (max 420 px) and, on detail pages, a back button <span class="ref">main.dart:262-275</span>.</li>
+      <li>Ticker tape floats over the content as glass, 46 px; content scrolls underneath <span class="ref">main.dart:127-151</span>.</li>
+      <li>Content max width 1400 on Home, 1160 on every other page; Trade 600; Settings 640 <span class="ref">main.dart:141</span>, <span class="ref">settings.dart:38</span>. <span class="tag doc">DESIGN.md §4 says 1400 applies to News</span></li>
+    </ul>
+  </div>
+  <div>
+    <p class="lbl">Phone, under 700 px</p>
+    <div class="phone">
+      <div class="ttl"><span>Markets</span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ADADB8" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg></div>
+      <div class="tape2" style="top:52px;position:absolute;left:0;right:0;height:26px;background:rgba(24,24,27,.5);border-bottom:1px solid rgba(255,255,255,.08);font-size:11px;display:flex;gap:10px;align-items:center;padding:0 10px;color:#fff;margin-top:6px"><span>AAPL</span><span class="up">↑ 0.84%</span><span>NVDA</span><span class="dn">↓ 1.10%</span></div>
+      <div class="bar"><div class="ph">&#xe2c2;</div><div class="ph on">&#xe156;</div><div class="ph">&#xe46a;</div><div class="ph">&#xe39c;</div><div style="font-family:Inter;font-size:20px;line-height:1">&#8943;</div></div>
+    </div>
+    <ul class="plain small">
+      <li>No app bar. Search (and Back on detail pages) sits beside the page title <span class="ref">main.dart:153-171</span>.</li>
+      <li>Bottom bar: icons only for Home, Markets, Watchlist, Simulator, then More; names live in tooltips <span class="ref">main.dart:52-53</span>. More lists News, Sectors, Check, then the account row with a gear <span class="ref">:345-381, :385-417</span>.</li>
+      <li>Simulator is immersive on phone: the 3D scene runs edge to edge behind the bar <span class="ref">main.dart:122-124</span>.</li>
+      <li>Page padding 16.</li>
+    </ul>
+  </div>
+</div>
+
+<h3>Breakpoints actually in the code</h3>
+<div class="scroll"><table class="t">
+<thead><tr><th class="num">px</th><th>Effect</th><th>Source</th></tr></thead>
+<tbody>
+<tr><td class="num">700</td><td>Phone shell vs desktop shell; filter strip scrolls vs wraps; page padding</td><td class="ref">main.dart:122, common.dart:139, stock_detail.dart:146</td></tr>
+<tr><td class="num">760</td><td>Wide tables (Stocks, Watchlist, Sectors, Home positions)</td><td class="ref">stocks.dart:171, home.dart:281</td></tr>
+<tr><td class="num">780</td><td><code>Columns</code> goes two-up; Learn topics side by side</td><td class="ref">common.dart:122, learn.dart:125</td></tr>
+<tr><td class="num">860</td><td>Trade page two columns (ticket + context)</td><td class="ref">trade.dart:15</td></tr>
+<tr><td class="num">900</td><td>Home two columns; stock page chart + side panel; movers; simulator fallback</td><td class="ref">home.dart:45, stock_detail.dart:199, movers.dart:31, simulator.dart:328</td></tr>
+<tr><td class="num">940</td><td>Stock page body class switch</td><td class="ref">stock_detail.dart:235</td></tr>
+<tr><td class="num">1100</td><td>Sidebar 212 vs 152</td><td class="ref">main.dart:196</td></tr>
+<tr><td class="num">520 / 480 / 420 / 360 / 280</td><td>Hero figures vs donut, ticker chip, heat map height, trade steps, narrow legend, roomy movers</td><td class="ref">home.dart:48, market.dart:305, order_ticket.dart, movers.dart:120, home.dart:565</td></tr>
+</tbody></table></div>
+<p class="small">DESIGN.md names three breakpoints (700, 900, 1100) <span class="tag doc">DESIGN.md</span>; the code has at least a dozen.</p>
+</section>
+
+<!-- ============ SCREENS ============ -->
+<section class="sec" id="screens">
+<h2 class="sec">Screens and routes</h2>
+<p class="intro">Route table at <span class="ref">main.dart:60-87</span>. The number is the sidebar tab the screen highlights. Unknown routes and the old <code>/practice</code> open Home.</p>
+<div class="scroll"><table class="t">
+<thead><tr><th>Route</th><th>Nav</th><th>Screen</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>/</code></td><td>Home</td><td>Home <span class="ref">home.dart</span></td><td>"Total portfolio" figure, change since start, "Active balance", Sell button, Allocation donut; Portfolio panel with tabs Positions / Waiting orders / History; Markets (top 3 gainers and losers), Watchlist, Sector sentiment heat map, market and sentiment trend charts, Latest news (3). Signed out: "Sign in to see your practice portfolio." plus the market cards.</td></tr>
+<tr><td><code>/stocks</code>, <code>/movers</code></td><td>Markets</td><td>Markets <span class="ref">stocks.dart</span>, <span class="ref">movers.dart</span></td><td>Tabs All stocks / Movers. All stocks: 11 sector filters, count, table with star, logo, symbol, sector, "News, 8h" score, 1-month sparkline, last, change. Movers: Top gainers/losers, Most volatile/calmest.</td></tr>
+<tr><td><code>/stocks/:ticker</code></td><td>Markets (back button)</td><td>Stock detail <span class="ref">stock_detail.dart</span></td><td>Logo, ticker, name · sector, Buy/Sell; candlestick chart with 1D intraday, 1W / 1M / 3M presets, MA lines, compare with up to 3 other stocks; side tabs News / Price range / Stop-loss; position card and open orders when held.</td></tr>
+<tr><td><code>/trade</code></td><td>Markets</td><td>Trade <span class="ref">trade.dart</span>, <span class="ref">order_ticket.dart</span></td><td>Full-page wizard: kind (Buy/Sell, Market/Limit/Stop) → amount → review → done. Context panel on the right: price, news, position. Signed out: "Sign in to trade".</td></tr>
+<tr><td><code>/news</code></td><td>News</td><td>News <span class="ref">news.dart</span></td><td>Search field, date bar (09:00 to 09:00 New York day), sector heat map as a filter, sentiment filter, sort, paged list; "Wrong label?" flag on each headline.</td></tr>
+<tr><td><code>/sectors</code></td><td>Sectors</td><td>Sectors <span class="ref">sectors.dart</span></td><td>11-sector heat map, selected sector summary (sentiment, article count, highest, lowest), stocks in that sector.</td></tr>
+<tr><td><code>/watchlist</code></td><td>Watchlist</td><td>Watchlist <span class="ref">watchlist.dart</span></td><td>Starred stocks table, or an empty state; "Most covered" suggestions from today's news.</td></tr>
+<tr><td><code>/simulator</code></td><td>Simulator</td><td>Simulator <span class="ref">simulator.dart</span></td><td>Portfolio form (stocks and USD amounts), From today / Backtest a past date, "Run 5,000 scenarios", fan chart, risk metrics, risk contribution. Lives inside a 3D office scene; flat form when the scene is not supported or fails. Can be pre-filled from Home positions.</td></tr>
+<tr><td><code>/check</code></td><td>Check</td><td>Headline Check <span class="ref">headline_check.dart</span></td><td>Type a headline (max 300), optional related stock, "Check sentiment" (Ctrl/Cmd + Enter); shows score from -1 to +1 and the effect on a stock's sentiment; three made-up example headlines.</td></tr>
+<tr><td><code>/settings</code></td><td>(not in menu; gear in account row)</td><td>Settings <span class="ref">settings.dart</span></td><td>Account (avatar, email, editable username 2 to 24 chars), Session (Sign out, Delete account), About volty (the former Learn text).</td></tr>
+<tr><td><code>/sign-in</code></td><td>Home</td><td>Sign-in page <span class="ref">trade.dart:94-110</span></td><td>"Sign in", one sentence, Google button; returns to the previous page.</td></tr>
+<tr><td><code>/learn</code></td><td>-</td><td>Redirect</td><td>Opens <code>/settings</code> <span class="ref">main.dart:63</span>.</td></tr>
+</tbody></table></div>
+</section>
+
+<!-- ============ COMPONENTS ============ -->
+<section class="sec" id="components">
+<h2 class="sec">Components</h2>
+<p class="intro">Replicas drawn with the real tokens. Figures, tickers and headlines in the demos are made up for illustration; sizes, colours, radii, paddings and strings are from the code. Logos are the real app assets.</p>
+
+<h3>Buttons <span class="ref">theme.dart:188-218</span></h3>
+<div class="demo">
+  <div class="row-flex">
+    <span class="btn fill">Filled</span><span class="btn out">Outlined</span><span class="btn txt">Text</span><span class="btn off">Disabled</span><span class="btn fill focus">Focus ring</span><span class="btn danger">Delete account...</span>
+  </div>
+  <p class="small" style="margin-top:12px">All 44 × 40 minimum, 8 px radius, 16 px side padding (text button 10), label 15 / 500. Focus: a 2 px <code>ink</code> ring on filled and text buttons <span class="ref">theme.dart:117-119</span>. The red "Delete account..." is a text button recoloured with <code>loss_text</code> <span class="ref">settings.dart:232</span>.</p>
+  <div class="row-flex" style="margin-top:14px">
+    <span class="btn big buy">Buy</span><span class="btn big sell">Sell</span><span class="btn big off">Next</span>
+  </div>
+  <p class="small" style="margin-top:8px">Order controls: 56 px tall, 17 / 500, dark label on bright green or red, recoloured by side <span class="ref">order_ticket.dart:528-538</span>. Elsewhere "Buy" is a violet filled button and "Sell" an outlined one <span class="ref">widgets/trading.dart:96-100</span>.</p>
+</div>
+
+<h3>Order wizard <span class="ref">order_ticket.dart</span></h3>
+<div class="demo bg">
+  <div class="steps"><b>Kind</b> <span class="arrow">→</span> Amount <span class="arrow">→</span> Review <span class="arrow">→</span> Done &nbsp;(Back and a three-dot menu stay visible; no cross-fade)</div>
+  <div class="row-flex" style="margin-top:16px;gap:10px"><span class="sidebtn buy on">Buy</span><span class="sidebtn sell">Sell</span></div>
+  <div style="display:flex;align-items:center;gap:20px;margin:22px 0 6px"><span class="round">&minus;</span><span class="big-num">12</span><span class="round">+</span></div>
+  <p class="small">Replica of the amount step: big number, round -/+ (hold to repeat), "Estimated cost" at 28 px counting up, then a 56 px "Next". Disclaimer text only on the review step: <q><span class="mut">Practice account with virtual money, for education. These are not real trades and not investment advice. There is no slippage or fee, and prices come from IEX 5-minute bars.</span></q> <span class="ref">order_ticket.dart:16-18</span></p>
+</div>
+
+<h3>Tabs and filter strips <span class="ref">common.dart:82-105, 131-142</span></h3>
+<div class="demo">
+  <div class="tabs"><span class="tab on">All stocks</span><span class="tab">Movers</span></div>
+  <div class="tabs" style="margin-top:6px"><span class="tab on">All</span><span class="tab">Tech</span><span class="tab">Comms</span><span class="tab">Discretionary</span><span class="tab">Staples</span><span class="tab">Financials</span><span class="tab">Health</span><span class="tab">Energy</span></div>
+  <p class="small">Text only. Active = violet and weight 500, 150 ms colour change, no underline, no pill. Padding 10 × 12. On phone the strip scrolls sideways; on desktop it wraps (a mouse cannot drag-scroll).</p>
+</div>
+
+<h3>Sidebar <span class="ref">main.dart:195-247, 289-314</span></h3>
+<div class="demo bg row-flex" style="align-items:flex-start;gap:28px">
+  <div class="sb">
+    <div class="brand"><svg width="36" height="36" viewBox="0 0 256 256"><rect width="256" height="256" rx="58" fill="#5E35B1"/><g transform="translate(-11 -16) scale(1.1)"><path d="M120 150C110 118 116 88 134 66C138 96 146 124 156 146Z" fill="#E9DDFF"/><path d="M206 136C218 135 228 140 229 146C229 152 218 155 206 152Z" fill="#9D7BEA"/><path d="M64 168C86 150 120 142 150 146C162 128 184 120 202 128C214 134 216 148 208 156C198 166 182 170 168 172C140 190 104 194 72 186C60 194 48 196 36 196C46 188 54 178 64 168Z M140 150C150 112 176 86 210 74C200 110 182 136 166 154Z" fill="#fff" stroke="#fff" stroke-width="4" stroke-linejoin="round"/></g></svg><span class="word">volty</span></div>
+    <div class="item on"><span class="ph">&#xe2c2;</span>Home</div>
+    <div class="item"><span class="ph">&#xe156;</span>Markets</div>
+    <div class="item"><span class="ph">&#xe344;</span>News</div>
+    <div class="item"><span class="ph">&#xe15a;</span>Sectors</div>
+    <div class="item"><span class="ph">&#xe46a;</span>Watchlist</div>
+    <div class="item"><span class="ph">&#xe39c;</span>Simulator</div>
+    <div class="item"><span class="ph">&#xe238;</span>Check</div>
+    <div class="acct"><div class="item" style="flex:1;margin:0;padding:10px 12px;gap:10px"><span class="avatar">T</span><span style="color:var(--text)">Trader</span></div><span class="ph" style="font-size:19px;color:var(--muted);width:44px;text-align:center">&#xe270;</span></div>
+  </div>
+  <ul class="plain small" style="flex:1;min-width:240px">
+    <li>Icons are Phosphor from <code>assets/fonts/Phosphor.ttf</code>: house, chart-line-up, newspaper, chart-pie-slice, star, path, file-magnifying-glass; gear for Settings <span class="ref">widgets/brand.dart:6-16</span>.</li>
+    <li>Active item: <code>surface</code> fill, 8 px radius, violet icon, <b>white</b> 500 label. Inactive: muted icon and muted 400 label.</li>
+    <li>Wordmark is set at 20 px with optical size 32, weight 380; the mark is drawn in code (<code>AppMark</code>, 36 px).</li>
+    <li>Account row at the bottom: avatar (Google photo, initial fallback, 24 px) and name, with a 44 px gear beside it. Signed out: a muted "Sign in" item. <span class="ref">account.dart:39-137</span></li>
+  </ul>
+</div>
+
+<h3>Inputs <span class="ref">theme.dart:124-137</span></h3>
+<div class="demo grid3" style="gap:24px">
+  <div class="field"><label>Stock</label><div class="input">Stock <span class="ph" style="margin-left:auto;font-size:16px">&#9662;</span></div><span class="small">Default: outlined, 10 px radius, 56 px tall, label above (never floating) <span class="ref">common.dart:42-54</span></span></div>
+  <div class="field"><label>Stock</label><div class="input focus">NVDA</div><span class="small">Focus: 1.5 px violet border.</span></div>
+  <div class="field"><label>Username</label><div class="input under focus">trader</div><span class="small">Settings variant: underline only <span class="ref">settings.dart:185-187</span></span></div>
+</div>
+<div class="demo" style="margin-top:12px">
+  <p class="lbl">Headline box on Check <span class="ref">headline_check.dart:256-275</span>: a <code>surface</code> block, radius 10, no placeholder, text at 22 px / 450 and coloured by the sentiment it scored.</p>
+  <div style="background:var(--surface);border-radius:10px;padding:16px;border:1.5px solid var(--primary-strong)"><span style="font-size:22px;font-variation-settings:'wght' 450;letter-spacing:-0.4px;line-height:1.4;color:var(--loss-text)">Chipmaker shares slump after export restrictions widen</span><div class="small" style="margin-top:6px">Made-up example, not real news</div></div>
+</div>
+
+<h3>Stock row <span class="ref">stocks.dart:51-124</span></h3>
+<div class="demo tbl">
+  <div class="hrow th"><div style="width:20px"></div><div style="flex:1">Symbol</div><div style="width:130px">Sector</div><div style="width:84px">News, 8h</div><div style="width:170px">1 month</div><div class="cell">Last</div></div>
+  <div class="r"><span class="ph" style="color:var(--muted);font-size:20px;width:20px">&#9734;</span><div class="srow" style="flex:1;padding:0"><img class="logo" src="../frontend/volty_app/assets/logos/NVDA.png" alt=""><div class="nm"><div class="tk">NVDA</div><div class="co">NVIDIA Corporation</div></div></div><div class="mut" style="width:130px;font-size:13px">Information Technology</div><div class="fig up" style="width:84px;font-size:15px;font-weight:500">+0.42</div><div style="width:170px"><svg viewBox="0 0 160 28" width="100%" height="28" preserveAspectRatio="none"><polyline points="0.0,10.1 5.5,13.8 11.0,12.9 16.6,14.7 22.1,13.0 27.6,11.0 33.1,17.1 38.6,24.1 44.1,19.0 49.7,22.3 55.2,26.0 60.7,18.6 66.2,18.8 71.7,13.7 77.2,13.9 82.8,11.7 88.3,16.6 93.8,14.5 99.3,8.9 104.8,8.4 110.3,4.7 115.9,2.0 121.4,8.2 126.9,4.2 132.4,2.7 137.9,5.5 143.4,12.1 149.0,6.6 154.5,6.8 160.0,3.5" fill="none" stroke="#ADADB8" stroke-width="1.8" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg></div><div class="cell"><div class="fig" style="font-size:15px">$185.04</div><div class="fig up" style="font-size:13px">↑ 1.84%</div></div></div>
+  <div class="r"><span class="ph" style="color:var(--star);font-size:20px;width:20px">&#9733;</span><div class="srow" style="flex:1;padding:0"><img class="logo" src="../frontend/volty_app/assets/logos/AMZN.png" alt=""><div class="nm"><div class="tk">AMZN</div><div class="co">Amazon.com, Inc.</div></div></div><div class="mut" style="width:130px;font-size:13px">Consumer Discretionary</div><div class="fig dn" style="width:84px;font-size:15px;font-weight:500">−0.31</div><div style="width:170px"><svg viewBox="0 0 160 28" width="100%" height="28" preserveAspectRatio="none"><polyline points="0.0,10.1 5.5,13.8 11.0,12.9 16.6,14.7 22.1,13.0 27.6,11.0 33.1,17.1 38.6,24.1 44.1,19.0 49.7,22.3 55.2,26.0 60.7,18.6 66.2,18.8 71.7,13.7 77.2,13.9 82.8,11.7 88.3,16.6 93.8,14.5 99.3,8.9 104.8,8.4 110.3,4.7 115.9,2.0 121.4,8.2 126.9,4.2 132.4,2.7 137.9,5.5 143.4,12.1 149.0,6.6 154.5,6.8 160.0,3.5" fill="none" stroke="#ADADB8" stroke-width="1.8" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg></div><div class="cell"><div class="fig" style="font-size:15px">$218.60</div><div class="fig dn" style="font-size:13px">↓ 0.72%</div></div></div>
+  <p class="small" style="margin-top:10px">The star is Material <code>star_border</code>/<code>star</code> (yellow when set). The sparkline is deliberately neutral muted, 1.8 px, so a one-month trend never contradicts the colour of today's change beside it <span class="ref">stocks.dart:105-106</span>. Row hover is <code>surface_violet</code> in Stocks (default <code>Tappable</code>) and <code>primary_soft</code> in Home lists. Below 760 px the sector and score columns drop.</p>
+</div>
+
+<h3>Portfolio positions <span class="ref">home.dart:302-374</span></h3>
+<div class="demo tbl">
+  <div class="hrow th"><div style="flex:1">Stock</div><div class="cell">Shares</div><div class="cell">Avg cost</div><div class="cell">Last</div><div class="cell">Value</div><div class="cell">Profit / loss</div><div style="width:56px"></div></div>
+  <div class="r"><div class="srow" style="flex:1;padding:0;gap:10px"><img class="logo l30" src="../frontend/volty_app/assets/logos/AAPL.png" alt="" style="background:#14121C"><div class="nm"><div class="tk">AAPL</div><div class="co">Apple Inc.</div></div></div><div class="cell fig" style="font-weight:500">12</div><div class="cell fig" style="font-weight:500">$228.10</div><div class="cell fig" style="font-weight:500">$241.55</div><div class="cell fig" style="font-weight:500">$2,898.60</div><div class="cell"><div class="fig up" style="font-size:13px">↑ +$161.40</div><div class="fig up" style="font-size:13px">5.90%</div></div><div style="width:56px"><span class="btn txt" style="height:36px">Sell</span></div></div>
+  <p class="small" style="margin-top:8px">15 / 500 figures, tabular; P/L in 13 px gain or loss text with an arrow. Hover tint <code>primary_soft</code>, and the row background bleeds 4 px past the column edge so the text stays aligned with the table head <span class="ref">history.dart:41-49</span>.</p>
+</div>
+
+<h3>Sentiment, change, metric <span class="ref">common.dart:144-206</span></h3>
+<div class="demo grid3">
+  <div><p class="lbl">SentimentText (score + tooltip with word)</p><p class="fig up" style="font-weight:500;margin:0">+0.42</p><p class="fig mut" style="font-weight:500;margin:0">No news</p><p class="fig" style="font-weight:500;margin:0">+0.03</p><p class="fig dn" style="font-weight:500;margin:0">−0.31</p></div>
+  <div><p class="lbl">ChangeText</p><p class="fig up" style="margin:0;font-size:15px">↑ 1.23%</p><p class="fig dn" style="margin:0;font-size:15px">↓ 0.72%</p></div>
+  <div><p class="lbl">Metric</p><div class="small">Est. daily vol.</div><div class="fig" style="font-size:22px;line-height:1.2;letter-spacing:-0.4px">2.07%</div><div class="small">above its past year</div></div>
+  <div style="grid-column:1/-1" class="small">Neutral sentiment uses <code>ink</code>, not a third colour; "No news" is muted. Tooltip: <span class="tip">Positive · model score from −1 to +1</span> <span class="ref">common.dart:170</span></div>
+</div>
+
+<h3>Sector heat map <span class="ref">market.dart:249-421</span></h3>
+<div class="demo">
+  <div class="heat"><div class="l" style="left:0.00%;top:0.00%;width:calc(21.00% - 1px);height:calc(100.00% - 0px)">Energy<small>↓ −0.55</small><span style="font-size:13px;font-weight:400">8 news</span></div><div class="g" style="left:21.00%;top:0.00%;width:calc(32.81% - 1px);height:calc(53.60% - 1px)">Tech<small>↑ +0.42</small><span style="font-size:13px;font-weight:400">31 news</span></div><div class="g" style="left:21.00%;top:53.60%;width:calc(32.81% - 1px);height:calc(46.40% - 0px)">Discretionary<small>↑ +0.33</small><span style="font-size:13px;font-weight:400">11 news</span></div><div class="s" style="left:53.81%;top:0.00%;width:calc(25.29% - 1px);height:calc(53.98% - 1px)">&#10003; Financials<small>↓ −0.27</small><span style="font-size:13px;font-weight:400">12 news</span></div><div class="g" style="left:79.09%;top:0.00%;width:calc(20.91% - 0px);height:calc(53.98% - 1px)">Comms<small>↑ +0.18</small><span style="font-size:13px;font-weight:400">14 news</span></div><div class="g" style="left:53.81%;top:53.98%;width:calc(17.68% - 1px);height:calc(46.02% - 0px)">Health<small>→ +0.06</small><span style="font-size:13px;font-weight:400">9 news</span></div><div class="g" style="left:71.49%;top:53.98%;width:calc(14.26% - 1px);height:calc(46.02% - 0px)">Industrials<small>→ 0.00</small><span style="font-size:13px;font-weight:400">5 news</span></div><div class="n" style="left:85.74%;top:53.98%;width:calc(14.26% - 0px);height:calc(46.02% - 0px)">Utilities<small>–</small></div></div>
+  <p class="small" style="margin-top:10px">Treemap: tile area follows <code>0.25 + |score|</code>; fill follows sign (<code>gain</code>/<code>loss</code>), <code>surface</code> when no news, violet <code>primary</code> for the selected tile (with a check). Arrow at |s| ≥ 0.15, "→" in between. Tiles are split by a 1 px gap, the outer block has a 10 px radius. Green tiles carry a slow shine <span class="ref">market.dart:424-480</span>. Layout above is computed with the same split rule, on made-up scores.</p>
+</div>
+
+<h3>Price ticker <span class="ref">market.dart:512-681</span></h3>
+<div class="demo" style="padding:0;overflow:hidden"><div style="background:linear-gradient(90deg,#1b1530,#12261f,#2a1519);padding:0"><div style="height:46px;background:rgba(24,24,27,.5);border-bottom:1px solid rgba(255,255,255,.08);backdrop-filter:blur(18px);display:flex;align-items:center;gap:0;overflow:hidden;white-space:nowrap;font:13px Inter;letter-spacing:-0.04px;font-feature-settings:'tnum'"><svg width="18" height="18" viewBox="0 0 24 24" style="margin:0 14px" fill="#fff"><rect x="6" y="5" width="4" height="14"/><rect x="14" y="5" width="4" height="14"/></svg><span style="display:flex;align-items:center;gap:8px;padding:0 14px"><img class="logo l24" src="../frontend/volty_app/assets/logos/NVDA.png" alt=""><span style="color:#fff">NVDA</span><span style="color:#fff;font-weight:500">$185.04</span><span class="up">↑ 1.84%</span></span><span style="display:flex;align-items:center;gap:8px;padding:0 14px"><img class="logo l24" src="../frontend/volty_app/assets/logos/TSLA.png" alt=""><span style="color:#fff">TSLA</span><span style="color:#fff;font-weight:500">$402.18</span><span class="dn">↓ 0.55%</span></span><span style="display:flex;align-items:center;gap:8px;padding:0 14px"><img class="logo l24" src="../frontend/volty_app/assets/logos/MSFT.png" alt=""><span style="color:#fff">MSFT</span><span style="color:#fff;font-weight:500">$471.90</span><span class="up">↑ 0.20%</span></span><span style="margin-left:auto;padding:0 12px;color:rgba(255,255,255,.7)">IEX · 15:55 NY</span></div></div></div>
+<p class="small">Glass strip, 46 px, scrolls at 40 px/s, stops on hover, has a pause button (an icon button, <code>Colors.white</code>), shows the data source and time at right from 700 px. Items open the stock page. Pause and play are Material icons. (Backdrop shown is a stand-in gradient.)</p>
+
+<h3>Glass menu, dialog, tooltip <span class="ref">glass.dart</span>, <span class="ref">theme.dart:143-159</span></h3>
+<div class="grid2">
+  <div class="glassbox"><div class="glass"><div>Latest</div><div class="on">Highest score</div><div>Lowest score</div></div><p class="small" style="color:#fff;margin:10px 0 0">GlassMenuButton / GlassMenuItem: min width 160, items 14 × 11 padding, selected = violet text <span class="ref">glass.dart:97-186</span>. Backdrop here is a stand-in.</p></div>
+  <div class="demo bg">
+    <div class="dialog"><h5>Delete account</h5><p style="margin:0 0 12px;font-size:15px;line-height:1.5;letter-spacing:-0.132px">This deletes your account and its practice portfolio for good. Type DELETE to confirm.</p><div class="input focus" style="height:44px;margin-bottom:16px">DELETE</div><div class="row-flex" style="justify-content:flex-end"><span class="btn txt">Cancel</span><span class="btn fill">Delete</span></div></div>
+    <p class="small" style="margin-top:10px">Standard Material dialog on <code>surface</code>, radius 10 <span class="ref">theme.dart:151</span>, <span class="ref">account.dart:155-220</span>. The confirm button is violet, not red.</p>
+  </div>
+</div>
+
+<h3>Loading, empty, error</h3>
+<div class="grid3">
+  <div class="card"><h4>Loading</h4><div class="skel" style="display:flex;gap:12px;align-items:flex-start"><div class="bone" style="width:40px;height:40px;border-radius:20px"></div><div style="flex:1;display:flex;flex-direction:column;gap:8px"><div class="bone" style="width:30%;height:10px"></div><div class="bone" style="height:16px"></div><div class="bone" style="width:70%;height:16px"></div></div></div><p class="small">Skeleton news; variants lines, rows, news, block. Announced to screen readers as "Loading". Then content fades in over 220 ms.</p></div>
+  <div class="card"><h4>Empty</h4><p style="margin:0 0 8px;font-weight:500;font-size:17px;letter-spacing:-0.217px">Your watchlist is empty</p><p class="small" style="margin:0 0 12px">Tap the star next to any stock to follow it here.</p><span class="btn fill">Browse all stocks</span><p class="small">One plain sentence, one filled button to the way out. <span class="ref">watchlist.dart:63-65</span></p></div>
+  <div class="card"><h4>Error <span class="ref">common.dart:208-230</span></h4><p style="margin:0 0 6px;display:flex;gap:8px;align-items:center;color:var(--text)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ADADB8" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.5" stroke-linecap="round"/></svg>Can’t reach the server. Check your connection and try again.</p><span class="btn txt" style="margin-left:-10px">Try again</span><p class="small">Muted icon (not red), the message string as-is, a text button to retry.</p></div>
+</div>
+
+<h3>Allocation donut <span class="ref">home.dart:521-609</span></h3>
+<div class="demo bg">
+  <div style="font-size:17px;font-weight:500;letter-spacing:-0.217px;margin-bottom:12px">Allocation</div><div class="donutrow"><svg width="120" height="120" viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="none" stroke="#9D7BEA" stroke-width="16" stroke-dasharray="99.20 227.52" stroke-dashoffset="-1.04" transform="rotate(-90 60 60)"/><circle cx="60" cy="60" r="52" fill="none" stroke="#EFEFF1" stroke-width="16" stroke-dasharray="69.80 256.93" stroke-dashoffset="-102.32" transform="rotate(-90 60 60)"/><circle cx="60" cy="60" r="52" fill="none" stroke="#F0B95A" stroke-width="16" stroke-dasharray="43.66 283.06" stroke-dashoffset="-174.20" transform="rotate(-90 60 60)"/><circle cx="60" cy="60" r="52" fill="none" stroke="#5BB8E8" stroke-width="16" stroke-dasharray="27.33 299.40" stroke-dashoffset="-219.95" transform="rotate(-90 60 60)"/><circle cx="60" cy="60" r="52" fill="none" stroke="#5E35B1" stroke-width="16" stroke-dasharray="17.52 309.20" stroke-dashoffset="-249.35" transform="rotate(-90 60 60)"/><circle cx="60" cy="60" r="52" fill="none" stroke="#ADADB8" stroke-width="16" stroke-dasharray="56.73 270.00" stroke-dashoffset="-268.96" transform="rotate(-90 60 60)"/></svg><div class="legend"><div><i style="background:#9D7BEA"></i><span style="flex:1">NVDA</span><span class="p">31.0%</span></div><div><i style="background:#EFEFF1"></i><span style="flex:1">AAPL</span><span class="p">22.0%</span></div><div><i style="background:#F0B95A"></i><span style="flex:1">MSFT</span><span class="p">14.0%</span></div><div><i style="background:#5BB8E8"></i><span style="flex:1">TSLA</span><span class="p">9.0%</span></div><div><i style="background:#5E35B1"></i><span style="flex:1">AMZN</span><span class="p">6.0%</span></div><div><i style="background:#ADADB8"></i><span style="flex:1">Cash</span><span class="p">18.0%</span></div></div></div>
+  <p class="small" style="margin-top:10px">Cash and the five largest positions, the rest as "Other". Slice colours: <code>primary_strong</code>, <code>ink</code>, #F0B95A, #5BB8E8, <code>primary</code>, "Other" = <code>border</code>, "Cash" = <code>muted</code>; never green or red. 120 px, stroke 16, a 0.04 rad gap between slices. Positions are made-up.</p>
+</div>
+
+<h3>Price chart marks <span class="ref">price_chart.dart:621-715</span></h3>
+<div class="demo bg">
+  <svg viewBox="0 0 720 220" width="100%" style="max-width:720px;display:block" role="img" aria-label="Illustrative candlestick chart"><line x1="10.6" x2="10.6" y1="49.4" y2="88.0" stroke="#E7556E" stroke-width="1.2"/><rect x="4.8" y="57.7" width="11.6" height="11.1" fill="#7C3440"/><rect x="4.8" y="204.6" width="11.6" height="15.4" fill="#7C3440"/><line x1="31.8" x2="31.8" y1="49.1" y2="75.1" stroke="#55C4A2" stroke-width="1.2"/><rect x="25.9" y="62.1" width="11.6" height="6.7" fill="#1E5645"/><rect x="25.9" y="191.2" width="11.6" height="28.8" fill="#1E5645"/><line x1="52.9" x2="52.9" y1="47.6" y2="103.8" stroke="#E7556E" stroke-width="1.2"/><rect x="47.1" y="62.1" width="11.6" height="35.1" fill="#7C3440"/><rect x="47.1" y="204.0" width="11.6" height="16.0" fill="#7C3440"/><line x1="74.1" x2="74.1" y1="74.2" y2="107.6" stroke="#E7556E" stroke-width="1.2"/><rect x="68.3" y="97.2" width="11.6" height="2.6" fill="#7C3440"/><rect x="68.3" y="199.9" width="11.6" height="20.1" fill="#7C3440"/><line x1="95.3" x2="95.3" y1="59.8" y2="117.4" stroke="#55C4A2" stroke-width="1.2"/><rect x="89.5" y="85.5" width="11.6" height="14.4" fill="#1E5645"/><rect x="89.5" y="194.6" width="11.6" height="25.4" fill="#1E5645"/><line x1="116.5" x2="116.5" y1="35.8" y2="109.2" stroke="#55C4A2" stroke-width="1.2"/><rect x="110.6" y="41.9" width="11.6" height="43.6" fill="#1E5645"/><rect x="110.6" y="197.9" width="11.6" height="22.1" fill="#1E5645"/><line x1="137.6" x2="137.6" y1="34.3" y2="79.7" stroke="#E7556E" stroke-width="1.2"/><rect x="131.8" y="41.9" width="11.6" height="26.1" fill="#7C3440"/><rect x="131.8" y="181.7" width="11.6" height="38.3" fill="#7C3440"/><line x1="158.8" x2="158.8" y1="50.3" y2="110.0" stroke="#E7556E" stroke-width="1.2"/><rect x="153.0" y="68.0" width="11.6" height="23.1" fill="#7C3440"/><rect x="153.0" y="195.3" width="11.6" height="24.7" fill="#7C3440"/><line x1="180.0" x2="180.0" y1="77.0" y2="97.4" stroke="#55C4A2" stroke-width="1.2"/><rect x="174.2" y="83.4" width="11.6" height="7.7" fill="#1E5645"/><rect x="174.2" y="200.5" width="11.6" height="19.5" fill="#1E5645"/><line x1="201.2" x2="201.2" y1="50.2" y2="95.3" stroke="#55C4A2" stroke-width="1.2"/><rect x="195.4" y="64.6" width="11.6" height="18.8" fill="#1E5645"/><rect x="195.4" y="188.8" width="11.6" height="31.2" fill="#1E5645"/><line x1="222.4" x2="222.4" y1="53.0" y2="87.1" stroke="#E7556E" stroke-width="1.2"/><rect x="216.5" y="64.6" width="11.6" height="1.2" fill="#7C3440"/><rect x="216.5" y="185.3" width="11.6" height="34.7" fill="#7C3440"/><line x1="243.5" x2="243.5" y1="47.3" y2="99.0" stroke="#E7556E" stroke-width="1.2"/><rect x="237.7" y="64.8" width="11.6" height="17.8" fill="#7C3440"/><rect x="237.7" y="179.8" width="11.6" height="40.2" fill="#7C3440"/><line x1="264.7" x2="264.7" y1="48.3" y2="109.0" stroke="#55C4A2" stroke-width="1.2"/><rect x="258.9" y="59.6" width="11.6" height="22.9" fill="#1E5645"/><rect x="258.9" y="203.2" width="11.6" height="16.8" fill="#1E5645"/><line x1="285.9" x2="285.9" y1="38.1" y2="71.2" stroke="#E7556E" stroke-width="1.2"/><rect x="280.1" y="59.6" width="11.6" height="3.2" fill="#7C3440"/><rect x="280.1" y="191.7" width="11.6" height="28.3" fill="#7C3440"/><line x1="307.1" x2="307.1" y1="43.2" y2="119.4" stroke="#E7556E" stroke-width="1.2"/><rect x="301.2" y="62.8" width="11.6" height="34.9" fill="#7C3440"/><rect x="301.2" y="189.2" width="11.6" height="30.8" fill="#7C3440"/><line x1="328.2" x2="328.2" y1="50.7" y2="117.9" stroke="#55C4A2" stroke-width="1.2"/><rect x="322.4" y="62.6" width="11.6" height="35.2" fill="#1E5645"/><rect x="322.4" y="188.5" width="11.6" height="31.5" fill="#1E5645"/><line x1="349.4" x2="349.4" y1="37.2" y2="85.9" stroke="#55C4A2" stroke-width="1.2"/><rect x="343.6" y="52.2" width="11.6" height="10.4" fill="#1E5645"/><rect x="343.6" y="177.7" width="11.6" height="42.3" fill="#1E5645"/><line x1="370.6" x2="370.6" y1="31.2" y2="58.6" stroke="#55C4A2" stroke-width="1.2"/><rect x="364.8" y="50.7" width="11.6" height="1.5" fill="#1E5645"/><rect x="364.8" y="185.2" width="11.6" height="34.8" fill="#1E5645"/><line x1="391.8" x2="391.8" y1="8.0" y2="73.6" stroke="#55C4A2" stroke-width="1.2"/><rect x="385.9" y="34.7" width="11.6" height="16.0" fill="#1E5645"/><rect x="385.9" y="198.0" width="11.6" height="22.0" fill="#1E5645"/><line x1="412.9" x2="412.9" y1="15.1" y2="46.1" stroke="#E7556E" stroke-width="1.2"/><rect x="407.1" y="34.7" width="11.6" height="5.9" fill="#7C3440"/><rect x="407.1" y="192.6" width="11.6" height="27.4" fill="#7C3440"/><line x1="434.1" x2="434.1" y1="33.0" y2="71.0" stroke="#E7556E" stroke-width="1.2"/><rect x="428.3" y="40.6" width="11.6" height="24.1" fill="#7C3440"/><rect x="428.3" y="183.1" width="11.6" height="36.9" fill="#7C3440"/><line x1="455.3" x2="455.3" y1="54.3" y2="105.6" stroke="#E7556E" stroke-width="1.2"/><rect x="449.5" y="64.7" width="11.6" height="27.4" fill="#7C3440"/><rect x="449.5" y="180.0" width="11.6" height="40.0" fill="#7C3440"/><line x1="476.5" x2="476.5" y1="77.3" y2="140.5" stroke="#E7556E" stroke-width="1.2"/><rect x="470.6" y="92.1" width="11.6" height="31.5" fill="#7C3440"/><rect x="470.6" y="179.6" width="11.6" height="40.4" fill="#7C3440"/><line x1="497.6" x2="497.6" y1="69.2" y2="134.6" stroke="#55C4A2" stroke-width="1.2"/><rect x="491.8" y="93.1" width="11.6" height="30.5" fill="#1E5645"/><rect x="491.8" y="194.0" width="11.6" height="26.0" fill="#1E5645"/><line x1="518.8" x2="518.8" y1="68.8" y2="127.1" stroke="#E7556E" stroke-width="1.2"/><rect x="513.0" y="93.1" width="11.6" height="8.1" fill="#7C3440"/><rect x="513.0" y="202.2" width="11.6" height="17.8" fill="#7C3440"/><line x1="540.0" x2="540.0" y1="91.2" y2="134.8" stroke="#E7556E" stroke-width="1.2"/><rect x="534.2" y="101.2" width="11.6" height="23.5" fill="#7C3440"/><rect x="534.2" y="191.9" width="11.6" height="28.1" fill="#7C3440"/><line x1="561.2" x2="561.2" y1="102.8" y2="129.8" stroke="#55C4A2" stroke-width="1.2"/><rect x="555.4" y="113.5" width="11.6" height="11.2" fill="#1E5645"/><rect x="555.4" y="193.9" width="11.6" height="26.1" fill="#1E5645"/><line x1="582.4" x2="582.4" y1="96.2" y2="146.6" stroke="#E7556E" stroke-width="1.2"/><rect x="576.5" y="113.5" width="11.6" height="7.3" fill="#7C3440"/><rect x="576.5" y="185.5" width="11.6" height="34.5" fill="#7C3440"/><line x1="603.5" x2="603.5" y1="97.3" y2="140.6" stroke="#55C4A2" stroke-width="1.2"/><rect x="597.7" y="115.8" width="11.6" height="5.0" fill="#1E5645"/><rect x="597.7" y="205.1" width="11.6" height="14.9" fill="#1E5645"/><line x1="624.7" x2="624.7" y1="56.6" y2="139.9" stroke="#55C4A2" stroke-width="1.2"/><rect x="618.9" y="78.6" width="11.6" height="37.2" fill="#1E5645"/><rect x="618.9" y="182.2" width="11.6" height="37.8" fill="#1E5645"/><line x1="645.9" x2="645.9" y1="64.9" y2="91.3" stroke="#E7556E" stroke-width="1.2"/><rect x="640.1" y="78.6" width="11.6" height="5.3" fill="#7C3440"/><rect x="640.1" y="187.3" width="11.6" height="32.7" fill="#7C3440"/><line x1="667.1" x2="667.1" y1="77.5" y2="126.6" stroke="#E7556E" stroke-width="1.2"/><rect x="661.2" y="84.0" width="11.6" height="33.0" fill="#7C3440"/><rect x="661.2" y="201.8" width="11.6" height="18.2" fill="#7C3440"/><line x1="688.2" x2="688.2" y1="110.8" y2="131.7" stroke="#E7556E" stroke-width="1.2"/><rect x="682.4" y="117.0" width="11.6" height="9.7" fill="#7C3440"/><rect x="682.4" y="202.1" width="11.6" height="17.9" fill="#7C3440"/><line x1="709.4" x2="709.4" y1="113.7" y2="162.0" stroke="#E7556E" stroke-width="1.2"/><rect x="703.6" y="126.7" width="11.6" height="29.7" fill="#7C3440"/><rect x="703.6" y="179.9" width="11.6" height="40.1" fill="#7C3440"/><polyline points="10.6,68.8 31.8,65.5 52.9,76.0 74.1,82.0 95.3,82.7 116.5,77.3 137.6,78.5 158.8,77.2 180.0,74.0 201.2,69.8 222.4,74.4 243.5,77.3 264.7,71.0 285.9,66.9 307.1,73.5 328.2,73.1 349.4,67.0 370.6,65.2 391.8,59.6 412.9,48.1 434.1,48.6 455.3,56.5 476.5,71.1 497.6,82.8 518.8,94.9 540.0,106.9 561.2,111.2 582.4,110.7 603.5,115.2 624.7,110.7 645.9,102.6 667.1,103.2 688.2,104.4 709.4,112.5" fill="none" stroke="#9D7BEA" stroke-width="1.6"/></svg>
+  <p class="small" style="margin-top:8px">Candle body and volume use the dark fills (<code>gain</code>/<code>loss</code>); wicks, arrows, tooltip numbers use the lighter text colours. Moving averages in <code>ink</code> at 80% and violet for the 20-day; forecast band <code>primary_strong</code> at 16 to 28% <span class="ref">price_chart.dart:635, 673</span>. Random data.</p>
+</div>
+
+<h3>History and news rows <span class="ref">history.dart:112-262</span>, <span class="ref">common.dart:317-412</span></h3>
+<div class="grid2">
+  <div class="demo tbl"><div class="th" style="padding:8px 4px 4px">Today</div>
+    <div class="r"><img class="logo l30" src="../frontend/volty_app/assets/logos/MSFT.png" alt=""><div style="flex:1;min-width:0"><div style="display:flex;gap:6px;align-items:baseline"><span style="font-weight:500">MSFT</span><span class="co" style="font-size:13px;color:var(--muted)">Microsoft</span></div><div class="small fig"><span style="color:var(--text)">Sold</span> 4 × $471.90 · 10:15 NY · 21:15 WIB</div></div><div style="text-align:right"><div class="fig">$1,887.60</div><div class="fig up small" style="color:var(--gain-text)">↑ +$42.00</div></div></div>
+    <div class="r"><div style="width:30px"></div><div class="small" style="flex:1">Cancelled: buy 10 TSLA · 09:41 NY · 20:41 WIB</div></div>
+  </div>
+  <div class="demo"><div style="display:flex;gap:12px;align-items:flex-start"><img class="logo" style="width:40px;height:40px;padding:8px" src="../frontend/volty_app/assets/logos/NVDA.png" alt=""><div><div style="display:flex;gap:10px;font-size:13px;font-weight:500;letter-spacing:-0.04px"><span>$NVDA</span><span class="mut" style="font-weight:400">10:05</span><span class="dn">−0.38</span><span class="mut">⚑</span></div><div style="font-size:17px;line-height:1.45;letter-spacing:-0.217px;color:var(--loss-text);margin-top:4px">Chipmaker shares slump after export restrictions widen</div></div></div><p class="small" style="margin-top:10px">Headline colour follows the model's label, not the score band; the flag opens "Labelled Negative. What should it be?" and posts a correction.</p></div>
+</div>
+</section>
+
+<!-- ============ VOICE ============ -->
+<section class="sec" id="voice">
+<h2 class="sec">Copy and voice</h2>
+<p class="intro">UI language is English (Indonesian is for docs and code comments). Contractions and curly apostrophes are used ("Couldn’t open the link."). Sentence case for headings and buttons, with one exception noted later. Strings below are verbatim.</p>
+<div class="grid2">
+  <div class="card"><h4>Instructions: say the next step</h4>
+    <div class="quote">Tap the star next to any stock to follow it here.<span>watchlist.dart:64</span></div>
+    <div class="quote">You have not bought anything yet. Your $100,000 of virtual money is all cash. Buy a stock at the latest live price and follow it here.<span>home.dart:271-274 (amount is interpolated)</span></div>
+    <div class="quote">No stocks in this sector. Pick "All".<span>stocks.dart:177</span></div>
+  </div>
+  <div class="card"><h4>Limits, said plainly</h4>
+    <div class="quote">This app is not investment advice and does not place orders.<span>learn.dart:57</span></div>
+    <div class="quote">The sentiment model was not trained on this exact kind of headline and can be wrong.<span>learn.dart:59</span></div>
+    <div class="quote">Ranges of 1 month and longer are less accurate than short horizons.<span>stock_detail.dart:398</span></div>
+    <div class="quote">You hold no AAPL, so a stop order cannot be placed yet.<span>stock_detail.dart:701</span></div>
+  </div>
+  <div class="card"><h4>Errors: human, no blame</h4>
+    <div class="quote">Can’t reach the server. Check your connection and try again.<span>api.dart:118</span></div>
+    <div class="quote">Google sign-in didn’t go through. Please try again.<span>sign_in.dart:13</span></div>
+    <div class="quote">Not enough cash: this order costs about $1,200.00 and you have $800.00.<span>order_ticket.dart:261</span></div>
+    <div class="quote">The market is closed. Orders can be placed 09:30–16:00 New York, Monday to Friday.<span>api.dart:34 (translated from the backend)</span></div>
+  </div>
+  <div class="card"><h4>Labels and actions: short verbs</h4>
+    <div class="quote">Browse stocks · Browse all stocks · See all · Show more (12 left) · Try again · Check sentiment · Run 5,000 scenarios · Set as stop order · Add stock · Sign out · Delete account...<span>home.dart:275, watchlist.dart:142, home.dart:400, common.dart:312, headline_check.dart:245, simulator.dart:480</span></div>
+    <div class="quote">Thanks, your feedback was saved.<span>common.dart:341</span></div>
+    <div class="quote">Market closed: fills at the next open, 09:30 New York.<span>order_ticket.dart:862</span></div>
+  </div>
+</div>
+<div class="grid2" style="margin-top:16px">
+  <div class="card"><h4>Rules visible in the strings <span class="tag inf">inferred</span></h4>
+    <ul class="plain small">
+      <li>Second person ("your", "you hold"), present tense, no exclamation marks.</li>
+      <li>Disclaimers are repeated where money appears, not only once.</li>
+      <li>Times always carry their zone: "09:00 New York", "WIB".</li>
+      <li>Direction words are always paired with a symbol: ↑ ↓ + −.</li>
+      <li>Empty values are a dash <code>–</code> or a sentence, never "N/A" or "0".</li>
+    </ul>
+  </div>
+  <div class="card"><h4>Same thing, different names <span class="tag inf">inferred</span></h4>
+    <ul class="plain small">
+      <li>Cash: "Active balance" <span class="ref">home.dart:218</span>, "Available cash" <span class="ref">order_ticket.dart:857</span>, "Cash" (donut), "virtual money" (empty state), "virtual cash" (error).</li>
+      <li>Stock column: "Stock" <span class="ref">home.dart:311</span> vs "Symbol" <span class="ref">stocks.dart:28</span>.</li>
+      <li>Page names: "Check" (nav) vs "Headline Check" (title). "News, 8h" column vs "Last 8 hours".</li>
+      <li>Orders: "Waiting orders" (tab) vs "Waiting:" and "Queued:" (order text, <span class="ref">order_ticket.dart:44-46</span>).</li>
+    </ul>
+  </div>
+</div>
+</section>
+
+<!-- ============ INCONSISTENCIES ============ -->
+<section class="sec" id="inconsistencies">
+<h2 class="sec">Inconsistencies found in the code</h2>
+<p class="intro">Facts first, each with a source. The severity chip is my judgement (<span class="tag inf">inferred</span>), not something the code states: <span class="sev hi">high</span> user-visible or contradicts a written rule, <span class="sev mid">medium</span> costs maintenance or polish, <span class="sev lo">low</span> tidy-up.</p>
+
+<div class="issue"><h4><span class="sev hi">high</span>DESIGN.md and the code disagree about glass</h4>
+<p>DESIGN.md §9 lists "The glass effect on the 'More' sheet and on dropdown menus (sort, search suggestions): use a plain background" as something the user rejected. The code uses <code>GlassSurface</code> for exactly those: More sheet <span class="ref">main.dart:348</span>, <code>GlassMenuButton</code> <span class="ref">glass.dart:97</span>, ticker picker <span class="ref">common.dart:516</span>. MEMORY.md (2026-12-10) says the owner decided the other way and the doc was never updated. Related: DESIGN.md §5 says the account row "opens a glass menu with Sign out and Delete account", while §5 Settings and the code send the row to Settings <span class="ref">account.dart:69</span>; the doc contradicts itself.</p></div>
+
+<div class="issue"><h4><span class="sev hi">high</span>Two parallel typography systems, with the second one copied by hand</h4>
+<p>Text is styled either through <code>TextTheme</code> (<span class="ref">theme.dart:173-187</span>) or through Wind class strings (<code>font-sans text-meta text-muted</code>). The Wind strings repeat the theme's line heights as magic numbers: <code>leading-[18.85]</code> (13 × 1.45), <code>leading-[22.1]</code> (17 × 1.3), <code>leading-[22.5]</code> (15 × 1.5), <code>[24.65]</code>, <code>[26.4]</code>, <code>[33.6]</code>. The same constants are redefined in five files: <span class="ref">headline_check.dart:25-32</span>, <span class="ref">news.dart:38-39</span>, <span class="ref">learn.dart:66-69</span>, <span class="ref">settings.dart:24-27</span>, <span class="ref">day_news.dart:15</span>. Settings' body and meta classes omit the <code>leading</code> that the other files include, so the same "meta" style differs by file. Tracking has to be re-added by hand each time (<code>textStyle: TextStyle(letterSpacing: tracking(size_heading))</code>, <span class="ref">settings.dart:72</span>).</p></div>
+
+<div class="issue"><h4><span class="sev hi">high</span>Four focus treatments</h4>
+<p>Buttons: 2 px <code>ink</code> ring <span class="ref">theme.dart:117-119</span>. <code>Tappable</code> (rows, tabs, sidebar): 2 px <code>primary_strong</code> ring <span class="ref">logo.dart:73</span>. Fields: 1.5 px violet border <span class="ref">theme.dart:136</span>. Buy/Sell selector and -/+ buttons: 2 px <code>ink</code> ring <span class="ref">order_ticket.dart:965, 1054, 1240</span>. Ticker items and menu items use a plain <code>InkWell</code> with Flutter's default. DESIGN.md §8 describes two ("2px light ring on buttons, violet border on fields").</p></div>
+
+<div class="issue"><h4><span class="sev hi">high</span>The colour rule is broken by its own exceptions</h4>
+<p>The stated rule: green and red mean direction; violet means active or clickable <span class="tag doc">PRODUCT.md</span>. In code: (1) a destructive action is red text, <code>loss_text</code> on "Delete account..." <span class="ref">settings.dart:232</span>, while the dialog's confirm is the ordinary violet <span class="ref">account.dart:216</span>. (2) A second, brighter green/red pair is used on controls <span class="ref">theme.dart:30-34</span>. (3) The same action, Buy, is a violet filled button on the stock page <span class="ref">trading.dart:96</span> and a green button on <code>/trade</code> <span class="ref">order_ticket.dart:347</span>. (4) The sparkline in lists is neutral grey even though it is a price series <span class="ref">stocks.dart:105</span>. (5) Donut slices reuse the compare palette, so yellow and blue exist as "series" colours only there <span class="ref">home.dart:523</span>.</p></div>
+
+<div class="issue"><h4><span class="sev hi">high</span>Raw backend text can reach the screen, in Indonesian</h4>
+<p>Backend errors are Indonesian and mapped to English by substring match <span class="ref">api.dart:16-53</span>; "Yang tidak dikenal tampil apa adanya" (the comment): anything unmatched is shown as received. <code>ErrorBox</code> prints <code>error.toString()</code> directly <span class="ref">common.dart:223</span>, and a rejected order prints the server's reason in the history and order text <span class="ref">order_ticket.dart:40</span>, <span class="ref">history.dart:250</span>. Docs are Indonesian, UI is English by decision <span class="tag doc">PRODUCT.md</span>, so any gap in the map is a mixed-language screen.</p></div>
+
+<div class="issue"><h4><span class="sev mid">medium</span>No spacing tokens; many off-scale values</h4>
+<p>DESIGN.md says 4 px base with a fixed scale <span class="tag doc">DESIGN.md</span>. The code has no constants for it. Values that are not on that scale appear as literals: 6 (<code>py-[6px]</code> <span class="ref">home.dart:372</span>, <code>gap-[6px]</code>), 10 (<code>gap-[10px]</code>, <code>px-[10px]</code>), 11 (<code>py-[11px]</code> <span class="ref">main.dart:297</span>), 14 (<code>px-[14px]</code>, <code>h-3.5</code>), 18 (<code>gap-[18px]</code>, <code>py-[18px]</code> <span class="ref">common.dart:410</span>), 30 (<code>gap-[30px]</code> <span class="ref">skeleton.dart:34</span>), 3.5 (wordmark <span class="ref">main.dart:222</span>), 16.5 (field padding <span class="ref">theme.dart:132</span>).</p></div>
+
+<div class="issue"><h4><span class="sev mid">medium</span>Hover and pressed colours differ per component</h4>
+<p>Default hover is <code>surface_violet</code> <span class="ref">logo.dart:46</span>; stock and position rows override it with <code>primary_soft</code> <span class="ref">home.dart:371</span>, <span class="ref">market.dart:199</span>; heat tiles darken with <code>black26</code> <span class="ref">market.dart:379</span>; day-news items use <code>white10</code> <span class="ref">day_news.dart:341</span>; round -/+ use <code>border</code> <span class="ref">order_ticket.dart:1064</span>; Buy/Sell blend black at 8% and 16% <span class="ref">order_ticket.dart:943-944</span>.</p></div>
+
+<div class="issue"><h4><span class="sev mid">medium</span>Pure white leaks into a system built on #EFEFF1</h4>
+<p>The selected sidebar label is <code>Colors.white</code> <span class="ref">main.dart:307</span>, the ticker text is white and white at 70% <span class="ref">market.dart:586-671</span>. DESIGN.md §2 says an active sidebar item is "violet text and icon"; the code gives a violet icon and a white label <span class="tag doc">DESIGN.md</span>.</p></div>
+
+<div class="issue"><h4><span class="sev mid">medium</span>Two icon sets</h4>
+<p>Phosphor for the seven navigation icons and the gear <span class="ref">brand.dart:6-16</span>; Material Icons for everything else: 21 different glyphs (<code>close</code> ×6, <code>search</code> ×4, <code>chevron_left/right</code> ×6, <code>star</code>, <code>error_outline</code>, <code>pause</code>, <code>info_outline</code>, <code>outlined_flag</code>, ...). Different stroke weight and shape; DESIGN.md §9 lists "ugly navigation icons" as rejected.</p></div>
+
+<div class="issue"><h4><span class="sev mid">medium</span>Three input looks, two focus colours</h4>
+<p>Outlined 56 px field <span class="ref">theme.dart:124-137</span>; underline-only username <span class="ref">settings.dart:185-187</span>; a borderless 22 px area inside a bordered box for headlines <span class="ref">headline_check.dart:205, 256-262</span>. Global search <span class="ref">search.dart:139</span> and the News search <span class="ref">news.dart:204-205</span> use the theme default outline.</p></div>
+
+<div class="issue"><h4><span class="sev mid">medium</span>Width limits and breakpoints are scattered</h4>
+<p>Max content width: 1400 (Home), 1160 (others) <span class="ref">main.dart:141</span>, 640 (Settings), 600 (Trade, sign-in), 560 (Learn text), 480 and 420 elsewhere. DESIGN.md says 1400 is for News <span class="tag doc">DESIGN.md §4</span>. Breakpoints: 280, 360, 420, 480, 520, 700, 760, 780, 860, 900, 940, 1100 (table under Layout) against three documented.</p></div>
+
+<div class="issue"><h4><span class="sev mid">medium</span>Token names: three vocabularies for one palette</h4>
+<p><code>surface_violet</code> (Dart) = <code>raised</code> (Wind) = "surface-raised" (DESIGN.md), and it is neutral grey, not violet. <code>primary_strong</code> = <code>brand-strong</code> = "primary-text". <code>border</code> = <code>line</code>. <code>background</code> = <code>app</code>. <code>heat_gain</code>/<code>heat_loss</code> are aliases of <code>gain</code>/<code>loss</code> <span class="ref">theme.dart:40-41</span>. The Dart constants are global top-level names (<code>border</code>, <code>surface</code>, <code>muted</code>) that shadow Flutter names unless imports hide them (<code>import 'wind_kit' hide tracking</code> appears in eleven files).</p></div>
+
+<div class="issue"><h4><span class="sev mid">medium</span>The same concept has several names in copy</h4>
+<p>Cash: "Active balance", "Available cash", "Cash", "virtual money", "virtual cash". Stock column: "Stock" vs "Symbol". Page: "Check" in the menu, "Headline Check" as the title, in Title Case while every other title and button is sentence case. Error phrasing mixes "Can’t", "Couldn’t", "could not" and a bare lowercase fragment: "price failed to load" <span class="ref">stocks.dart:96</span>, "Prices could not be loaded" <span class="ref">market.dart:586</span>.</p></div>
+
+<div class="issue"><h4><span class="sev mid">medium</span>Four row components for "a stock in a list"</h4>
+<p><code>StockRow</code> (py 8), <code>CompactStock</code> (px 4, py 6), Home position row (py 6, px 4, own table), history row (py 6, px 4, bleeds 4) <span class="ref">stocks.dart:51</span>, <span class="ref">market.dart:179</span>, <span class="ref">home.dart:318</span>, <span class="ref">history.dart:188</span>. Logo sizes differ across them: 32, 30, 30, 30. Two of them build a table out of hand-set 92 px cells.</p></div>
+
+<div class="issue"><h4><span class="sev mid">medium</span>Doc and design contradictions about motion</h4>
+<p>DESIGN.md §7: "No looping decoration on the data pages, except the shine on positive sector tiles (user request)". §9: "decorative glow and shine" is rejected. The code ships the shine <span class="ref">market.dart:428</span> and a ticker that scrolls on every page until paused. "Reduced motion stops transitions, shine and the 3D animation; the ticker runs until paused" <span class="tag doc">DESIGN.md §8</span> is accurate to the code <span class="ref">market.dart:544-547</span>.</p></div>
+
+<div class="issue"><h4><span class="sev mid">medium</span>Wordmark: app and logo files follow different options</h4>
+<p>The sidebar renders option C (weight 380, tracking -3.0%) <span class="ref">theme.dart:83-92</span>, matching DESIGN.md §1. The logo files <code>volty-logo*.svg</code> have the viewBox width of option B's lockup (107.68), so they are B <span class="tag inf">inferred</span> from dimensions. The previous version of this page said B was chosen and the sidebar follows it; that was wrong (see Page corrections).</p></div>
+
+<div class="issue"><h4><span class="sev lo">low</span>Dead and misplaced code</h4>
+<p><code>LearnPage</code> is unreachable: <code>main.dart</code> does not import <code>learn.dart</code> and <code>/learn</code> redirects <span class="ref">main.dart:63</span>; only <code>LearnContent</code> is used (Settings). <code>show_glass_dialog</code> is only used by tests (MEMORY.md 2026-12-10). <code>Tappable</code>, the main interaction primitive, is in <code>logo.dart</code>; <code>destination_icons</code> and the mark painter are in <code>brand.dart</code>; <code>common.dart</code> (555 lines) holds page title, panels, tabs, the news list, a report dialog and a ticker picker. <code>order_ticket.dart</code> is 1245 lines.</p></div>
+
+<div class="issue"><h4><span class="sev lo">low</span>Radii that skip the token</h4>
+<p>The order side button hard-codes 10 <span class="ref">order_ticket.dart:951</span> instead of <code>radius</code>; chart boxes use 4 and 6; Tappable corner is passed ad hoc (8, 20, default 10).</p></div>
+
+<div class="issue"><h4><span class="sev lo">low</span>The simulator scene lives outside the Dart theme</h4>
+<p>On web the Simulator is a three.js scene in an iframe (<code>web/office3d</code>, <span class="ref">office3d_web.dart:12</span>) talking by <code>postMessage</code>. Its colours, type and spacing are not governed by <code>theme.dart</code>. I did not audit that code.</p></div>
+</section>
+
+<!-- ============ CRITIQUE ============ -->
+<section class="sec" id="critique">
+<h2 class="sec">Critique and open questions</h2>
+<p class="intro">Weak spots, stated without cushioning, for you to accept, reject or answer. These are opinions grounded in the code above; the ones that are guesses about users say so.</p>
+
+<div class="q"><b>1. Is this a news-and-risk tool or a paper-trading app?</b> The product statement is "understand the news and risk of 50 stocks" <span class="tag doc">PRD.md §1</span>. Home opens on a portfolio figure, a Sell button and an allocation donut <span class="ref">home.dart:199-238</span>; news is the last card in the right column. The strongest idea in the app (a sentiment score that feeds a volatility forecast) has no place on the first screen. Practice trading was added after the original scope (PRD lists it with a dash, no feature number) and now dominates the home page.</div>
+<div class="q"><b>2. Home is eight panels with no priority.</b> Portfolio, Markets, Watchlist, Sector sentiment, two trend charts and Latest news, all flat, all headed by the same 17 px title, separated by whitespace only <span class="ref">home.dart:140-169</span>. Without cards or rules, nothing says which is the main one beyond the hero number. The "no cards" decision removes the usual way a dashboard orders itself, and nothing replaces it.</div>
+<div class="q"><b>3. Hierarchy rests on weight 400 vs 450 vs 500.</b> At 15 px with negative tracking those three are close to indistinguishable on many screens; section title (17 / 500), label (15 / 500) and body (15 / 400) differ by a few percent. <span class="tag inf">inferred</span> Worth checking on a low-density phone screen at night, which is the stated context.</div>
+<div class="q"><b>4. Violet is doing seven jobs.</b> Brand, filled button, link text, active tab, focus ring, chart line / forecast band, selected heat tile, two donut slices. "Violet = you can act on this" is not reliable: a violet chart line is not clickable, and clickable rows (the main interaction in lists) have no violet at all until hovered.</div>
+<div class="q"><b>5. Meaning of the score depends on a tooltip.</b> In the Markets table the sentiment cell shows only "+0.42" in green; the word "Positive" is in a hover tooltip <span class="ref">common.dart:160-170</span>. The 13-pixel sign and colour are the only cues on touch; the ±0.15 thresholds are explained only in Settings, About volty. <span class="tag inf">inferred</span> that most beginners will not find that.</div>
+<div class="q"><b>6. On the phone the news feature is two taps away.</b> The bottom bar holds Home, Markets, Watchlist, Simulator and More; News, Sectors and Check, the three sentiment pages, are in More <span class="ref">main.dart:52-53</span>. DESIGN.md calls the web view "the current focus"; PRODUCT.md says users are on phone or laptop. Which one is the real primary?</div>
+<div class="q"><b>7. A moving ticker on every page.</b> It is the first thing in the layout, scrolls at 40 px/s forever, and costs 46 px on a phone. It carries data the Markets page already shows; it also repeats the live-price source. Is it identity, or a leftover from the Stockbit/Binance references? Pause control exists, but the default is motion.</div>
+<div class="q"><b>8. Buy is not on Home.</b> Home has Sell (when you hold something) but no Buy <span class="ref">home.dart:221</span>; to buy you open a stock first. The empty-state button is "Browse stocks". That may be right, but the asymmetry is unexplained in code.</div>
+<div class="q"><b>9. Two button vocabularies for Buy and Sell.</b> Stock page: violet filled Buy, outlined Sell. Trade page: green Buy, red Sell, 56 px, dark labels. A user who learns one meets the other one click later.</div>
+<div class="q"><b>10. Destructive actions are barely marked.</b> "Delete account..." is a red text button, the confirm button is the standard violet "Delete", and the safeguard is typing a word. The red is the price-down red, so deleting an account is styled like a falling stock.</div>
+<div class="q"><b>11. Dual time zones are used inconsistently.</b> History prints "10:15 NY · 21:15 WIB"; Home status prints only "Market open"; the ticker prints only NY. For an Indonesian night-time user, where is WIB necessary?</div>
+<div class="q"><b>12. Watchlist is local to the device.</b> "Saved on this device only." <span class="ref">watchlist.dart:27</span>, while the practice portfolio now belongs to a signed-in account. A signed-in user who opens a second device gets the portfolio and loses the watchlist. Intended?</div>
+<div class="q"><b>13. Near-the-line contrast.</b> <code>loss_text</code> on <code>surface_violet</code> (tooltips, disabled backgrounds, skeleton areas) is 4.6:1. Fine for AA, but the red is the colour used for the most important warning (losses). The three greys (<code>muted</code>, <code>border</code>, <code>surface_violet</code>) are all close; there is no tier between muted text and body text.</div>
+<div class="q"><b>14. Docs are now a second source of truth that lags.</b> DESIGN.md §9 still lists items the owner reversed (glass, app name beside the mark), §4 puts 1400 on the wrong page, §5 says two things about the account row. A design record that is wrong in three places is worse than none when new work is checked "against the list".</div>
+<div class="q"><b>15. Is flat-and-quiet right for a risk app?</b> The Simulator is the single place with a heavy visual idea (a 3D office), the rest is deliberately plain. If the aim is "lively, clear, trustworthy" (PRODUCT.md brand personality), the quiet side is clear and trustworthy; "lively" comes only from the colour of numbers and the ticker.</div>
+</section>
+
+<!-- ============ CORRECTIONS ============ -->
+<section class="sec" id="corrections">
+<h2 class="sec">Corrections made to the previous version of this page <span class="tag chg">changed</span></h2>
+<div class="card">
+<ul class="plain">
+  <li><b>"Chosen: B, Display tight" and "the sidebar follow B"</b> contradicted the code. <code>wordmark_style</code> is weight 380, opsz 32, tracking -0.6 px (-3.0% of 20 px) and its comment names option C <span class="ref">theme.dart:83-92</span>; DESIGN.md §1 says the same. Now reads: <b>sidebar and app use C, Light</b>. The logo SVG files appear to follow B (viewBox width 107.68 equals option B's lockup), which is now listed as an open mismatch.</li>
+  <li><b>Option A note "What the sidebar uses today"</b> is no longer true; the sidebar uses C. Reworded as the earlier default, no longer used.</li>
+  <li><b>Option C</b> gained a "used by the app" marker, option B a "logo files" marker.</li>
+  <li><b>The mark description</b> ("white bird, #9D7BEA beak") now also names the #E9DDFF back fin that the painter draws <span class="ref">brand.dart:43</span>.</li>
+  <li>The page title, intro and navigation were replaced; the six wordmark options, their SVGs and CSS are unchanged and moved to the last section.</li>
+</ul>
+</div>
+</section>
+
+<!-- ============ MARKS ============ -->
+<section class="sec" id="marks">
+<h2 class="sec">Brand marks and wordmark options</h2>
+<p class="lead">Six directions for the name in the sidebar, set with the same Inter the app uses (variable: weight and optical size), outlined with real kerning. The mark is redrawn in the current palette: violet <code>#5E35B1</code> tile, white bird, <code>#E9DDFF</code> back fin, <code>#9D7BEA</code> beak. <strong>In use by the app: C, Light</strong> (<code>wordmark_style</code> in <code>theme.dart</code>, weight 380, opsz 32, tracking -3.0%). The logo files (<code>volty-logo*.svg</code>, <code>volty-wordmark.svg</code>) match the dimensions of B, Display tight <span class="tag chg">changed</span> <span class="tag inf">inferred</span>; the rest stay here as the record.</p>
 <div class="marks">
   <figure><svg viewBox="0 0 256 256" width="128" height="128"><defs><clipPath id="mk1"><rect width="256" height="256" rx="58"/></clipPath></defs><rect width="256" height="256" rx="58" fill="#5E35B1"/><g clip-path="url(#mk1)"><g transform="translate(-11 -16) scale(1.1)"><path d="M120 150C110 118 116 88 134 66C138 96 146 124 156 146Z" fill="#E9DDFF"/><path d="M206 136C218 135 228 140 229 146C229 152 218 155 206 152Z" fill="#9D7BEA"/><g fill="#fff" stroke="#fff" stroke-width="4" stroke-linejoin="round"><path d="M64 168C86 150 120 142 150 146C162 128 184 120 202 128C214 134 216 148 208 156C198 166 182 170 168 172C140 190 104 194 72 186C60 194 48 196 36 196C46 188 54 178 64 168Z"/><path d="M140 150C150 112 176 86 210 74C200 110 182 136 166 154Z"/></g><path d="M184 126C186 113 194 105 205 102C201 110 199 118 199 125Z" fill="#fff"/><rect x="190" y="130" width="9" height="17" rx="4.5" fill="#5E35B1"/></g></g></svg><figcaption>Mark, current colours</figcaption></figure>
   <figure><svg viewBox="0 0 256 256" width="128" height="128"><defs><clipPath id="mk2"><rect width="256" height="256" rx="58"/></clipPath></defs><rect width="256" height="256" rx="58" fill="#201540"/><g clip-path="url(#mk2)"><g transform="translate(-11 -16) scale(1.1)"><path d="M120 150C110 118 116 88 134 66C138 96 146 124 156 146Z" fill="#9D7BEA"/><path d="M206 136C218 135 228 140 229 146C229 152 218 155 206 152Z" fill="#9D7BEA"/><g fill="#fff" stroke="#fff" stroke-width="4" stroke-linejoin="round"><path d="M64 168C86 150 120 142 150 146C162 128 184 120 202 128C214 134 216 148 208 156C198 166 182 170 168 172C140 190 104 194 72 186C60 194 48 196 36 196C46 188 54 178 64 168Z"/><path d="M140 150C150 112 176 86 210 74C200 110 182 136 166 154Z"/></g><path d="M184 126C186 113 194 105 205 102C201 110 199 118 199 125Z" fill="#fff"/><rect x="190" y="130" width="9" height="17" rx="4.5" fill="#201540"/></g></g></svg><figcaption>App icon, dark variant</figcaption></figure>
@@ -48,7 +835,7 @@ h1 { font-size: 28px; font-weight: 450; letter-spacing: -0.02em; margin: 0 0 8px
 
 <section class="opt" id="option-a">
   <header><span class="id">A</span><h2>Current</h2><p class="spec">volty · wght 500 · opsz 14 · tracking -1.3%</p></header>
-  <p class="note">What the sidebar uses today: Inter Medium, text optical size, default size-based tracking.</p>
+  <p class="note">Inter Medium, text optical size, default size-based tracking. The earlier sidebar default; the app no longer uses it (the sidebar renders C). <span class="tag chg">changed</span></p>
   <div class="stage dark"><div class="big"><svg viewBox="0 0 227.52 96" style="height:96px;width:227.5px;display:block;color:#EFEFF1" role="img" aria-label="volty"><g transform="scale(0.375)"><defs><clipPath id="ta96"><rect width="256" height="256" rx="58"/></clipPath></defs><rect width="256" height="256" rx="58" fill="#5E35B1"/><g clip-path="url(#ta96)"><g transform="translate(-11 -16) scale(1.1)"><path d="M120 150C110 118 116 88 134 66C138 96 146 124 156 146Z" fill="#E9DDFF"/><path d="M206 136C218 135 228 140 229 146C229 152 218 155 206 152Z" fill="#9D7BEA"/><g fill="#fff" stroke="#fff" stroke-width="4" stroke-linejoin="round"><path d="M64 168C86 150 120 142 150 146C162 128 184 120 202 128C214 134 216 148 208 156C198 166 182 170 168 172C140 190 104 194 72 186C60 194 48 196 36 196C46 188 54 178 64 168Z"/><path d="M140 150C150 112 176 86 210 74C200 110 182 136 166 154Z"/></g><path d="M184 126C186 113 194 105 205 102C201 110 199 118 199 125Z" fill="#fff"/><rect x="190" y="130" width="9" height="17" rx="4.5" fill="#5E35B1"/></g></g></g><path transform="translate(123.77 60.37)" d="M10.36 0 1.03 -24.75H6.29L11.18 -10.68Q12 -8.36 12.58 -6.03Q13.16 -3.7 13.78 -1.4H12.33Q12.96 -3.7 13.53 -6.03Q14.11 -8.36 14.9 -10.68L19.79 -24.75H25.02L15.68 0Z M38.29 0.52Q34.81 0.52 32.21 -1.08Q29.61 -2.68 28.18 -5.55Q26.75 -8.43 26.75 -12.23Q26.75 -16.1 28.18 -18.98Q29.61 -21.87 32.21 -23.46Q34.81 -25.06 38.29 -25.06Q41.79 -25.06 44.4 -23.46Q47 -21.87 48.43 -18.98Q49.87 -16.1 49.87 -12.23Q49.87 -8.43 48.43 -5.55Q47 -2.68 44.4 -1.08Q41.79 0.52 38.29 0.52ZM38.29 -3.6Q40.55 -3.6 42.02 -4.79Q43.5 -5.97 44.21 -7.94Q44.93 -9.9 44.93 -12.24Q44.93 -14.61 44.21 -16.58Q43.5 -18.56 42.02 -19.75Q40.55 -20.94 38.29 -20.94Q36.05 -20.94 34.59 -19.75Q33.13 -18.56 32.42 -16.59Q31.7 -14.63 31.7 -12.24Q31.7 -9.9 32.42 -7.94Q33.13 -5.97 34.59 -4.79Q36.05 -3.6 38.29 -3.6Z M59.56 -32.98V0H54.69V-32.98Z M76.79 -24.75V-20.79H63.36V-24.75ZM66.98 -30.64H71.85V-6.69Q71.85 -5.19 72.47 -4.5Q73.1 -3.8 74.55 -3.8Q74.93 -3.8 75.54 -3.89Q76.16 -3.98 76.61 -4.07L77.47 -0.17Q76.69 0.09 75.8 0.21Q74.91 0.32 74.06 0.32Q70.68 0.32 68.83 -1.41Q66.98 -3.14 66.98 -6.29Z M81.65 8.9 82.84 4.93 83.39 5.07Q84.65 5.39 85.66 5.25Q86.67 5.1 87.41 4.31Q88.15 3.52 88.59 1.93L89.13 0.11L79.73 -24.75H84.98L89.88 -10.68Q90.7 -8.34 91.24 -6.02Q91.78 -3.7 92.41 -1.4H90.92Q91.55 -3.7 92.14 -6.03Q92.73 -8.36 93.54 -10.68L98.54 -24.75H103.75L93 3.44Q92.25 5.42 91.16 6.75Q90.06 8.09 88.55 8.76Q87.04 9.43 85.04 9.43Q83.9 9.43 82.99 9.26Q82.09 9.1 81.65 8.9Z" fill="currentColor"/></svg></div></div>
   <div class="row">
     <div class="side">
@@ -60,7 +847,7 @@ h1 { font-size: 28px; font-weight: 450; letter-spacing: -0.02em; margin: 0 0 8px
   <div class="files">wordmarks/option-a-dark.svg · wordmarks/option-a-light.svg · lockups/option-a-dark.svg · lockups/option-a-light.svg</div>
 </section>
 <section class="opt" id="option-b">
-  <header><span class="id">B</span><h2>Display tight</h2><p class="spec">volty · wght 560 · opsz 32 · tracking -4.5%</p></header>
+  <header><span class="id">B</span><h2>Display tight</h2><p class="spec">volty · wght 560 · opsz 32 · tracking -4.5%</p><span class="tag inf">logo SVG files match this option</span></header>
   <p class="note">Inter Display cut (opsz 32): finer joins and a tighter, more drawn look. Slightly heavier to hold at small size.</p>
   <div class="stage dark"><div class="big"><svg viewBox="0 0 233.19 96" style="height:96px;width:233.2px;display:block;color:#EFEFF1" role="img" aria-label="volty"><g transform="scale(0.375)"><defs><clipPath id="tb96"><rect width="256" height="256" rx="58"/></clipPath></defs><rect width="256" height="256" rx="58" fill="#5E35B1"/><g clip-path="url(#tb96)"><g transform="translate(-11 -16) scale(1.1)"><path d="M120 150C110 118 116 88 134 66C138 96 146 124 156 146Z" fill="#E9DDFF"/><path d="M206 136C218 135 228 140 229 146C229 152 218 155 206 152Z" fill="#9D7BEA"/><g fill="#fff" stroke="#fff" stroke-width="4" stroke-linejoin="round"><path d="M64 168C86 150 120 142 150 146C162 128 184 120 202 128C214 134 216 148 208 156C198 166 182 170 168 172C140 190 104 194 72 186C60 194 48 196 36 196C46 188 54 178 64 168Z"/><path d="M140 150C150 112 176 86 210 74C200 110 182 136 166 154Z"/></g><path d="M184 126C186 113 194 105 205 102C201 110 199 118 199 125Z" fill="#fff"/><rect x="190" y="130" width="9" height="17" rx="4.5" fill="#5E35B1"/></g></g></g><path transform="translate(124.27 61.86)" d="M11.01 0 0.53 -27.72H7.11L12.35 -12.97Q13.13 -10.73 13.83 -8.5Q14.53 -6.26 15.21 -4.02H13.72Q14.41 -6.26 15.1 -8.5Q15.78 -10.73 16.53 -12.97L21.69 -27.72H28.19L17.71 0Z M40.51 0.63Q36.49 0.63 33.44 -1.2Q30.39 -3.03 28.69 -6.28Q26.99 -9.54 26.99 -13.82Q26.99 -18.13 28.69 -21.4Q30.39 -24.67 33.44 -26.51Q36.49 -28.35 40.51 -28.35Q44.55 -28.35 47.59 -26.51Q50.62 -24.67 52.32 -21.4Q54.02 -18.13 54.02 -13.82Q54.02 -9.54 52.32 -6.28Q50.62 -3.03 47.59 -1.2Q44.55 0.63 40.51 0.63ZM40.51 -4.61Q42.74 -4.61 44.36 -5.73Q45.98 -6.85 46.87 -8.92Q47.75 -11 47.75 -13.82Q47.75 -16.69 46.87 -18.76Q45.98 -20.84 44.36 -21.97Q42.74 -23.11 40.51 -23.11Q38.3 -23.11 36.67 -21.98Q35.03 -20.85 34.15 -18.77Q33.26 -16.69 33.26 -13.82Q33.26 -10.98 34.15 -8.91Q35.03 -6.85 36.66 -5.73Q38.28 -4.61 40.51 -4.61Z M62.51 -39.11V0H56.31V-39.11Z M80.49 -27.72V-22.69H63.79V-27.72ZM68.65 -35.28H74.85V-7.7Q74.85 -6.21 75.46 -5.62Q76.08 -5.03 77.71 -5.03Q78.34 -5.03 79.15 -5.03Q79.96 -5.03 80.49 -5.03V0Q79.8 0 78.75 0Q77.7 0 76.7 0Q72.59 0 70.62 -1.68Q68.65 -3.37 68.65 -6.84Z M84.19 10.97V5.87H87.35Q88.24 5.87 88.87 5.55Q89.49 5.23 89.97 4.54Q90.44 3.86 90.84 2.76L91.96 -0.17L81.26 -27.72H87.84L93.11 -12.97Q93.89 -10.74 94.61 -8.5Q95.33 -6.26 96.01 -4.02H94.3Q94.97 -6.26 95.69 -8.5Q96.42 -10.75 97.19 -12.97L102.42 -27.72H108.92L96.44 4.68Q95.63 6.78 94.46 8.18Q93.28 9.58 91.72 10.27Q90.16 10.97 88.19 10.97Q87.21 10.97 86.19 10.97Q85.18 10.97 84.19 10.97Z" fill="currentColor"/></svg></div></div>
   <div class="row">
@@ -74,7 +861,7 @@ h1 { font-size: 28px; font-weight: 450; letter-spacing: -0.02em; margin: 0 0 8px
 </section>
 <section class="opt" id="option-c">
   <header><span class="id">C</span><h2>Light</h2><p class="spec">volty · wght 380 · opsz 32 · tracking -3.0%</p></header>
-  <p class="note">Matches the app's light titles (450 and below). Quiet, relies on the display cut for shape.</p>
+  <p class="note">Matches the app's light titles (450 and below). Quiet, relies on the display cut for shape. <span class="tag chg">in use: this is what the sidebar renders</span> (<code>wordmark_style</code>, theme.dart:83-92).</p>
   <div class="stage dark"><div class="big"><svg viewBox="0 0 232.90 96" style="height:96px;width:232.9px;display:block;color:#EFEFF1" role="img" aria-label="volty"><g transform="scale(0.375)"><defs><clipPath id="tc96"><rect width="256" height="256" rx="58"/></clipPath></defs><rect width="256" height="256" rx="58" fill="#5E35B1"/><g clip-path="url(#tc96)"><g transform="translate(-11 -16) scale(1.1)"><path d="M120 150C110 118 116 88 134 66C138 96 146 124 156 146Z" fill="#E9DDFF"/><path d="M206 136C218 135 228 140 229 146C229 152 218 155 206 152Z" fill="#9D7BEA"/><g fill="#fff" stroke="#fff" stroke-width="4" stroke-linejoin="round"><path d="M64 168C86 150 120 142 150 146C162 128 184 120 202 128C214 134 216 148 208 156C198 166 182 170 168 172C140 190 104 194 72 186C60 194 48 196 36 196C46 188 54 178 64 168Z"/><path d="M140 150C150 112 176 86 210 74C200 110 182 136 166 154Z"/></g><path d="M184 126C186 113 194 105 205 102C201 110 199 118 199 125Z" fill="#fff"/><rect x="190" y="130" width="9" height="17" rx="4.5" fill="#5E35B1"/></g></g></g><path transform="translate(123.98 62.35)" d="M11.97 0 0.82 -28.71H5.58L11.91 -11.98Q12.7 -9.91 13.42 -7.84Q14.13 -5.77 14.82 -3.71H13.76Q14.47 -5.77 15.18 -7.84Q15.88 -9.91 16.65 -11.98L22.9 -28.71H27.58L16.43 0Z M40.87 0.64Q36.92 0.64 33.93 -1.28Q30.93 -3.2 29.27 -6.56Q27.6 -9.93 27.6 -14.3Q27.6 -18.7 29.27 -22.1Q30.93 -25.49 33.93 -27.42Q36.92 -29.35 40.87 -29.35Q44.85 -29.35 47.83 -27.42Q50.81 -25.49 52.48 -22.1Q54.15 -18.7 54.15 -14.3Q54.15 -9.93 52.48 -6.56Q50.81 -3.2 47.83 -1.28Q44.85 0.64 40.87 0.64ZM40.87 -3.35Q43.63 -3.35 45.61 -4.71Q47.58 -6.07 48.64 -8.55Q49.7 -11.02 49.7 -14.3Q49.7 -17.64 48.64 -20.11Q47.58 -22.59 45.61 -23.97Q43.63 -25.36 40.87 -25.36Q38.14 -25.36 36.16 -23.99Q34.17 -22.61 33.11 -20.13Q32.05 -17.64 32.05 -14.3Q32.05 -10.99 33.11 -8.53Q34.17 -6.07 36.14 -4.71Q38.12 -3.35 40.87 -3.35Z M62.27 -40.51V0H57.87V-40.51Z M80.07 -28.71V-24.92H64.75V-28.71ZM69.82 -36.54H74.22V-6.86Q74.22 -5.17 74.93 -4.48Q75.65 -3.79 77.44 -3.79Q78.06 -3.79 78.77 -3.79Q79.47 -3.79 80.07 -3.79V0Q79.37 0 78.55 0Q77.73 0 77.03 0Q73.41 0 71.61 -1.6Q69.82 -3.21 69.82 -6.4Z M84.96 11.36V7.47H87.76Q88.69 7.47 89.4 7.11Q90.1 6.74 90.68 5.96Q91.26 5.18 91.74 3.93L93.36 -0.21L82.18 -28.71H86.93L93.26 -11.98Q94.06 -9.91 94.8 -7.84Q95.54 -5.78 96.23 -3.71H95.06Q95.75 -5.78 96.51 -7.84Q97.26 -9.91 98.03 -11.98L104.25 -28.71H108.93L95.63 5.36Q94.86 7.31 93.71 8.65Q92.56 9.98 91.07 10.67Q89.57 11.36 87.76 11.36Q87.05 11.36 86.36 11.36Q85.67 11.36 84.96 11.36Z" fill="currentColor"/></svg></div></div>
   <div class="row">
     <div class="side">
@@ -124,4 +911,24 @@ h1 { font-size: 28px; font-weight: 450; letter-spacing: -0.02em; margin: 0 0 8px
   </div>
   <div class="files">wordmarks/option-f-dark.svg · wordmarks/option-f-light.svg · lockups/option-f-dark.svg · lockups/option-f-light.svg</div>
 </section>
+
+</section>
+
+<!-- ============ UNKNOWN ============ -->
+<section class="sec" id="unknown">
+<h2 class="sec">What I could not determine</h2>
+<div class="card">
+<ul class="plain">
+  <li>How anything actually looks when run. Every replica is drawn from reading the code, not from a screenshot of the app; spacing in particular is approximated from Wind class names (<code>px-3</code> = 12 px etc.).</li>
+  <li>The Simulator's 3D scene (<code>web/office3d</code>, three.js): palette, type and interaction. Not read.</li>
+  <li>Files skimmed rather than read line by line: <code>order_ticket.dart</code> (1,245 lines), <code>trade_context.dart</code>, <code>day_news.dart</code>, <code>compare.dart</code>, <code>intraday_chart.dart</code>, <code>price_chart.dart</code>, <code>charts.dart</code>, <code>news.dart</code>, <code>movers.dart</code>, the results area of <code>simulator.dart</code> and <code>headline_check.dart</code>. Their painted details (axis labels, grid lines, tooltips inside charts) are not documented here.</li>
+  <li>Default values of the Wind kit (<code>wind_kit</code> class names such as <code>gap-2.5</code>, <code>text-hero</code>), which I took at the usual 4 px-per-unit meaning; if the package differs, pixel values on this page for those paddings are off.</li>
+  <li>Native (Android, iOS) differences: the code branches for the Google button, the 3D scene and the progressive blur; only the web path is described.</li>
+  <li>Whether the web manifest, favicon and app icon match the in-app mark; not compared.</li>
+  <li>Why some choices were made (for example the Stockbit / Railway / Binance references). Only what is written in comments, DESIGN.md and MEMORY.md is repeated.</li>
+  <li>Contrast ratios and the "approximate layout" of the heat map and donut are my computations, not the app's output.</li>
+</ul>
+</div>
+</section>
+
 </main></body></html>

@@ -24,6 +24,7 @@ Layout yang berulang dan datar (deretan kartu abu-abu seragam), satu warna saja,
 - Angka penting besar dan langsung terbaca, tanpa ditebalkan; judul ringan (450–500).
 - Warna punya arti: hijau/merah untuk arah (harga, sentimen, petak sektor), violet untuk yang aktif, dipilih, atau bisa diklik. Sektor tidak punya warna identitas.
 - Setiap angka berasal dari data asli.
+- Setiap popup yang melayang (dialog, laci, menu, dropdown, toast) memakai kaca: isi tembus pandang dengan blur; resepnya di `DESIGN.md` bagian 5.
 
 ## Accessibility & Inclusion
 WCAG AA untuk teks, arah tidak hanya lewat warna, fokus keyboard terlihat, hormati kurangi gerak.

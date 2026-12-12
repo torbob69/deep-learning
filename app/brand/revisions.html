@@ -1,0 +1,1914 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>volty revisions</title>
+<style>
+@font-face { font-family: "Inter"; src: url("../frontend/volty_app/assets/fonts/Inter.ttf") format("truetype"); font-weight: 100 900; }
+:root {
+  --bg: #0E0E10; --shell: #070708; --surface: #18181B; --raised: #1F1F23; --border: #2F2F35;
+  --ink: #EFEFF1; --muted: #ADADB8; --quiet: #6e6e78;
+  --primary: #5E35B1; --strong: #9D7BEA; --soft: #201540;
+  --gain: #1E5645; --loss: #7C3440; --on_gain: #F2FAF7; --on_loss: #FBEFF1;
+  --gain_text: #55C4A2; --loss_text: #E7556E;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 Inter, system-ui, sans-serif; padding: 0 32px 96px; }
+main { max-width: 1120px; margin: 0 auto; }
+h1 { font-size: 28px; font-weight: 450; letter-spacing: -0.02em; margin: 40px 0 8px; }
+h2 { font-size: 22px; font-weight: 450; letter-spacing: -0.4px; margin: 0 0 6px; }
+h3 { font-size: 15px; font-weight: 500; margin: 0 0 4px; }
+p { margin: 0; }
+.lead, .intro { color: var(--muted); max-width: 70ch; }
+.intro { margin-bottom: 20px; }
+section { margin: 0 0 80px; scroll-margin-top: 72px; }
+.bar { position: sticky; top: 0; z-index: 10; margin: 0 -32px; padding: 10px 32px; background: rgba(14,14,16,.9); backdrop-filter: blur(14px); border-bottom: 1px solid var(--border); display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; font-size: 13px; }
+.bar a { color: var(--muted); text-decoration: none; }
+.bar a:hover { color: var(--strong); }
+.bar .sw { margin-left: auto; display: flex; gap: 6px; align-items: center; color: var(--muted); }
+.bar .sw button { width: 22px; height: 22px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; padding: 0; }
+.bar .sw button.on { border-color: var(--ink); }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px; }
+.card header { display: flex; align-items: baseline; gap: 10px; margin-bottom: 4px; }
+.card .id { color: var(--strong); font-weight: 600; }
+.spec { color: var(--muted); font-size: 12.5px; margin-bottom: 14px; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 10px; }
+.tag { font-size: 11px; font-weight: 500; padding: 1px 7px; border-radius: 6px; border: 1px solid var(--border); color: var(--muted); }
+.small { font-size: 12.5px; color: var(--muted); }
+.ref { color: var(--quiet); font-size: 12px; }
+
+/* ---- buttons ---- */
+.btn { font: 500 15px/1 Inter, sans-serif; letter-spacing: -0.13px; height: 40px; padding: 0 18px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid transparent; background: none; color: var(--ink); cursor: pointer; }
+.btn.fill { background: var(--primary); color: #fff; }
+.btn.out { border-color: #4a4a52; }
+.btn.off { background: var(--raised); color: var(--quiet); cursor: default; }
+.btn.buy { background: var(--gain); color: var(--on_gain); }
+.btn.sell { background: var(--loss); color: var(--on_loss); }
+.btn.big { height: 52px; font-size: 17px; min-width: 130px; }
+.sh_pill .btn { border-radius: 999px; padding: 0 22px; }
+.sh_sharp .btn { border-radius: 4px; font-weight: 600; letter-spacing: 0; }
+.sh_chunky .btn { border-radius: 12px; height: 44px; border-bottom-width: 3px; }
+.sh_chunky .btn.fill { border-bottom-color: #3b2178; }
+.sh_chunky .btn.buy { border-bottom-color: #123a2f; }
+.sh_chunky .btn.sell { border-bottom-color: #55222b; }
+.sh_chunky .btn.out { border-bottom-color: #4a4a52; }
+.sh_chunky .btn:active { transform: translateY(2px); border-bottom-width: 1px; }
+.sh_tonal .btn { border-radius: 10px; }
+.sh_tonal .btn.out { background: var(--soft); border-color: transparent; color: var(--strong); }
+
+/* ---- inputs ---- */
+.lbl { font-size: 13px; font-weight: 500; color: var(--muted); margin-bottom: 6px; display: block; }
+.in { width: 100%; font: 16px/1.2 Inter, sans-serif; color: var(--ink); caret-color: var(--strong); outline: none; border: 0; }
+.in::placeholder { color: var(--quiet); }
+.in_a { background: var(--raised); border-radius: 6px; height: 48px; padding: 0 14px; border-bottom: 2px solid transparent; }
+.in_a:focus { border-bottom-color: var(--strong); background: #25252a; }
+.in_b { background: none; border-radius: 0; height: 44px; padding: 0 2px; border-bottom: 1px solid #4a4a52; }
+.in_b:focus { border-bottom: 2px solid var(--strong); padding-bottom: 0; }
+.in_c { background: #121215; border-radius: 4px; height: 44px; padding: 0 12px; box-shadow: inset 0 1px 3px rgba(0,0,0,.55); }
+.in_c:focus { box-shadow: inset 0 1px 3px rgba(0,0,0,.55), inset 0 0 0 1px var(--strong); }
+.in_d_wrap { background: var(--raised); border-radius: 8px; padding: 9px 14px 8px; border-bottom: 2px solid transparent; }
+.in_d_wrap:focus-within { border-bottom-color: var(--strong); background: #25252a; }
+.in_d_wrap span { display: block; font-size: 12px; color: var(--muted); margin-bottom: 3px; }
+.in_d { background: none; height: 24px; padding: 0; }
+.in_old { background: none; border: 1px solid var(--border); border-radius: 10px; height: 56px; padding: 0 16px; opacity: .8; }
+
+/* ---- positions ---- */
+table { width: 100%; border-collapse: collapse; font-size: 14px; font-feature-settings: "tnum"; }
+th { text-align: left; font-weight: 500; color: var(--muted); font-size: 12.5px; padding: 6px 8px; border-bottom: 1px solid var(--border); }
+td { padding: 9px 8px; border-bottom: 1px solid #222226; vertical-align: middle; }
+td.r, th.r { text-align: right; }
+.sym { display: flex; gap: 10px; align-items: center; font-weight: 500; }
+.logo { width: 28px; height: 28px; border-radius: 50%; background: #fff; object-fit: contain; padding: 3px; flex: none; }
+.gain { color: var(--gain_text); } .loss { color: var(--loss_text); }
+.s_a { background: var(--loss); color: var(--on_loss); border: 0; border-radius: 6px; height: 30px; padding: 0 14px; font: 500 13px Inter; cursor: pointer; }
+.s_b { background: rgba(124,52,64,.28); color: #F2A3B0; border: 1px solid var(--loss); border-radius: 6px; height: 30px; padding: 0 14px; font: 500 13px Inter; cursor: pointer; }
+.s_c { background: var(--loss); color: var(--on_loss); border: 0; border-radius: 999px; height: 30px; padding: 0 14px 0 10px; font: 500 13px Inter; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
+
+/* ---- birds ---- */
+.err { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 8px 0 4px; }
+.err svg { width: 168px; height: 118px; overflow: visible; }
+.err h3 { font-size: 17px; margin-top: 8px; }
+.err p { color: var(--muted); font-size: 14px; max-width: 28ch; margin: 4px 0 14px; }
+.bird_body { fill: #fff; stroke: #fff; stroke-width: 4; stroke-linejoin: round; }
+.eye { fill: var(--primary); }
+@keyframes bob { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-5px) } }
+@keyframes tilt { 0%,100% { transform: rotate(0) } 30% { transform: rotate(-9deg) } 65% { transform: rotate(7deg) } }
+@keyframes shiver { 0%,100% { transform: translateX(0) } 25% { transform: translateX(-2px) } 75% { transform: translateX(2px) } }
+@keyframes blink { 0%,92%,100% { transform: scaleY(1) } 96% { transform: scaleY(.1) } }
+@keyframes zz { 0% { opacity: 0; transform: translate(0,0) scale(.7) } 30% { opacity: 1 } 100% { opacity: 0; transform: translate(14px,-26px) scale(1.1) } }
+@keyframes flick { 0%,100% { opacity: 1 } 50% { opacity: .25 } }
+.a_bob { animation: bob 2.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.a_tilt { animation: tilt 3.4s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 90%; }
+.a_shiver { animation: shiver .35s linear infinite; }
+.a_blink { animation: blink 4s infinite; transform-box: fill-box; transform-origin: center; }
+.a_zz { animation: zz 2.8s ease-out infinite; }
+.a_flick { animation: flick 1.4s steps(2) infinite; }
+@keyframes flap { 0%,100% { transform: rotate(0) } 50% { transform: rotate(-24deg) } }
+@keyframes swing { 0%,100% { transform: rotate(-9deg) } 50% { transform: rotate(9deg) } }
+@keyframes sway { 0%,100% { transform: rotate(-2.5deg) } 50% { transform: rotate(2.5deg) } }
+@keyframes hang { 0%,100% { transform: translateY(0) } 50% { transform: translateY(2.4px) } }
+@keyframes sag { 0%,100% { d: path("M12 48Q120 118 228 48") } 50% { d: path("M12 48Q120 123 228 48") } }
+@keyframes pop { 0%,55%,100% { opacity: 0; transform: scale(.3) } 65% { opacity: 1; transform: scale(1.2) } 80% { opacity: .9; transform: scale(.85) } 92% { opacity: 0; transform: scale(1.3) } }
+@keyframes dots { 0%,100% { opacity: .2 } 40% { opacity: 1 } }
+.a_flap { animation: flap .32s ease-in-out infinite; transform-box: fill-box; transform-origin: 15% 95%; }
+.a_swing { animation: swing 2.8s ease-in-out infinite; }
+.a_sway { animation: sway 2.4s ease-in-out infinite; }
+.a_hang { animation: hang 2.8s ease-in-out infinite; }
+.a_sag { animation: sag 2.8s ease-in-out infinite; }
+.a_spark { animation: pop 1.6s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+.a_dot { animation: dots 1.2s ease-in-out infinite; font-style: normal; }
+.err svg.wide { width: 220px; height: 128px; }
+.err .btn { height: 36px; border-radius: 8px; }
+@media (prefers-reduced-motion: reduce) { [class*="a_"] { animation: none !important; } }
+
+/* ---- donut ---- */
+.donut_wrap { display: flex; flex-wrap: wrap; gap: 24px; align-items: center; }
+.donut_wrap svg { width: 260px; height: 260px; flex: none; overflow: visible; }
+.legend { flex: 1; min-width: 180px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; }
+.legend div { display: flex; align-items: center; gap: 10px; }
+.legend .pct { margin-left: auto; font-feature-settings: "tnum"; color: var(--muted); }
+.bar_track { height: 4px; border-radius: 2px; background: var(--raised); overflow: hidden; margin-top: 4px; }
+.bar_track i { display: block; height: 100%; background: var(--strong); }
+.cash_chip { width: 28px; height: 28px; border-radius: 50%; border: 1.5px dashed #4a4a52; display: grid; place-items: center; font-size: 13px; color: var(--muted); flex: none; }
+
+/* ---- copy ---- */
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0; border-top: 1px solid var(--border); }
+.pair > div { padding: 10px 12px; font-size: 14px; border-bottom: 1px solid #222226; }
+.pair > div:nth-child(odd) { color: var(--quiet); text-decoration: line-through; text-decoration-color: #4a4a52; }
+.pair > .h { color: var(--muted); font-size: 12.5px; text-decoration: none !important; font-weight: 500; }
+.meta_demo { display: flex; flex-direction: column; gap: 14px; }
+.meta_demo .t { font-weight: 500; }
+.meta_demo .m { font-size: 13px; color: var(--muted); }
+.kv { display: grid; grid-template-columns: auto 1fr; gap: 2px 14px; font-size: 13px; }
+.kv dt { color: var(--muted); } .kv dd { margin: 0; text-align: right; font-feature-settings: "tnum"; }
+
+/* ---- purple ---- */
+.pcard { border-radius: 12px; border: 1px solid var(--border); background: var(--surface); padding: 16px; }
+.chips { display: flex; gap: 6px; margin-bottom: 12px; }
+.chips i { flex: 1; height: 38px; border-radius: 6px; display: grid; place-items: end start; padding: 4px 6px; font: 10.5px ui-monospace, Consolas, monospace; font-style: normal; color: #fff; }
+.mini { display: flex; flex-direction: column; gap: 8px; }
+.mini .nav { padding: 7px 10px; border-radius: 8px; background: var(--ps); color: var(--pt); font-weight: 500; font-size: 14px; }
+.mini .btn { height: 36px; border-radius: 8px; background: var(--pp); color: #fff; font-size: 14px; }
+.mini .lnk { color: var(--pt); font-size: 14px; }
+.mini .fld { background: var(--raised); border-radius: 6px; height: 38px; padding: 0 12px; display: flex; align-items: center; font-size: 14px; border-bottom: 2px solid var(--pt); }
+.mini .seg { display: flex; gap: 6px; }
+.mini .seg span { padding: 4px 12px; border-radius: 999px; font-size: 12.5px; background: var(--raised); color: var(--muted); }
+.mini .seg span.on { background: var(--ps); color: var(--pt); }
+.contrast { font-size: 12px; color: var(--muted); margin-top: 10px; }
+/* ---- trade page ---- */
+.tmcard { background: var(--bg); }
+.tm_why { color: var(--ink); font-size: 14px; margin-bottom: 16px; }
+.tm_states { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 16px; }
+.tm_states button { font: 500 12.5px Inter, sans-serif; color: var(--muted); background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 5px 11px; cursor: pointer; }
+.tm_states button.on { color: var(--strong); border-color: var(--strong); }
+.tm_stage { position: relative; max-width: 600px; margin: 0 auto; }
+.tm_stage.c { padding-top: 48px; overflow: hidden; }
+.tm { position: relative; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 6px 24px 22px; }
+.tm button { font-family: Inter, sans-serif; }
+.tm_top { display: flex; justify-content: space-between; align-items: center; height: 40px; }
+.tm_back { background: none; border: 0; color: var(--muted); font-size: 14px; cursor: pointer; padding: 8px 0; visibility: hidden; }
+.tm_back:hover { color: var(--ink); }
+.tm[data-step="2"] .tm_back, .tm[data-step="3"] .tm_back { visibility: visible; }
+.tm_x { width: 36px; height: 36px; border: 0; background: none; color: var(--muted); font-size: 22px; line-height: 1; border-radius: 8px; cursor: pointer; }
+.tm_x:hover { color: var(--ink); background: var(--raised); }
+.tm_title { font-size: 22px; font-weight: 450; letter-spacing: -0.4px; margin: 0 0 12px; }
+.tm_head { display: flex; align-items: center; gap: 12px; padding-bottom: 14px; margin-bottom: 8px; border-bottom: 1px solid var(--border); }
+.tm_head .logo { width: 44px; height: 44px; }
+.tm_head .nm { font-weight: 500; line-height: 1.25; }
+.tm_head svg { margin-left: auto; width: 84px; height: 28px; }
+.tm_head .px { text-align: right; font-feature-settings: "tnum"; line-height: 1.25; }
+.tm_head .px b { font-size: 20px; font-weight: 500; }
+.tm_body { min-height: 300px; padding-top: 10px; }
+.tm .st { display: none; }
+.tm[data-step="1"] .st1, .tm[data-step="2"] .st2, .tm[data-step="3"] .st3, .tm[data-step="4"] .st4 { display: block; }
+.tm_sides { display: flex; gap: 12px; margin-bottom: 18px; }
+.tm .tm_side { flex: 1; height: 60px; font-size: 17px; }
+.tm .tm_side:not(.on) { background: none; border-color: #4a4a52; }
+.tm .tm_side.buy:not(.on) { color: var(--gain_text); }
+.tm .tm_side.sell:not(.on) { color: var(--loss_text); }
+.tm_type { display: flex; flex-direction: column; align-items: flex-start; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid #222226; color: var(--ink); padding: 10px 12px; cursor: pointer; border-left: 3px solid transparent; }
+.tm_type b { font-size: 16px; font-weight: 500; }
+.tm_type span { font-size: 13.5px; color: var(--muted); }
+.tm_type.on { border-left-color: var(--strong); background: var(--raised); }
+.tm_h2 { font-size: 18px; font-weight: 450; margin: 0 0 14px; }
+.tm_fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.tm_amt { position: relative; }
+.tm_amt > span { position: absolute; left: 12px; top: 0; height: 44px; display: flex; align-items: center; color: var(--muted); }
+.tm_amt .in { padding-left: 24px; }
+.tm .in::-webkit-inner-spin-button { appearance: none; }
+.tm_range { width: 100%; accent-color: var(--strong); margin: 16px 0 4px; }
+.tm_pct { display: flex; justify-content: space-between; margin-bottom: 14px; }
+.tm_pct button { background: none; border: 0; color: var(--strong); font-size: 13.5px; cursor: pointer; padding: 4px 6px; }
+.tm_kv { display: flex; justify-content: space-between; padding: 8px 0; font-size: 14.5px; border-top: 1px solid #222226; font-feature-settings: "tnum"; }
+.tm_kv span { color: var(--muted); }
+.tm_kv.big b { font-size: 24px; font-weight: 450; }
+.tm_closed { display: none; color: var(--muted); font-size: 13.5px; margin-top: 10px; }
+.tm[data-closed="1"] .st2 .tm_closed, .tm[data-closed="1"] .st3 .tm_closed { display: block; }
+.tm_virtual { color: var(--quiet); font-size: 12.5px; margin-top: 10px; }
+.tm_nav { margin-top: 16px; display: flex; flex-direction: column; gap: 8px; }
+.tm_nav .btn { width: 100%; }
+.tm[data-step="4"] .tm_body { min-height: 120px; }
+.tm_nav .btn:disabled { opacity: .75; cursor: default; }
+.tm .n12, .tm .n3, .tm .n4 { display: none; }
+.tm[data-step="1"] .n12, .tm[data-step="2"] .n12, .tm[data-step="3"] .n3, .tm[data-step="4"] .n4 { display: inline-flex; }
+.tm_res h4 { font-size: 22px; font-weight: 450; margin: 12px 0 6px; letter-spacing: -0.3px; }
+.tm_res p { color: var(--muted); }
+.tdots i { width: 4px; height: 4px; border-radius: 50%; background: currentColor; margin-left: 4px; animation: dots 1.2s ease-in-out infinite; }
+.tdots i:nth-child(2) { animation-delay: .2s; } .tdots i:nth-child(3) { animation-delay: .4s; }
+.tdots { display: inline-flex; align-items: center; }
+
+/* shared bird */
+.bd { display: block; width: 100%; height: auto; overflow: visible; }
+.bd .leg { stroke: var(--strong); stroke-width: 5; stroke-linecap: round; fill: none; }
+.bd .eye { animation: blink 4s infinite; transform-box: fill-box; transform-origin: center; }
+.bd_all { transform-box: fill-box; transform-origin: 50% 100%; transition: transform .25s; }
+.bd .wing { transform-box: fill-box; transform-origin: 15% 95%; }
+@keyframes tm_flap { 0%,100% { transform: rotate(0) } 50% { transform: rotate(-26deg) } }
+@keyframes tm_hop { 0%,100% { transform: translateY(0) } 45% { transform: translateY(-26px) } }
+@keyframes tm_hop_done { 0%,100% { transform: translateY(0) } 18% { transform: translateY(-26px) } 36% { transform: translateY(0) } 52% { transform: translateY(-12px) } 68% { transform: translateY(0) } 84% { transform: translateY(-12px) } }
+@keyframes tm_perch { 0%,100% { transform: translateY(0) rotate(0) } 50% { transform: translateY(-1.5px) rotate(3deg) } }
+@keyframes tm_flutter { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-3px) } }
+@keyframes tm_conf { 0% { opacity: 1; transform: translate(0,0) rotate(0) } 100% { opacity: 0; transform: translate(var(--x), var(--y)) rotate(var(--r)) } }
+@keyframes tm_ring { 0% { box-shadow: 0 0 0 0 rgba(168,127,230,.65) } 100% { box-shadow: 0 0 0 14px rgba(168,127,230,0) } }
+@keyframes tm_run { to { background-position: 16px 0 } }
+@keyframes tm_look { 0%,100% { transform: rotate(0) } 35%,65% { transform: rotate(9deg) } }
+@keyframes tm_count { 0%,100% { transform: rotate(0) } 25% { transform: rotate(10deg) } 50% { transform: rotate(0) } }
+@keyframes tm_coin { 0%,60%,100% { transform: translateY(0) } 30% { transform: translateY(-9px) } }
+@keyframes tm_nod { 0%,60%,100% { transform: rotate(0) } 12% { transform: rotate(13deg) } 24% { transform: rotate(0) } 36% { transform: rotate(13deg) } 48% { transform: rotate(0) } }
+@keyframes tm_jump { 0%,100% { transform: translateY(0) } 40% { transform: translateY(-14px) } }
+@keyframes tm_drop { 0% { opacity: 0; transform: translateY(0) } 20% { opacity: 1 } 100% { opacity: 0; transform: translateY(22px) } }
+@keyframes tm_squat { from { transform: translateY(0) scaleY(1) } to { transform: translateY(2px) scaleY(.93) } }
+@keyframes tm_fly { 0% { transform: translate(0,0) rotate(0); opacity: 1 } 6% { transform: translate(0,3px) scaleY(.92); opacity: 1 } 30% { transform: translate(170px,-70px) rotate(-16deg); opacity: 1 } 48% { transform: translate(380px,-130px) rotate(-18deg); opacity: 0 } 56% { transform: translate(-110px,-110px) rotate(6deg); opacity: 0 } 62% { transform: translate(-90px,-100px) rotate(6deg); opacity: 1 } 100% { transform: translate(0,0) rotate(0); opacity: 1 } }
+.cf { position: absolute; left: 0; top: 0; width: 6px; height: 10px; border-radius: 1px; background: var(--c); opacity: 0; }
+.tm[data-state="done"] .cf { animation: tm_conf 1.2s ease-out forwards; }
+.tm_zz { position: absolute; display: none; font-weight: 600; font-size: 13px; color: var(--strong); pointer-events: none; }
+.tm_zz i { position: absolute; left: 0; top: 0; font-style: normal; opacity: 0; animation: zz 2.8s ease-out infinite; }
+.tm_zz i:nth-child(2) { animation-delay: .9s; } .tm_zz i:nth-child(3) { animation-delay: 1.8s; }
+.tm[data-closed="1"]:not([data-state="done"]) .tm_zz { display: block; }
+.tm[data-closed="1"]:not([data-state="done"]) .eye { animation: none; transform: scaleY(.12); }
+.tm[data-state="rejected"] .eye { animation: none; transform: scaleY(.4); }
+.tm[data-state="rejected"] .bd_all { transform: rotate(15deg) translateY(3px); }
+.tm[data-state="submitting"] .wing { animation: tm_flap .2s ease-in-out infinite; }
+.tm[data-state="done"] .wing { animation: tm_flap .16s ease-in-out 12; }
+
+/* A progress bird */
+.pa_in { position: relative; margin: 6px 22px 8px; height: 88px; }
+.pa_line, .pa_fill, .pa_seg { position: absolute; top: 57px; height: 2px; left: 0; }
+.pa_line { right: 0; background: var(--border); }
+.pa_fill { background: var(--strong); width: calc(var(--i) * 33.333%); transition: width .55s; }
+.pa_seg { left: 66.666%; width: 33.333%; opacity: 0; }
+.tm[data-state="submitting"] .pa_seg { opacity: 1; background: repeating-linear-gradient(90deg, var(--strong) 0 8px, transparent 8px 16px); animation: tm_run .6s linear infinite; }
+.pa_dot { font-style: normal; position: absolute; top: 50px; left: calc(var(--k) * 33.333%); width: 16px; height: 16px; margin-left: -8px; border-radius: 50%; background: var(--surface); border: 2px solid #4a4a52; transition: background .3s, border-color .3s; }
+.pa_dot.past { background: var(--strong); border-color: var(--strong); }
+.pa_dot.cur { border-color: var(--strong); }
+.pa_dot span { position: absolute; top: 20px; left: 50%; transform: translateX(-50%); font-size: 12px; color: var(--quiet); white-space: nowrap; }
+.pa_dot.cur span { color: var(--ink); }
+.tm[data-state="done"] .pa_dot[data-k="3"] { background: var(--strong); border-color: var(--strong); animation: tm_ring 1s ease-out; }
+.tm[data-state="rejected"] .pa_dot[data-k="3"] { border-style: dashed; }
+.pa_bird { position: absolute; top: 14px; left: calc(var(--i) * 33.333%); width: 54px; margin-left: -27px; transition: left .55s cubic-bezier(.4,.1,.3,1); }
+.pa_bird.back .bd { transform: scaleX(-1); }
+.pa_bird.flying .pa_hop { animation: tm_hop .55s ease-in-out; }
+.pa_bird.flying .wing { animation: tm_flap .14s ease-in-out 4; }
+.tm[data-state="normal"] .pa_bird .bd_all { animation: tm_perch 3s ease-in-out infinite; }
+.tm[data-state="submitting"] .pa_bird .bd_all { animation: tm_flutter .22s ease-in-out infinite; }
+.tm[data-state="done"] .pa_hop { animation: tm_hop_done 1.5s ease-in-out; }
+.pa_bird .tm_zz { left: 34px; top: -2px; }
+.pa_conf { position: absolute; left: 100%; top: 58px; }
+
+/* A delivery: the bird leaves the bar, carries a parcel to the centre, comes back */
+@keyframes pa_fall { 0% { transform: translate(var(--fdx), var(--fdy)) } 70% { transform: translate(0,0) } 85% { transform: translate(0,-4px) } 100% { transform: translate(0,0) } }
+@keyframes pa_fall_slow { 0% { transform: translate(var(--fdx), var(--fdy)) rotate(-5deg) } 30% { transform: translate(calc(var(--fdx) * .6), calc(var(--fdy) * .65)) rotate(5deg) } 60% { transform: translate(calc(var(--fdx) * .25), calc(var(--fdy) * .25)) rotate(-3deg) } 100% { transform: translate(0,0) rotate(0) } }
+@keyframes pa_swing { 0% { transform: translateY(-8px) rotate(0) } 40% { transform: translateY(0) rotate(9deg) } 70% { transform: rotate(-5deg) } 100% { transform: rotate(0) } }
+@keyframes pa_shake { 0%,100% { transform: translateX(0) } 20% { transform: translateX(-4px) } 40% { transform: translateX(4px) } 60% { transform: translateX(-3px) } 80% { transform: translateX(2px) } }
+@keyframes pa_chute { 0% { opacity: 0; transform: scale(.3) } 15% { opacity: 1; transform: scale(1) } 80% { opacity: 1; transform: scale(1) } 100% { opacity: 0; transform: scaleY(.25) translateY(8px) } }
+@keyframes pa_ring { 0% { opacity: .9; transform: scale(.4) } 100% { opacity: 0; transform: scale(2.8) } }
+@keyframes pa_knock { 0%,100% { transform: translateX(0) } 12% { transform: translateX(-10px) } 24% { transform: translateX(0) } 36% { transform: translateX(-10px) } 48% { transform: translateX(0) } }
+@keyframes pa_mark { 0%,100% { opacity: 0 } 12%,36% { opacity: 1 } 24%,48% { opacity: 0 } }
+@keyframes pa_fade { from { opacity: 0 } to { opacity: 1 } }
+.tm[data-opt="a"] { --pc: var(--gain); --on_pc: var(--on_gain); }
+.tm[data-opt="a"][data-side="sell"] { --pc: var(--loss); --on_pc: var(--on_loss); }
+.tm[data-opt="a"] .tm_body, .tm[data-opt="a"] .tm_nav, .tm[data-opt="a"] .tm_head, .tm[data-opt="a"] .tm_title { transition: opacity .5s; }
+.tm[data-opt="a"][data-ph~="lift"] .tm_body, .tm[data-opt="a"][data-ph~="lift"] .tm_nav { opacity: .2; transition-duration: 1.2s; }
+.tm[data-opt="a"][data-ph~="lift"] .tm_head, .tm[data-opt="a"][data-ph~="lift"] .tm_title { opacity: .45; transition-duration: 1.2s; }
+.tm[data-opt="a"][data-ph~="ret1"] .tm_body, .tm[data-opt="a"][data-ph~="ret1"] .tm_nav, .tm[data-opt="a"][data-ph~="ret1"] .tm_head, .tm[data-opt="a"][data-ph~="ret1"] .tm_title { opacity: 1; transition-duration: .5s; }
+
+.pa_ov { position: absolute; inset: 0; pointer-events: none; z-index: 6; }
+.pa_ov > * { position: absolute; opacity: 0; }
+.pa_pad { left: var(--pad_x); top: var(--pad_y); width: 150px; height: 10px; border-radius: 5px; background: var(--raised); border-top: 2px solid #4a4a52; transition: opacity .6s; }
+.tm[data-ph~="lift"] .pa_pad { opacity: 1; }
+.pa_door { left: var(--door_x); top: var(--door_y); width: 56px; height: 92px; perspective: 300px; transition: opacity .6s; }
+.tm[data-ph~="lift"][data-geo="a3"] .pa_door, .tm[data-ph~="lift"][data-out="closed"] .pa_door { opacity: 1; }
+.pa_room { position: absolute; inset: 0; border-radius: 4px 4px 0 0; background: var(--bg); border: 3px solid #4a4a52; }
+.pa_room::after { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 50% 55%, #E9DDFF, #8a6ad0 75%); opacity: 0; transition: opacity .5s; }
+.tm[data-geo="a3"][data-ph~="open"] .pa_room::after { opacity: 1; }
+.pa_leaf { position: absolute; inset: 0; border-radius: 4px 4px 0 0; background: var(--raised); border: 3px solid #4a4a52; box-shadow: inset 0 0 0 5px #26262b; transform-origin: 0 50%; transition: transform .55s cubic-bezier(.3,.1,.3,1); }
+.tm[data-geo="a3"][data-ph~="open"] .pa_leaf { transform: rotateY(70deg); }
+.pa_knob { position: absolute; right: 5px; top: 44px; width: 7px; height: 7px; border-radius: 50%; background: #C9B3F2; }
+.pa_moon { position: absolute; left: 11px; top: 12px; width: 22px; height: 22px; opacity: 0; transition: opacity .4s, filter .4s; }
+.tm[data-out="closed"] .pa_moon { opacity: .7; }
+.tm[data-out="closed"][data-ph~="moon"] .pa_moon { opacity: 1; filter: drop-shadow(0 0 6px #C9B3F2); }
+
+.pa_pk { width: 40px; height: 30px; }
+.pa_box { position: absolute; left: 0; right: 0; top: 7px; bottom: 0; border-radius: 0 0 4px 4px; background: #E9DDFF; }
+.pa_box::after { content: ""; position: absolute; left: 17px; width: 6px; top: 0; bottom: 0; background: var(--pc); }
+.pa_lid { position: absolute; left: -2px; right: -2px; top: 0; height: 9px; border-radius: 3px; background: #D6C6F3; transform-origin: 0 100%; transition: transform .3s cubic-bezier(.3,1.4,.5,1); }
+.pa_lid::after { content: ""; position: absolute; left: 19px; width: 6px; top: 0; bottom: 0; background: var(--pc); }
+.pa_lbl { position: absolute; left: 3px; right: 3px; top: 14px; height: 12px; border-radius: 3px; background: var(--pc); color: var(--on_pc); font: 600 8.5px/12px Inter, sans-serif; text-align: center; white-space: nowrap; }
+.pa_stamp { position: absolute; right: -9px; top: -10px; width: 20px; height: 20px; border-radius: 50%; background: var(--loss); border: 2px solid var(--loss_text); color: var(--on_loss); font: 700 14px/15px Inter, sans-serif; text-align: center; opacity: 0; transform: scale(2.2) rotate(-20deg); transition: transform .18s cubic-bezier(.3,1.5,.5,1), opacity .12s; }
+.tm[data-ph~="stamp"] .pa_stamp { opacity: 1; transform: scale(1) rotate(-12deg); }
+.pa_drop { left: var(--pk_x); top: var(--pk_y); transform-origin: 50% 0; }
+.tm[data-ph~="set"] .pa_drop, .tm[data-ph~="drop"] .pa_drop, .tm[data-ph~="hang"] .pa_drop { opacity: 1; }
+.tm[data-ph~="set"] .pa_drop { animation: pa_fall .3s ease-in; }
+.tm[data-ph~="drop"] .pa_drop { animation: pa_fall_slow .8s cubic-bezier(.3,.5,.5,1); }
+.tm[data-ph~="hang"] .pa_drop { animation: pa_swing .9s ease-out; transform-origin: 50% -8px; }
+.tm[data-ph~="stamp"] .pa_drop { animation: pa_shake .45s ease-out; }
+.tm[data-ph~="take"] .pa_drop { opacity: 0; }
+.tm[data-geo="a3"] .pa_drop::before { content: ""; position: absolute; left: 19px; top: -8px; width: 2px; height: 8px; background: #C9B3F2; }
+.tm[data-ph~="open"][data-out="ok"] .pa_drop .pa_lid, .tm[data-ph~="ring"] .pa_drop .pa_lid { transform: translate(-3px,-13px) rotate(-22deg); }
+.tm[data-geo="a3"][data-ph~="open"] .pa_drop { opacity: 0; transform: scale(.5); transition: opacity .25s, transform .25s; }
+.pa_chute { position: absolute; left: -17px; bottom: 100%; width: 74px; height: 44px; margin-bottom: -2px; opacity: 0; transform-origin: 50% 100%; }
+.tm[data-geo="a2"][data-ph~="drop"] .pa_chute { animation: pa_chute .8s ease-out; }
+
+.pa_tick { left: var(--tk_x); top: var(--tk_y); width: 34px; height: 34px; border-radius: 50%; background: var(--primary); border: 2px solid var(--strong); display: grid; place-items: center; transform: scale(.3); transition: opacity .2s, transform .35s cubic-bezier(.3,1.6,.5,1); }
+.tm[data-ph~="open"][data-out="ok"] .pa_tick, .tm[data-ph~="ring"] .pa_tick { opacity: 1; transform: scale(1); }
+.pa_rings { left: calc(var(--pk_x) + 20px); top: calc(var(--pk_y) + 15px); }
+.pa_rings i { position: absolute; width: 30px; height: 30px; margin: -15px 0 0 -15px; border: 2px solid var(--strong); border-radius: 50%; opacity: 0; }
+.pa_rings i:nth-child(2) { animation-delay: .15s; }
+.tm[data-ph~="ring"] .pa_rings { opacity: 1; }
+.tm[data-ph~="ring"] .pa_rings i { animation: pa_ring .6s ease-out backwards; }
+.pa_sp { left: var(--ox); top: var(--oy); }
+.pa_sp i { position: absolute; left: 0; top: 0; width: 5px; height: 5px; margin: -2px 0 0 -2px; border-radius: 50%; background: var(--c); opacity: 0; }
+.tm[data-ph~="open"][data-out="ok"] .pa_sp, .tm[data-ph~="ring"] .pa_sp { opacity: 1; }
+.tm[data-ph~="open"][data-out="ok"] .pa_sp i, .tm[data-ph~="ring"] .pa_sp i { animation: tm_conf .9s ease-out forwards; }
+.pa_knk { left: var(--kn_x); top: var(--kn_y); }
+.pa_knk i { position: absolute; top: 0; width: 7px; height: 14px; border-right: 2px solid var(--strong); border-radius: 50%; opacity: 0; }
+.pa_knk i:nth-child(2) { left: 7px; height: 20px; top: -3px; }
+.tm[data-ph~="knock"] .pa_knk { opacity: 1; }
+.tm[data-ph~="knock"] .pa_knk i { animation: pa_mark .55s linear; }
+.pa_note { left: 0; right: 0; top: var(--note_y); text-align: center; font-size: 12.5px; color: var(--muted); transition: opacity .3s; }
+.pa_note span { display: none; }
+.pa_note .n_rej { color: var(--loss_text); }
+.tm[data-out="ok"] .pa_note .n_ok, .tm[data-out="rej"] .pa_note .n_rej, .tm[data-out="closed"] .pa_note .n_closed { display: inline; }
+.tm[data-out="ok"][data-ph~="open"] .pa_note, .tm[data-out="ok"][data-ph~="ring"] .pa_note, .tm[data-out="rej"][data-ph~="stamp"] .pa_note, .tm[data-out="closed"][data-ph~="moon"] .pa_note { opacity: 1; }
+.pa_skip { right: 14px; bottom: 8px; font-size: 11.5px; color: var(--muted); }
+.tm[data-busy="1"] .pa_skip { opacity: 1; }
+.tm[data-opt="a"][data-ph~="ret1"] .pa_ov > :not(.pa_courier):not(.pa_skip) { opacity: 0; transition: opacity .4s; }
+
+.pa_courier { left: var(--bx); top: var(--by); width: 54px; }
+.tm[data-ph~="pick"] .pa_courier { opacity: 1; }
+.tm[data-ph~="pick"] .pa_bird { opacity: 0; }
+.pa_cx, .pa_cy { transition-property: transform; transition-timing-function: ease-in-out; }
+.pa_cb { transition: transform .15s; }
+.pa_cb .bd_all { animation: tm_flutter .22s ease-in-out infinite; }
+.pa_courier .wing { animation: tm_flap .16s ease-in-out infinite; }
+.tm[data-opt="a"] .pa_courier .eye { animation: blink 4s infinite; transform: none; }
+.tm[data-opt="a"][data-state="rejected"] .pa_courier .bd_all { transform: none; }
+.pa_held { left: 7px; top: 22px; opacity: 0; transform: scale(.3); transform-origin: 50% 0; transition: opacity .25s, transform .25s; }
+.tm[data-ph~="pick"] .pa_held { opacity: 1; transform: scale(1); }
+.tm[data-ph~="set"] .pa_held, .tm[data-ph~="drop"] .pa_held, .tm[data-ph~="hang"] .pa_held { opacity: 0; transition: none; }
+.tm[data-ph~="take"] .pa_held { opacity: 1; transition: none; }
+.tm[data-ph~="lift"] .pa_cy { transform: translateY(var(--ly)); transition-duration: 1.3s; transition-timing-function: cubic-bezier(.25,.7,.3,1); }
+.tm[data-ph~="fly1"] .pa_cx { transform: translateX(var(--px)); transition-duration: var(--fd); transition-timing-function: ease-in; }
+.tm[data-ph~="fly1"] .pa_cy { transform: translateY(var(--py)); transition-duration: var(--fd); transition-timing-function: ease-out; }
+.tm[data-ph~="fly1"] .pa_cb { transform: scaleX(-1); }
+.tm[data-ph~="fly2"] .pa_cx { transform: translateX(var(--hx)); transition-duration: var(--fd); transition-timing-function: ease-out; }
+.tm[data-ph~="fly2"] .pa_cy { transform: translateY(var(--hy)); transition-duration: var(--fd); transition-timing-function: ease-in; }
+.tm[data-ph~="land"] .pa_cx { transform: translateX(var(--gx)); transition-duration: .35s; }
+.tm[data-ph~="land"] .pa_cy { transform: translateY(var(--gy)); transition-duration: .35s; transition-timing-function: ease-in; }
+.tm[data-geo="a1"][data-ph~="land"] .pa_cb .bd_all, .tm[data-geo="a1"][data-ph~="land"] .pa_courier .wing { animation: none; }
+.tm[data-ph~="hang"] .pa_cx { transform: translateX(var(--kx)); transition-duration: .3s; }
+.tm[data-ph~="hang"] .pa_cy { transform: translateY(var(--ky)); transition-duration: .3s; }
+.tm[data-ph~="knock"] .pa_courier { animation: pa_knock .55s ease-in-out; }
+.tm[data-ph~="knock"] .pa_cb .bd_all, .tm[data-ph~="open"][data-out="ok"] .pa_cb .bd_all, .tm[data-ph~="ring"] .pa_cb .bd_all { animation: tm_nod .6s ease-in-out; }
+.tm[data-ph~="open"][data-out="ok"] .pa_courier .wing { animation: tm_flap .16s ease-in-out 3; }
+.tm[data-out="rej"][data-ph~="stamp"] .pa_cb { transform: scaleX(-1) rotate(14deg); }
+.tm[data-out="rej"][data-ph~="stamp"] .pa_courier .eye { animation: none; transform: scaleY(.4); }
+.tm[data-ph~="ret1"] .pa_cx { transform: translateX(var(--rx)); transition-duration: var(--rd); transition-timing-function: ease-in; }
+.tm[data-ph~="ret1"] .pa_cy { transform: translateY(var(--ry)); transition-duration: var(--rd); transition-timing-function: ease-out; }
+.tm[data-ph~="ret1"] .pa_cb { transform: none; }
+.tm[data-out="rej"][data-ph~="ret1"] .pa_cb { transform: rotate(14deg); }
+.tm[data-ph~="ret1"] .pa_cb .bd_all { animation: tm_flutter .22s ease-in-out infinite; }
+.tm[data-ph~="ret1"] .pa_courier .wing { animation: tm_flap .16s ease-in-out infinite; }
+.tm[data-ph~="ret2"] .pa_cx { transform: translateX(var(--ex)); transition-duration: var(--rd); transition-timing-function: ease-out; }
+.tm[data-ph~="ret2"] .pa_cy { transform: translateY(0); transition-duration: var(--rd); transition-timing-function: ease-in; }
+
+.pa_oktick { display: none; width: 40px; height: 40px; border-radius: 50%; background: var(--primary); border: 2px solid var(--strong); place-items: center; margin-top: 6px; }
+.tm[data-opt="a"][data-step="4"]:not([data-state="rejected"]) .pa_oktick { display: grid; }
+.pa_vdesc { text-align: center; max-width: 600px; margin: 10px auto 0; }
+
+/* B mascot bubble */
+.tm_cols { display: grid; grid-template-columns: minmax(0, 1fr) 172px; gap: 24px; }
+.stp { display: flex; list-style: none; margin: 4px 0 0; padding: 0; gap: 4px; }
+.stp li { flex: 1; font-size: 12.5px; color: var(--quiet); display: flex; align-items: center; gap: 6px; }
+.stp li::before { content: ""; width: 9px; height: 9px; border-radius: 50%; border: 2px solid #4a4a52; flex: none; }
+.stp li.past::before { background: var(--strong); border-color: var(--strong); }
+.stp li.cur { color: var(--ink); } .stp li.cur::before { border-color: var(--strong); }
+.mb { position: relative; align-self: start; margin-top: 10px; background: var(--raised); border: 1px solid var(--border); border-radius: 16px; padding: 14px 12px 12px; }
+.mb::before { content: ""; position: absolute; left: -7px; top: 40px; width: 12px; height: 12px; background: var(--raised); border-left: 1px solid var(--border); border-bottom: 1px solid var(--border); transform: rotate(45deg); }
+.mb_stage { position: relative; height: 112px; }
+.mb_bird { position: absolute; left: 4px; top: 6px; width: 98px; }
+.mb_chip { position: absolute; right: 0; top: 32px; width: 30px; height: 30px; border-radius: 50%; background: #fff; padding: 4px; opacity: 0; transition: opacity .2s; }
+.tm[data-mode="look"] .mb_chip { opacity: 1; }
+.mb_coins { position: absolute; left: 4px; bottom: 0; display: flex; gap: 4px; opacity: 0; }
+.mb_coins i { width: 14px; height: 14px; border-radius: 50%; background: #C9B3F2; border: 2px solid var(--strong); }
+.mb_coins i:nth-child(2) { animation-delay: .15s; } .mb_coins i:nth-child(3) { animation-delay: .3s; } .mb_coins i:nth-child(4) { animation-delay: .45s; } .mb_coins i:nth-child(5) { animation-delay: .6s; } .mb_coins i:nth-child(6) { animation-delay: .75s; }
+.tm[data-mode="count"] .mb_coins { opacity: 1; }
+.tm[data-mode="count"] .mb_coins i { animation: tm_coin 1.4s ease-in-out infinite; }
+.mb_conf { position: absolute; left: 50%; top: 36px; }
+.mb_drop { position: absolute; left: 80px; top: 38px; width: 6px; height: 9px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; background: #8FA8E8; opacity: 0; }
+.tm[data-mode="rejected"] .mb_drop { animation: tm_drop 1.6s ease-in infinite; }
+.mb_say { margin-top: 6px; font-size: 13.5px; line-height: 1.35; min-height: 38px; }
+.mb .tm_zz { left: 78px; top: 22px; }
+.tm[data-mode="look"] .mb_bird .bd_all { animation: tm_look 3.2s ease-in-out infinite; }
+.tm[data-mode="count"] .mb_bird .bd_all { animation: tm_count 1.4s ease-in-out infinite; }
+.tm[data-mode="nod"] .mb_bird .bd_all { animation: tm_nod 2.6s ease-in-out infinite; }
+.tm[data-mode="submitting"] .mb_bird .bd_all { animation: tm_flutter .22s ease-in-out infinite; }
+.tm[data-mode="done"] .mb_bird .bd_all { animation: tm_jump .6s ease-out 3; }
+.tm[data-mode="sleep"] .mb_bird .bd_all { transform: scaleY(.94) translateY(3px); }
+
+/* C perched on the edge */
+.tmc_bird { position: absolute; top: -39px; left: 24px; width: 60px; z-index: 2; transition: left .45s cubic-bezier(.4,.1,.3,1); pointer-events: none; }
+.tmc_bird[data-face="l"] .bd { transform: scaleX(-1); }
+.tm[data-look="1"] .tmc_bird .bd_all { transform: rotate(13deg); }
+.tm[data-look="0"][data-state="normal"] .tmc_bird .bd_all { animation: tm_perch 3.4s ease-in-out infinite; }
+.tm[data-state="submitting"] .tmc_fly { animation: tm_squat .5s ease-in-out infinite alternate; transform-origin: 50% 100%; }
+.tm[data-state="done"] .tmc_fly { animation: tm_fly 4.2s ease-in-out forwards; }
+.tmc_bird .tm_zz { left: 44px; top: -4px; }
+.tmc_bar { display: flex; gap: 6px; margin-top: 4px; }
+.tmc_bar i { flex: 1; height: 3px; border-radius: 2px; background: var(--border); transition: background .3s; }
+.tmc_bar i.past, .tmc_bar i.cur { background: var(--strong); }
+.tmc_lbl { font-size: 12.5px; color: var(--muted); margin: 6px 0 0; }
+@media (prefers-reduced-motion: reduce) { .tm *, .tm *::before, .tm *::after { animation: none !important; transition: none !important; } .tm_zz i { opacity: 1 !important; } .pa_ov { display: none; } .tm[data-opt="a"] .st4 { animation: pa_fade .25s ease-out !important; } }
+@media (max-width: 620px) { .tm_cols { grid-template-columns: 1fr; } .tm { padding: 6px 16px 18px; } }
+@media (max-width: 720px) { body { padding: 0 16px 64px; } .bar { margin: 0 -16px; padding: 10px 16px; } .pair { grid-template-columns: 1fr; } }
+
+/* ---- settings page ---- */
+.ic { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.ic.xl { width: 32px; height: 32px; stroke-width: 1; }
+.st_cardwrap { display: flex; flex-direction: column; gap: 8px; }
+.st_cap { text-align: center; color: var(--quiet); font-size: 12px; margin-top: 22px; }
+.st { position: relative; background: var(--bg); border: 1px solid var(--border); border-radius: 12px; color: var(--ink); font: 15px/1.4 Inter, sans-serif; letter-spacing: -0.13px; }
+.st button, .st input { font-family: Inter, sans-serif; letter-spacing: inherit; }
+.st_d { padding: 28px 32px 36px; min-height: 620px; }
+.st_p { width: 360px; max-width: 100%; margin: 6px auto 0; padding: 22px 16px 28px; border-radius: 28px; min-height: 780px; }
+.st_title { font-size: 22px; font-weight: 450; letter-spacing: -0.4px; margin: 0 0 20px; display: flex; align-items: center; gap: 10px; }
+.st_title .ic { color: var(--strong); }
+.st h3 { font-size: 17px; font-weight: 500; letter-spacing: -0.2px; margin: 0; }
+.st_meta { font-size: 13px; color: var(--muted); }
+.st_lv { display: flex; flex-direction: column; gap: 1px; font-size: 13px; color: var(--muted); }
+.st_lv b { font-size: 15px; font-weight: 500; color: var(--ink); }
+
+.stb { font: 500 15px/1 Inter, sans-serif; height: 44px; padding: 0 20px; border-radius: 12px; border: 1px solid transparent; border-bottom-width: 3px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; color: var(--ink); background: none; white-space: nowrap; }
+.stb:active { transform: translateY(2px); border-bottom-width: 1px; }
+.stb.fill { background: var(--primary); color: #fff; border-bottom-color: #3b2178; }
+.stb.out { border-color: #4a4a52; }
+.stb.sell { background: var(--loss); color: var(--on_loss); border-bottom-color: #55222b; }
+.stb.lite { background: #F4EEFF; color: #1F1338; border-bottom-color: #B9A2E6; }
+.stb:disabled { background: var(--raised); color: var(--quiet); border-color: transparent; border-bottom-color: #2a2a2f; cursor: default; transform: none; }
+.stb:focus-visible, .st_ib:focus-visible, .st_tab:focus-visible, .st_row.act:focus-visible { outline: 2px solid var(--strong); outline-offset: 2px; }
+.st_ib { width: 44px; height: 44px; border-radius: 12px; border: 0; background: none; color: var(--muted); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.st_ib:hover { background: var(--raised); color: var(--ink); }
+
+.well { width: 100%; height: 44px; background: #121215; border: 0; border-radius: 4px; padding: 0 12px; font: 15px/1.2 Inter, sans-serif; color: var(--ink); outline: none; caret-color: var(--strong); box-shadow: inset 0 1px 3px rgba(0,0,0,.55); }
+.well::placeholder { color: var(--quiet); }
+.well:focus, .st[data-state="edit"] .well.fx { box-shadow: inset 0 1px 3px rgba(0,0,0,.55), inset 0 0 0 1px var(--strong); }
+
+.ic_sq { width: 36px; height: 36px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.t_p { background: var(--soft); color: var(--strong); }
+.t_l { background: #E9DDFF; color: #1F1338; }
+.t_s { background: var(--primary); color: #fff; }
+.t_n { background: var(--raised); color: var(--ink); }
+.t_r { background: rgba(124,52,64,.38); color: #F2A3B0; }
+
+.st_av { border-radius: 50%; background: #1F1338; display: flex; align-items: center; justify-content: center; flex: none; overflow: hidden; }
+.st_av .st_bird { width: 82%; height: auto; margin-top: 4%; }
+.st_av.ini { background: #E9DDFF; color: #1F1338; font-weight: 500; letter-spacing: 0; }
+.st_bird { display: block; overflow: visible; }
+.st_bird .eye { fill: #1F1338; }
+.st_bird .brow { fill: none; stroke: #1F1338; stroke-width: 4; stroke-linecap: round; }
+.st_bird .drop { fill: var(--strong); }
+@keyframes st_perch { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-3px) } }
+@keyframes st_fret { 0%,100% { transform: rotate(0) } 25% { transform: rotate(-3deg) } 75% { transform: rotate(3deg) } }
+@keyframes st_pop { from { opacity: 0; transform: translateY(8px) scale(.97) } to { opacity: 1; transform: none } }
+@keyframes st_in { from { opacity: 0 } to { opacity: 1 } }
+.st_bird.perch { animation: st_perch 3.2s ease-in-out infinite; }
+.st_bird.fret { animation: st_fret .5s ease-in-out 3; transform-origin: 50% 90%; }
+
+.st_logo { display: flex; align-items: center; gap: 10px; }
+.st_logo i { width: 36px; height: 36px; border-radius: 10px; background: var(--primary); display: flex; align-items: center; justify-content: center; }
+.st_logo i .st_bird { width: 24px; }
+.st_logo b { font-size: 17px; font-weight: 500; letter-spacing: -0.2px; }
+.st_ver { font-size: 12px; font-weight: 500; padding: 1px 8px; border-radius: 6px; background: rgba(255,255,255,.08); color: var(--muted); }
+.st_links { display: flex; flex-direction: column; gap: 4px; }
+.st_link { display: flex; align-items: center; gap: 10px; padding: 0 10px; height: 44px; border-radius: 10px; color: var(--ink); text-decoration: none; font-size: 15px; }
+.st_link:hover { background: rgba(255,255,255,.06); }
+.st_link .ic:first-child { color: var(--strong); }
+.st_link .ic:last-child { margin-left: auto; color: var(--muted); }
+
+.st_dlg { display: none; position: absolute; inset: 0; z-index: 20; border-radius: inherit; background: rgba(7,7,8,.78); align-items: center; justify-content: center; padding: 16px; animation: st_in .18s ease-out; }
+.st[data-state="delete"] .st_dlg { display: flex; }
+.st_dbox { width: 100%; max-width: 380px; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 22px; text-align: center; display: flex; flex-direction: column; gap: 12px; align-items: center; animation: st_pop .22s ease-out; }
+.st_dbox .st_bird { width: 104px; }
+.st_dbox p { color: var(--muted); font-size: 15px; margin: 0; }
+.st_dbox .well { margin-top: 4px; }
+.st_dbtn { display: flex; gap: 10px; width: 100%; margin-top: 4px; }
+.st_dbtn .stb { flex: 1; padding: 0 12px; }
+.st_toast { display: none; position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 30; background: var(--raised); border: 1px solid var(--border); border-radius: 12px; padding: 0 16px 0 12px; height: 44px; align-items: center; gap: 8px; font-size: 15px; white-space: nowrap; box-shadow: 0 6px 20px rgba(0,0,0,.4); animation: st_pop .24s ease-out; }
+.st_toast .ic { color: var(--strong); }
+.st[data-state="saved"] .st_toast { display: inline-flex; }
+
+.st .ed { display: none; }
+.st[data-state="edit"] .ed { display: flex; }
+.st[data-state="edit"] .vw { display: none; }
+.ed { gap: 8px; align-items: center; }
+.ed .well { flex: 1; min-width: 0; }
+
+/* A: profile card + icon list */
+.a_wrap { display: grid; grid-template-columns: 1fr 300px; gap: 24px; align-items: start; }
+.a_col { display: flex; flex-direction: column; gap: 22px; min-width: 0; }
+.a_head { position: relative; overflow: hidden; background: var(--primary); color: #fff; border-radius: 18px; padding: 24px; display: flex; gap: 20px; align-items: center; }
+.a_head .st_av { width: 84px; height: 84px; }
+.a_head .nm { font-size: 22px; font-weight: 450; letter-spacing: -0.4px; line-height: 1.2; }
+.a_head .em { color: #E9DDFF; font-size: 15px; margin-top: 2px; }
+.a_head .st_lv { color: #E9DDFF; margin-top: 12px; flex-direction: row; align-items: center; gap: 8px; }
+.a_head .st_lv b { color: #fff; }
+.a_water { position: absolute; right: -26px; bottom: -22px; width: 190px; opacity: .1; pointer-events: none; }
+.a_water .eye { fill: var(--primary); }
+.st_gh { display: flex; align-items: baseline; gap: 10px; margin: 0 4px 8px; font-size: 13px; font-weight: 500; color: var(--muted); }
+.st_gh span { font-weight: 400; color: var(--quiet); }
+.st_list { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; }
+.st_list.neg { background: rgba(124,52,64,.16); border-color: rgba(124,52,64,.7); }
+.st_row { display: flex; align-items: center; gap: 14px; padding: 10px 14px; min-height: 60px; width: 100%; background: none; border: 0; color: var(--ink); text-align: left; font-size: 15px; }
+.st_row + .st_row, .st_row + .ed_row, .ed_row { border-top: 1px solid #222226; }
+.st_row.act { cursor: pointer; }
+.st_row.act:hover { background: rgba(255,255,255,.04); }
+.st_row .rt { margin-left: auto; color: var(--muted); display: flex; align-items: center; gap: 4px; }
+.st_row .rt .ic.c { color: var(--quiet); }
+.st_row .lb { display: flex; align-items: center; gap: 6px; }
+.st_row .lb .ic { width: 16px; height: 16px; color: var(--quiet); cursor: help; }
+.neg .st_row { color: var(--loss_text); }
+.ed_row { padding: 10px 14px; min-height: 60px; }
+.st_about { background: var(--soft); border: 1px solid rgba(168,127,230,.28); border-radius: 18px; padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+.st_about .ltop { display: flex; justify-content: space-between; align-items: center; }
+
+/* B: tiles */
+.b_grid { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: auto auto; gap: 16px; }
+.b_tile { border-radius: 20px; padding: 22px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.b_tile .b_ic { width: 52px; height: 52px; border-radius: 16px; display: flex; align-items: center; justify-content: center; }
+.b_tile .b_ic .ic { width: 28px; height: 28px; stroke-width: 1.4; }
+.b_prof { grid-column: span 2; background: var(--primary); color: #fff; }
+.b_prof .b_top { display: flex; align-items: center; gap: 16px; }
+.b_prof .st_av { width: 64px; height: 64px; font-size: 22px; }
+.b_prof .nm { font-size: 20px; font-weight: 450; letter-spacing: -0.3px; line-height: 1.2; }
+.b_prof .em { color: #E9DDFF; font-size: 15px; }
+.b_prof .b_mid { display: flex; justify-content: space-between; align-items: center; gap: 12px; background: rgba(18,18,21,.38); border-radius: 12px; padding: 4px 6px 4px 14px; min-height: 56px; }
+.b_prof .st_lv { color: #E9DDFF; }
+.b_prof .st_lv b { color: #fff; }
+.b_prof .st_ib { color: #E9DDFF; }
+.b_prof .st_ib:hover { background: rgba(255,255,255,.14); color: #fff; }
+.b_prof .ed { padding: 6px 6px 6px 14px; background: rgba(18,18,21,.38); border-radius: 12px; }
+.b_prof .since { display: flex; gap: 8px; align-items: center; color: #E9DDFF; font-size: 13px; }
+.b_about { grid-row: span 2; grid-column: 3; grid-row: 1 / span 2; background: var(--soft); border: 1px solid rgba(168,127,230,.28); align-items: center; text-align: center; justify-content: space-between; }
+.b_about .scene { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 6px; padding-top: 18px; }
+.b_about .scene .st_bird { width: 170px; height: 118px; }
+.b_about .b_line { width: 120px; height: 4px; border-radius: 2px; background: var(--strong); opacity: .7; margin-top: -4px; }
+.b_about .st_logo { margin-top: 10px; }
+.b_about .st_links { width: 100%; text-align: left; }
+.b_ses { background: var(--surface); border: 1px solid var(--border); }
+.b_dan { background: rgba(124,52,64,.16); border: 1px solid rgba(124,52,64,.7); }
+.b_tile .push { margin-top: auto; }
+.b_tile .stb { width: 100%; }
+.b_tile h3 { font-size: 17px; }
+
+/* C: two pane */
+.c_wrap { display: grid; grid-template-columns: 220px 1fr; gap: 28px; align-items: start; }
+.c_tabs { display: flex; flex-direction: column; gap: 4px; }
+.st_tab { display: flex; align-items: center; gap: 12px; height: 48px; padding: 0 10px; border-radius: 12px; border: 0; background: none; color: var(--muted); font-size: 15px; cursor: pointer; text-align: left; }
+.st_tab:hover { background: var(--surface); color: var(--ink); }
+.st_tab .ic_sq { width: 30px; height: 30px; border-radius: 9px; background: var(--raised); color: var(--muted); }
+.st[data-pane="profile"] .st_tab[data-pane="profile"], .st[data-pane="session"] .st_tab[data-pane="session"], .st[data-pane="about"] .st_tab[data-pane="about"] { background: var(--soft); color: var(--ink); }
+.st[data-pane="profile"] .st_tab[data-pane="profile"] .ic_sq, .st[data-pane="session"] .st_tab[data-pane="session"] .ic_sq, .st[data-pane="about"] .st_tab[data-pane="about"] .ic_sq { background: var(--primary); color: #fff; }
+.st_tab.neg { color: var(--loss_text); margin-top: 12px; }
+.st_tab.neg .ic_sq { background: rgba(124,52,64,.38); color: #F2A3B0; }
+.st[data-pane="delete"] .st_tab.neg { background: rgba(124,52,64,.2); }
+.c_stage { position: relative; padding-top: 44px; }
+.c_peek { position: absolute; top: 4px; right: 40px; width: 78px; height: 54px; z-index: 2; pointer-events: none; }
+.c_panel { position: relative; background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 28px; min-height: 380px; display: flex; flex-direction: column; gap: 18px; }
+.c_panel .pane { display: none; flex-direction: column; gap: 18px; flex: 1; }
+.st[data-pane="profile"] .pane.profile, .st[data-pane="session"] .pane.session, .st[data-pane="about"] .pane.about, .st[data-pane="delete"] .pane.delete { display: flex; }
+.st[data-pane="delete"] .c_panel { background: rgba(124,52,64,.16); border-color: rgba(124,52,64,.7); }
+.c_panel .phead { display: flex; align-items: center; gap: 14px; }
+.c_panel .phead .st_av { width: 56px; height: 56px; }
+.c_panel .fld { display: flex; flex-direction: column; gap: 6px; }
+.c_panel .fld label { font-size: 13px; font-weight: 500; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+.c_panel .fld label .ic { width: 16px; height: 16px; color: var(--quiet); cursor: help; }
+.c_panel .frow { display: flex; gap: 10px; }
+.c_panel .frow .well { flex: 1; min-width: 0; }
+.c_panel .big { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
+.c_panel .big .ic_sq { width: 64px; height: 64px; border-radius: 18px; }
+.c_panel .big .ic_sq .ic { width: 32px; height: 32px; stroke-width: 1.2; }
+.c_panel .st_about { background: none; border: 0; padding: 0; }
+
+
+/* phone adjustments */
+.st_p .a_wrap { grid-template-columns: 1fr; gap: 20px; }
+.st_p .a_head { flex-direction: column; align-items: flex-start; padding: 20px; gap: 14px; }
+.st_p .a_head .st_av { width: 72px; height: 72px; }
+.st_p .a_water { width: 150px; }
+.st_p .b_grid { grid-template-columns: 1fr; }
+.st_p .b_prof, .st_p .b_about { grid-column: auto; grid-row: auto; }
+.st_p .b_tile { padding: 18px; }
+.st_p .c_wrap { grid-template-columns: 1fr; gap: 16px; }
+.st_p .c_tabs { flex-direction: row; gap: 4px; overflow-x: auto; }
+.st_p .st_tab { flex-direction: column; height: auto; gap: 4px; padding: 8px 6px; font-size: 13px; flex: 1; min-width: 0; align-items: center; justify-content: center; text-align: center; }
+.st_p .st_tab.neg { margin-top: 0; }
+.st_p .c_panel { padding: 20px; min-height: 400px; }
+.st_p .c_peek { right: 24px; width: 64px; }
+.st_p .ed_row .ic_sq { display: none; }
+.st_p .ed_row .ed { flex-wrap: wrap; }
+.st_p .ed_row .well { flex: 1 1 100%; }
+.st_p .ed_row .stb { flex: 1; }
+.st_p .st_toast { max-width: calc(100% - 24px); }
+@media (max-width: 1000px) { .st_d .a_wrap { grid-template-columns: 1fr; } .st_d .b_grid { grid-template-columns: 1fr; } .st_d .b_prof, .st_d .b_about { grid-column: auto; grid-row: auto; } .st_d .c_wrap { grid-template-columns: 1fr; } .st_d { padding: 20px 16px 28px; } }
+@media (prefers-reduced-motion: reduce) { .st *, .st *::before, .st *::after { animation: none !important; transition: none !important; } }
+
+/* ---- A2: simplified, no boxes ---- */
+@font-face { font-family: "Phosphor"; src: url("../frontend/volty_app/assets/fonts/Phosphor.ttf") format("truetype"); }
+.ph { font-family: "Phosphor"; font-style: normal; font-weight: 400; font-size: 20px; line-height: 1; width: 20px; height: 20px; display: inline-flex; align-items: center; justify-content: center; flex: none; font-feature-settings: "liga" 0; }
+.st_d.a2 { max-width: 1000px; margin: 0 auto; width: 100%; }
+.a2_col { display: flex; flex-direction: column; gap: 36px; max-width: 600px; }
+.st_p .a2_col { gap: 28px; }
+.a2 .st_title { margin-bottom: 24px; }
+.a2_head { background: var(--primary); color: #fff; border-radius: 16px; padding: 20px 22px; display: flex; align-items: center; gap: 16px; }
+.a2_head .st_av { width: 56px; height: 56px; }
+.a2_head .nm { font-size: 17px; font-weight: 500; letter-spacing: -0.2px; line-height: 1.25; }
+.a2_head .em { font-size: 13px; color: #E9DDFF; }
+.a2_head .since { font-size: 13px; color: #E9DDFF; margin-top: 8px; }
+.a2_head .since b { font-weight: 500; color: #fff; }
+.a2_head .du { margin-left: auto; width: 44px; height: 44px; --du_s: #fff; --du_f: rgba(255,255,255,.3); }
+.st_p .a2_head { padding: 18px; gap: 14px; }
+.st_p .a2_head .st_av { width: 48px; height: 48px; }
+.du { display: none; width: 24px; height: 24px; flex: none; --du_s: var(--strong); --du_f: rgba(205,185,245,.62); }
+.st[data-ic="i3"] .du { display: block; }
+.a2_gl { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 500; color: var(--muted); padding: 0 12px; margin-bottom: 6px; min-height: 22px; }
+.st[data-ic="i2"] .a2_gl::before { content: ""; width: 3px; height: 13px; border-radius: 2px; background: var(--strong); }
+.st[data-ic="i3"] .a2_gl { font-size: 15px; color: var(--ink); margin-bottom: 10px; }
+.a2_g.neg .du { --du_s: #E7556E; --du_f: rgba(124,52,64,.55); }
+.a2_list { display: flex; flex-direction: column; }
+.a2_list > * { position: relative; }
+.a2_list > .a2_row + .a2_row::before { content: ""; position: absolute; left: 12px; right: 12px; top: 0; height: 1px; background: #1d1d21; }
+.a2_row { display: flex; align-items: center; gap: 14px; min-height: 52px; padding: 6px 12px; border-radius: 10px; width: 100%; background: none; border: 0; color: var(--ink); text-align: left; font-size: 15px; cursor: pointer; }
+.a2_row:hover { background: rgba(255,255,255,.04); }
+.a2_row:focus-visible, .a2_ab a:focus-visible { outline: 2px solid var(--strong); outline-offset: 2px; }
+.a2_row .tx { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.a2_row .sb { font-size: 13px; color: var(--muted); }
+.a2_row .ph { color: var(--muted); }
+.a2_row:hover .lic, .a2_row:focus-visible .lic { color: var(--strong); }
+.a2_row .rt { margin-left: auto; display: flex; align-items: center; gap: 8px; color: var(--muted); }
+.a2_row .edit_t { display: none; color: var(--strong); font-size: 13px; font-weight: 500; }
+.st[data-ic="i2"] .lic, .st[data-ic="i3"] .lic { display: none; }
+.st[data-ic="i2"] .tr { display: none; }
+.st[data-ic="i2"] .edit_t { display: inline; }
+.a2_row.neg { color: #E7556E; }
+.a2_row.neg .ph { color: #E7556E; }
+.a2_row.neg .sb { color: var(--muted); }
+.a2_row.neg:hover { background: rgba(124,52,64,.18); }
+.a2 .ed { flex-direction: column; align-items: stretch; gap: 8px; padding: 4px 12px 10px; }
+.a2 .ed_in { display: flex; gap: 8px; align-items: center; }
+.a2 .ed_in .well { flex: 1; min-width: 0; }
+.a2_help { font-size: 13px; color: var(--muted); }
+.st_p.a2 .ed_in { flex-wrap: wrap; }
+.st_p.a2 .ed_in .well { flex: 1 1 100%; }
+.st_p.a2 .ed_in .stb { flex: 1; }
+.a2_ab { color: var(--muted); font-size: 13px; }
+.a2_ab a { color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
+.a2_ab a:hover { color: var(--ink); }
+.a2_ab .mk { width: 20px; height: 20px; border-radius: 6px; background: var(--primary); display: inline-flex; align-items: center; justify-content: center; }
+.a2_ab .mk .st_bird { width: 14px; }
+.a2_ab.ab1 { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 16px; padding-top: 4px; }
+.a2_ab.ab1 b { color: var(--ink); font-weight: 500; }
+.a2_ab.ab1 .nm { display: inline-flex; align-items: center; gap: 8px; }
+.a2_ab.ab2 { display: none; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+.a2_ab.ab2 svg { width: 112px; height: auto; overflow: visible; }
+.a2_ab.ab2 .lk { display: flex; gap: 16px; }
+.a2_ab.ab2 b { color: var(--ink); font-weight: 500; }
+.a2_ab.ab1, .a2_ab.ab2 { display: none; }
+.st[data-ab="a1"] .a2_ab.ab1 { display: flex; }
+.st[data-ab="a2"] .a2_ab.ab2 { display: flex; }
+.a2_row.abrow { display: none; }
+.st[data-ab="a3"] .a2_row.abrow { display: flex; }
+.a2_sheet_w { display: none; position: absolute; inset: 0; z-index: 20; border-radius: inherit; background: rgba(7,7,8,.78); align-items: center; justify-content: center; padding: 16px; animation: st_in .18s ease-out; }
+.st[data-sheet="open"] .a2_sheet_w { display: flex; }
+.st_p .a2_sheet_w { align-items: flex-end; padding: 0; }
+.a2_sheet { width: 100%; max-width: 340px; background: var(--surface); border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 16px; box-shadow: 0 18px 50px rgba(0,0,0,.55); animation: st_pop .22s ease-out; }
+.st_p .a2_sheet { max-width: none; border-radius: 20px 20px 27px 27px; padding-bottom: 24px; }
+.a2_sheet .lk { display: flex; gap: 20px; font-size: 15px; }
+.a2_sheet .lk a { color: var(--strong); text-decoration: underline; text-underline-offset: 3px; }
+.a2 .st_dbox { border: 0; background: var(--surface); box-shadow: 0 18px 50px rgba(0,0,0,.55); padding: 18px 22px 22px; gap: 10px; }
+.a2 .st_toast { border: 0; background: var(--raised); }
+.a2 .st_toast .ph { color: var(--strong); }
+
+.a2_var { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 10px; margin-top: 12px; }
+.a2_var .lab { font-size: 12px; color: var(--muted); min-width: 74px; text-align: right; }
+.a2_var .tm_states { margin-top: 0; }
+@media (max-width: 720px) { .a2_var .lab { min-width: 100%; text-align: center; } }
+
+.cb { display: block; width: 170px; height: auto; overflow: visible; }
+.cb .eye { fill: #1F1338; }
+.cb_all { transform-origin: 130px 195px; }
+.cb_wing { transform-origin: 0 0; }
+.cb_wing .bird_body { fill: #EADFFF; stroke: #EADFFF; }
+.cb_tear { fill: #9CC8FF; stroke: #5E93DA; stroke-width: 1; opacity: 0; }
+.cb_glint { fill: none; stroke: #9CC8FF; stroke-width: 2.4; stroke-linecap: round; }
+.cb_shine { fill: #fff; opacity: .9; }
+.st[data-cry="c1"] .cb_all { animation: cb_sob 2.5s ease-in-out infinite; }
+.st[data-cry="c1"] .cb_wing { animation: cb_wipe 2.5s ease-in-out infinite; }
+.st[data-cry="c1"] .cb_tear { animation: cb_tear 2.5s ease-in infinite; }
+.st[data-cry="c1"] .cb_t2 .cb_tear { animation-delay: -.85s; }
+.st[data-cry="c1"] .cb_t3 .cb_tear { animation-delay: -1.7s; }
+.st[data-cry="c1"] .cb_glint { animation: cb_glint 1.25s ease-in-out infinite; }
+.st[data-cry="c2"] .cb_all { animation: cb_quiet 6s ease-in-out infinite; }
+.st[data-cry="c2"] .cb_wing { animation: cb_wipe_q 6s ease-in-out infinite; }
+.st[data-cry="c2"] .cb_t1 .cb_tear { animation: cb_tear_q 6s ease-in infinite; }
+.st[data-cry="c2"] .cb_t2, .st[data-cry="c2"] .cb_t3 { display: none; }
+.st[data-cry="c2"] .cb_eye { transform: translateY(3px); }
+.st[data-cry="c2"] .cb_glint { animation: cb_glint 3s ease-in-out infinite; }
+@keyframes cb_sob {
+  0%, 38%, 100% { transform: translate(0, 0) rotate(0); }
+  5% { transform: translate(-2px, 0) rotate(-1.6deg); }
+  10% { transform: translate(2px, 0) rotate(1.6deg); }
+  15% { transform: translate(-2px, 0) rotate(-1.6deg); }
+  20% { transform: translate(2px, 0) rotate(1.6deg); }
+  25% { transform: translate(-1.5px, 0) rotate(-1.2deg); }
+  30% { transform: translate(1.5px, 0) rotate(1.2deg); }
+  58% { transform: translate(0, -4px) rotate(0); }
+  64% { transform: translate(0, 0) rotate(0); }
+  72% { transform: translate(0, -2.5px) rotate(0); }
+  78% { transform: translate(0, 0) rotate(0); }
+}
+@keyframes cb_wipe {
+  0%, 46%, 96%, 100% { transform: rotate(0); }
+  53% { transform: rotate(-12deg); }
+  62% { transform: rotate(36deg); }
+  70% { transform: rotate(41deg); }
+  78% { transform: rotate(34deg); }
+  86% { transform: rotate(40deg); }
+}
+@keyframes cb_tear {
+  0% { opacity: 0; transform: translate(0, -3px) scale(.3); }
+  14% { opacity: 1; transform: translate(0, 0) scale(1); }
+  62% { opacity: 1; transform: translate(2px, 22px) scale(1); }
+  80%, 100% { opacity: 0; transform: translate(3px, 34px) scale(.9); }
+}
+@keyframes cb_glint { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
+@keyframes cb_quiet {
+  0%, 100% { transform: translate(0, 0) rotate(4deg); }
+  14% { transform: translate(0, -3px) rotate(4deg); }
+  20% { transform: translate(0, 0) rotate(4deg); }
+  60% { transform: translate(-1px, 0) rotate(5deg); }
+}
+@keyframes cb_wipe_q {
+  0%, 36%, 80%, 100% { transform: rotate(0); }
+  44% { transform: rotate(-9deg); }
+  54% { transform: rotate(37deg); }
+  62% { transform: rotate(40deg); }
+  70% { transform: rotate(34deg); }
+}
+@keyframes cb_tear_q {
+  0%, 4% { opacity: 0; transform: translate(0, -3px) scale(.3); }
+  16% { opacity: 1; transform: translate(0, 0) scale(1); }
+  66% { opacity: 1; transform: translate(2px, 22px) scale(1); }
+  82%, 100% { opacity: 0; transform: translate(3px, 34px) scale(.9); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .a2 *, .a2 *::before { animation: none !important; transition: none !important; }
+  .a2 .cb_t1 .cb_tear { opacity: 1; transform: translate(1px, 10px); }
+  .a2 .cb_t2 .cb_tear { opacity: 1; transform: translate(3px, 28px) scale(.9); }
+  .a2 .cb_glint { opacity: 1; }
+  .st[data-cry="c2"] .cb_all { transform: rotate(4deg); }
+}
+</style></head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="bird" viewBox="30 60 205 142">
+    <path d="M120 150C110 118 116 88 134 66C138 96 146 124 156 146Z" fill="#E9DDFF"/>
+    <path d="M206 136C218 135 228 140 229 146C229 152 218 155 206 152Z" fill="#9D7BEA"/>
+    <g class="bird_body"><path d="M64 168C86 150 120 142 150 146C162 128 184 120 202 128C214 134 216 148 208 156C198 166 182 170 168 172C140 190 104 194 72 186C60 194 48 196 36 196C46 188 54 178 64 168Z"/><path d="M140 150C150 112 176 86 210 74C200 110 182 136 166 154Z"/></g>
+    
+  </symbol>
+</defs></svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i_user" viewBox="0 0 20 20"><circle cx="10" cy="7" r="3.2"/><path d="M3.5 17c.8-3.2 3.3-4.8 6.5-4.8s5.7 1.6 6.5 4.8"/></symbol>
+  <symbol id="i_mail" viewBox="0 0 20 20"><rect x="2.5" y="4.5" width="15" height="11" rx="2"/><path d="M3 6l7 5 7-5"/></symbol>
+  <symbol id="i_logout" viewBox="0 0 20 20"><path d="M8 3.5H5.5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2H8"/><path d="M12.5 6.5L16 10l-3.5 3.5M16 10H8"/></symbol>
+  <symbol id="i_trash" viewBox="0 0 20 20"><path d="M3.5 5.5h13M8 5.5V4a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v1.5M5 5.5l.7 10a1.5 1.5 0 0 0 1.5 1.4h5.6a1.5 1.5 0 0 0 1.5-1.4l.7-10M8.3 9v5M11.7 9v5"/></symbol>
+  <symbol id="i_info" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7.5"/><path d="M10 9.2v4.3M10 6.6v.1"/></symbol>
+  <symbol id="i_pencil" viewBox="0 0 20 20"><path d="M4 16l.7-3.3L13.4 4a1.4 1.4 0 0 1 2 0l.6.6a1.4 1.4 0 0 1 0 2l-8.7 8.7zM12 5.5l2.5 2.5"/></symbol>
+  <symbol id="i_check" viewBox="0 0 20 20"><path d="M4.5 10.5l3.8 3.8 7.2-8"/></symbol>
+  <symbol id="i_chev" viewBox="0 0 20 20"><path d="M7.5 4.5L13 10l-5.5 5.5"/></symbol>
+  <symbol id="i_cal" viewBox="0 0 20 20"><rect x="3" y="4.5" width="14" height="12.5" rx="2"/><path d="M3 8.5h14M7 2.8v3M13 2.8v3"/></symbol>
+  <symbol id="i_book" viewBox="0 0 20 20"><path d="M10 5.5C8.5 4.3 6 3.8 3.5 4v11c2.5-.2 5 .3 6.5 1.5 1.5-1.2 4-1.7 6.5-1.5V4c-2.5-.2-5 .3-6.5 1.5zM10 5.5v10.8"/></symbol>
+  <symbol id="i_out" viewBox="0 0 20 20"><path d="M6 14L14 6M7.5 6H14v6.5"/></symbol>
+  <symbol id="i_gear" viewBox="0 0 20 20"><circle cx="10" cy="10" r="2.6"/><path d="M10 2.5v2.2M10 15.3v2.2M2.5 10h2.2M15.3 10h2.2M4.7 4.7l1.6 1.6M13.7 13.7l1.6 1.6M4.7 15.3l1.6-1.6M13.7 6.3l1.6-1.6"/></symbol>
+  <symbol id="i_info2" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7.5"/><path d="M10 9.2v4.3M10 6.6v.1"/></symbol>
+</defs></svg>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="du_user" viewBox="0 0 24 24"><g stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><circle cx="12" cy="8" r="4" style="fill:var(--du_f);stroke:var(--du_s)"/><path d="M4.5 20.5c.6-4 3.6-6 7.5-6s6.9 2 7.5 6z" style="fill:var(--du_f);stroke:var(--du_s)"/></g></symbol>
+  <symbol id="du_signout" viewBox="0 0 24 24"><g stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M12 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h6z" style="fill:var(--du_f);stroke:var(--du_s)"/><path d="M15.5 8l4 4-4 4M19.5 12H10" style="fill:none;stroke:var(--du_s)"/></g></symbol>
+  <symbol id="du_trash" viewBox="0 0 24 24"><g stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M6 8h12l-.9 11a2 2 0 0 1-2 1.8H8.9a2 2 0 0 1-2-1.8z" style="fill:var(--du_f);stroke:var(--du_s)"/><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" style="fill:none;stroke:var(--du_s)"/></g></symbol>
+  <symbol id="du_info" viewBox="0 0 24 24"><g stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><circle cx="12" cy="12" r="8.5" style="fill:var(--du_f);stroke:var(--du_s)"/><path d="M12 11v5M12 8v.01" style="fill:none;stroke:var(--du_s)"/></g></symbol>
+  <symbol id="du_cal" viewBox="0 0 24 24"><g stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><rect x="4" y="5" width="16" height="15" rx="3" style="fill:var(--du_f);stroke:var(--du_s)"/><path d="M4 10h16M8 3v4M16 3v4" style="fill:none;stroke:var(--du_s)"/></g></symbol>
+</defs></svg>
+
+<main>
+<nav class="bar"><b>Revisions</b><a href="#purple">Purple</a><a href="#buttons">Buttons</a><a href="#inputs">Inputs</a><a href="#positions">Sell button</a><a href="#errors">Errors</a><a href="#alloc">Allocation</a><a href="#copy">Copy</a><a href="#trade">Trade page</a><a href="#settings">Settings page</a>
+  <span class="sw">Purple <span id="sw_list"></span></span></nav>
+
+<h1>volty revisions</h1>
+<p class="lead">Options for each point of feedback. Pick one per section by letter. The purple dots in the top bar recolour every preview on this page, so you can judge a purple in context. Buy and sell use <code>#1E5645</code> and <code>#7C3440</code> everywhere here.</p>
+
+<section id="purple" style="margin-top:48px">
+<h2>Purple</h2>
+<p class="intro">The current <code>#9D7BEA</code> reads washed out on dark. These five go deeper and less electric, with no neon or Tailwind-style violet. Each has three values: <b>primary</b> (filled buttons), <b>text</b> (links, active nav, focus) and <b>soft</b> (selected backgrounds). Click a dot at the top right to apply one to the whole page.</p>
+<div class="grid" id="purple_grid"></div>
+</section>
+
+<section id="buttons">
+<h2>Buttons</h2>
+<p class="intro">Four shapes. Buy is <code>#1E5645</code> with light text (8.0:1), Sell is <code>#7C3440</code> with light text (7.7:1). Current is 8 px radius, 40 px tall, for reference at the end.</p>
+<div class="grid">
+  <div class="card sh_pill"><header><span class="id">A</span><h3>Pill</h3></header><p class="spec">radius 999 · 40 px · padding 22</p>
+    <div class="row"><span class="btn fill">Filled</span><span class="btn out">Outlined</span><span class="btn off">Disabled</span></div>
+    <div class="row"><span class="btn big buy">Buy</span><span class="btn big sell">Sell</span></div></div>
+  <div class="card sh_sharp"><header><span class="id">B</span><h3>Sharp</h3></header><p class="spec">radius 4 · 40 px · weight 600, tighter and more "terminal"</p>
+    <div class="row"><span class="btn fill">Filled</span><span class="btn out">Outlined</span><span class="btn off">Disabled</span></div>
+    <div class="row"><span class="btn big buy">Buy</span><span class="btn big sell">Sell</span></div></div>
+  <div class="card sh_chunky"><header><span class="id">C</span><h3>Chunky</h3></header><p class="spec">radius 12 · 44 px · 3 px darker base edge, presses down on click (try it)</p>
+    <div class="row"><span class="btn fill">Filled</span><span class="btn out">Outlined</span><span class="btn off">Disabled</span></div>
+    <div class="row"><span class="btn big buy">Buy</span><span class="btn big sell">Sell</span></div></div>
+  <div class="card sh_tonal"><header><span class="id">D</span><h3>Tonal secondary</h3></header><p class="spec">radius 10 · secondary is a soft purple fill instead of an outline</p>
+    <div class="row"><span class="btn fill">Filled</span><span class="btn out">Secondary</span><span class="btn off">Disabled</span></div>
+    <div class="row"><span class="btn big buy">Buy</span><span class="btn big sell">Sell</span></div></div>
+</div>
+<p class="small" style="margin-top:12px">Current in the app: radius 8, 40 px, Buy <code>#0ECB81</code> and Sell <code>#F6465D</code> on <code>/trade</code>, violet Buy on the stock page. <span class="ref">index.html Components</span></p>
+</section>
+
+<section id="inputs">
+<h2>Inputs and placeholders</h2>
+<p class="intro">For every field except the search bar. All four drop the full 1 px outline and the 10 px radius. Focus is shown by a violet base line or inset line. Click into them. Padding values are in each spec.</p>
+<div class="grid">
+  <div class="card"><header><span class="id">A</span><h3>Filled, base line</h3></header><p class="spec">bg raised · radius 6 · 48 px · padding 0 14 · focus: 2 px violet base</p>
+    <label class="lbl">Stock</label><input class="in in_a" placeholder="Search a ticker, e.g. NVDA"></div>
+  <div class="card"><header><span class="id">B</span><h3>Underline</h3></header><p class="spec">no bg · radius 0 · 44 px · padding 0 2 · focus: 2 px violet line</p>
+    <label class="lbl">Stock</label><input class="in in_b" placeholder="Search a ticker, e.g. NVDA"></div>
+  <div class="card"><header><span class="id">C</span><h3>Inset well</h3></header><p class="spec">bg darker than card · radius 4 · 44 px · padding 0 12 · inner shadow, focus: inner violet line</p>
+    <label class="lbl">Stock</label><input class="in in_c" placeholder="Search a ticker, e.g. NVDA"></div>
+  <div class="card"><header><span class="id">D</span><h3>Label inside</h3></header><p class="spec">bg raised · radius 8 · ~58 px · padding 9 14 · label sits in the field, saves vertical space</p>
+    <div class="in_d_wrap"><span>Stock</span><input class="in in_d" placeholder="e.g. NVDA"></div></div>
+  <div class="card"><header><span class="id">·</span><h3>Current</h3></header><p class="spec">1 px outline · radius 10 · 56 px · padding 0 16</p>
+    <label class="lbl">Stock</label><input class="in in_old" placeholder="Search a ticker, e.g. NVDA"></div>
+</div>
+<p class="small" style="margin-top:12px">Placeholder colour for all options is <code>#6e6e78</code> (the existing "quiet" token). Quantity and price fields can use any option unchanged.</p>
+</section>
+
+<section id="positions">
+<h2>Portfolio positions: Sell button</h2>
+<p class="intro">The Sell button now uses <code>#7C3440</code>. Three treatments, same table.</p>
+<div class="grid" style="grid-template-columns: repeat(auto-fill, minmax(480px, 1fr))" id="pos_grid"></div>
+</section>
+
+<section id="errors">
+<h2>Errors with the volty bird</h2>
+<p class="intro">Story: the bird got stuck on a power line, and that is what cut the network. Same bird as the app icon (same paths), line, poles and sparks in muted grey with the violet and red accents. Animations are CSS only and stop when the system has "reduce motion" on.</p>
+<div class="grid">
+  <div class="card"><header><span class="id">A</span><h3>Tangled, cable snapped</h3></header><p class="spec">Feet caught in the line, wings flapping. The loose end with its plug sparks next to the dangling socket.</p>
+    <div class="err"><svg class="wide" viewBox="0 30 240 140">
+      <g fill="#3a3a42"><rect x="8" y="44" width="8" height="126" rx="1"/><rect x="0" y="46" width="24" height="4" rx="2"/><rect x="224" y="44" width="8" height="126" rx="1"/><rect x="216" y="46" width="24" height="4" rx="2"/></g>
+      <g fill="none" stroke="#6e6e78" stroke-width="2.5" stroke-linecap="round"><path d="M12 48Q56 100 100 104"/></g>
+      <g class="a_sway" style="transform-origin:100px 104px"><path d="M100 104Q124 106 138 124" fill="none" stroke="#6e6e78" stroke-width="2.5" stroke-linecap="round"/>
+        <rect x="134" y="119" width="9" height="11" rx="2" fill="#ADADB8"/><path d="M143 122.5H151M143 127H151" stroke="#ADADB8" stroke-width="2" stroke-linecap="round"/></g>
+      <g class="a_sway" style="transform-origin:228px 48px;animation-delay:-1.2s"><path d="M228 48Q196 94 174 120" fill="none" stroke="#6e6e78" stroke-width="2.5" stroke-linecap="round"/>
+        <rect x="164" y="117" width="12" height="13" rx="2" fill="#4a4a52"/><circle cx="167.5" cy="121.5" r="1.3" fill="#18181B"/><circle cx="167.5" cy="126" r="1.3" fill="#18181B"/></g>
+      <g transform="translate(157.500 124.500)"><g class="a_spark"><path d="M0-8V8M-8 0H8M-5.500-5.500L5.500 5.500M-5.500 5.500L5.500-5.500" stroke="#E7556E" stroke-width="2" stroke-linecap="round"/><circle cx="0" cy="0" r="2.500" fill="#9D7BEA"/></g></g>
+      <g transform="translate(52 38) scale(.5)"><g class="a_tilt">
+        <path d="M80 124V132M106 122V131" stroke="#9D7BEA" stroke-width="5" stroke-linecap="round"/>
+        <g transform="translate(-30 -60)">
+          <path d="M120 150C110 118 116 88 134 66C138 96 146 124 156 146Z" fill="#E9DDFF"/>
+          <path d="M206 136C218 135 228 140 229 146C229 152 218 155 206 152Z" fill="#9D7BEA"/>
+          <path class="bird_body" d="M64 168C86 150 120 142 150 146C162 128 184 120 202 128C214 134 216 148 208 156C198 166 182 170 168 172C140 190 104 194 72 186C60 194 48 196 36 196C46 188 54 178 64 168Z"/>
+          <path class="bird_body a_flap" d="M140 150C150 112 176 86 210 74C200 110 182 136 166 154Z"/>
+          
+        </g>
+        <g class="a_blink"><rect class="eye" x="160" y="70" width="9" height="17" rx="4.5"/></g></g></g>
+      <g fill="none" stroke="#6e6e78" stroke-width="2"><ellipse cx="92" cy="104" rx="6" ry="3.500"/><ellipse cx="106" cy="105" rx="6" ry="3.500"/></g></svg>
+      <h3>Connection lost</h3><p>A bird got tangled in the cable.</p><span class="btn fill">Try again</span></div></div>
+  <div class="card"><header><span class="id">B</span><h3>Hanging by one foot</h3></header><p class="spec">Bird upside down, swinging from the line, line sags and sways. Crossed-out wifi on the side.</p>
+    <div class="err"><svg class="wide" viewBox="0 30 240 140">
+      <g fill="#3a3a42"><rect x="8" y="44" width="8" height="126" rx="1"/><rect x="0" y="46" width="24" height="4" rx="2"/><rect x="224" y="44" width="8" height="126" rx="1"/><rect x="216" y="46" width="24" height="4" rx="2"/></g>
+      <path class="a_sag" d="M12 48Q120 118 228 48" fill="none" stroke="#6e6e78" stroke-width="2.5" stroke-linecap="round"/>
+      <g class="a_hang"><g class="a_swing" style="transform-origin:131px 83px">
+        <g transform="translate(133 116) rotate(180) scale(.5) translate(-102.500 -71)"><path d="M106 122V137" stroke="#9D7BEA" stroke-width="5" stroke-linecap="round"/>
+          <use href="#bird" width="205" height="142"/><g class="a_blink"><rect class="eye" x="160" y="70" width="9" height="17" rx="4.5"/></g></g>
+        <ellipse cx="131" cy="83" rx="5" ry="3" fill="none" stroke="#6e6e78" stroke-width="2"/></g></g>
+      <g transform="translate(205 122)" fill="none" stroke="#ADADB8" stroke-width="3" stroke-linecap="round"><path d="M-16-8a22 22 0 0 1 32 0M-10-1.500a13 13 0 0 1 20 0"/><circle cx="0" cy="6" r="2" fill="#ADADB8" stroke="none"/><path class="a_flick" d="M-17-17L17 14" stroke="#E7556E"/></g></svg>
+      <h3>No signal</h3><p>Our bird is hanging by one foot.</p><span class="btn fill">Try again</span></div></div>
+  <div class="card"><header><span class="id">C</span><h3>Calm, line cut behind it</h3></header><p class="spec">Bird sits relaxed on its stretch of line. The cut behind it pops sparks, three dots keep reconnecting.</p>
+    <div class="err"><svg class="wide" viewBox="0 30 240 140">
+      <g fill="#3a3a42"><rect x="8" y="44" width="8" height="126" rx="1"/><rect x="0" y="46" width="24" height="4" rx="2"/><rect x="224" y="44" width="8" height="126" rx="1"/><rect x="216" y="46" width="24" height="4" rx="2"/></g>
+      <g class="a_sway" style="transform-origin:12px 48px"><path d="M12 48Q40 92 66 104" fill="none" stroke="#6e6e78" stroke-width="2.500" stroke-linecap="round"/><path d="M66 104l3 1.500M66 104l1 3.500" stroke="#ADADB8" stroke-width="1.500" stroke-linecap="round"/></g>
+      <path d="M228 48Q160 104 82 100" fill="none" stroke="#6e6e78" stroke-width="2.500" stroke-linecap="round"/>
+      <path d="M82 100l-3 1.500M82 100l-1 3.500" stroke="#ADADB8" stroke-width="1.500" stroke-linecap="round"/>
+      <g transform="translate(74 102)"><g class="a_spark"><path d="M0-8V8M-8 0H8M-5.500-5.500L5.500 5.500M-5.500 5.500L5.500-5.500" stroke="#E7556E" stroke-width="2" stroke-linecap="round"/><circle r="2.500" fill="#9D7BEA"/></g></g>
+      <g transform="translate(70 90)"><g class="a_spark" style="animation-delay:-.8s"><path d="M0-4V4M-4 0H4" stroke="#9D7BEA" stroke-width="1.500" stroke-linecap="round"/></g></g>
+      <g transform="translate(93 29.500) scale(.5)"><g class="a_bob">
+        <path d="M80 124V132M106 122V131" stroke="#9D7BEA" stroke-width="5" stroke-linecap="round"/>
+        <use href="#bird" width="205" height="142"/><g class="a_blink"><rect class="eye" x="160" y="70" width="9" height="17" rx="4.5"/></g></g></g></svg>
+      <h3>Reconnecting<span style="color:var(--strong)"><i class="a_dot">.</i><i class="a_dot" style="animation-delay:.2s">.</i><i class="a_dot" style="animation-delay:.4s">.</i></span></h3><p>The line is cut. Fixing it now.</p><span class="btn out" style="border-color:#4a4a52">Try again</span></div></div>
+  <div class="card"><header><span class="id">D</span><h3>Inline error (small)</h3></header><p class="spec">For form errors where a full illustration is too big. Bird head only.</p>
+    <div style="display:flex;gap:12px;align-items:center;background:#2a1519;border:1px solid #55222b;border-radius:10px;padding:10px 14px">
+      <svg viewBox="184 116 40 40" width="34" height="34" class="a_shiver" style="flex:none"><use href="#bird" x="30" y="60" width="205" height="142"/><rect class="eye" x="190" y="130" width="9" height="17" rx="4.5"/></svg>
+      <span style="font-size:14px">Server didn't answer. <span style="color:var(--strong);text-decoration:underline">Try again</span></span></div></div>
+</div>
+</section>
+
+<section id="alloc">
+<h2>Allocation</h2>
+<p class="intro">Option A (fit) kept, as a donut with an open centre. Three ring thicknesses to compare. The logo sits inside each slice. Sample data: NVDA 28%, AAPL 22%, MSFT 18%, JPM 12%, cash 20%. AAPL's logo is white, so its slice is dark. Cash has no logo, so it gets a dashed "$".</p>
+<div class="grid" style="grid-template-columns: repeat(auto-fill, minmax(420px, 1fr))">
+  <div class="card"><header><span class="id">A1</span><h3>Slim ring</h3></header><p class="spec">Ring 36 px wide, big open hole. Logos are smaller but the donut reads at a glance.</p><div class="donut_wrap"><svg id="d_a1" viewBox="-130 -130 260 260"></svg><div class="legend" id="l_a1"></div></div></div>
+  <div class="card"><header><span class="id">A2</span><h3>Medium ring</h3></header><p class="spec">Ring 50 px wide. Logo fits the slice at the largest size that still leaves the hole open.</p><div class="donut_wrap"><svg id="d_a2" viewBox="-130 -130 260 260"></svg><div class="legend" id="l_a2"></div></div></div>
+  <div class="card"><header><span class="id">A3</span><h3>Wide ring, gaps</h3></header><p class="spec">Ring 60 px wide with wider gaps between slices. Largest logos, hole still clearly empty.</p><div class="donut_wrap"><svg id="d_a3" viewBox="-130 -130 260 260"></svg><div class="legend" id="l_a3"></div></div></div>
+</div>
+</section>
+
+<section id="copy">
+<h2>Copy and voice</h2>
+<p class="intro">Shorter strings, one idea each. Left (struck through) is what's in the app now, right is the proposal.</p>
+<div class="card" style="padding:0 0 4px">
+<div class="pair">
+  <div class="h">Now</div><div class="h">Proposed</div>
+  <div>You have not bought anything yet. Your $100,000 of virtual money is all cash. Buy a stock at the latest live price and follow it here.</div><div>Nothing bought yet. Your $100,000 is all cash.</div>
+  <div>This app is not investment advice and does not place orders.</div><div>Not investment advice. No real orders.</div>
+  <div>The sentiment model was not trained on this exact kind of headline and can be wrong.</div><div>The model hasn't seen headlines like this. It can be wrong.</div>
+  <div>Ranges of 1 month and longer are less accurate than short horizons.</div><div>Less accurate beyond 1 month.</div>
+  <div>You hold no AAPL, so a stop order cannot be placed yet.</div><div>Buy AAPL first to set a stop.</div>
+  <div>Can't reach the server. Check your connection and try again.</div><div>No connection. Try again.</div>
+  <div>Google sign-in didn't go through. Please try again.</div><div>Sign-in failed. Try again.</div>
+  <div>Not enough cash: this order costs about $1,200.00 and you have $800.00.</div><div>Not enough cash. Need $1,200.00, have $800.00.</div>
+  <div>The market is closed. Orders can be placed 09:30–16:00 New York, Monday to Friday.</div><div>Market closed. Opens 09:30 New York.</div>
+  <div>Market closed: fills at the next open, 09:30 New York.</div><div>Fills at the next open, 09:30 New York.</div>
+</div></div>
+
+<h3 style="margin-top:32px">Details without dots</h3>
+<p class="intro">The dot separator is used in about a dozen places (e.g. <code>stock_detail.dart:470</code>, <code>history.dart:210</code>, <code>order_ticket.dart:775</code>). Three ways to replace it. Sample: an order preview and a stock header.</p>
+<div class="grid">
+  <div class="card"><header><span class="id">A</span><h3>Two lines</h3></header><p class="spec">Main fact on top, secondary in muted below. Best for headers and list rows.</p>
+    <div class="meta_demo"><div><div class="t">Apple</div><div class="m">Technology</div></div><div><div class="t">12 × $182.40</div><div class="m">Jun 3, 14:05 New York</div></div></div></div>
+  <div class="card"><header><span class="id">B</span><h3>Label and value</h3></header><p class="spec">Small table for anything with 3+ facts, like the order preview.</p>
+    <dl class="kv" style="margin:0"><dt>Shares</dt><dd>12</dd><dt>Cost</dt><dd>$2,188.80</dd><dt>Cash left</dt><dd>$811.20</dd></dl></div>
+  <div class="card"><header><span class="id">C</span><h3>Plain words</h3></header><p class="spec">Join with a word or comma. Best for one-line hints.</p>
+    <div class="meta_demo"><div class="m">12 shares at $182.40, $811.20 cash left</div><div class="m">Apple, Technology</div><div class="m">Reuters, opens the article</div></div></div>
+</div>
+</section>
+
+<section id="trade">
+<h2>Trade page</h2>
+<p class="intro">Three ways to rework the order wizard and give it the bird. Each mock is the real 600 px column: Close, title, stock header, four steps (Side, Size, Review, Done). Click Next, Back and Confirm to feel the flow, and use the state buttons under each mock. Chunky buttons, inset-well fields. Buy and Sell colours stay on the Buy and Sell controls and the confirm button. Animations are CSS only and stop with "reduce motion". The stock panel on the right is left out.</p>
+<div class="grid" style="grid-template-columns:1fr" id="trade_grid"></div>
+</section>
+<section id="settings">
+<h2>Settings page</h2>
+<p class="intro">A2 is the simplified version of A after the first round of feedback: no bordered boxes, other icon treatments, a new About and a crying bird. Below it are the first draft of A, B and C. Three ways to rework Settings with colour, icons and the bird. Every function stays: username edit, sign out, delete account with the type-DELETE check, About. Explanations moved into tooltips (the info icon) and the dialog. Each card has a desktop mock and a 360 px phone mock, with state buttons below. Chunky buttons, inset-well fields, Sell colours only on destructive actions.</p>
+<div class="grid" style="grid-template-columns:1fr" id="st_grid"></div>
+</section>
+</main>
+
+<script>
+const purples = [
+  { id: 'cur', name: 'Current', primary: '#5E35B1', strong: '#9D7BEA', soft: '#201540', contrast: '5.9' },
+  { id: 'A', name: 'Indigo-violet', primary: '#4B2A8F', strong: '#9A78E8', soft: '#1B1233', contrast: '5.7' },
+  { id: 'B', name: 'Amethyst', primary: '#5B2C9E', strong: '#A87FE6', soft: '#1F1338', contrast: '6.3' },
+  { id: 'C', name: 'Plum', primary: '#4A2776', strong: '#B189E0', soft: '#1D1129', contrast: '6.9' },
+  { id: 'D', name: 'Royal', primary: '#3F2B9C', strong: '#8B7BF0', soft: '#151337', contrast: '5.7' },
+  { id: 'E', name: 'Mulberry', primary: '#6A2C8C', strong: '#C07FDD', soft: '#221030', contrast: '6.7' }
+];
+
+function apply_purple(p) {
+  const root = document.documentElement.style;
+  root.setProperty('--primary', p.primary);
+  root.setProperty('--strong', p.strong);
+  root.setProperty('--soft', p.soft);
+  document.querySelectorAll('#sw_list button').forEach(function (b) { b.classList.toggle('on', b.dataset.id === p.id); });
+}
+
+const sw_list = document.getElementById('sw_list');
+const purple_grid = document.getElementById('purple_grid');
+for (const p of purples) {
+  const dot = document.createElement('button');
+  dot.dataset.id = p.id; dot.title = p.id + ' ' + p.name; dot.style.background = p.primary;
+  dot.onclick = function () { apply_purple(p); };
+  sw_list.appendChild(dot);
+
+  const card = document.createElement('div');
+  card.className = 'pcard';
+  card.style.cssText = '--pp:' + p.primary + ';--pt:' + p.strong + ';--ps:' + p.soft;
+  card.innerHTML =
+    '<h3><span style="color:' + p.strong + '">' + p.id + '</span> ' + p.name + '</h3>' +
+    '<div class="chips" style="margin-top:10px"><i style="background:' + p.primary + '">' + p.primary + '</i><i style="background:' + p.strong + ';color:#0E0E10">' + p.strong + '</i><i style="background:' + p.soft + '">' + p.soft + '</i></div>' +
+    '<div class="mini"><div class="nav">Home</div><span class="btn">Place order</span><div class="fld">NVDA</div>' +
+    '<div class="seg"><span class="on">1D</span><span>1W</span><span>1M</span></div><span class="lnk">See all holdings</span></div>' +
+    '<div class="contrast">text on dark ' + p.contrast + ':1, white on primary passes AA</div>';
+  purple_grid.appendChild(card);
+}
+apply_purple(purples[2]);
+
+const holdings = [
+  { t: 'NVDA', w: 28 }, { t: 'AAPL', w: 22 }, { t: 'MSFT', w: 18 }, { t: 'JPM', w: 12 }, { t: 'Cash', w: 20 }
+];
+const dark_logos = ['AAPL'];
+const chip_bg = function (t) { return dark_logos.indexOf(t) >= 0 ? '#2a2a30' : '#fff'; };
+const logo_url = function (t) { return '../frontend/volty_app/assets/logos/' + t + '.png'; };
+const ring_shades = ['#6B45C4', '#5E35B1', '#4B2A8F', '#3C2373', '#3a3a42'];
+const ns = 'http://www.w3.org/2000/svg';
+
+function arc_path(a0, a1, r_out, r_in) {
+  const pt = function (a, r) { return [Math.sin(a) * r, -Math.cos(a) * r]; };
+  const large = a1 - a0 > Math.PI ? 1 : 0;
+  const p0 = pt(a0, r_out), p1 = pt(a1, r_out), p2 = pt(a1, r_in), p3 = pt(a0, r_in);
+  return 'M' + p0 + 'A' + r_out + ',' + r_out + ' 0 ' + large + ' 1 ' + p1 + 'L' + p2 + 'A' + r_in + ',' + r_in + ' 0 ' + large + ' 0 ' + p3 + 'Z';
+}
+
+function legend_row(h, with_bar) {
+  const icon = h.t === 'Cash' ? '<span class="cash_chip">$</span>' : '<img class="logo" style="background:' + chip_bg(h.t) + '" src="' + logo_url(h.t) + '" alt="">';
+  const bar = with_bar ? '<div class="bar_track"><i style="width:' + h.w * 3 + '%"></i></div>' : '';
+  return '<div>' + icon + '<span style="flex:1">' + h.t + bar + '</span><span class="pct">' + h.w + '%</span></div>';
+}
+
+function add_el(parent, tag, attrs) {
+  const el = document.createElementNS(ns, tag);
+  for (const key in attrs) { el.setAttribute(key, attrs[key]); }
+  parent.appendChild(el);
+  return el;
+}
+
+function polar(a, r) { return [Math.sin(a) * r, -Math.cos(a) * r]; }
+
+function best_circle(a0, a1, r_in, r_out) {
+  const half = (a1 - a0) / 2;
+  let best = { r: 0, rc: 0 };
+  for (let rc = r_in; rc <= r_out; rc += 0.5) {
+    const r = Math.min(r_out - rc, rc - r_in, rc * Math.sin(half));
+    if (r > best.r) { best = { r: r, rc: rc }; }
+  }
+  return best;
+}
+
+function arc_box(a0, a1, r_in, r_out) {
+  let min_x = 999, min_y = 999, max_x = -999, max_y = -999;
+  for (let i = 0; i <= 24; i++) {
+    const a = a0 + (a1 - a0) * i / 24;
+    for (const r of [r_in, r_out]) {
+      const p = polar(a, r);
+      min_x = Math.min(min_x, p[0]); max_x = Math.max(max_x, p[0]);
+      min_y = Math.min(min_y, p[1]); max_y = Math.max(max_y, p[1]);
+    }
+  }
+  return { x: min_x, y: min_y, w: max_x - min_x, h: max_y - min_y };
+}
+
+function dashed_dollar(parent, x, y, size) {
+  const t = add_el(parent, 'text', { x: x, y: y + size * 0.35, 'text-anchor': 'middle', 'font-size': size, 'font-family': 'Inter', fill: 'none', stroke: '#8a8a94', 'stroke-width': 1.5, 'stroke-dasharray': '3 2.5' });
+  t.textContent = '$';
+}
+
+function build_alloc(svg_id, mode) {
+  const svg = document.getElementById(svg_id);
+  const defs = add_el(svg, 'defs', {});
+  const kind = 'a';
+  const cfg = { a1: [122, 86, 0.03], a2: [122, 72, 0.04], a3: [122, 62, 0.07] }[mode];
+  const r_out = cfg[0], r_in = cfg[1];
+  if (mode === 'b') {
+    const grad = add_el(defs, 'radialGradient', { id: 'shade_b', cx: '50%', cy: '50%', r: '70%' });
+    add_el(grad, 'stop', { offset: '0', 'stop-color': '#0E0E10', 'stop-opacity': '0.12' });
+    add_el(grad, 'stop', { offset: '0.65', 'stop-color': '#0E0E10', 'stop-opacity': '0.4' });
+    add_el(grad, 'stop', { offset: '1', 'stop-color': '#0E0E10', 'stop-opacity': '0.8' });
+  }
+  let angle = 0;
+  holdings.forEach(function (h, i) {
+    const a0 = angle, span = h.w / 100 * Math.PI * 2;
+    angle += span;
+    const gap = cfg[2];
+    const a1 = a0 + span - gap;
+    const mid = (a0 + a1) / 2;
+    const d = arc_path(a0, a1, r_out, r_in);
+    const is_cash = h.t === 'Cash';
+    const clip = add_el(defs, 'clipPath', { id: 'clip_' + mode + i });
+    add_el(clip, 'path', { d: d });
+    const fit = best_circle(a0, a1, r_in, r_out);
+    const centre = polar(mid, fit.rc);
+
+    if (kind === 'a') {
+      const tone = h.t === 'AAPL' ? '#2a2a30' : is_cash ? '#26262c' : '#ECECF1';
+      add_el(svg, 'path', { d: d, fill: tone, stroke: '#18181B', 'stroke-width': 2 });
+      if (is_cash) { dashed_dollar(svg, centre[0], centre[1], fit.r * 1.2); }
+      else {
+        const size = (fit.r - 1.5) * 1.414;
+        add_el(svg, 'image', { href: logo_url(h.t), x: centre[0] - size / 2, y: centre[1] - size / 2, width: size, height: size, 'clip-path': 'url(#clip_' + mode + i + ')', preserveAspectRatio: 'xMidYMid meet' });
+      }
+    } else if (mode === 'b') {
+      const box = arc_box(a0, a1, r_in, r_out);
+      add_el(svg, 'path', { d: d, fill: h.t === 'AAPL' ? '#2a2a30' : is_cash ? '#26262c' : '#ECECF1' });
+      if (is_cash) { dashed_dollar(svg, centre[0], centre[1], 70); }
+      else {
+        add_el(svg, 'image', { href: logo_url(h.t), x: box.x, y: box.y, width: box.w, height: box.h, 'clip-path': 'url(#clip_' + mode + i + ')', preserveAspectRatio: 'xMidYMid slice' });
+      }
+      add_el(svg, 'path', { d: d, fill: 'url(#shade_b)' });
+      add_el(svg, 'path', { d: d, fill: 'none', stroke: 'rgba(14,14,16,0.7)', 'stroke-width': 1.5 });
+    } else {
+      add_el(svg, 'path', { d: d, fill: ring_shades[i], stroke: '#fff', 'stroke-width': 4, 'stroke-linejoin': 'round' });
+      const mid_point = polar(mid, (r_in + r_out) / 2);
+      const cx = mid_point[0], cy = mid_point[1] - 7;
+      if (is_cash) {
+        add_el(svg, 'circle', { cx: cx, cy: cy, r: 19, fill: '#26262c', stroke: '#8a8a94', 'stroke-dasharray': '3 3', 'stroke-width': 1.5 });
+        const t = add_el(svg, 'text', { x: cx, y: cy + 5, 'text-anchor': 'middle', 'font-size': 15, 'font-family': 'Inter', fill: '#ADADB8' });
+        t.textContent = '$';
+      } else {
+        add_el(svg, 'circle', { cx: cx, cy: cy, r: 19, fill: h.t === 'AAPL' ? '#1a1a1e' : '#fff', stroke: '#fff', 'stroke-width': 1.5 });
+        add_el(svg, 'image', { href: logo_url(h.t), x: cx - 13, y: cy - 13, width: 26, height: 26, preserveAspectRatio: 'xMidYMid meet' });
+      }
+      const pct = add_el(svg, 'text', { x: cx, y: cy + 33, 'text-anchor': 'middle', 'font-size': 12, 'font-weight': 600, 'font-family': 'Inter', fill: '#fff' });
+      pct.textContent = h.w + '%';
+    }
+  });
+  const total = add_el(svg, 'text', { 'text-anchor': 'middle', fill: '#EFEFF1', 'font-size': 17, 'font-weight': 500, 'font-family': 'Inter', y: 2 });
+  total.textContent = '$12,480';
+  const label = add_el(svg, 'text', { 'text-anchor': 'middle', fill: '#ADADB8', 'font-size': 11, 'font-family': 'Inter', y: 18 });
+  label.textContent = 'Allocation';
+}
+build_alloc('d_a1', 'a1'); build_alloc('d_a2', 'a2'); build_alloc('d_a3', 'a3');
+for (const id of ['l_a1', 'l_a2', 'l_a3']) {
+  document.getElementById(id).innerHTML = holdings.map(function (h) { return legend_row(h, false); }).join('');
+}
+
+const rows = [
+  { t: 'NVDA', sh: 12, val: '$1,420.50', pl: '+4.2%', up: true },
+  { t: 'AAPL', sh: 8, val: '$1,459.20', pl: '-1.1%', up: false },
+  { t: 'MSFT', sh: 5, val: '$2,102.75', pl: '+0.8%', up: true }
+];
+const sell_styles = [
+  { id: 'A', name: 'Solid', cls: 's_a', html: 'Sell' },
+  { id: 'B', name: 'Tinted outline', cls: 's_b', html: 'Sell' },
+  { id: 'C', name: 'Pill with arrow', cls: 's_c', html: '<span style="font-size:15px;line-height:1">&#8599;</span>Sell' }
+];
+const pos_grid = document.getElementById('pos_grid');
+for (const s of sell_styles) {
+  let body = '';
+  for (const r of rows) {
+    body += '<tr><td><div class="sym"><img class="logo" src="' + logo_url(r.t) + '" alt="">' + r.t + '</div></td><td class="r">' + r.sh + '</td><td class="r">' + r.val + '</td><td class="r ' + (r.up ? 'gain' : 'loss') + '">' + r.pl + '</td><td class="r"><button class="' + s.cls + '">' + s.html + '</button></td></tr>';
+  }
+  const card = document.createElement('div');
+  card.className = 'card';
+  card.innerHTML = '<header><span class="id">' + s.id + '</span><h3>' + s.name + '</h3></header><p class="spec">bg #7C3440, text #FBEFF1</p><table><thead><tr><th>Stock</th><th class="r">Shares</th><th class="r">Value</th><th class="r">Return</th><th></th></tr></thead><tbody>' + body + '</tbody></table>';
+  pos_grid.appendChild(card);
+}
+
+const trade_price = 104, trade_cash = 10000, trade_held = 12;
+const trade_steps = ['Side', 'Size', 'Review', 'Done'];
+const type_titles = { market: 'Market order', limit: 'Limit order', stop: 'Stop order' };
+const conf_colors = ['#A87FE6', '#E9DDFF', '#ffffff', '#5B2C9E'];
+const bird_paths =
+  '<path d="M120 150C110 118 116 88 134 66C138 96 146 124 156 146Z" fill="#E9DDFF"/>' +
+  '<path d="M206 136C218 135 228 140 229 146C229 152 218 155 206 152Z" fill="#9D7BEA"/>' +
+  '<path class="bird_body" d="M64 168C86 150 120 142 150 146C162 128 184 120 202 128C214 134 216 148 208 156C198 166 182 170 168 172C140 190 104 194 72 186C60 194 48 196 36 196C46 188 54 178 64 168Z"/>' +
+  '<path class="bird_body wing" d="M140 150C150 112 176 86 210 74C200 110 182 136 166 154Z"/>';
+
+function usd_text(n) { return '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+function share_text(n) { return n + (n === 1 ? ' share' : ' shares'); }
+
+function bird_svg(extra) {
+  return '<svg class="bd ' + extra + '" viewBox="30 66 205 140" aria-hidden="true"><g class="bd_all">' +
+    '<path class="leg" d="M110 184V200M136 182V200"/>' + bird_paths +
+    '<rect class="eye" x="190" y="130" width="9" height="17" rx="4.5"/></g></svg>';
+}
+
+function conf_html(count, scale) {
+  let out = '';
+  for (let i = 0; i < count; i++) {
+    const angle = i / count * Math.PI * 2;
+    const radius = (42 + (i % 3) * 14) * scale;
+    out += '<i class="cf" style="--x:' + Math.round(Math.cos(angle) * radius) + 'px;--y:' + Math.round(Math.sin(angle) * radius - 14 * scale) +
+      'px;--r:' + (i * 53) + 'deg;--c:' + conf_colors[i % 4] + ';animation-delay:' + (i % 3) * 40 + 'ms"></i>';
+  }
+  return out;
+}
+
+const zz_html = '<span class="tm_zz"><i>z</i><i>z</i><i>z</i></span>';
+
+function dots_html(kind) {
+  let out = '';
+  trade_steps.forEach(function (name, k) {
+    if (kind === 'a') { out += '<i class="pa_dot" data-k="' + k + '" style="--k:' + k + '"><span>' + name + '</span></i>'; }
+    else { out += '<li data-k="' + k + '">' + name + '</li>'; }
+  });
+  return out;
+}
+
+function indicator_html(opt) {
+  if (opt === 'a') {
+    return '<div class="pa_in"><i class="pa_line"></i><i class="pa_fill"></i><i class="pa_seg"></i>' + dots_html('a') +
+      '<div class="pa_conf">' + conf_html(8, 0.55) + '</div>' +
+      '<div class="pa_bird"><div class="pa_hop">' + bird_svg('') + '</div>' + zz_html + '</div></div>';
+  }
+  if (opt === 'b') { return '<ol class="stp">' + dots_html('b') + '</ol>'; }
+  return '<div class="tmc_bar"><i data-k="0"></i><i data-k="1"></i><i data-k="2"></i><i data-k="3"></i></div><p class="tmc_lbl" data-r="step_label"></p>';
+}
+
+const check_svg = '<svg viewBox="0 0 24 24" width="18" height="18"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+const pa_variants = {
+  a1: 'Flies an arc to the centre and hovers over the doorstep. The parcel is set down, the bird hops beside it, the lid opens with a check and soft sparks, a bow, then back to the Done dot. About 4.4 s.',
+  a2: 'Hovers over the centre and lets the parcel drop on a tiny parachute. It lands softly, a doorbell ring pulses out and the check appears while the bird nods. About 4.4 s.',
+  a3: 'A small door stands at the centre. The bird hangs the parcel on the handle, knocks twice with its beak and the door opens onto the check. About 4.4 s.'
+};
+
+function pk_html(cls) {
+  return '<div class="pa_pk ' + cls + '"><i class="pa_box"></i><i class="pa_lid"></i><b class="pa_lbl" data-r="pk_label"></b><u class="pa_stamp">&#215;</u></div>';
+}
+
+function overlay_html() {
+  let sparks = '';
+  for (let i = 0; i < 8; i++) {
+    const angle = i / 8 * Math.PI * 2;
+    const radius = 24 + (i % 2) * 12;
+    sparks += '<i style="--x:' + Math.round(Math.cos(angle) * radius) + 'px;--y:' + Math.round(Math.sin(angle) * radius) + 'px;--c:' + conf_colors[i % 4] + '"></i>';
+  }
+  const chute = '<svg class="pa_chute" viewBox="0 0 74 44" aria-hidden="true"><path d="M4 24C4 8 20 2 37 2s33 6 33 22C60 18 50 20 37 24 24 20 14 18 4 24Z" fill="#E9DDFF"/>' +
+    '<path d="M28 3.5C25 10 25 17 28 22L37 24 46 22C49 17 49 10 46 3.5C41 2.4 33 2.4 28 3.5Z" style="fill:var(--pc)"/>' +
+    '<path d="M5 24L28 44M37 24V44M69 24L46 44" stroke="#C9B3F2" stroke-width="1.2" fill="none"/></svg>';
+  const moon = '<svg class="pa_moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z" fill="#E9DDFF"/></svg>';
+  return '<div class="pa_ov" aria-hidden="true">' +
+    '<div class="pa_pad"></div>' +
+    '<div class="pa_door"><div class="pa_room"></div><div class="pa_leaf"><i class="pa_knob"></i>' + moon + '</div></div>' +
+    '<div class="pa_knk"><i></i><i></i></div>' +
+    '<div class="pa_rings"><i></i><i></i></div>' +
+    pk_html('pa_drop').replace('</div>', chute + '</div>') +
+    '<div class="pa_tick">' + check_svg + '</div>' +
+    '<div class="pa_sp">' + sparks + '</div>' +
+    '<div class="pa_note"><span class="n_ok">Delivered</span><span class="n_rej">Order not accepted</span><span class="n_closed">Market closed. Parcel waits at the door.</span></div>' +
+    '<div class="pa_skip">Tap to skip</div>' +
+    '<div class="pa_courier"><div class="pa_cx"><div class="pa_cy"><div class="pa_cb">' + bird_svg('') + '</div>' + pk_html('pa_held') + '</div></div></div>' +
+    '</div>';
+}
+
+function steps_html() {
+  return '<div class="st st1"><div class="tm_sides">' +
+      '<button class="btn tm_side buy" data-act="side" data-v="buy">Buy</button>' +
+      '<button class="btn tm_side sell" data-act="side" data-v="sell">Sell</button></div>' +
+      '<span class="lbl">Order type</span>' +
+      '<button class="tm_type" data-act="type" data-v="market"><b>Market</b><span>At the latest price</span></button>' +
+      '<button class="tm_type" data-act="type" data-v="limit"><b>Limit</b><span>Only at your price or better</span></button>' +
+      '<button class="tm_type" data-act="type" data-v="stop"><b>Stop</b><span>Triggers when the price reaches yours</span></button></div>' +
+    '<div class="st st2"><h4 class="tm_h2" data-r="type_title"></h4>' +
+      '<div class="tm_fields"><div><label class="lbl">Shares</label><input class="in in_c" type="number" min="1" data-in="qty"></div>' +
+      '<div><label class="lbl">Amount</label><div class="tm_amt"><span>$</span><input class="in in_c" type="number" min="0" data-in="amt"></div></div></div>' +
+      '<input class="tm_range" type="range" min="1" data-in="range" aria-label="Shares">' +
+      '<div class="tm_pct"><button data-act="pct" data-v="25">25%</button><button data-act="pct" data-v="50">50%</button><button data-act="pct" data-v="75">75%</button><button data-act="pct" data-v="100">Max</button></div>' +
+      '<div class="tm_kv"><span data-r="cost_label"></span><b data-r="cost"></b></div>' +
+      '<div class="tm_kv"><span data-r="left_label"></span><b data-r="left"></b></div>' +
+      '<p class="tm_closed">Fills at the next open, 09:30 New York.</p></div>' +
+    '<div class="st st3"><h4 class="tm_h2">Review order</h4>' +
+      '<div class="tm_kv"><span>Action</span><b data-r="act"></b></div>' +
+      '<div class="tm_kv"><span>Order type</span><b data-r="type"></b></div>' +
+      '<div class="tm_kv"><span>Shares</span><b data-r="qty"></b></div>' +
+      '<div class="tm_kv"><span>Price</span><b data-r="price"></b></div>' +
+      '<div class="tm_kv big"><span data-r="cost_label"></span><b data-r="cost"></b></div>' +
+      '<p class="tm_closed">Fills at the next open, 09:30 New York.</p>' +
+      '<p class="tm_virtual">Virtual money, for education.</p></div>' +
+    '<div class="st st4"><div class="tm_res"><h4 data-r="res_title"></h4><p data-r="res_text"></p></div></div>';
+}
+
+function mascot_html() {
+  return '<aside class="mb"><div class="mb_stage">' + bird_svg('mb_bird') +
+    '<img class="mb_chip" src="' + logo_url('NVDA') + '" alt="">' +
+    '<div class="mb_coins"></div><div class="mb_conf">' + conf_html(12, 1) + '</div><i class="mb_drop"></i>' + zz_html +
+    '</div><p class="mb_say" data-r="say"></p></aside>';
+}
+
+function build_mock(opt) {
+  const spark = '<svg viewBox="0 0 84 28"><polyline points="0,22 10,18 20,20 30,12 42,15 52,8 64,11 74,4 84,6" fill="none" stroke="#A87FE6" stroke-width="2" stroke-linejoin="round"/></svg>';
+  const top = '<div class="tm_top"><button class="tm_back" data-act="back">&#8249; Back</button><button class="tm_x" data-act="restart" aria-label="Close" title="Close">&#215;</button></div>' +
+    '<h4 class="tm_title">Order NVDA</h4>' +
+    '<div class="tm_head"><img class="logo" src="' + logo_url('NVDA') + '" alt=""><div class="nm">Nvidia<div class="small">NVDA</div></div>' + spark +
+    '<div class="px"><b>$104.00</b><div class="small">+1.8% today</div></div></div>';
+  const nav = '<div class="tm_nav"><button class="btn fill n12" data-act="next">Next</button>' +
+    '<button class="btn big n3 tm_confirm" data-act="confirm"></button>' +
+    '<button class="btn fill n4" data-act="restart">Done</button><button class="btn out n4" data-act="restart">View portfolio</button></div>';
+  const flow = indicator_html(opt) + '<div class="tm_body">' + steps_html() + '</div>' + nav;
+  const inner = opt === 'b' ? top + '<div class="tm_cols"><div>' + flow + '</div>' + mascot_html() + '</div>' : top + flow;
+  const perch = opt === 'c' ? '<div class="tmc_bird" data-face="r"><div class="tmc_fly">' + bird_svg('') + '</div>' + zz_html + '</div>' : '';
+  const overlay = opt === 'a' ? overlay_html() : '';
+  const variant = opt === 'a' ? ' data-pv="a1" data-geo="a1" data-out="ok" data-busy="0"' : '';
+  const html = '<div class="tm_stage' + (opt === 'c' ? ' c' : '') + '"><div class="tm sh_chunky" data-opt="' + opt + '"' + variant + ' data-step="1" data-state="normal" data-side="buy" data-type="market" data-closed="0" data-qty="5" data-look="0">' +
+    perch + inner + overlay + '</div></div>';
+  if (opt !== 'a') { return html; }
+  return html.replace('<div class="tm_res">', '<div class="tm_res"><span class="pa_oktick">' + check_svg + '</span>');
+}
+
+function restart_class(el, name) { el.classList.remove(name); void el.offsetWidth; el.classList.add(name); }
+function trade_max(mock) { return mock.dataset.side === 'buy' ? Math.floor(trade_cash / trade_price) : trade_held; }
+function set_text(mock, key, text) {
+  mock.querySelectorAll('[data-r="' + key + '"]').forEach(function (el) { el.textContent = text; });
+}
+
+function clamp_qty(mock, value) {
+  const max = trade_max(mock);
+  mock.dataset.qty = Math.max(1, Math.min(max, Math.floor(value) || 1));
+}
+
+function render_mock(mock) {
+  const d = mock.dataset;
+  const buying = d.side === 'buy';
+  const step = Number(d.step);
+  clamp_qty(mock, Number(d.qty));
+  const qty = Number(d.qty), max = trade_max(mock), total = qty * trade_price;
+  const closed = d.closed === '1';
+  const submitting = d.state === 'submitting';
+  const idx = d.state === 'rejected' ? 2 : step - 1;
+
+  set_text(mock, 'type_title', type_titles[d.type]);
+  set_text(mock, 'cost_label', buying ? 'Estimated cost' : 'Estimated proceeds');
+  set_text(mock, 'cost', usd_text(total));
+  set_text(mock, 'left_label', buying ? 'Cash left' : 'Shares left');
+  set_text(mock, 'left', buying ? usd_text(trade_cash - total) : share_text(trade_held - qty));
+  set_text(mock, 'act', buying ? 'Buy' : 'Sell');
+  set_text(mock, 'type', d.type.charAt(0).toUpperCase() + d.type.slice(1));
+  set_text(mock, 'qty', String(qty));
+  set_text(mock, 'price', usd_text(trade_price));
+  set_text(mock, 'pk_label', 'NVDA ' + qty);
+  set_text(mock, 'step_label', step === 4 ? 'Done' : trade_steps[step - 1] + ', step ' + step + ' of 3');
+
+  let res_title = (buying ? 'Bought ' : 'Sold ') + qty + ' NVDA at ' + usd_text(trade_price);
+  let res_text = 'Total ' + usd_text(total) + '.';
+  if (closed) { res_title = 'Order queued'; res_text = 'Fills at the next open, 09:30 New York.'; }
+  if (d.state === 'rejected') { res_title = 'Order not placed'; res_text = 'The price moved. Try again.'; }
+  set_text(mock, 'res_title', res_title);
+  set_text(mock, 'res_text', res_text);
+
+  const confirm = mock.querySelector('.tm_confirm');
+  confirm.className = 'btn big n3 tm_confirm ' + d.side;
+  confirm.disabled = submitting;
+  confirm.innerHTML = submitting ? 'Sending<span class="tdots"><i></i><i></i><i></i></span>' : (buying ? 'Buy ' : 'Sell ') + qty + ' NVDA';
+
+  mock.querySelectorAll('.tm_side').forEach(function (b) { b.classList.toggle('on', b.dataset.v === d.side); });
+  mock.querySelectorAll('.tm_type').forEach(function (b) { b.classList.toggle('on', b.dataset.v === d.type); });
+  const range = mock.querySelector('[data-in="range"]');
+  range.max = max; range.value = qty;
+  const qty_in = mock.querySelector('[data-in="qty"]'), amt_in = mock.querySelector('[data-in="amt"]');
+  if (document.activeElement !== qty_in) { qty_in.value = qty; }
+  if (document.activeElement !== amt_in) { amt_in.value = total; }
+
+  mock.style.setProperty('--i', idx);
+  mock.querySelectorAll('[data-k]').forEach(function (el) {
+    const k = Number(el.dataset.k);
+    el.classList.toggle('past', k < idx);
+    el.classList.toggle('cur', k === idx);
+  });
+  if (mock._i !== undefined && mock._i !== idx) {
+    const bird = mock.querySelector('.pa_bird');
+    if (bird) { bird.classList.toggle('back', idx < mock._i); restart_class(bird, 'flying'); }
+  }
+  mock._i = idx;
+
+  let mode = d.state;
+  if (mode === 'normal') { mode = closed ? 'sleep' : ['look', 'count', 'nod', 'done'][step - 1]; }
+  d.mode = mode;
+  const says = {
+    look: 'Pick a side. NVDA is waiting.',
+    count: qty + ' shares, ' + usd_text(total) + ' in all.',
+    nod: 'Looks right. Check it once.',
+    submitting: 'Sending your order.',
+    done: closed ? 'Queued. I will watch the open.' : 'Done. That went well.',
+    rejected: 'That did not go through.',
+    sleep: 'Market is closed. Order waits.'
+  };
+  set_text(mock, 'say', says[mode]);
+  const coins = mock.querySelector('.mb_coins');
+  if (coins) {
+    const n = Math.max(1, Math.ceil(qty / max * 6));
+    if (coins.children.length !== n) { coins.innerHTML = new Array(n + 1).join('<i></i>'); }
+  }
+
+  const active = closed ? 'closed' : d.state;
+  mock.closest('.card').querySelectorAll('[data-act="state"]').forEach(function (b) { b.classList.toggle('on', b.dataset.v === active); });
+}
+
+function reset_perch(mock) {
+  const bird = mock.querySelector('.tmc_bird');
+  if (!bird) { return; }
+  bird.style.left = '24px'; bird.dataset.face = 'r'; mock.dataset.look = '0';
+}
+
+function pa_reset(mock) {
+  clearTimeout(mock._timer);
+  mock._busy = false;
+  delete mock.dataset.ph;
+  if (mock.dataset.opt === 'a') { mock.dataset.busy = '0'; }
+}
+
+function pa_px(mock, name, value) { mock.style.setProperty('--' + name, Math.round(value) + 'px'); }
+
+function pa_geometry(mock, geo, out) {
+  const m = mock.getBoundingClientRect();
+  const off_x = m.left + mock.clientLeft, off_y = m.top + mock.clientTop;
+  const dot_x = function (k) {
+    const r = mock.querySelector('.pa_dot[data-k="' + k + '"]').getBoundingClientRect();
+    return r.left + r.width / 2 - off_x;
+  };
+  const bird = mock.querySelector('.pa_bird');
+  const bird_h = bird.offsetWidth * 140 / 205, feet = bird.offsetWidth * 134 / 205;
+  const bx = dot_x(2) - bird.offsetWidth / 2;
+  const by = mock.querySelector('.pa_in').getBoundingClientRect().top - off_y + bird.offsetTop;
+  const mid_x = mock.clientWidth / 2, pad_top = mock.clientHeight / 2 + 36;
+  const door_x = mid_x - 28, door_y = pad_top - 92;
+  const pk_x = geo === 'a3' ? mid_x : mid_x - 20;
+  const pk_y = geo === 'a3' ? pad_top - 34 : pad_top - 30;
+
+  let hover_left = pk_x - 7, hover_top = pk_y - 58;
+  if (geo === 'a2') { hover_left = mid_x - 27; hover_top = pad_top - 108; }
+  if (geo === 'a3') { hover_top = pk_y - 22; }
+  const land_left = mid_x + 30, land_top = pad_top - feet;
+  const knock_left = mid_x + 36, knock_top = pk_y - 46;
+
+  const ly = -46;
+  const hx = hover_left - bx, hy = hover_top - by;
+  const gx = land_left - bx, gy = land_top - by;
+  const kx = knock_left - bx, ky = knock_top - by;
+  let ax = hx, ay = hy;
+  if (geo === 'a3') { ax = kx; ay = ky; }
+  if (geo === 'a1' && out !== 'rej') { ax = gx; ay = gy; }
+  const ex = out === 'ok' ? dot_x(3) - dot_x(2) : 0;
+
+  const tk_x = geo === 'a3' ? door_x + 11 : pk_x + 3;
+  const tk_y = geo === 'a3' ? door_y + 28 : pk_y - 52;
+
+  const values = {
+    bx: bx, by: by, ly: ly, px: hx / 2, py: Math.min(ly, hy) - 28, hx: hx, hy: hy, gx: gx, gy: gy, kx: kx, ky: ky,
+    rx: (ax + ex) / 2, ry: Math.min(ay, 0) - 40, ex: ex,
+    fdx: bx + hx + 7 - pk_x, fdy: by + hy + 22 - pk_y,
+    pk_x: pk_x, pk_y: pk_y, pad_x: mid_x - 75, pad_y: pad_top, door_x: door_x, door_y: door_y,
+    tk_x: tk_x, tk_y: tk_y, ox: tk_x + 17, oy: tk_y + 17, kn_x: door_x + 60, kn_y: door_y + 18, note_y: pad_top + 16
+  };
+  for (const name in values) { pa_px(mock, name, values[name]); }
+  return bird_h;
+}
+
+function pa_plan(geo, out) {
+  if (out === 'closed') { return [['fly1', 350], ['fly2', 350], ['set', 200], ['land', 350], ['moon', 600], ['ret1', 350], ['ret2', 350]]; }
+  if (out === 'rej') {
+    const drop = geo === 'a3' ? ['hang', 300] : ['set', 200];
+    return [['fly1', 350], ['fly2', 350], drop, ['stamp', 450], ['take', 350], ['ret1', 350], ['ret2', 350]];
+  }
+  if (geo === 'a2') { return [['fly1', 400], ['fly2', 400], ['drop', 800], ['ring', 600], ['ret1', 300], ['ret2', 300]]; }
+  if (geo === 'a3') { return [['fly1', 350], ['fly2', 350], ['hang', 350], ['knock', 550], ['open', 600], ['ret1', 300], ['ret2', 300]]; }
+  return [['fly1', 400], ['fly2', 400], ['set', 250], ['land', 400], ['open', 650], ['ret1', 350], ['ret2', 350]];
+}
+
+function pa_finish(mock) {
+  const out = mock.dataset.out;
+  pa_reset(mock);
+  if (out === 'ok') { mock.dataset.step = 4; mock.dataset.state = 'done'; }
+  else if (out === 'rej') { mock.dataset.step = 4; mock.dataset.state = 'rejected'; }
+  else { mock.dataset.step = 3; mock.dataset.state = 'normal'; }
+  render_mock(mock);
+}
+
+function pa_run(mock, list, k) {
+  if (k >= list.length) { pa_finish(mock); return; }
+  const name = list[k][0];
+  mock.dataset.ph = mock.dataset.ph ? mock.dataset.ph + ' ' + name : name;
+  if (name === 'ret1') {
+    if (mock.dataset.out === 'ok') { mock.dataset.step = 4; mock.dataset.state = 'normal'; }
+    else if (mock.dataset.out === 'rej') { mock.dataset.step = 4; mock.dataset.state = 'rejected'; }
+    else { mock.dataset.state = 'normal'; }
+    render_mock(mock);
+  }
+  mock._timer = setTimeout(function () { pa_run(mock, list, k + 1); }, list[k][1]);
+}
+
+function play_delivery(mock, out, hold) {
+  pa_reset(mock);
+  const pv = mock.dataset.pv;
+  let geo = 'a1';
+  if (out === 'ok') { geo = pv; }
+  else if (out === 'rej' && pv === 'a3') { geo = 'a3'; }
+  mock.dataset.out = out;
+  mock.dataset.geo = geo;
+  mock.dataset.closed = out === 'closed' ? '1' : '0';
+  mock.dataset.step = 3;
+  mock.dataset.state = 'submitting';
+  const bird = mock.querySelector('.pa_bird');
+  bird.style.transition = 'none';
+  render_mock(mock);
+  void bird.offsetWidth;
+  bird.style.transition = '';
+
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    mock._timer = setTimeout(function () { pa_finish(mock); }, 400);
+    return;
+  }
+  const plan = pa_plan(geo, out);
+  pa_geometry(mock, geo, out);
+  mock.style.setProperty('--fd', plan[0][1] + 'ms');
+  mock.style.setProperty('--rd', plan[plan.length - 2][1] + 'ms');
+  void mock.offsetWidth;
+  mock.dataset.ph = 'pick';
+  void mock.offsetWidth;
+  if (hold) {
+    mock._timer = setTimeout(function () { mock.dataset.ph = 'pick lift'; }, 30);
+    return;
+  }
+  mock._busy = true;
+  mock.dataset.busy = '1';
+  mock._timer = setTimeout(function () {
+    mock.dataset.ph = 'pick lift';
+    mock._timer = setTimeout(function () { pa_run(mock, plan, 0); }, 1300);
+  }, 300);
+}
+
+function go_step(mock, n) {
+  pa_reset(mock);
+  mock.dataset.step = Math.max(1, Math.min(4, n));
+  mock.dataset.state = 'normal';
+  reset_perch(mock);
+  render_mock(mock);
+}
+
+function submit_order(mock) {
+  if (mock.dataset.opt === 'a') { play_delivery(mock, mock.dataset.closed === '1' ? 'closed' : 'ok', false); return; }
+  mock.dataset.state = 'submitting';
+  render_mock(mock);
+  mock._timer = setTimeout(function () {
+    mock.dataset.step = 4; mock.dataset.state = 'done'; render_mock(mock);
+  }, 1600);
+}
+
+function show_state(mock, name) {
+  pa_reset(mock);
+  if (mock.dataset.opt === 'a' && name !== 'normal') {
+    const outs = { submitting: 'ok', done: 'ok', rejected: 'rej', closed: 'closed' };
+    play_delivery(mock, outs[name], name === 'submitting');
+    return;
+  }
+  const target = { normal: [1, 'normal'], submitting: [3, 'submitting'], done: [4, 'done'], rejected: [4, 'rejected'], closed: [2, 'normal'] }[name];
+  mock.dataset.state = 'normal'; mock.dataset.step = 1; mock.dataset.closed = name === 'closed' ? '1' : '0';
+  reset_perch(mock);
+  render_mock(mock);
+  void mock.offsetWidth;
+  mock.dataset.step = target[0]; mock.dataset.state = target[1];
+  render_mock(mock);
+}
+
+function place_perch(mock, el) {
+  const bird = mock.querySelector('.tmc_bird');
+  if (!bird || !el.closest('.tm_body')) { return; }
+  const box = mock.getBoundingClientRect(), r = el.getBoundingClientRect();
+  const on_right = r.left + r.width / 2 - box.left > box.width / 2;
+  const x = on_right ? r.right - box.left - bird.offsetWidth - 6 : r.left - box.left + 6;
+  bird.style.left = x + 'px';
+  bird.dataset.face = on_right ? 'l' : 'r';
+  mock.dataset.look = '1';
+}
+
+function setup_trade_card(card) {
+  const mock = card.querySelector('.tm');
+  card.addEventListener('click', function (e) {
+    if (mock._busy && e.target.closest('.tm')) { pa_finish(mock); return; }
+    const t = e.target.closest('[data-act]');
+    if (!t) { return; }
+    const act = t.dataset.act, step = Number(mock.dataset.step);
+    if (act === 'next') { go_step(mock, step + 1); }
+    else if (act === 'back') { go_step(mock, step - 1); }
+    else if (act === 'side') { mock.dataset.side = t.dataset.v; render_mock(mock); }
+    else if (act === 'type') { mock.dataset.type = t.dataset.v; render_mock(mock); }
+    else if (act === 'pct') { clamp_qty(mock, trade_max(mock) * Number(t.dataset.v) / 100); render_mock(mock); }
+    else if (act === 'confirm') { submit_order(mock); }
+    else if (act === 'restart') { show_state(mock, 'normal'); }
+    else if (act === 'state') { show_state(mock, t.dataset.v); }
+    else if (act === 'variant') {
+      mock.dataset.pv = t.dataset.v;
+      card.querySelectorAll('[data-act="variant"]').forEach(function (b) { b.classList.toggle('on', b === t); });
+      card.querySelector('.pa_vdesc').textContent = pa_variants[t.dataset.v];
+      show_state(mock, 'done');
+    }
+  });
+  mock.addEventListener('input', function (e) {
+    const kind = e.target.dataset.in;
+    const value = Number(e.target.value);
+    if (!kind || !value) { return; }
+    clamp_qty(mock, kind === 'amt' ? value / trade_price : value);
+    render_mock(mock);
+  });
+  mock.addEventListener('focusin', function (e) { place_perch(mock, e.target); });
+  mock.addEventListener('focusout', function (e) {
+    if (e.target.closest('.tm_body')) { reset_perch(mock); }
+  });
+  render_mock(mock);
+}
+
+const trade_options = [
+  { id: 'A', opt: 'a', name: 'Progress bird', why: 'The bird is the step indicator. It hops from dot to dot.',
+    spec: 'Hops between dots and perches on the current one. Confirm is different: the bird picks up a parcel (NVDA and the quantity, ribbon in the Buy or Sell colour), flutters out of the bar while Sending runs, delivers it at the centre of the card, then lands on the Done dot. Rejected: the parcel comes back stamped with a red x and the bird returns to Review, head down. Closed: the door is shut under a moon, the parcel waits on the mat and the bird sleeps at Review. Click the card to skip. Pick a delivery below.' },
+  { id: 'B', opt: 'b', name: 'Mascot bubble', why: 'A mascot beside the form reacts to each step.',
+    spec: 'Looks at the stock on step 1, counts coins as you pick shares, nods on Review. Sending: flaps. Done: jumps with confetti. Rejected: droops with a drop. Closed: sleeps. Needs about 170 px of side space.' },
+  { id: 'C', opt: 'c', name: 'Perched on the card', why: 'One quiet bird. It watches the field you use.',
+    spec: 'Sits on the top edge. Slides over the focused field and tilts its head toward it (click or tab into a field). Sending: crouches and flaps. Done: takes off, flies out of view and lands again. Rejected: head down. Closed: sleeps.' }
+];
+const trade_grid = document.getElementById('trade_grid');
+for (const o of trade_options) {
+  const card = document.createElement('div');
+  card.className = 'card tmcard sh_chunky';
+  card.innerHTML = '<header><span class="id">' + o.id + '</span><h3>' + o.name + '</h3></header>' +
+    '<p class="tm_why">' + o.why + '</p><p class="spec">' + o.spec + '</p>' + build_mock(o.opt) +
+    '<div class="tm_states"><button data-act="state" data-v="normal">Normal</button><button data-act="state" data-v="submitting">Submitting</button><button data-act="state" data-v="done">Done</button><button data-act="state" data-v="rejected">Rejected</button><button data-act="state" data-v="closed">Market closed</button></div>' +
+    (o.opt === 'a' ? '<div class="tm_states"><button data-act="variant" data-v="a1" class="on">A1 Fly-in and set down</button><button data-act="variant" data-v="a2">A2 Drop from above</button><button data-act="variant" data-v="a3">A3 Hand-off</button></div><p class="spec pa_vdesc">' + pa_variants.a1 + '</p>' : '');
+  trade_grid.appendChild(card);
+  setup_trade_card(card);
+}
+
+/* ---- settings page ---- */
+const st_user = 'bird_lover';
+const st_email = 'alex@example.com';
+const st_rule = '2 to 24 characters: letters, numbers, spaces, . _ -';
+const st_states = [['default', 'Default'], ['edit', 'Editing username'], ['delete', 'Delete dialog'], ['saved', 'Saved toast']];
+const st_opts = [
+  { id: 'a2', label: 'A2', name: 'Simplified, no boxes', spec: 'Profile card and list, but nothing is boxed. Groups are separated by space and a quiet label, rows have no outlines, only a hover fill. The purple header is the one strong shape. Three switchers under the phone change the icons, the About treatment and the crying bird in the delete dialog.' },
+  { id: 'a', label: 'A (first draft)', name: 'Profile card and icon list', spec: 'A coloured profile header, then iOS-style grouped rows. Each row has a tinted icon square. About sits beside the list on desktop and below it on the phone.' },
+  { id: 'b', name: 'Dashboard tiles', spec: 'Four tinted tiles, one job each. The Profile tile is purple, About is the bird tile, Session is neutral and the Danger tile is the only red one.' },
+  { id: 'c', name: 'Two-pane', spec: 'Tabs on the left, one task at a time on the right. The bird peeks over the panel. Delete account is its own tab with a red-tinted panel. On the phone the tabs become an icon row.' }
+];
+
+function st_ico(name, cls) { return '<svg class="ic ' + (cls || '') + '" aria-hidden="true"><use href="#i_' + name + '"/></svg>'; }
+
+function st_bird(cls, worried) {
+  const extra = worried ? '<path class="brow" d="M185 123L201 114"/><path class="drop" d="M222 96c4 6 6 9 6 12a6 6 0 0 1-12 0c0-3 2-6 6-12z"/>' : '';
+  return '<svg class="st_bird ' + cls + '" viewBox="30 60 205 142" aria-hidden="true"><use href="#bird" x="30" y="60" width="205" height="142"/>' +
+    '<rect class="eye" x="190" y="130" width="9" height="17" rx="4.5"/>' + extra + '</svg>';
+}
+
+function st_tip(text) { return '<span title="' + text + '" tabindex="0" aria-label="' + text + '">' + st_ico('info') + '</span>'; }
+
+function st_btn(cls, act, label, icon) {
+  return '<button class="stb ' + cls + '" data-act="' + act + '">' + (icon ? st_ico(icon) : '') + label + '</button>';
+}
+
+function st_edit_block(extra_cls) {
+  return '<div class="ed ' + (extra_cls || '') + '"><input class="well fx" data-uname value="' + st_user + '" aria-label="Username" maxlength="24">' +
+    st_btn('fill', 'save', 'Save') + st_btn('out', 'cancel', 'Cancel') + '</div>';
+}
+
+function st_dialog() {
+  return '<div class="st_dlg"><div class="st_dbox" role="dialog" aria-label="Delete account">' + st_bird('fret', true) +
+    '<h3>Delete account</h3><p>This erases your account and portfolio for good.</p>' +
+    '<input class="well" data-del placeholder="Type DELETE" aria-label="Type DELETE to confirm" autocomplete="off">' +
+    '<div class="st_dbtn">' + st_btn('out', 'close', 'Cancel') + '<button class="stb sell" data-act="confirm_del" disabled>Delete</button></div></div></div>';
+}
+
+function st_toast() { return '<div class="st_toast" role="status">' + st_ico('check') + '<span>Username saved</span></div>'; }
+
+function st_about_card() {
+  return '<div class="st_about"><div class="ltop"><div class="st_logo"><i>' + st_bird('') + '</i><b>volty</b></div><span class="st_ver">v1.0.0</span></div>' +
+    '<div class="st_links"><a class="st_link" href="#settings">' + st_ico('book') + 'Glossary' + st_ico('out') + '</a>' +
+    '<a class="st_link" href="#settings">' + st_ico('mail') + 'Contact' + st_ico('out') + '</a></div></div>';
+}
+
+function st_row(tint, icon, label, right, act, extra) {
+  const tag = act ? 'button' : 'div';
+  return '<' + tag + ' class="st_row' + (act ? ' act' : '') + '"' + (act ? ' data-act="' + act + '"' : '') + '><span class="ic_sq ' + tint + '">' + st_ico(icon) + '</span>' +
+    '<span class="lb">' + label + (extra || '') + '</span><span class="rt">' + right + '</span></' + tag + '>';
+}
+
+function st_build_a() {
+  return '<h2 class="st_title">' + st_ico('gear') + 'Settings</h2><div class="a_wrap"><div class="a_col">' +
+    '<div class="a_head"><div class="st_av">' + st_bird('perch') + '</div><div><div class="nm st_name">' + st_user + '</div><div class="em">' + st_email + '</div>' +
+    '<div class="st_lv">' + st_ico('cal') + 'Member since <b>Mar 2026</b></div></div>' + '<div class="a_water">' + st_bird('') + '</div></div>' +
+    '<div><div class="st_gh">Account<span>Shown in the sidebar</span></div><div class="st_list">' +
+    '<div class="vw">' + st_row('t_p', 'user', 'Username', '<span class="st_name">' + st_user + '</span>' + st_ico('pencil', 'c'), 'edit', st_tip(st_rule)) + '</div>' +
+    '<div class="ed_row ed">' + '<span class="ic_sq t_p">' + st_ico('user') + '</span>' + st_edit_block('x').replace('class="ed x"', 'class="ed" style="display:flex;flex:1"') + '</div>' +
+    st_row('t_l', 'logout', 'Sign out', st_ico('chev', 'c'), 'signout') + '</div></div>' +
+    '<div><div class="st_gh">Danger zone</div><div class="st_list neg">' + st_row('t_r', 'trash', 'Delete account', st_ico('chev', 'c'), 'del') + '</div></div>' +
+    '</div><div class="a_col"><div><div class="st_gh">About</div>' + st_about_card() + '</div></div></div>';
+}
+
+function st_build_b(phone) {
+  return '<h2 class="st_title">' + st_ico('gear') + 'Settings</h2><div class="b_grid">' +
+    '<div class="b_tile b_prof"><div class="b_top"><div class="st_av ini">AL</div><div><div class="nm">Profile</div><div class="em">' + st_email + '</div></div></div>' +
+    '<div class="b_mid vw"><div class="st_lv">Username<b class="st_name">' + st_user + '</b></div><button class="st_ib" data-act="edit" aria-label="Edit username" title="Edit username">' + st_ico('pencil') + '</button></div>' +
+    '<div class="ed">' + '<input class="well fx" data-uname value="' + st_user + '" aria-label="Username" maxlength="24" title="' + st_rule + '">' + st_btn('lite', 'save', 'Save') + '<button class="st_ib" data-act="cancel" aria-label="Cancel" title="Cancel">' + st_ico('x') + '</button></div>' +
+    '<div class="since">' + st_ico('cal') + 'Member since Mar 2026</div></div>' +
+    '<div class="b_tile b_about"><div class="scene">' + st_bird('perch') + '<div class="b_line"></div></div><div><div class="st_logo" style="justify-content:center"><i>' + st_bird('') + '</i><b>volty</b><span class="st_ver">v1.0.0</span></div></div>' +
+    '<div class="st_links"><a class="st_link" href="#settings">' + st_ico('book') + 'Glossary' + st_ico('out') + '</a><a class="st_link" href="#settings">' + st_ico('mail') + 'Contact' + st_ico('out') + '</a></div></div>' +
+    '<div class="b_tile b_ses"><span class="b_ic t_l">' + st_ico('logout') + '</span><div><h3>Session</h3><div class="st_meta">Back to sign in</div></div>' + '<div class="push">' + st_btn('out', 'signout', 'Sign out') + '</div></div>' +
+    '<div class="b_tile b_dan"><span class="b_ic t_r">' + st_ico('trash') + '</span><div><h3>Danger zone</h3><div class="st_meta" style="color:#F2A3B0">Cannot be undone</div></div>' + '<div class="push">' + st_btn('sell', 'del', 'Delete account') + '</div></div>' +
+    '</div>';
+}
+
+function st_tab(pane, icon, label, neg) {
+  return '<button class="st_tab' + (neg ? ' neg' : '') + '" data-act="tab" data-pane="' + pane + '"><span class="ic_sq">' + st_ico(icon) + '</span>' + label + '</button>';
+}
+
+function st_build_c() {
+  return '<h2 class="st_title">' + st_ico('gear') + 'Settings</h2><div class="c_wrap"><div class="c_tabs">' +
+    st_tab('profile', 'user', 'Profile') + st_tab('session', 'logout', 'Session') + st_tab('about', 'info', 'About') + st_tab('delete', 'trash', 'Delete', true) + '</div>' +
+    '<div class="c_stage"><div class="c_peek">' + st_bird('perch') + '</div><div class="c_panel">' +
+    '<div class="pane profile"><div class="phead"><div class="st_av">' + st_bird('') + '</div><div><h3 class="st_name">' + st_user + '</h3><div class="st_meta">' + st_email + '</div></div></div>' +
+    '<div class="fld"><label for="c_uname_id">Username' + st_tip(st_rule) + '</label><div class="frow"><input id="c_uname_id" class="well fx" data-uname value="' + st_user + '" maxlength="24">' + st_btn('fill', 'save', 'Save') + '</div></div>' +
+    '<div class="st_lv">Member since<b>Mar 2026</b></div></div>' +
+    '<div class="pane session"><div class="big"><span class="ic_sq t_s">' + st_ico('logout') + '</span><div><h3>Sign out</h3><div class="st_meta">Sign back in anytime</div></div>' + st_btn('out', 'signout', 'Sign out', 'logout') + '</div></div>' +
+    '<div class="pane about"><div class="st_logo"><i>' + st_bird('') + '</i><b>volty</b><span class="st_ver">v1.0.0</span></div>' + '<div class="st_links"><a class="st_link" href="#settings">' + st_ico('book') + 'Glossary' + st_ico('out') + '</a><a class="st_link" href="#settings">' + st_ico('mail') + 'Contact' + st_ico('out') + '</a></div></div>' +
+    '<div class="pane delete"><div class="big"><span class="ic_sq t_r">' + st_ico('trash') + '</span><div><h3>Delete account</h3><div class="st_meta" style="color:#F2A3B0">Cannot be undone</div></div>' + st_btn('sell', 'del', 'Delete account') + '</div></div>' +
+    '</div></div></div>';
+}
+
+
+/* ---- A2: simplified ---- */
+const a2_codes = { user: 'e4c2', signout: 'e42a', trash: 'e4a6', info: 'e2ce', pencil: 'e3b4', check: 'e182', caret: 'e13a' };
+const a2_variants = [
+  { key: 'ic', label: 'Icons', items: [['i1', 'i1 Phosphor, plain'], ['i2', 'i2 Text-led'], ['i3', 'i3 Duotone headings']] },
+  { key: 'ab', label: 'About', items: [['a1', 'a1 Footer line'], ['a2', 'a2 Bird on perch'], ['a3', 'a3 Row and sheet']] },
+  { key: 'cry', label: 'Delete bird', items: [['c1', 'c1 Sobbing'], ['c2', 'c2 Quiet']] }
+];
+const a2_defaults = { ic: 'i1', ab: 'a1', cry: 'c1' };
+
+function a2_ph(name, cls) { return '<span class="ph ' + (cls || '') + '" aria-hidden="true">&#x' + a2_codes[name] + ';</span>'; }
+function a2_du(name) { return '<svg class="du" aria-hidden="true"><use href="#du_' + name + '"/></svg>'; }
+
+function a2_row(lead, label, sub, right, act, cls) {
+  return '<button class="a2_row ' + (cls || '') + '" data-act="' + act + '">' + a2_ph(lead, 'lic') +
+    '<span class="tx"><span class="t">' + label + '</span>' + (sub ? '<span class="sb">' + sub + '</span>' : '') + '</span>' +
+    '<span class="rt">' + right + '</span></button>';
+}
+
+function a2_group(label, du, body, cls) {
+  return '<div class="a2_g ' + (cls || '') + '"><div class="a2_gl">' + a2_du(du) + '<span>' + label + '</span></div><div class="a2_list">' + body + '</div></div>';
+}
+
+function a2_logo_mark() { return '<i class="mk">' + st_bird('') + '</i>'; }
+
+function a2_links() { return '<a href="#settings">Glossary</a><a href="#settings">Contact</a>'; }
+
+function a2_perch() {
+  return '<svg viewBox="30 60 205 160" aria-hidden="true"><path d="M110 184V212M136 183V212" fill="none" stroke="#9D7BEA" stroke-width="5" stroke-linecap="round"/>' + cb_paths(false) +
+    '<rect x="190" y="130" width="9" height="17" rx="4.5" fill="#1F1338"/><path d="M44 214H224" stroke="var(--quiet)" stroke-width="3" stroke-linecap="round"/></svg>';
+}
+
+function cb_paths(wing_separate) {
+  const far = '<path d="M120 150C110 118 116 88 134 66C138 96 146 124 156 146Z" fill="#E9DDFF"/>';
+  const beak = '<path d="M206 136C218 135 228 140 229 146C229 152 218 155 206 152Z" fill="#9D7BEA"/>';
+  const body = '<path class="bird_body" d="M64 168C86 150 120 142 150 146C162 128 184 120 202 128C214 134 216 148 208 156C198 166 182 170 168 172C140 190 104 194 72 186C60 194 48 196 36 196C46 188 54 178 64 168Z"/>';
+  const wing_d = 'M140 150C150 112 176 86 210 74C200 110 182 136 166 154Z';
+  const wing = wing_separate ? '' : '<path class="bird_body" d="' + wing_d + '"/>';
+  return far + beak + body + wing;
+}
+
+function cb_bird() {
+  const tear_d = 'M0 -8C3 -3 6 0 6 3.5a6 6 0 0 1 -12 0C-6 0 -3 -3 0 -8Z';
+  const wing_d = 'M140 150C150 112 176 86 210 74C200 110 182 136 166 154Z';
+  return '<svg class="cb" viewBox="30 56 205 150" aria-hidden="true"><g class="cb_all">' + cb_paths(true) +
+    '<rect class="eye cb_eye" x="190" y="130" width="9" height="17" rx="4.5"/>' +
+    '<path class="cb_glint" d="M188.5 151.5q6 4.5 12 0"/>' +
+    '<g class="cb_t3" transform="translate(198 154) scale(1.35)"><path class="cb_tear" d="' + tear_d + '"/></g>' +
+    '<g class="cb_t2" transform="translate(192 153) scale(1.35)"><path class="cb_tear" d="' + tear_d + '"/></g>' +
+    '<g class="cb_t1" transform="translate(195 152) scale(1.35)"><path class="cb_tear" d="' + tear_d + '"/></g>' +
+    '<g transform="translate(152 150)"><g class="cb_wing"><path class="bird_body" transform="translate(-152 -150)" d="' + wing_d + '"/></g></g>' +
+    '</g></svg>';
+}
+
+function a2_dialog() {
+  return '<div class="st_dlg"><div class="st_dbox" role="dialog" aria-label="Delete account">' + cb_bird() +
+    '<h3>Delete account</h3><p>This erases your account and portfolio for good.</p>' +
+    '<input class="well" data-del placeholder="Type DELETE" aria-label="Type DELETE to confirm" autocomplete="off">' +
+    '<div class="st_dbtn">' + st_btn('out', 'close', 'Cancel') + '<button class="stb sell" data-act="confirm_del" disabled>Delete</button></div></div></div>';
+}
+
+function a2_sheet() {
+  return '<div class="a2_sheet_w"><div class="a2_sheet" role="dialog" aria-label="About volty"><div class="st_logo"><i>' + st_bird('') + '</i><b>volty</b><span class="st_ver">v1.0.0</span></div>' +
+    '<div class="lk">' + a2_links() + '</div><button class="stb out" data-act="about_close">Close</button></div></div>';
+}
+
+function a2_build() {
+  const username_row = '<div class="vw">' + a2_row('user', 'Username', 'Shown in the sidebar', '<span class="st_name">' + st_user + '</span>' + a2_ph('pencil', 'tr') + '<span class="edit_t">Edit</span>', 'edit') + '</div>' +
+    '<div class="ed"><div class="ed_in"><input class="well fx" data-uname value="' + st_user + '" aria-label="Username" maxlength="24">' + st_btn('fill', 'save', 'Save') + st_btn('out', 'cancel', 'Cancel') + '</div>' +
+    '<div class="a2_help">2 to 24 characters. Letters, numbers, . _ -</div></div>';
+  const session_rows = a2_row('signout', 'Sign out', '', '', 'signout') +
+    a2_row('info', 'About volty', '', '<span>v1.0.0</span>' + a2_ph('caret', 'tr'), 'about', 'abrow');
+  const delete_row = a2_row('trash', 'Delete account', 'Erases your portfolio for good', a2_ph('caret', 'tr'), 'del', 'neg');
+  return '<h2 class="st_title">Settings</h2><div class="a2_col">' +
+    '<div class="a2_head"><div class="st_av">' + st_bird('') + '</div><div><div class="nm st_name">' + st_user + '</div><div class="em">' + st_email + '</div>' +
+    '<div class="since">Member since <b>Mar 2026</b></div></div><svg class="du" aria-hidden="true"><use href="#du_cal"/></svg></div>' +
+    a2_group('Account', 'user', username_row) + a2_group('Session', 'signout', session_rows) + a2_group('Danger zone', 'trash', delete_row, 'neg') +
+    '<div class="a2_ab ab1"><span class="nm">' + a2_logo_mark() + '<b>volty</b></span><span>v1.0.0</span>' + a2_links() + '</div>' +
+    '<div class="a2_ab ab2">' + a2_perch() + '<div><b>volty</b> v1.0.0</div><div class="lk">' + a2_links() + '</div></div></div>';
+}
+
+function a2_mock(kind) {
+  return '<div class="st a2 ' + (kind === 'p' ? 'st_p' : 'st_d') + '" data-opt="a2" data-state="default" data-user="' + st_user + '" data-ic="' + a2_defaults.ic + '" data-ab="' + a2_defaults.ab + '" data-cry="' + a2_defaults.cry + '">' +
+    a2_build() + a2_sheet() + a2_dialog() + '<div class="st_toast" role="status">' + a2_ph('check') + '<span>Username saved</span></div></div>';
+}
+
+function a2_switchers() {
+  let html = '';
+  for (const group of a2_variants) {
+    let buttons = '';
+    for (const item of group.items) { buttons += '<button data-v="' + item[0] + '"' + (item[0] === a2_defaults[group.key] ? ' class="on"' : '') + '>' + item[1] + '</button>'; }
+    html += '<div class="a2_var"><span class="lab">' + group.label + '</span><div class="tm_states" data-var="' + group.key + '">' + buttons + '</div></div>';
+  }
+  return html;
+}
+
+function a2_set_variant(card, key, value) {
+  card.querySelectorAll('.st').forEach(function (m) {
+    m.dataset[key] = value;
+    if (key === 'ab') m.dataset.sheet = '';
+  });
+  card.querySelectorAll('.tm_states[data-var="' + key + '"] button').forEach(function (b) { b.classList.toggle('on', b.dataset.v === value); });
+  if (key === 'cry') st_set_state(card, 'delete');
+}
+
+function st_mock(opt, kind) {
+  if (opt === 'a2') return a2_mock(kind);
+  const body = opt === 'a' ? st_build_a() : (opt === 'b' ? st_build_b() : st_build_c());
+  return '<div class="st ' + (kind === 'p' ? 'st_p' : 'st_d') + '" data-opt="' + opt + '" data-state="default" data-pane="profile" data-user="' + st_user + '">' + body + st_dialog() + st_toast() + '</div>';
+}
+
+function st_set_state(card, name) {
+  clearTimeout(card._timer);
+  card.querySelectorAll('.st').forEach(function (m) {
+    m.dataset.state = name;
+    m.dataset.sheet = '';
+    const field = m.querySelector('[data-uname]');
+    if (field) { field.value = name === 'edit' ? 'sky.pilot' : m.dataset.user; }
+    const del = m.querySelector('[data-del]');
+    del.value = name === 'delete' ? 'DELETE' : '';
+    m.querySelector('[data-act="confirm_del"]').disabled = del.value !== 'DELETE';
+    m.querySelector('.st_toast span').textContent = 'Username saved';
+    if (card.dataset.opt === 'c') { m.dataset.pane = name === 'delete' ? 'delete' : 'profile'; }
+  });
+  card.querySelectorAll('.tm_states:not([data-var]) button').forEach(function (b) { b.classList.toggle('on', b.dataset.state === name); });
+}
+
+function st_toast_for(card, text, pause) {
+  st_set_state(card, 'saved');
+  card.querySelectorAll('.st_toast span').forEach(function (s) { s.textContent = text; });
+  card.querySelectorAll('.tm_states:not([data-var]) button').forEach(function (b) { b.classList.remove('on'); });
+  card._timer = setTimeout(function () { st_set_state(card, 'default'); }, pause);
+}
+
+document.addEventListener('click', function (e) {
+  const target = e.target.closest('.st [data-act]');
+  if (!target) return;
+  const mock = target.closest('.st');
+  const card = target.closest('.stcard');
+  const act = target.dataset.act;
+  if (act === 'edit') st_set_state(card, 'edit');
+  else if (act === 'cancel' || act === 'close') st_set_state(card, 'default');
+  else if (act === 'del') st_set_state(card, 'delete');
+  else if (act === 'about') mock.dataset.sheet = 'open';
+  else if (act === 'about_close') mock.dataset.sheet = '';
+  else if (act === 'tab') { card.querySelectorAll('.st').forEach(function (m) { m.dataset.pane = target.dataset.pane; }); }
+  else if (act === 'signout') st_toast_for(card, 'Signed out', 2400);
+  else if (act === 'confirm_del') st_toast_for(card, 'Account deleted', 2400);
+  else if (act === 'save') {
+    const next = mock.querySelector('[data-uname]').value.trim();
+    if (next) { card.querySelectorAll('.st').forEach(function (m) { m.dataset.user = next; m.querySelectorAll('.st_name').forEach(function (n) { n.textContent = next; }); }); }
+    st_toast_for(card, 'Username saved', 2400);
+  }
+});
+
+document.addEventListener('input', function (e) {
+  if (!e.target.matches('.st [data-del]')) return;
+  e.target.closest('.st').querySelector('[data-act="confirm_del"]').disabled = e.target.value !== 'DELETE';
+});
+
+const st_grid = document.getElementById('st_grid');
+for (const o of st_opts) {
+  const card = document.createElement('div');
+  card.className = 'card stcard';
+  card.dataset.opt = o.id;
+  let buttons = '';
+  for (const s of st_states) { buttons += '<button data-state="' + s[0] + '"' + (s[0] === 'default' ? ' class="on"' : '') + '>' + s[1] + '</button>'; }
+  card.innerHTML = '<header><span class="id">' + (o.label || o.id.toUpperCase()) + '</span><h3>' + o.name + '</h3></header><p class="spec">' + o.spec + '</p>' +
+    st_mock(o.id, 'd') + '<div class="st_cap">Phone, 360 px</div>' + st_mock(o.id, 'p') + '<div class="tm_states">' + buttons + '</div>' + (o.id === 'a2' ? a2_switchers() : '');
+  card.querySelector('.tm_states').addEventListener('click', function (e) {
+    const b = e.target.closest('button');
+    if (b) st_set_state(card, b.dataset.state);
+  });
+  card.querySelectorAll('.tm_states[data-var]').forEach(function (group) {
+    group.addEventListener('click', function (e) {
+      const b = e.target.closest('button');
+      if (b) a2_set_variant(card, group.dataset.var, b.dataset.v);
+    });
+  });
+  st_grid.appendChild(card);
+}
+</script>
+</body></html>

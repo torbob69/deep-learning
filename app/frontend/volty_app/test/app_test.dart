@@ -264,13 +264,13 @@ void main() {
     expect(find.text('Total portfolio'), findsNothing);
     expect(find.text('Sector sentiment'), findsOneWidget);
     expect(find.text('Market, past month'), findsNothing);
-    for (final name in ['Home', 'Markets', 'Watchlist', 'Simulator', 'More']) {
+    for (final name in ['Home', 'Markets', 'News', 'Simulator', 'More']) {
       expect(find.byTooltip(name), findsOneWidget);
     }
     expect(find.byTooltip('Watchlist'), findsNothing);
     await tester.tap(find.byTooltip('More'));
     await settle(tester);
-    for (final name in ['News', 'Sectors', 'Check']) {
+    for (final name in ['Sectors', 'Watchlist', 'Check']) {
       expect(find.widgetWithText(ListTile, name), findsOneWidget);
     }
     expect(find.text('Learn'), findsNothing);

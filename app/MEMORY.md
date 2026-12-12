@@ -987,3 +987,4 @@
 - Stock detail on phone: the bottom icon nav is gone (`Shell.hide_nav`), the Buy/Sell bar now sits at the bottom edge with safe-area padding. Leaving the page is via the back button; More drawer is not reachable from there.
 - Files: `lib/main.dart`, `lib/features/stock_detail.dart`, `test/{app,trade}_test.dart`.
 - Open: not seen in a browser; not committed.
+- Stock page HP follow-up: Buy/Sell now sit inside the same glass blur bar as the normal nav (`GlassBar` moved to `lib/widgets/glass_bar.dart`, used by `Shell` and `stock_detail.dart`) instead of a flat bar. Not committed.

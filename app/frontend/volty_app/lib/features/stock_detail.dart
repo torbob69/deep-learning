@@ -11,6 +11,7 @@ import '../widgets/charts.dart';
 import '../widgets/common.dart';
 import '../widgets/compare.dart';
 import '../widgets/day_news.dart';
+import '../widgets/glass_bar.dart';
 import '../widgets/intraday_chart.dart';
 import '../widgets/logo.dart';
 import '../widgets/order_ticket.dart';
@@ -155,10 +156,7 @@ class _StockDetailPageState extends State<StockDetailPage> {
         left: 0,
         right: 0,
         bottom: 0,
-        child: Material(
-          color: background,
-          child: SafeArea(top: false, child: WDiv(className: 'px-4 py-2.5', child: _trade_buttons())),
-        ),
+        child: GlassBar(child: WDiv(className: 'px-4 pb-2', child: _trade_buttons())),
       ),
     ]);
   }

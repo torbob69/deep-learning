@@ -20,10 +20,10 @@ import 'widgets/allocation_donut.dart' show load_allocation_view;
 import 'widgets/brand.dart';
 import 'widgets/common.dart';
 import 'widgets/glass.dart';
+import 'widgets/glass_bar.dart';
 import 'widgets/logo.dart';
 import 'widgets/market.dart';
 import 'widgets/order_ticket.dart';
-import 'widgets/progressive_blur.dart';
 import 'widgets/search.dart';
 
 Future<void> main() async {
@@ -175,7 +175,7 @@ class Shell extends StatelessWidget {
           ),
           // isi halaman lewat di belakang bar, jadi blur-nya punya sesuatu untuk diburamkan
           extendBody: true,
-          bottomNavigationBar: hide_nav ? null : _GlassBar(
+          bottomNavigationBar: hide_nav ? null : GlassBar(
             child: WDiv(
               className: 'flex flex-row items-center axis-max',
               children: [
@@ -417,50 +417,4 @@ Widget _more_account(BuildContext context, BuildContext sheet, int tab) {
       );
     },
   );
-}
-
-/// Bar bawah HP: blur yang menguat bertahap ke bawah, tepi atasnya memudar tanpa garis.
-class _GlassBar extends StatelessWidget {
-  const _GlassBar({required this.child});
-
-  // daerah di atas ikon tempat blur mulai muncul
-  static const fade = 48.0;
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final height = fade + 56 + MediaQuery.paddingOf(context).bottom;
-    return SizedBox(
-      height: height,
-      child: Stack(
-        children: [
-          const Positioned.fill(child: IgnorePointer(child: ProgressiveBlur())),
-          Positioned.fill(
-            child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    stops: const [0, 0.55, 1],
-                    colors: [background.withValues(alpha: 0), background.withValues(alpha: 0.28), background.withValues(alpha: 0.55)],
-                  ),
-                ),
-              ),
-            ),
-          ),
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: Material(
-              type: MaterialType.transparency,
-              child: SafeArea(child: child),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 }

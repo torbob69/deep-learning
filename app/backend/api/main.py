@@ -84,7 +84,7 @@ for origin in os.environ.get("CORS_ORIGINS", "").split(","):
 app.add_middleware(LimitBodySize, max_bytes=MAX_BODY_BYTES)
 
 # must stay the last middleware added, so it is the outermost and covers every response
-app.add_middleware(CORSMiddleware, allow_origins=cors_origins, allow_methods=["GET", "POST"],
+app.add_middleware(CORSMiddleware, allow_origins=cors_origins, allow_methods=["GET", "POST", "PATCH"],
                    allow_headers=["Content-Type", "X-Client-Id", "Authorization"], allow_credentials=False)
 
 

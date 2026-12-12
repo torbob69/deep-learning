@@ -337,6 +337,14 @@ def test_cors_allows_authorization_header(client):
     assert "access-control-allow-credentials" not in response.headers
 
 
+def test_cors_allows_patch_for_username_change(client):
+    response = client.options("/auth/me", headers={
+        "Origin": "http://allowed.test", "Access-Control-Request-Method": "PATCH",
+        "Access-Control-Request-Headers": "authorization,content-type"})
+    assert response.status_code == 200
+    assert "PATCH" in response.headers["access-control-allow-methods"]
+
+
 def test_bearer_token_parsing():
     assert auth.bearer_token("Bearer abc") == "abc"
     assert auth.bearer_token("bearer abc") == "abc"

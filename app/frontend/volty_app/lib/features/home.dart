@@ -251,7 +251,7 @@ class _HomePageState extends State<HomePage> {
       if (note_parts.length == 3) ('Last session', note_parts[1].replaceFirst('last session ', '')),
       if (note_parts.length >= 2) ('Prices', '${note_parts.first}, ${note_parts.last}'),
     ];
-    final figures = WDiv(className: 'flex flex-col items-start gap-1', children: [
+    Widget build_figures({required bool full}) => WDiv(className: 'flex flex-col items-start gap-1', children: [
       label,
       FittedBox(
         fit: BoxFit.scaleDown,
@@ -261,13 +261,14 @@ class _HomePageState extends State<HomePage> {
       change,
       Text('Active balance ${usd(portfolio.cash)}', style: _panel_style(hero_label_size, color: muted)),
       WDiv(className: 'h-3'),
-      SizedBox(width: hero_figures_width, child: LabelValue(status, size: panel_meta_size)),
+      SizedBox(width: full ? double.infinity : hero_figures_width, child: LabelValue(status, size: panel_meta_size)),
     ]);
+    final figures = build_figures(full: false);
     if (portfolio.positions.isEmpty) return figures;
     final allocation = Allocation(allocation_slices(portfolio), max_donut: allocation_max_donut);
     return LayoutBuilder(builder: (context, constraints) {
       if (constraints.maxWidth < hero_side_by_side) {
-        return WDiv(className: 'flex flex-col items-stretch gap-6', children: [figures, allocation]);
+        return WDiv(className: 'flex flex-col items-stretch gap-6', children: [build_figures(full: true), allocation]);
       }
       return Align(
         alignment: Alignment.topLeft,

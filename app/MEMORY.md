@@ -977,3 +977,8 @@
 - Waiting orders: market orders now show a dim "Queued" (option A3 in `brand/revisions.html`) instead of "Fills at the next open/price"; drops the moon icon. Placed removed from the desktop Type column. Added Waiting orders section to `brand/revisions.html`.
 - Files: `lib/widgets/waiting_orders.dart`, `test/waiting_orders_test.dart`, `brand/revisions.html`.
 - Open: `app_test.dart` menu test fails (HP nav tabs, not this change); not committed.
+
+## 2026-12-12 (CORS PATCH, hero HP)
+- Backend CORS now allows PATCH, so the username change (`PATCH /auth/me`) passes the preflight; test added. Needs an `api` container rebuild.
+- Home on phone: status rows under Total portfolio span the full width, aligned with Allocation. Phone tabs test updated.
+- Files: `backend/api/main.py`, `backend/tests/test_auth.py`, `lib/features/home.dart`, `test/app_test.dart`.

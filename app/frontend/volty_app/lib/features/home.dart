@@ -244,10 +244,12 @@ class _HomePageState extends State<HomePage> {
       Text('since the start', style: text.bodySmall!.copyWith(fontSize: panel_meta_size)),
     ]);
     final note = LivePrices.note();
+    final note_parts = note.split(', ');
     final status = [
       ('Invested', usd(portfolio.invested)),
       ('Market status', portfolio.market_open ? 'Open' : 'Closed'),
-      if (note.isNotEmpty) ('Prices', note),
+      if (note_parts.length == 3) ('Last session', note_parts[1].replaceFirst('last session ', '')),
+      if (note_parts.length >= 2) ('Prices', '${note_parts.first}, ${note_parts.last}'),
     ];
     final figures = WDiv(className: 'flex flex-col items-start gap-1', children: [
       label,

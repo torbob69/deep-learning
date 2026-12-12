@@ -267,7 +267,7 @@ void main() {
     for (final name in ['Home', 'Markets', 'Watchlist', 'Simulator', 'More']) {
       expect(find.byTooltip(name), findsOneWidget);
     }
-    expect(find.byTooltip('News'), findsNothing);
+    expect(find.byTooltip('Watchlist'), findsNothing);
     await tester.tap(find.byTooltip('More'));
     await settle(tester);
     for (final name in ['News', 'Sectors', 'Check']) {

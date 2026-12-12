@@ -35,7 +35,7 @@ class StockHeader extends StatelessWidget {
         WDiv(
           className: wide ? 'flex-4 flex flex-row items-center gap-2' : 'flex-3 flex flex-row items-center gap-2',
           children: [
-            WDiv(className: 'flex-1', child: WText('1 month', className: label)),
+            WDiv(className: 'flex-1', child: WText(wide ? '1 month' : '1M', className: label, semanticsLabel: '1 month')),
             WDiv(
               className: wide ? 'w-[92px]' : 'w-[68px]',
               child: WText('Last', className: 'text-meta font-medium text-muted text-right'),

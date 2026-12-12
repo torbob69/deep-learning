@@ -19,12 +19,18 @@ class LabelValue extends StatelessWidget {
         for (final row in rows)
           MergeSemantics(
             child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 2),
+              padding: const EdgeInsets.symmetric(vertical: 3),
               child: Row(
                 children: [
                   Text(row.$1, style: label_style),
                   const SizedBox(width: 16),
-                  Expanded(child: Text(row.$2, textAlign: TextAlign.right, style: value_style)),
+                  Expanded(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerRight,
+                      child: Text(row.$2, maxLines: 1, style: value_style),
+                    ),
+                  ),
                 ],
               ),
             ),

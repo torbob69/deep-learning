@@ -52,7 +52,7 @@ const _search_pages = [...destinations, ('/settings', 'Settings')];
 final _searching = ValueNotifier(false);
 
 // menu yang muat di bar bawah HP; sisanya lewat laci "More"
-const _phone_tabs = [0, 1, 4, 5];
+const _phone_tabs = [0, 1, 2, 5];
 
 class VoltyApp extends StatelessWidget {
   const VoltyApp({super.key, this.initial_route});

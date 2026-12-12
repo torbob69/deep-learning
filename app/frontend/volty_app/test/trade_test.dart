@@ -134,19 +134,17 @@ void main() {
     await chart.unmount(tester);
   });
 
-  testWidgets('Sell dari kartu posisi mengisi sisi jual dan 1 saham; Sell all mengisi seluruh posisi', (tester) async {
+  testWidgets('Sell di bar mengisi sisi jual dan 1 saham; kartu posisi tidak punya Sell atau Sell all', (tester) async {
     serve(held: [nvda_position()]);
     await open_stock(tester, const Size(1280, 900));
-    await tap(tester, sell_button.last);
+    expect(find.text('Your position'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, 'Sell all'), findsNothing);
+    expect(sell_button, findsOneWidget);
+    await tap(tester, sell_button);
     await tap(tester, find.byKey(const ValueKey('type-market')));
     expect(find.text('10 shares'), findsOneWidget);
     expect(find.textContaining('Estimated proceeds'), findsOneWidget);
     expect(find.widgetWithText(TextField, '1'), findsOneWidget);
-    await tap(tester, find.byType(BackButton).first);
-
-    await tap(tester, find.widgetWithText(FilledButton, 'Sell all'));
-    await tap(tester, find.byKey(const ValueKey('type-market')));
-    expect(find.widgetWithText(TextField, '10'), findsOneWidget);
     await chart.unmount(tester);
   });
 
@@ -440,10 +438,9 @@ void main() {
     await chart.unmount(tester);
   });
 
-  testWidgets('/trade: kartu posisi tampil tanpa tombol Sell dan Sell all, halaman saham tetap punya keduanya', (tester) async {
+  testWidgets('/trade: kartu posisi tampil tanpa tombol Sell dan Sell all', (tester) async {
     serve(held: [nvda_position()]);
     await open_stock(tester, const Size(1280, 900));
-    expect(find.widgetWithText(FilledButton, 'Sell all'), findsOneWidget);
     await tap(tester, buy_button);
     expect(find.text('Order NVDA'), findsOneWidget);
     expect(find.text('Your position'), findsOneWidget);

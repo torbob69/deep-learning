@@ -417,7 +417,7 @@ void main() {
     await settle(tester);
     expect(tester.takeException(), isNull);
     expect(find.byTooltip('Home'), findsOneWidget);
-    expect(find.byTooltip('News'), findsNothing);
+    expect(find.byTooltip('Watchlist'), findsNothing);
     expect(find.byTooltip('Search stocks'), findsOneWidget);
     expect(find.widgetWithText(FilledButton, 'Sell'), findsNothing);
     await unmount(tester);

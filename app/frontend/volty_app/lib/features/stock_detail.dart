@@ -186,11 +186,7 @@ class _StockDetailPageState extends State<StockDetailPage> {
 
   /// Posisi dan order yang menunggu untuk saham ini; kosong kalau tidak ada.
   List<Widget> _trading_blocks() => [
-        PositionCard(
-            controller: trading,
-            ticker: widget.ticker,
-            on_sell: () => open_ticket(side: 'sell', qty: 1),
-            on_sell_all: () => open_ticket(side: 'sell', qty: trading.held)),
+        PositionCard(controller: trading, ticker: widget.ticker),
         OpenOrders(controller: trading),
       ];
 

@@ -13,8 +13,17 @@ import 'pager.dart';
 import 'waiting_bird.dart';
 
 const waiting_row_height_wide = 60.0;
-const waiting_row_height_narrow = 184.0;
+const waiting_row_height_narrow = 152.0;
+const _stock_width = 156.0;
+const _compact_stock_width = 124.0;
 const waiting_wide_width = 940.0;
+const waiting_compact_width = 540.0;
+const _compact_type_width = 112.0;
+const _compact_qty_width = 32.0;
+const _compact_trigger_width = 92.0;
+const _compact_cancel_width = 44.0;
+const _compact_gap = 8.0;
+const _compact_bar_width = 64.0;
 const waiting_collapse_duration = Duration(milliseconds: 260);
 const proximity_empty_percent = 8.0;
 
@@ -24,7 +33,6 @@ const _moon_icon = IconData(0xe330, fontFamily: 'Phosphor');
 const _type_width = 172.0;
 const _qty_width = 52.0;
 const _trigger_width = 104.0;
-const _distance_width = 160.0;
 const _value_width = 112.0;
 const _cancel_width = 96.0;
 const _column_gap = 12.0;
@@ -151,13 +159,14 @@ class _WaitingOrdersState extends State<WaitingOrders> {
     final now = widget.now ?? DateTime.now().toUtc();
     final page = clamp_page(widget.orders.length, widget.page);
     return LayoutBuilder(builder: (context, constraints) {
-      final wide = constraints.maxWidth >= waiting_wide_width;
-      final row_height = wide ? waiting_row_height_wide : waiting_row_height_narrow;
+      final narrow = constraints.maxWidth < waiting_compact_width;
+      final compact = !narrow && constraints.maxWidth < waiting_wide_width;
+      final row_height = narrow ? waiting_row_height_narrow : waiting_row_height_wide;
       if (widget.orders.isEmpty) {
         return ReservedRows(height: page_size_default * row_height, child: _empty());
       }
       return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        if (wide) _header(),
+        if (!narrow) _header(compact: compact),
         ReservedRows(
           height: page_size_default * row_height,
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -165,7 +174,7 @@ class _WaitingOrdersState extends State<WaitingOrders> {
               _CollapsingRow(
                 key: ValueKey(order['id']),
                 collapsed: removing.contains(order['id']),
-                child: wide ? _wide_row(context, order as Map<String, dynamic>, now) : _narrow_row(context, order as Map<String, dynamic>, now),
+                child: narrow ? _narrow_row(context, order as Map<String, dynamic>, now) : _wide_row(context, order as Map<String, dynamic>, now, compact: compact),
               ),
           ]),
         ),
@@ -186,29 +195,38 @@ class _WaitingOrdersState extends State<WaitingOrders> {
     );
   }
 
-  Widget _line(Widget stock, List<(double, Widget)> cells) {
+  Widget _line(Widget stock, List<(double, Widget)> cells, {double gap = _column_gap, double stock_width = _stock_width}) {
     return Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-      Expanded(child: stock),
+      SizedBox(width: stock_width, child: stock),
       for (final (width, cell) in cells) ...[
-        const SizedBox(width: _column_gap),
-        SizedBox(width: width, child: cell),
+        SizedBox(width: gap),
+        if (width < 0) Expanded(child: cell) else SizedBox(width: width, child: cell),
       ],
     ]);
   }
 
-  Widget _header() {
+  Widget _header({bool compact = false}) {
     final heading = style(widget.meta_size, weight: FontWeight.w500, color: muted);
     Widget label(String text, {bool right = false}) => Text(text, style: heading, textAlign: right ? TextAlign.right : TextAlign.left);
+    final distance_label = Padding(padding: EdgeInsets.only(left: compact ? 0 : 18), child: label('Distance'));
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
-      child: _line(label('Stock'), [
-        (_type_width, label('Type')),
-        (_qty_width, label('Qty', right: true)),
-        (_trigger_width, label('Trigger', right: true)),
-        (_distance_width, Padding(padding: const EdgeInsets.only(left: 18), child: label('Distance'))),
-        (_value_width, label('Est. value', right: true)),
-        (_cancel_width, const SizedBox.shrink()),
-      ]),
+      child: compact
+          ? _line(label('Stock'), [
+              (_compact_type_width, label('Type')),
+              (_compact_qty_width, label('Qty', right: true)),
+              (_compact_trigger_width, label('Trigger', right: true)),
+              (-1, distance_label),
+              (_compact_cancel_width, const SizedBox.shrink()),
+            ], gap: _compact_gap, stock_width: _compact_stock_width)
+          : _line(label('Stock'), [
+              (_type_width, label('Type')),
+              (_qty_width, label('Qty', right: true)),
+              (_trigger_width, label('Trigger', right: true)),
+              (-1, distance_label),
+              (_value_width, label('Est. value', right: true)),
+              (_cancel_width, const SizedBox.shrink()),
+            ]),
     );
   }
 
@@ -288,7 +306,7 @@ class _WaitingOrdersState extends State<WaitingOrders> {
     ]);
   }
 
-  Widget _cancel(Map<String, dynamic> order) {
+  Widget _cancel(Map<String, dynamic> order, {bool icon_only = false}) {
     final label = 'Cancel ${order['side']} ${order['ticker']} order';
     return Semantics(
       label: label,
@@ -301,13 +319,15 @@ class _WaitingOrdersState extends State<WaitingOrders> {
         child: SizedBox(
           height: 44,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10),
+            padding: EdgeInsets.symmetric(horizontal: icon_only ? 6 : 10),
             child: FittedBox(
               fit: BoxFit.scaleDown,
               child: Row(mainAxisSize: MainAxisSize.min, children: [
                 Icon(_x_icon, size: 16, color: muted),
-                const SizedBox(width: 6),
-                Text('Cancel', style: style(widget.meta_size, weight: FontWeight.w500, color: muted)),
+                if (!icon_only) ...[
+                  const SizedBox(width: 6),
+                  Text('Cancel', style: style(widget.meta_size, weight: FontWeight.w500, color: muted)),
+                ],
               ]),
             ),
           ),
@@ -331,7 +351,7 @@ class _WaitingOrdersState extends State<WaitingOrders> {
     );
   }
 
-  Widget _wide_row(BuildContext context, Map<String, dynamic> order, DateTime now) {
+  Widget _wide_row(BuildContext context, Map<String, dynamic> order, DateTime now, {bool compact = false}) {
     final ticker = order['ticker'] as String;
     final price = widget.price_of(ticker);
     final trigger = order_trigger(order);
@@ -342,26 +362,39 @@ class _WaitingOrdersState extends State<WaitingOrders> {
       Row(children: [
         _tag(order),
         const SizedBox(width: 8),
-        Text(_type_label(order), style: style(widget.body_size)),
+        Flexible(child: Text(_type_label(order), maxLines: 1, overflow: TextOverflow.ellipsis, style: style(widget.body_size))),
       ]),
       Text('Placed ${placed_label(created, now)}', maxLines: 1, overflow: TextOverflow.ellipsis, style: style(widget.meta_size, color: muted)),
     ]);
-    final line = _line(_stock(ticker), [
-      (_type_width, type),
-      (_qty_width, figure('${order['qty']}')),
-      (_trigger_width, figure(trigger == null ? '–' : usd(trigger))),
-      (_distance_width, Padding(padding: const EdgeInsets.only(left: 18), child: _distance(order, price, bar_width: _bar_width))),
-      (_value_width, figure(value == null ? '–' : usd(value))),
-      (_cancel_width, Align(alignment: Alignment.centerRight, child: _cancel(order))),
-    ]);
+    final trigger_text = trigger == null ? '–' : usd(trigger);
+    final Widget line;
+    if (compact) {
+      final trigger_cell = Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisSize: MainAxisSize.min, children: [
+        FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerRight, child: figure(trigger_text)),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerRight,
+          child: Text('Est. ${value == null ? '–' : usd(value)}', style: style(widget.meta_size, color: muted)),
+        ),
+      ]);
+      line = _line(_stock(ticker), [
+        (_compact_type_width, type),
+        (_compact_qty_width, figure('${order['qty']}')),
+        (_compact_trigger_width, trigger_cell),
+        (-1, _distance(order, price, bar_width: _compact_bar_width)),
+        (_compact_cancel_width, Align(alignment: Alignment.centerRight, child: _cancel(order, icon_only: true))),
+      ], gap: _compact_gap, stock_width: _compact_stock_width);
+    } else {
+      line = _line(_stock(ticker), [
+        (_type_width, type),
+        (_qty_width, figure('${order['qty']}')),
+        (_trigger_width, figure(trigger_text)),
+        (-1, Padding(padding: const EdgeInsets.only(left: 18), child: _distance(order, price, bar_width: _bar_width))),
+        (_value_width, figure(value == null ? '–' : usd(value))),
+        (_cancel_width, Align(alignment: Alignment.centerRight, child: _cancel(order))),
+      ]);
+    }
     return _row_shell(context, order, waiting_row_height_wide, line);
-  }
-
-  Widget _pair(String label, Widget value) {
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-      Text(label, style: style(widget.meta_size, color: muted)),
-      FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: value),
-    ]);
   }
 
   Widget _narrow_row(BuildContext context, Map<String, dynamic> order, DateTime now) {
@@ -371,7 +404,6 @@ class _WaitingOrdersState extends State<WaitingOrders> {
     final value = estimated_value(order, price);
     final created = DateTime.parse(order['created_at'] as String).toUtc();
     const indent = _logo_size + _logo_gap;
-    Widget body(String text) => Text(text, style: style(widget.body_size));
     final top = Row(children: [
       Expanded(child: _stock(ticker)),
       const SizedBox(width: 8),
@@ -387,13 +419,19 @@ class _WaitingOrdersState extends State<WaitingOrders> {
         ),
       ),
     ]);
-    final pairs = Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    final summary = Row(children: [
+      _tag(order),
+      const SizedBox(width: 8),
       Expanded(
-        flex: 5,
-        child: _pair('Order', Row(mainAxisSize: MainAxisSize.min, children: [_tag(order), const SizedBox(width: 6), body(_type_label(order))])),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(
+            '${_type_label(order)}, ${order['qty']} ${order['qty'] == 1 ? 'share' : 'shares'}${trigger == null ? '' : ' at ${usd(trigger)}'}',
+            style: style(widget.body_size),
+          ),
+        ),
       ),
-      Expanded(flex: 2, child: _pair('Qty', body('${order['qty']}'))),
-      Expanded(flex: 4, child: _pair('Trigger', body(trigger == null ? '–' : usd(trigger)))),
     ]);
     final footer = Row(children: [
       Expanded(
@@ -403,11 +441,10 @@ class _WaitingOrdersState extends State<WaitingOrders> {
     ]);
     final line = Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       top,
-      const SizedBox(height: 8),
-      Padding(padding: const EdgeInsets.only(left: indent), child: pairs),
-      const SizedBox(height: 8),
+      const SizedBox(height: 6),
+      Padding(padding: const EdgeInsets.only(left: indent), child: summary),
+      const SizedBox(height: 6),
       Padding(padding: const EdgeInsets.only(left: indent), child: _distance(order, price, bar_width: double.infinity, one_line: true)),
-      const SizedBox(height: 4),
       Padding(padding: const EdgeInsets.only(left: indent), child: footer),
     ]);
     return _row_shell(context, order, waiting_row_height_narrow, line);

@@ -947,3 +947,21 @@
 - Kartu "Your position" di `/trade` kini hanya menampilkan angka; `PositionCard` menerima `on_sell`/`on_sell_all` opsional (tombol hanya tampil bila keduanya ada, dipakai halaman saham). Plumbing `on_sell` dihapus dari `TradeContext`, `TradePosition` dan `trade.dart`. Tes baru di `trade_test.dart` memeriksa tidak ada Sell/Sell all di `/trade` tetapi ada di halaman saham; DESIGN.md diperbarui.
 - Files changed: `lib/widgets/{trading,trade_context}.dart`, `lib/features/trade.dart`, `test/{trade,trade_context}_test.dart`, `DESIGN.md`, `MEMORY.md`.
 - Open issues: `test/tmp_probe_test.dart` adalah file sementara agen (bukan untuk di-commit, hapus bila masih ada).
+
+## 2026-12-12 (lanjutan 13): Sell dan Sell all di halaman saham dihapus
+- Kartu "Your position" (halaman saham dan /trade) hanya menampilkan angka; `PositionCard` kehilangan parameter `on_sell` dan `on_sell_all`. Satu-satunya jalan menjual kini tombol Sell di bar Buy/Sell halaman saham (Sell di Home, baris Positions, /trade dan kartu posisi sudah dihapus). Tes `trade_test.dart` diperbarui. 384 tes lolos, analyze bersih.
+- Files changed: `lib/widgets/trading.dart`, `lib/features/stock_detail.dart`, `test/trade_test.dart`, `DESIGN.md`, `MEMORY.md`. Belum di-commit.
+- Open issues: Stop-loss "Set as stop order" tetap membuka tiket jual; tanpa tombol Sell di bar, user tanpa saham tidak punya jalan lain menjual selain bar itu.
+
+## 2026-12-12 (lanjutan 14): status hero dan Waiting orders ringkas
+- Hero Home: baris status dipecah jadi Invested, Market status, Last session (bila data sesi lama) dan Prices ("IEX, 15:59 NY"), `LabelValue` kini `FittedBox` satu baris (tidak membungkus) dengan padding vertikal 3.
+- Waiting orders: tabel lebar baru muncul dari 940 px padahal kolom kiri Home hanya sekitar 570 sampai 800 px, jadi di laptop user melihat baris bertumpuk ala HP. Ditambah tabel ringkas untuk 540 sampai 940 px (Est. value di bawah Trigger, Cancel ikon X); di bawah 540 px tetap bertumpuk.
+- Files changed: `lib/features/home.dart`, `lib/widgets/{label_value,waiting_orders}.dart`, `DESIGN.md`, `MEMORY.md`. Hanya `dart analyze` yang dijalankan; tes TIDAK dijalankan (permintaan pemilik, usage terbatas).
+- Open issues: tes lama yang mengharapkan tampilan bertumpuk di lebar 540 sampai 940 (mis. `waiting_orders_test.dart`, `pager_test.dart`, `home_test.dart`) kemungkinan perlu disesuaikan; strip status pasar di atas tabel pada HTML ("Market closed, Opens in 38 h 12 min") belum ada di aplikasi; belum dilihat di browser; belum di-commit.
+
+## 2026-12-12 (lanjutan 15): Waiting orders, nav HP, kolom 1 month
+- Waiting orders: kolom Stock kini lebar tetap (156 px, 124 px di tabel ringkas) dan kolom Distance yang fleksibel menyerap sisa ruang, sehingga Trigger dan Distance tidak kejepit; baris HP disederhanakan jadi empat baris (saham + nilai, "Buy Limit, 10 shares at $118.50", jarak + bar, Placed + Cancel), tinggi 152 px (sebelumnya 184).
+- Nav bar HP: Home, Markets, News, Simulator (`_phone_tabs = [0, 1, 2, 5]`); Sectors, Watchlist dan Check ada di laci "More" (nama tetap "More", bukan "Others").
+- Markets: judul kolom "1 month" menjadi "1M" (label semantik "1 month") di layar sempit supaya tidak 2 baris di Samsung S23.
+- Files changed: `lib/main.dart`, `lib/features/stocks.dart`, `lib/widgets/waiting_orders.dart`, `test/{app,home}_test.dart` (tooltip yang diharapkan hilang: Watchlist, bukan News). Hanya `dart analyze`; tes tidak dijalankan.
+- Open issues: tinggi tetap 5 baris Waiting orders di HP (760 px) dan tes `waiting_orders_test.dart`/`pager_test.dart` yang mengasumsikan baris 184 px perlu disesuaikan; belum dilihat di browser atau perangkat; belum di-commit.

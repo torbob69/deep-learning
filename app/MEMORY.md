@@ -965,3 +965,15 @@
 - Markets: judul kolom "1 month" menjadi "1M" (label semantik "1 month") di layar sempit supaya tidak 2 baris di Samsung S23.
 - Files changed: `lib/main.dart`, `lib/features/stocks.dart`, `lib/widgets/waiting_orders.dart`, `test/{app,home}_test.dart` (tooltip yang diharapkan hilang: Watchlist, bukan News). Hanya `dart analyze`; tes tidak dijalankan.
 - Open issues: tinggi tetap 5 baris Waiting orders di HP (760 px) dan tes `waiting_orders_test.dart`/`pager_test.dart` yang mengasumsikan baris 184 px perlu disesuaikan; belum dilihat di browser atau perangkat; belum di-commit.
+
+## 2026-12-12
+- Waiting orders phone row now follows option A of `brand/revisions-orders.html`: Order / Qty / Trigger (or Price) pairs instead of one sentence; row height 176 -> 180.
+- Main panel background changed from `shell` (#070708) to `background` (#0E0E10) as in the HTML mock; sidebar stays `shell`.
+- Files: `frontend/volty_app/lib/widgets/waiting_orders.dart`, `lib/main.dart`, `test/waiting_orders_test.dart`.
+- Open: `waiting_orders_test.dart` "on Home at 1920: cancel through Paper" failed before this change too; not looked into.
+- Follow-up: user saw no change because the left Home column is only ~570-890 px, so the old 940 px wide table never showed. Replaced the fixed-width wide and compact tables with one proportional grid (flex 17/15/5/10/13/11 like the HTML mock) from 540 px up; Cancel is icon-only below 760 px. Removed the compact-only constants. Tests: `waiting_orders_test.dart`, `pager_test.dart` updated (Cancel icon count). Not yet seen in a browser; not committed.
+
+## 2026-12-12 (Queued)
+- Waiting orders: market orders now show a dim "Queued" (option A3 in `brand/revisions.html`) instead of "Fills at the next open/price"; drops the moon icon. Placed removed from the desktop Type column. Added Waiting orders section to `brand/revisions.html`.
+- Files: `lib/widgets/waiting_orders.dart`, `test/waiting_orders_test.dart`, `brand/revisions.html`.
+- Open: `app_test.dart` menu test fails (HP nav tabs, not this change); not committed.

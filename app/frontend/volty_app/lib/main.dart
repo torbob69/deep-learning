@@ -256,7 +256,7 @@ class Shell extends StatelessWidget {
                   borderRadius: BorderRadius.circular(panel_radius),
                   border: Border.all(color: border),
                 ),
-                decoration: BoxDecoration(color: shell, borderRadius: BorderRadius.circular(panel_radius)),
+                decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(panel_radius)),
                 clipBehavior: Clip.antiAlias,
                 child: WDiv(
                   className: 'flex flex-col axis-max',

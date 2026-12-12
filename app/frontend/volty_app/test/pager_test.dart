@@ -240,11 +240,11 @@ void main() {
       await open_home(tester);
       await tester.tap(find.textContaining('Waiting orders'));
       await home.settle(tester);
-      expect(find.text('Cancel'), findsNWidgets(5));
+      expect(find.byIcon(const IconData(0xe4f6, fontFamily: 'Phosphor')), findsNWidgets(5));
       expect(find.text('1 to 5 of 7'), findsOneWidget);
       await tester.tap(tip('Next page'));
       await home.settle(tester);
-      expect(find.text('Cancel'), findsNWidgets(2));
+      expect(find.byIcon(const IconData(0xe4f6, fontFamily: 'Phosphor')), findsNWidgets(2));
       expect(find.text('6 to 7 of 7'), findsOneWidget);
       await home.unmount(tester);
     });

@@ -821,7 +821,7 @@ td.r, th.r { text-align: right; }
 </defs></svg>
 
 <main>
-<nav class="bar"><b>Revisions</b><a href="#purple">Purple</a><a href="#buttons">Buttons</a><a href="#inputs">Inputs</a><a href="#positions">Sell button</a><a href="#errors">Errors</a><a href="#alloc">Allocation</a><a href="#copy">Copy</a><a href="#trade">Trade page</a><a href="#settings">Settings page</a>
+<nav class="bar"><b>Revisions</b><a href="#purple">Purple</a><a href="#buttons">Buttons</a><a href="#inputs">Inputs</a><a href="#positions">Sell button</a><a href="#errors">Errors</a><a href="#alloc">Allocation</a><a href="#copy">Copy</a><a href="#trade">Trade page</a><a href="#settings">Settings page</a><a href="#waiting">Waiting orders</a>
   <span class="sw">Purple <span id="sw_list"></span></span></nav>
 
 <h1>volty revisions</h1>
@@ -980,6 +980,118 @@ td.r, th.r { text-align: right; }
 <h2>Settings page</h2>
 <p class="intro">A2 is the simplified version of A after the first round of feedback: no bordered boxes, other icon treatments, a new About and a crying bird. Below it are the first draft of A, B and C. Three ways to rework Settings with colour, icons and the bird. Every function stays: username edit, sign out, delete account with the type-DELETE check, About. Explanations moved into tooltips (the info icon) and the dialog. Each card has a desktop mock and a 360 px phone mock, with state buttons below. Chunky buttons, inset-well fields, Sell colours only on destructive actions.</p>
 <div class="grid" style="grid-template-columns:1fr" id="st_grid"></div>
+</section>
+<section id="waiting">
+<h2>Waiting orders: desktop table</h2>
+<p class="intro">The table at the width Home really gives it (about 640 px). Tag and type are one pair, Placed is gone. Four ways to space the columns and carry the Buy or Sell side. Sample prices.</p>
+<style>
+.wo_card { background: var(--surface); border-radius: 16px; padding: 16px 20px 12px; max-width: 700px; margin-bottom: 8px; font-feature-settings: "tnum"; }
+.wo_h, .wo_r { display: grid; align-items: center; column-gap: 8px; }
+.wo_h { color: var(--muted); font-size: 12.5px; font-weight: 500; padding: 4px 0 8px; }
+.wo_r { margin: 0 -12px; padding: 0 12px; min-height: 56px; border-radius: 10px; font-size: 14px; }
+.wo_r:hover { background: var(--soft); }
+.wo_r .r, .wo_h .r { text-align: right; }
+.wo_s { display: flex; gap: 10px; align-items: center; min-width: 0; }
+.wo_s .lg { width: 32px; height: 32px; border-radius: 50%; background: #fff; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.wo_s .lg.dk { background: #2a2a30; }
+.wo_s .lg img { width: 22px; height: 22px; object-fit: contain; }
+.wo_n { display: flex; flex-direction: column; line-height: 1.25; min-width: 0; }
+.wo_n b { font-weight: 500; }
+.wo_n span { color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wo_t { display: inline-flex; gap: 8px; align-items: center; }
+.wo_g { display: inline-block; font: 500 12px/1 Inter, sans-serif; padding: 4px 8px; border-radius: 6px; }
+.wo_g.buy { background: var(--gain); color: var(--on_gain); }
+.wo_g.sell { background: var(--loss); color: var(--on_loss); }
+.wo_d { display: flex; flex-direction: column; gap: 3px; font-size: 13px; }
+.wo_d i { position: relative; display: block; height: 4px; border-radius: 2px; background: #26262b; }
+.wo_d i u { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 2px; background: var(--strong); }
+.wo_d i b { position: absolute; right: -1px; top: -3px; width: 2px; height: 10px; border-radius: 1px; background: var(--ink); }
+.wo_q { color: var(--strong); font-size: 13px; }
+.wo_x { width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; color: var(--muted); border-radius: 10px; justify-self: end; }
+.wo_x svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
+.wo_x:hover { color: var(--loss_text); background: rgba(231,85,110,.1); }
+.wo_m { color: var(--muted); }
+/* A */ .wo_a .wo_h, .wo_a .wo_r { grid-template-columns: 1.7fr 1.5fr .5fr 1fr 1.3fr 1.1fr 44px; }
+.wo_a .wo_t { padding-left: 16px; } .wo_a .wo_h .ty { padding-left: 16px; } .wo_a .wo_d { padding-left: 14px; } .wo_a .wo_h .di { padding-left: 14px; }
+/* B */ .wo_b .wo_h, .wo_b .wo_r { grid-template-columns: 1.8fr 1fr .5fr 1fr 1.4fr 1.1fr 44px; column-gap: 20px; }
+/* C */ .wo_c .wo_h, .wo_c .wo_r { grid-template-columns: 2.4fr .5fr 1fr 1.4fr 1.1fr 44px; column-gap: 16px; }
+.wo_c .wo_n span { display: flex; gap: 6px; align-items: center; } .wo_c .wo_n span em { font-style: normal; }
+/* D */ .wo_d_card { background: transparent; padding: 0; } .wo_dd .wo_h, .wo_dd .wo_r { grid-template-columns: 1.7fr 1.1fr .5fr 1fr 1.3fr 1.1fr 44px; column-gap: 12px; }
+.wo_dd .wo_r { background: var(--surface); margin: 0 0 6px; padding: 0 14px; border-radius: 12px; } .wo_dd .wo_r:hover { background: var(--raised); }
+.wo_dd .wo_h { padding: 4px 14px 8px; }
+.wo_v1 { display: inline-flex; gap: 6px; align-items: center; color: var(--muted); font-size: 13px; }
+.wo_v2 { display: inline-flex; gap: 6px; align-items: center; background: var(--soft); color: var(--strong); font-size: 12.5px; font-weight: 500; padding: 5px 10px; border-radius: 999px; }
+.wo_v3 { color: var(--quiet); font-size: 13px; }
+.wp { background: var(--surface); border-radius: 28px; padding: 16px 16px 8px; width: 360px; max-width: 100%; font-feature-settings: "tnum"; }
+.wp_r { padding: 12px 0 6px; border-top: 1px solid #222226; } .wp_r:first-child { border-top: 0; }
+.wp_t { display: flex; align-items: center; gap: 10px; } .wp_t .wo_s { flex: 1; } .wp_t .vl { text-align: right; line-height: 1.3; } .wp_t .vl small { display: block; color: var(--muted); font-size: 12px; }
+.wp_p { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0 0 42px; } .wp_p small { display: block; color: var(--muted); font-size: 12px; } .wp_p span { font-size: 14px; }
+.wp_d { margin: 8px 0 0 42px; font-size: 13px; }
+.wp_f { display: flex; align-items: center; justify-content: space-between; margin-left: 42px; color: var(--muted); font-size: 12.5px; }
+.wo_row2 { display: flex; flex-wrap: wrap; gap: 28px; align-items: flex-start; }
+.wo_note { color: var(--muted); font-size: 12.5px; margin: 0 0 16px; max-width: 70ch; }
+</style>
+<div id="wo_out"></div>
+<script>
+(function () {
+  var rows = [
+    ['NVDA', 'NVIDIA', 'buy', 'Limit', 10, 118.50, 121.02], ['AAPL', 'Apple', 'sell', 'Stop', 25, 226.00, 231.40],
+    ['MSFT', 'Microsoft', 'buy', 'Market', 5, null, 438.10], ['META', 'Meta Platforms', 'sell', 'Limit', 8, 612.00, 598.30]
+  ];
+  function usd(n) { return '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function tag(r) { return '<span class="wo_g ' + r[2] + '">' + (r[2] === 'buy' ? 'Buy' : 'Sell') + '</span>'; }
+  function dist(r) {
+    if (r[5] === null) return '<span class="wo_q">Fills at the next open</span>';
+    var away = Math.abs(r[5] - r[6]) / r[6] * 100, fill = Math.max(6, Math.min(100, 100 - away / 8 * 100));
+    return '<div class="wo_d"><span>' + away.toFixed(1) + '% away</span><i><u style="width:' + fill + '%"></u><b></b></i></div>';
+  }
+  function stock(r, extra) {
+    return '<div class="wo_s"><span class="lg' + (r[0] === 'AAPL' ? ' dk' : '') + '"><img src="../frontend/volty_app/assets/logos/' + r[0] + '.png" alt=""></span><div class="wo_n"><b>' + r[0] + '</b><span>' + (extra || r[1]) + '</span></div></div>';
+  }
+  var x = '<span class="wo_x"><svg viewBox="0 0 20 20"><path d="M5.5 5.5l9 9M14.5 5.5l-9 9"/></svg></span>';
+  function val(r) { return usd(r[4] * (r[5] || r[6])); }
+  function trig(r) { return r[5] === null ? 'Market' : usd(r[5]); }
+  function head(cols) { return '<div class="wo_h">' + cols.map(function (c) { return '<div class="' + (c[1] || '') + '">' + c[0] + '</div>'; }).join('') + '<div></div></div>'; }
+  var std = [['Stock'], ['Type', 'ty'], ['Qty', 'r'], ['Trigger', 'r'], ['Distance', 'di'], ['Est. value', 'r']];
+  var opts = [
+    { id: 'A', cls: 'wo_a', title: 'Current', note: 'Type has 16 px of air from Stock, Distance 14 px from Trigger. Same grid as now, no Placed.', head: std,
+      row: function (r) { return stock(r) + '<div class="wo_t">' + tag(r) + '<span>' + r[3] + '</span></div><div class="r">' + r[4] + '</div><div class="r">' + trig(r) + '</div>' + dist(r) + '<div class="r">' + val(r) + '</div>' + x; } },
+    { id: 'B', cls: 'wo_b', title: 'Wide gaps', note: '20 px between every column and a single tag that reads "Buy limit", so the Type word needs less room.', head: [['Stock'], ['Order'], ['Qty', 'r'], ['Trigger', 'r'], ['Distance'], ['Est. value', 'r']],
+      row: function (r) { return stock(r) + '<div><span class="wo_g ' + r[2] + '">' + (r[2] === 'buy' ? 'Buy ' : 'Sell ') + r[3].toLowerCase() + '</span></div><div class="r">' + r[4] + '</div><div class="r">' + trig(r) + '</div>' + dist(r) + '<div class="r">' + val(r) + '</div>' + x; } },
+    { id: 'C', cls: 'wo_c', title: 'Side in the Stock cell', note: 'No Type column. The tag sits under the ticker next to the order type, which frees about 90 px for Distance.', head: [['Stock'], ['Qty', 'r'], ['Trigger', 'r'], ['Distance'], ['Est. value', 'r']],
+      row: function (r) { return '<div class="wo_s"><span class="lg' + (r[0] === 'AAPL' ? ' dk' : '') + '"><img src="../frontend/volty_app/assets/logos/' + r[0] + '.png" alt=""></span><div class="wo_n"><b>' + r[0] + '</b><span>' + tag(r) + '<em>' + r[3] + '</em></span></div></div><div class="r">' + r[4] + '</div><div class="r">' + trig(r) + '</div>' + dist(r) + '<div class="r">' + val(r) + '</div>' + x; } },
+    { id: 'D', cls: 'wo_dd', title: 'Separate row cards', note: 'Each order is its own tonal row with 6 px between rows, so the rows read as units and the columns need less gap.', head: std, plain: true,
+      row: function (r) { return stock(r) + '<div class="wo_t">' + tag(r) + '<span>' + r[3] + '</span></div><div class="r">' + r[4] + '</div><div class="r">' + trig(r) + '</div>' + dist(r) + '<div class="r">' + val(r) + '</div>' + x; } }
+  ];
+  document.getElementById('wo_out').innerHTML = opts.map(function (o) {
+    return '<h3 style="margin:18px 0 2px"><span style="color:var(--strong);font-weight:600">' + o.id + '</span> ' + o.title + '</h3><p class="wo_note">' + o.note + '</p>' +
+      '<div class="wo_card ' + o.cls + (o.plain ? ' wo_d_card' : '') + '">' + head(o.head).replace('<div class="wo_h">', '<div class="wo_h">') + rows.map(o.row).map(function (c) { return '<div class="wo_r">' + c + '</div>'; }).join('') + '</div>';
+  }).join('');
+
+  var notes = {
+    v1: ['Next open, muted', 'The words shrink to "Next open" with a small moon, in the muted grey instead of violet. The cell stops competing with the bars above it.', function () { return '<span class="wo_v1">MOON Next open</span>'; }],
+    v2: ['Next open, quiet chip', 'A small tonal pill, the same shape as a filter chip. Violet stays, but it is a label rather than a sentence.', function () { return '<span class="wo_v2">MOON Next open</span>'; }],
+    v3: ['Queued, no icon', 'One dim word. The Type column already says Market, so this only needs to say that nothing happens yet.', function () { return '<span class="wo_v3">Queued</span>'; }]
+  };
+  function phone(r, q) {
+    var away = r[5] === null ? '' : Math.abs(r[5] - r[6]) / r[6] * 100;
+    var d = r[5] === null ? q() : '<span class="wo_m">' + away.toFixed(1) + '% away</span><div class="wo_d" style="margin-top:6px"><i><u style="width:' + Math.max(6, Math.min(100, 100 - away / 8 * 100)) + '%"></u><b></b></i></div>';
+    var placed = { NVDA: 'Today 10:42', AAPL: 'Yesterday 15:08', MSFT: 'Today 17:20', META: 'Mon 11:15' }[r[0]];
+    return '<div class="wp_r"><div class="wp_t">' + stock(r) + '<div class="vl">' + val(r) + '<small>Est. value</small></div></div>' +
+      '<div class="wp_p"><div><small>Order</small><span class="wo_t">' + tag(r) + ' ' + r[3] + '</span></div><div><small>Qty</small><span>' + r[4] + '</span></div><div><small>' + (r[5] === null ? 'Price' : 'Trigger') + '</small><span>' + trig(r) + '</span></div></div>' +
+      '<div class="wp_d">' + d + '</div><div class="wp_f"><span>Placed ' + placed + '</span>' + x + '</div></div>';
+  }
+  document.getElementById('wo_out').insertAdjacentHTML('beforeend', '<h2 style="margin:56px 0 4px">Calmer A: the Fills at the next open cell</h2><p class="wo_note">Option A kept. The long violet sentence is the loudest thing in the table, so only the Market row text changes. Desktop and phone side by side for each.</p>' +
+    Object.keys(notes).map(function (k) {
+      var n = notes[k], qq = function () { return n[2]().replace('MOON', k === 'v3' ? '' : 'MOONICON'); };
+      var out = qq;
+      return '<h3 style="margin:22px 0 2px"><span style="color:var(--strong);font-weight:600">A' + k.slice(1) + '</span> ' + n[0] + '</h3><p class="wo_note">' + n[1] + '</p><div class="wo_row2"><div class="wo_card wo_a" style="flex:1 1 560px;margin:0">' + head(std) +
+        rows.map(function (r) { return '<div class="wo_r">' + stock(r) + '<div class="wo_t">' + tag(r) + '<span>' + r[3] + '</span></div><div class="r">' + r[4] + '</div><div class="r">' + trig(r) + '</div>' + (r[5] === null ? '<div class="wo_d" style="padding-left:14px">' + out() + '</div>' : dist(r)) + '<div class="r">' + val(r) + '</div>' + x + '</div>'; }).join('') +
+        '</div><div class="wp">' + rows.map(function (r) { return phone(r, out); }).join('') + '</div></div>';
+    }).join(''));
+  var host = document.getElementById('wo_out'); host.innerHTML = host.innerHTML.split('MOONICON').join('<svg viewBox="0 0 20 20" style="width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;flex:none"><path d="M16.5 11.8A6.8 6.8 0 1 1 8.2 3.5a5.4 5.4 0 0 0 8.3 8.3z"/></svg>');
+})();
+</script>
 </section>
 </main>
 

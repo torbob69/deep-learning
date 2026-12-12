@@ -13,30 +13,17 @@ import 'pager.dart';
 import 'waiting_bird.dart';
 
 const waiting_row_height_wide = 60.0;
-const waiting_row_height_narrow = 152.0;
-const _stock_width = 156.0;
-const _compact_stock_width = 124.0;
-const waiting_wide_width = 940.0;
+const waiting_row_height_narrow = 180.0;
+const waiting_wide_width = 760.0;
 const waiting_compact_width = 540.0;
-const _compact_type_width = 112.0;
-const _compact_qty_width = 32.0;
-const _compact_trigger_width = 92.0;
-const _compact_cancel_width = 44.0;
-const _compact_gap = 8.0;
-const _compact_bar_width = 64.0;
 const waiting_collapse_duration = Duration(milliseconds: 260);
 const proximity_empty_percent = 8.0;
 
 const _x_icon = IconData(0xe4f6, fontFamily: 'Phosphor');
-const _moon_icon = IconData(0xe330, fontFamily: 'Phosphor');
 
-const _type_width = 172.0;
-const _qty_width = 52.0;
-const _trigger_width = 104.0;
-const _value_width = 112.0;
-const _cancel_width = 96.0;
-const _column_gap = 12.0;
-const _bar_width = 72.0;
+const _cancel_wide = 104.0;
+const _cancel_icon = 44.0;
+const _column_gap = 8.0;
 const _bar_height = 4.0;
 const _tick_height = 10.0;
 const _logo_size = 32.0;
@@ -195,38 +182,29 @@ class _WaitingOrdersState extends State<WaitingOrders> {
     );
   }
 
-  Widget _line(Widget stock, List<(double, Widget)> cells, {double gap = _column_gap, double stock_width = _stock_width}) {
+  Widget _line(List<(int, Widget)> cells, {required bool compact}) {
     return Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-      SizedBox(width: stock_width, child: stock),
-      for (final (width, cell) in cells) ...[
-        SizedBox(width: gap),
-        if (width < 0) Expanded(child: cell) else SizedBox(width: width, child: cell),
+      for (final (flex, cell) in cells) ...[
+        Expanded(flex: flex, child: cell),
+        const SizedBox(width: _column_gap),
       ],
+      SizedBox(width: compact ? _cancel_icon : _cancel_wide),
     ]);
   }
 
   Widget _header({bool compact = false}) {
     final heading = style(widget.meta_size, weight: FontWeight.w500, color: muted);
     Widget label(String text, {bool right = false}) => Text(text, style: heading, textAlign: right ? TextAlign.right : TextAlign.left);
-    final distance_label = Padding(padding: EdgeInsets.only(left: compact ? 0 : 18), child: label('Distance'));
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
-      child: compact
-          ? _line(label('Stock'), [
-              (_compact_type_width, label('Type')),
-              (_compact_qty_width, label('Qty', right: true)),
-              (_compact_trigger_width, label('Trigger', right: true)),
-              (-1, distance_label),
-              (_compact_cancel_width, const SizedBox.shrink()),
-            ], gap: _compact_gap, stock_width: _compact_stock_width)
-          : _line(label('Stock'), [
-              (_type_width, label('Type')),
-              (_qty_width, label('Qty', right: true)),
-              (_trigger_width, label('Trigger', right: true)),
-              (-1, distance_label),
-              (_value_width, label('Est. value', right: true)),
-              (_cancel_width, const SizedBox.shrink()),
-            ]),
+      child: _line([
+        (17, label('Stock')),
+        (15, Padding(padding: const EdgeInsets.only(left: 16), child: label('Type'))),
+        (5, label('Qty', right: true)),
+        (10, label('Trigger', right: true)),
+        (13, Padding(padding: const EdgeInsets.only(left: 14), child: label('Distance'))),
+        (11, label('Est. value', right: true)),
+      ], compact: compact),
     );
   }
 
@@ -286,13 +264,7 @@ class _WaitingOrdersState extends State<WaitingOrders> {
   }
 
   Widget _queued_note({required bool one_line}) {
-    final text = widget.market_open ? 'Fills at the next price' : 'Fills at the next open';
-    final label = Text(text, maxLines: one_line ? 1 : 2, overflow: TextOverflow.ellipsis, style: style(widget.meta_size, color: primary_strong));
-    final moon = widget.market_open ? const SizedBox.shrink() : Padding(padding: const EdgeInsets.only(right: 6), child: Icon(_moon_icon, size: 16, color: primary_strong));
-    if (one_line) {
-      return FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Row(mainAxisSize: MainAxisSize.min, children: [moon, label]));
-    }
-    return Row(children: [moon, Expanded(child: label)]);
+    return Text('Queued', maxLines: 1, overflow: TextOverflow.ellipsis, style: style(widget.meta_size, color: muted));
   }
 
   Widget _distance(Map<String, dynamic> order, double? price, {required double bar_width, bool one_line = false}) {
@@ -356,45 +328,26 @@ class _WaitingOrdersState extends State<WaitingOrders> {
     final price = widget.price_of(ticker);
     final trigger = order_trigger(order);
     final value = estimated_value(order, price);
-    final created = DateTime.parse(order['created_at'] as String).toUtc();
-    Widget figure(String text) => Text(text, textAlign: TextAlign.right, style: style(widget.body_size, weight: FontWeight.w500));
-    final type = Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-      Row(children: [
-        _tag(order),
-        const SizedBox(width: 8),
-        Flexible(child: Text(_type_label(order), maxLines: 1, overflow: TextOverflow.ellipsis, style: style(widget.body_size))),
-      ]),
-      Text('Placed ${placed_label(created, now)}', maxLines: 1, overflow: TextOverflow.ellipsis, style: style(widget.meta_size, color: muted)),
-    ]);
-    final trigger_text = trigger == null ? '–' : usd(trigger);
-    final Widget line;
-    if (compact) {
-      final trigger_cell = Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisSize: MainAxisSize.min, children: [
-        FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerRight, child: figure(trigger_text)),
-        FittedBox(
+    Widget figure(String text) => FittedBox(
           fit: BoxFit.scaleDown,
           alignment: Alignment.centerRight,
-          child: Text('Est. ${value == null ? '–' : usd(value)}', style: style(widget.meta_size, color: muted)),
-        ),
-      ]);
-      line = _line(_stock(ticker), [
-        (_compact_type_width, type),
-        (_compact_qty_width, figure('${order['qty']}')),
-        (_compact_trigger_width, trigger_cell),
-        (-1, _distance(order, price, bar_width: _compact_bar_width)),
-        (_compact_cancel_width, Align(alignment: Alignment.centerRight, child: _cancel(order, icon_only: true))),
-      ], gap: _compact_gap, stock_width: _compact_stock_width);
-    } else {
-      line = _line(_stock(ticker), [
-        (_type_width, type),
-        (_qty_width, figure('${order['qty']}')),
-        (_trigger_width, figure(trigger_text)),
-        (-1, Padding(padding: const EdgeInsets.only(left: 18), child: _distance(order, price, bar_width: _bar_width))),
-        (_value_width, figure(value == null ? '–' : usd(value))),
-        (_cancel_width, Align(alignment: Alignment.centerRight, child: _cancel(order))),
-      ]);
-    }
-    return _row_shell(context, order, waiting_row_height_wide, line);
+          child: Text(text, textAlign: TextAlign.right, style: style(widget.body_size, weight: FontWeight.w500)),
+        );
+    final type = Row(children: [
+      _tag(order),
+      const SizedBox(width: 8),
+      Flexible(child: Text(_type_label(order), maxLines: 1, overflow: TextOverflow.ellipsis, style: style(widget.body_size))),
+    ]);
+    final line = _line([
+      (17, _stock(ticker)),
+      (15, Padding(padding: const EdgeInsets.only(left: 16), child: type)),
+      (5, figure('${order['qty']}')),
+      (10, figure(trigger == null ? '–' : usd(trigger))),
+      (13, Padding(padding: const EdgeInsets.only(left: 14), child: _distance(order, price, bar_width: double.infinity, one_line: true))),
+      (11, figure(value == null ? '–' : usd(value))),
+    ], compact: compact);
+    final cancel = Positioned(right: 0, top: 0, bottom: 0, width: compact ? _cancel_icon : _cancel_wide, child: Center(child: _cancel(order, icon_only: compact)));
+    return _row_shell(context, order, waiting_row_height_wide, SizedBox(height: waiting_row_height_wide, child: Stack(alignment: Alignment.center, children: [line, cancel])));
   }
 
   Widget _narrow_row(BuildContext context, Map<String, dynamic> order, DateTime now) {
@@ -419,19 +372,27 @@ class _WaitingOrdersState extends State<WaitingOrders> {
         ),
       ),
     ]);
-    final summary = Row(children: [
-      _tag(order),
-      const SizedBox(width: 8),
-      Expanded(
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.centerLeft,
-          child: Text(
-            '${_type_label(order)}, ${order['qty']} ${order['qty'] == 1 ? 'share' : 'shares'}${trigger == null ? '' : ' at ${usd(trigger)}'}',
-            style: style(widget.body_size),
-          ),
-        ),
+    Widget pair(String label, Widget value, {bool right = false}) => Expanded(
+          child: Column(crossAxisAlignment: right ? CrossAxisAlignment.end : CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+            Text(label, style: style(widget.meta_size, color: muted)),
+            value,
+          ]),
+        );
+    Widget text_value(String text, {bool right = false}) =>
+        FittedBox(fit: BoxFit.scaleDown, alignment: right ? Alignment.centerRight : Alignment.centerLeft, child: Text(text, style: style(widget.body_size)));
+    final summary = Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      pair(
+        'Order',
+        Row(children: [
+          _tag(order),
+          const SizedBox(width: 6),
+          Flexible(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(_type_label(order), style: style(widget.body_size)))),
+        ]),
       ),
+      const SizedBox(width: 8),
+      pair('Qty', text_value('${order['qty']}')),
+      const SizedBox(width: 8),
+      pair(trigger == null ? 'Price' : 'Trigger', text_value(trigger == null ? 'Market' : usd(trigger), right: true), right: true),
     ]);
     final footer = Row(children: [
       Expanded(
@@ -441,9 +402,9 @@ class _WaitingOrdersState extends State<WaitingOrders> {
     ]);
     final line = Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       top,
-      const SizedBox(height: 6),
+      const SizedBox(height: 10),
       Padding(padding: const EdgeInsets.only(left: indent), child: summary),
-      const SizedBox(height: 6),
+      const SizedBox(height: 8),
       Padding(padding: const EdgeInsets.only(left: indent), child: _distance(order, price, bar_width: double.infinity, one_line: true)),
       Padding(padding: const EdgeInsets.only(left: indent), child: footer),
     ]);

@@ -157,11 +157,10 @@ void main() {
       expect(find.text('Limit'), findsNWidgets(2));
       expect(find.text('Stop'), findsOneWidget);
       expect(find.text('Market'), findsOneWidget);
-      expect(find.text('Placed Today 10:42'), findsNWidgets(2));
-      expect(find.text('Placed Yesterday 15:08'), findsOneWidget);
+      expect(find.textContaining('Placed'), findsNothing);
       expect(find.text('2.1% away'), findsOneWidget);
       expect(find.text('2.3% away'), findsNWidgets(2));
-      expect(find.text('Fills at the next open'), findsOneWidget);
+      expect(find.text('Queued'), findsOneWidget);
       expect(find.text('\$118.50'), findsOneWidget);
       expect(find.text('\$1,185.00'), findsOneWidget);
       expect(find.text('\$2,190.50'), findsOneWidget);
@@ -179,8 +178,9 @@ void main() {
       expect(find.text('Est. value'), findsNWidgets(4));
       expect(find.text('Order'), findsNWidgets(4));
       expect(find.text('Qty'), findsNWidgets(4));
-      expect(find.text('Trigger'), findsNWidgets(4));
-      expect(find.text('Fills at the next open'), findsOneWidget);
+      expect(find.text('Trigger'), findsNWidgets(3));
+      expect(find.text('Price'), findsOneWidget);
+      expect(find.text('Queued'), findsOneWidget);
       expect(find.text('2.1% away'), findsOneWidget);
       expect(find.text('Placed Today 10:42'), findsNWidgets(2));
       expect(find.text('Cancel'), findsNWidgets(4));
@@ -196,10 +196,9 @@ void main() {
       expect(find.textContaining('away'), findsNothing);
     });
 
-    testWidgets('with the market open a queued order does not promise the next open', (tester) async {
+    testWidgets('with the market open a queued order still reads Queued', (tester) async {
       await mount(tester, _Harness(four_orders, market_open: true), width: 1200);
-      expect(find.text('Fills at the next open'), findsNothing);
-      expect(find.text('Fills at the next price'), findsOneWidget);
+      expect(find.text('Queued'), findsOneWidget);
     });
 
     for (final width in [1200.0, 900.0, 390.0, 320.0]) {
@@ -392,7 +391,7 @@ void main() {
         await home.settle(tester);
         expect(find.text('Cancel'), findsNWidgets(2));
         expect(find.text('10.5% away'), findsOneWidget);
-        expect(find.text('Fills at the next price'), findsOneWidget);
+        expect(find.text('Queued'), findsOneWidget);
         expect(tester.takeException(), isNull);
 
         await tester.tap(find.text('Cancel').first);

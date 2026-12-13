@@ -12,9 +12,12 @@ const glass_alpha = 0.62;
 const glass_alpha_high_contrast = 0.92;
 
 class GlassSurface extends StatelessWidget {
-  const GlassSurface({super.key, required this.child, this.corners, this.fade});
+  const GlassSurface({super.key, required this.child, this.corners, this.fade, this.glass = false});
 
   final Widget child;
+
+  /// Hanya saran pencarian yang berkaca; permukaan lain solid.
+  final bool glass;
 
   /// Memudarkan kaca tanpa menghilangkan blurnya, lihat [GlassBlur].
   final Animation<double>? fade;
@@ -25,20 +28,21 @@ class GlassSurface extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final shape_corners = corners ?? BorderRadius.circular(radius);
-    final alpha = MediaQuery.highContrastOf(context) ? glass_alpha_high_contrast : glass_alpha;
-    return GlassBlur(
-      corners: shape_corners,
-      fade: fade,
-      child: Material(
-        color: surface.withValues(alpha: alpha),
-        clipBehavior: Clip.antiAlias,
-        shape: RoundedRectangleBorder(
-          borderRadius: shape_corners,
-          side: BorderSide(color: Colors.white.withValues(alpha: 0.12)),
-        ),
-        child: child,
+    final alpha = !glass ? 1.0 : MediaQuery.highContrastOf(context) ? glass_alpha_high_contrast : glass_alpha;
+    final body = Material(
+      color: surface.withValues(alpha: alpha),
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: shape_corners,
+        side: BorderSide(color: Colors.white.withValues(alpha: 0.12)),
       ),
+      child: child,
     );
+    if (!glass) {
+      final animation = fade;
+      return animation == null ? body : FadeTransition(opacity: animation, child: body);
+    }
+    return GlassBlur(corners: shape_corners, fade: fade, child: body);
   }
 }
 

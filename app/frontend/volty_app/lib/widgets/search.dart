@@ -160,6 +160,7 @@ class _GlobalSearchState extends State<GlobalSearch> {
       child: WDiv(
         className: 'pt-1.5',
         child: GlassSurface(
+              glass: true,
               child: ConstrainedBox(
                 constraints: BoxConstraints(maxWidth: width, maxHeight: 420),
                 child: ListView.builder(

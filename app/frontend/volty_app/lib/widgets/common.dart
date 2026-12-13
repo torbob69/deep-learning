@@ -531,6 +531,7 @@ class _TickerFieldState extends State<TickerField> {
             child: Padding(
               padding: const EdgeInsets.only(top: 6),
               child: GlassSurface(
+                glass: true,
                 child: ConstrainedBox(
                   constraints: BoxConstraints(maxWidth: constraints.maxWidth, maxHeight: 320),
                   child: ListView.builder(

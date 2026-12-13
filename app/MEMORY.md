@@ -988,3 +988,8 @@
 - Files: `lib/main.dart`, `lib/features/stock_detail.dart`, `test/{app,trade}_test.dart`.
 - Open: not seen in a browser; not committed.
 - Stock page HP follow-up: Buy/Sell now sit inside the same glass blur bar as the normal nav (`GlassBar` moved to `lib/widgets/glass_bar.dart`, used by `Shell` and `stock_detail.dart`) instead of a flat bar. Not committed.
+
+## 2026-12-13 (solid surfaces)
+- `GlassSurface` is now solid by default (opaque, no blur); `glass: true` keeps the glass. Only search suggestions (`search.dart`, `common.dart` autocomplete) opt in. Mobile nav bar, Buy/Sell bar (`GlassBar`) and stock carousel (`market.dart`) untouched.
+- Files: `lib/widgets/glass.dart`, `lib/widgets/search.dart`, `lib/widgets/common.dart`.
+- Open: not seen in a browser; tests not rerun (analyze is clean); not committed.

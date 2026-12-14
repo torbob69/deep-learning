@@ -1426,3 +1426,5 @@ Laya (`convaiinnovations/laya`, https://huggingface.co/convaiinnovations/laya) t
 Not planned: **Jev** (closed, paid API, headlines would leave the machine) and **Next-Concept Modeling** (arXiv:2610.14162, a text generation framework with a transformer generator; no classification experiment found in the parts read), which can be cited as related work only.
 
 **Expectation to state honestly:** with the small training set, no non-transformer is expected to beat E-DeBERTa; their value is to justify the choice. A better sentiment classifier also does not imply a better volatility forecast (9.14).
+
+# Most recent experiment : 14/12/2026 : changing into specialized headline dataset

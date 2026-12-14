@@ -1,0 +1,851 @@
+id,source,split,source_row,all_agree,ts,symbols,text,human,sonnet,haiku,gemini,vote,opus
+0,sentfin,dev,358,,,,Should you bet on gold loan companies?,neutral,neutral,neutral,neutral,neutral,neutral
+1,sentfin,dev,1751,,,,Corp Bank clocks 20% rise in Q2 net,positive,positive,positive,positive,positive,positive
+2,sentfin,dev,5970,,,,"Too much diversification is not helpful: Parag Telang, Dhanayush Capital Advisors",neutral,neutral,neutral,neutral,neutral,neutral
+3,sentfin,dev,5535,,,,Sebi's stand against reluctant promoters may benefit small investors,neutral,positive,neutral,positive,positive,neutral
+4,sentfin,dev,6222,,,,ABB stock owners sitting on a lot of cash; money flooding back into counters: Prakash Diwan,neutral,positive,positive,positive,positive,positive
+5,sentfin,dev,5764,,,,Tata Power Q3 consolidated PAT seen at Rs 230 crore,neutral,neutral,neutral,neutral,neutral,neutral
+6,sentfin,dev,8606,,,,Gold offtake slows as consumers expect price correction despite global uptrend,negative,negative,negative,negative,negative,negative
+7,sentfin,dev,5282,,,,SKS Microfinance issues NCDs worth Rs 200 crore,neutral,neutral,neutral,neutral,neutral,neutral
+8,sentfin,dev,3986,,,,"ACC unlikely to run up in a hurry: Ashwani Gujral, Market Strategist",negative,negative,negative,negative,negative,neutral
+9,sentfin,dev,1576,,,,"Nalco issues bonus shares, opting stock-split",positive,positive,positive,positive,positive,positive
+10,sentfin,dev,3446,,,,IOC reports Rs 961-crore net loss in December quarter,neutral,negative,negative,negative,negative,negative
+11,sentfin,dev,8798,,,,S Korean shares fall to 5-week low on oil plunge; won firmer,negative,negative,negative,negative,negative,negative
+12,sentfin,dev,8126,,,,Sony plunges 8.25% on massive share sale plan,negative,negative,negative,negative,negative,negative
+13,sentfin,dev,5822,,,,Chinas Xiaomi hires Jabong co-founder Manu Jain to head India operations,neutral,neutral,neutral,neutral,neutral,neutral
+14,sentfin,dev,1534,,,,Ramky Infrastructure rallies on debt restructuring plans,positive,positive,positive,positive,positive,positive
+15,sentfin,dev,2338,,,,Whirlpool Q2 net rises over two-fold to Rs 40.72 crore,positive,positive,positive,positive,positive,positive
+16,sentfin,dev,6937,,,,"Zinc futures rise 0.29% on global cues, spot demand",positive,positive,positive,positive,positive,positive
+17,sentfin,dev,3367,,,,Cardamom futures decline 0.71 per cent on profit-booking,negative,negative,negative,negative,negative,negative
+18,sentfin,dev,8193,,,,Chilli futures down 1.53 pc on higher output hopes,negative,negative,negative,negative,negative,negative
+19,sentfin,dev,8231,,,,"Guargum futures slip 2% on weak domestic, overseas cues",negative,negative,negative,negative,negative,negative
+20,sentfin,dev,3202,,,,Crude oil: A tale of two crashes,negative,negative,negative,negative,negative,negative
+21,sentfin,dev,5679,,,,"Looking at implementation aspect rather than policy: Pankaj Pandey, ICICIdirect.com",neutral,neutral,neutral,neutral,neutral,neutral
+22,sentfin,dev,185,,,,Pegasystems Inc acquires MeshLabs Software,neutral,neutral,neutral,neutral,neutral,neutral
+23,sentfin,dev,7475,,,,"GSPC raises Rs 3,000 crore through bond markets to meet capex need",positive,neutral,neutral,neutral,neutral,neutral
+24,sentfin,dev,3650,,,,HT Media Q3 net down 4.55% to Rs 63.97 crore,negative,negative,negative,negative,negative,negative
+25,sentfin,dev,7772,,,,Sahara One Media shares slump 3.5%,negative,negative,negative,negative,negative,negative
+26,sentfin,dev,9412,,,,Rupee ends day at 61.05 versus US dollar,neutral,neutral,neutral,neutral,neutral,neutral
+27,sentfin,dev,6884,,,,SJVN quarterly net profit jumps to Rs 424 cr,positive,positive,positive,positive,positive,positive
+28,sentfin,dev,2097,,,,Camson Biotech net profit jumps 162 pc in Q4 FY11,positive,positive,positive,positive,positive,positive
+29,sentfin,dev,4792,,,,Networkplays CEO Ampreet Singh quits,neutral,neutral,neutral,neutral,neutral,neutral
+30,sentfin,dev,1487,,,,Snowman Logistics gives 100% returns in six sessions,positive,positive,positive,positive,positive,positive
+31,sentfin,dev,7422,,,,Adani Port Q1 net up 13 per cent at Rs 641 crore,positive,positive,positive,positive,positive,positive
+32,sentfin,dev,3469,,,,"NCDs lose ground, funds at 6-year low in FY15",negative,negative,negative,negative,negative,negative
+33,sentfin,dev,4298,,,,"Brokerage firms like Anand Rathi Securities, Motilal Oswal Securities, Angel Broking looking at alliances as market loses footing",neutral,neutral,negative,negative,negative,negative
+34,sentfin,dev,4881,,,,BRIC markets appear 'disunited' to stock investors,neutral,neutral,neutral,negative,neutral,neutral
+35,sentfin,dev,7890,,,,European stocks slip amid poor eurozone data,negative,negative,negative,negative,negative,negative
+36,sentfin,dev,4236,,,,Most Nifty 50 companies to project sluggish growth; turnaround at least two quarters away,negative,negative,negative,negative,negative,negative
+37,sentfin,dev,3787,,,,Brent slumps below $89 to lowest since 2010 as rout extends,negative,negative,negative,negative,negative,negative
+38,sentfin,dev,7515,,,,Nifty to head towards 7680 if doesn't break below 7540: Mitesh Thacker,positive,positive,positive,positive,positive,positive
+39,sentfin,dev,6563,,,,"Gold rises above $1,200; shrugs off rising equities",positive,positive,positive,positive,positive,positive
+40,sentfin,dev,2520,,,,"Riding the recovery theme, banks turn analysts favourite; top 10 bets",positive,positive,positive,positive,positive,positive
+41,sentfin,dev,6303,,,,Manufacturing stuns markets with best show,positive,positive,positive,positive,positive,positive
+42,sentfin,dev,7582,,,,Bullish on Cairn India; could head towards as high as 355-360: Mitesh Thacker,positive,positive,positive,positive,positive,positive
+43,sentfin,dev,5941,,,,SAP Names Adaire Fox-Martin as President of Asia Pacific Japan Region,neutral,neutral,neutral,neutral,neutral,neutral
+44,sentfin,dev,6132,,,,Gulf stock markets may consolidate after dull week; oil price gains too small,neutral,neutral,neutral,neutral,neutral,neutral
+45,sentfin,dev,5925,,,,Rashtriya Ispat Nigam Ltd PAT for FY12 at Rs 751 crore,neutral,neutral,neutral,neutral,neutral,neutral
+46,sentfin,dev,2961,,,,"Yen plunge hurting, but more still to come",negative,negative,negative,negative,negative,negative
+47,sentfin,dev,6929,,,,Whirlpool shares at 52-week high on smart Q1 earnings,positive,positive,positive,positive,positive,positive
+48,sentfin,dev,7050,,,,Ind Swift Laboratories Q3 loss narrows to Rs 12.37 crore,positive,positive,positive,positive,positive,positive
+49,sentfin,dev,7317,,,,Kirloskar Oil Engines Q1 profit jumps 35% to Rs 52.89 crore,positive,positive,positive,positive,positive,positive
+50,sentfin,dev,6890,,,,Somany Ceramics among top picks for 2016: Pankaj Pandey,positive,positive,positive,positive,positive,positive
+51,sentfin,dev,2913,,,,GMR Infra stock up over 2 per cent on bourses; m-cap up by Rs 157 crore,positive,positive,positive,positive,positive,positive
+52,sentfin,dev,6163,,,,What the size of a country stock market says about quality of life,neutral,neutral,neutral,neutral,neutral,neutral
+53,sentfin,dev,6167,,,,"Ambience plans IPO by Feb next year; to raise up to Rs 1,293 crore",neutral,neutral,neutral,neutral,neutral,neutral
+54,sentfin,dev,838,,,,"FTIL, brokers fight to tell 'their side of the story'",neutral,neutral,neutral,negative,neutral,neutral
+55,sentfin,dev,1236,,,,MCX can launch fresh contracts post FTIL agreement with Kotak Mahindra Bank,neutral,neutral,neutral,positive,neutral,neutral
+56,sentfin,dev,3905,,,,"Pressure on market until Fed meets: Prateek Agarwal, ASK Investment Managers",neutral,negative,negative,negative,negative,negative
+57,sentfin,dev,8627,,,,Infra stocks to be dead for next 6-8 months: Ashwani Gujral,negative,negative,negative,negative,negative,negative
+58,sentfin,dev,1166,,,,Subhash Projects to raise Rs 300 cr via SPV stake sale,neutral,neutral,neutral,neutral,neutral,neutral
+59,sentfin,dev,2311,,,,Steady track record to drive profit numbers for Shriram Transport,positive,positive,positive,positive,positive,positive
+60,sentfin,dev,5149,,,,How to protect your stocks against El Nino,neutral,neutral,neutral,neutral,neutral,neutral
+61,sentfin,dev,5048,,,,AGC Net will not share data with Essar,neutral,neutral,neutral,neutral,neutral,neutral
+62,sentfin,dev,4635,,,,"Sebi mulls new norms for changes in Sensex, Nifty",neutral,neutral,neutral,neutral,neutral,neutral
+63,sentfin,dev,6347,,,,BHEL is a buy: Deepak Mohoni,positive,positive,positive,positive,positive,positive
+64,sentfin,dev,4151,,,,"Competition, delay in drug approvals may take a toll on pharma co health",negative,negative,negative,negative,negative,negative
+65,sentfin,dev,6612,,,,Paper stocks at attractive prices catch investors' eye,positive,positive,positive,positive,positive,positive
+66,sentfin,dev,5296,,,,Traders make a killing by selling Nifty options,neutral,positive,neutral,positive,positive,neutral
+67,sentfin,dev,7674,,,,"Relaxo Footwear's stock gained 75% in six months, thanks to drop in rubber price",positive,positive,positive,positive,positive,positive
+68,sentfin,dev,2537,,,,Sobha Developers: A realty counter that may give over 45% returns,positive,positive,positive,positive,positive,positive
+69,sentfin,dev,1893,,,,Dollar rises in Asia on Fed chief rate comments,positive,positive,positive,positive,positive,positive
+70,sentfin,dev,7141,,,,Rashtriya Ispat Nigam Ltd posts 25% growth in FY14 turnover,positive,positive,positive,positive,positive,positive
+71,sentfin,dev,6299,,,,Monsanto gains on parent's bullish outlook,positive,positive,positive,positive,positive,positive
+72,sentfin,dev,3482,,,,"Orchid Chemicals is a sell: Ashwani Gujral, Market Strategist",negative,negative,negative,negative,negative,negative
+73,sentfin,dev,6772,,,,Gold's safe-haven gains from Greece fizzle on robust dollar,positive,negative,negative,negative,negative,negative
+74,sentfin,dev,3041,,,,Prakash Industries in a big downtrend: Ambareesh Baliga,negative,negative,negative,negative,negative,negative
+75,sentfin,dev,795,,,,Build defensive portfolio in volatile markets: HDFC Standard Life Insurance,neutral,neutral,neutral,neutral,neutral,neutral
+76,sentfin,dev,2982,,,,Tulip Telecom promoter pledges 23 lakh shares,negative,negative,negative,negative,negative,negative
+77,sentfin,dev,5438,,,,Lending Club bursts onto Wall Street with $870-million IPO,neutral,positive,positive,positive,positive,neutral
+78,sentfin,dev,1829,,,,Nine banks keen on Hind Copper FPO mandate,neutral,neutral,neutral,neutral,neutral,neutral
+79,sentfin,dev,250,,,,"Mecklai Financial Report: October 10, 2014",neutral,neutral,neutral,neutral,neutral,neutral
+80,sentfin,dev,5456,,,,"Micromax launches Canvas Pace 4G Q416, priced Rs 6,821",neutral,neutral,neutral,neutral,neutral,neutral
+81,sentfin,dev,8869,,,,"HCL Technologies down nearly 3% post Q4 results, worst fall since July 14",negative,negative,negative,negative,negative,negative
+82,sentfin,dev,3892,,,,OPEC price war in Asia intensifies as oil falls below $50,negative,negative,negative,negative,negative,negative
+83,sentfin,dev,7409,,,,Uptrend in IT likely to continue; buy on declines: Ashwani Gujral,positive,positive,positive,positive,positive,positive
+84,sentfin,dev,6871,,,,"Safe-haven bids keep gold above $1,300; physical demand eyed",positive,positive,positive,positive,positive,positive
+85,sentfin,dev,3077,,,,Nagarjuna Agrichem Q2 net dips 26 per cent,negative,negative,negative,negative,negative,negative
+86,sentfin,dev,1856,,,,Banking pack looks pretty interesting to me: Mitesh Thacker,positive,positive,positive,positive,positive,positive
+87,sentfin,dev,7731,,,,Hike in cigarette prices to offset fall in volumes; valuations looks attractive for ITC: Mayuresh Joshi,positive,positive,positive,positive,positive,positive
+88,sentfin,dev,2771,,,,HCL Technologies hits 52-week high post Q3 results; logs 20% gain in 2013,positive,positive,positive,positive,positive,positive
+89,sentfin,dev,513,,,,Amit Akali calls it quits at Grey Worldwide India,neutral,neutral,neutral,neutral,neutral,neutral
+90,sentfin,dev,9419,,,,"Coriander, turmeric rise on buying by stockists",positive,positive,positive,positive,positive,positive
+91,sentfin,dev,5654,,,,"IIFCL plans to raise Rs 1,200 cr from tax-free bonds",neutral,neutral,neutral,neutral,neutral,neutral
+92,sentfin,dev,8076,,,,Markets on edge ahead of Janet Yellen testimony,negative,negative,neutral,negative,negative,neutral
+93,sentfin,dev,3862,,,,"India Cement shares weighed down by promoter N Srinivasan travails, inventory",negative,negative,negative,negative,negative,negative
+94,sentfin,dev,9345,,,,"Infosys, Wipro among mega wealth creators on Dalal Street",positive,positive,positive,positive,positive,positive
+95,sentfin,dev,6325,,,,Duncans surges after 50% stake sale,positive,positive,positive,positive,positive,positive
+96,sentfin,dev,2986,,,,Technology stocks will start falling slowly: Ashwani Gujral,negative,negative,negative,negative,negative,negative
+97,sentfin,dev,2784,,,,Kansai Nerolac Q1 net up 19.77 per cent jump at Rs 72.98 crore,positive,positive,positive,positive,positive,positive
+98,sentfin,dev,2166,,,,Havells India shares surge over 12 pc after stock split,positive,positive,positive,positive,positive,positive
+99,sentfin,dev,9142,,,,"Logistics companies like Gati, Blue Dart soar high on e-commerce buzz",positive,positive,positive,positive,positive,positive
+100,sentfin,test,3378,,,,"Copper futures fall 0.08% on Asian cues, weak demand",negative,negative,negative,negative,negative,negative
+101,sentfin,test,8850,,,,Banks a bit dicey; exercise caution and be stock specific: Daljeet Singh Kohli,negative,negative,negative,negative,negative,negative
+102,sentfin,test,712,,,,"Sensex rangebound, trades below 26000; top 20 trading ideas",neutral,neutral,neutral,neutral,neutral,neutral
+103,sentfin,test,1742,,,,Dabur has been looking strong: Ashwani Gujral,positive,positive,positive,positive,positive,positive
+104,sentfin,test,1903,,,,Era Infra Q3 net marginally up by 1.6 pc,positive,positive,positive,positive,positive,positive
+105,sentfin,test,4430,,,,"Pharma companies like Sun Pharma, Dr Reddy's Labs likely to do well",positive,positive,positive,positive,positive,positive
+106,sentfin,test,1067,,,,"Gold rules firm for ninth day on global cues, seasonal demand",neutral,positive,positive,positive,positive,positive
+107,sentfin,test,5534,,,,Sebi wants strict compliance to mandatory woman director norms,neutral,neutral,neutral,neutral,neutral,neutral
+108,sentfin,test,4788,,,,Downside risk to NIIT looks limited,neutral,positive,positive,positive,positive,positive
+109,sentfin,test,5111,,,,Educomp may see levels of 255-260: Mitesh Thacker,neutral,neutral,neutral,neutral,neutral,neutral
+110,sentfin,test,2827,,,,Thomas Cook India PAT for 2013 grows by 36% to Rs 68.7 crore,positive,positive,positive,positive,positive,positive
+111,sentfin,test,9192,,,,"Australia shares close 0.3% lower at two-week lows, retailers lift",negative,negative,negative,negative,negative,negative
+112,sentfin,test,5143,,,,HCL Infosystems appoints two independent directors on Board,neutral,neutral,neutral,neutral,neutral,neutral
+113,sentfin,test,5515,,,,SAT adjourns hearing on RIL-Sebi case to April 16,neutral,neutral,neutral,neutral,neutral,neutral
+114,sentfin,test,5275,,,,Sensex in uncharted territory; investors should tread cautiously,negative,neutral,neutral,neutral,neutral,neutral
+115,sentfin,test,2762,,,,"Edelweiss clocks Rs 66 cr profit in Q2, total income up by 44%",neutral,positive,positive,positive,positive,positive
+116,sentfin,test,1709,,,,Facebook rally has analysts gasping for breath,positive,positive,positive,positive,positive,positive
+117,sentfin,test,2188,,,,Jaiprakash Associates Q1 standalone Net shoots to Rs 334 crore,positive,positive,positive,positive,positive,positive
+118,sentfin,test,4312,,,,"Shree Renuka Sugar, Bajaj Hindustan and EID are looking good from 2 years perspective: Gaurang Shah",positive,positive,positive,positive,positive,positive
+119,sentfin,test,5496,,,,PSU banks showing some signs of life: Ajay Bodke,neutral,positive,positive,positive,positive,positive
+120,sentfin,test,1946,,,,"Jewellers expect gold demand to grow this Dusshera, Diwali",positive,positive,positive,positive,positive,positive
+121,sentfin,test,7370,,,,Shalimar Paints Q2 increases 48.02 per cent to Rs 4.13 crore,positive,positive,positive,positive,positive,positive
+122,sentfin,test,2258,,,,Phoenix Mills: Improved sentiments make the stock a good buy,positive,positive,positive,positive,positive,positive
+123,sentfin,test,5003,,,,Sebi orders attachments in Indo-Pacific Software case,neutral,negative,negative,negative,negative,negative
+124,sentfin,test,3493,,,,Police frame charges against Jignesh Shah in NSEL scam,negative,negative,negative,negative,negative,negative
+125,sentfin,test,6579,,,,Jagran Prakashan best among media stocks: Sharmila Joshi,positive,positive,positive,positive,positive,positive
+126,sentfin,test,5097,,,,Cisco names Dinesh Malkani new India sales head,neutral,neutral,neutral,neutral,neutral,neutral
+127,sentfin,test,562,,,,Gammon India to issue Rs 100-crore debentures to promoters,neutral,neutral,neutral,neutral,neutral,neutral
+128,sentfin,test,2885,,,,ICICIs provisioning up 36% at Rs 850 crore; healthy CAR & CASA base offer comfort,positive,neutral,neutral,neutral,neutral,neutral
+129,sentfin,test,3010,,,,"Silver falls 0.55% on profit-booking, global cues",negative,negative,negative,negative,negative,negative
+130,sentfin,test,4678,,,,"Stock Buzz: Persistent Systems, Cadila top investment ideas",positive,positive,positive,positive,positive,positive
+131,sentfin,test,3140,,,,Guargum prices fall 3.37% on weak overseas demand,negative,negative,negative,negative,negative,negative
+132,sentfin,test,2088,,,,Boost in US's macro-economic situation may trigger Wipro's revenue growth,positive,positive,positive,neutral,positive,positive
+133,sentfin,test,3479,,,,Onion prices down 10-15% in Maharashtra on better supplies,negative,negative,negative,negative,negative,negative
+134,sentfin,test,7877,,,,Copper futures fall 0.20% on global cues,negative,negative,negative,negative,negative,negative
+135,sentfin,test,8596,,,,"For Gujarat State Fertilizers and Chemicals, worst is all but over",negative,positive,positive,positive,positive,positive
+136,sentfin,test,3541,,,,Texmaco Rail & Engineering posts lower Q2 net profit,negative,negative,negative,negative,negative,negative
+137,sentfin,test,1891,,,,DHFL Pramerica first half profit jumps 71 per cent,positive,positive,positive,positive,positive,positive
+138,sentfin,test,3652,,,,"Hyundai Motors shares slips 10%, lowest in nearly 5 years",negative,negative,negative,negative,negative,negative
+139,sentfin,test,2567,,,,"WestBridge to buy 1.74% SKS stake, to emerge second largest holder",positive,neutral,neutral,neutral,neutral,neutral
+140,sentfin,test,2894,,,,NIIT Tech reports over 70 per cent jump in net profit at Rs 68.2 crore,positive,positive,positive,positive,positive,positive
+141,sentfin,test,4299,,,,"2015: Best year for IPOs since 2010; Dr Lal surges 50%, Alkem gains 31% on street debut",positive,positive,positive,positive,positive,positive
+142,sentfin,test,8064,,,,IPL troubles hit India Cements core business valuation,negative,negative,negative,negative,negative,negative
+143,sentfin,test,3033,,,,Rice basmati remains weak on sluggish demand,negative,negative,negative,negative,negative,negative
+144,sentfin,test,586,,,,"IndiGo set to launch Rs 2,500-crore initial public offering",neutral,neutral,neutral,neutral,neutral,neutral
+145,sentfin,test,6891,,,,Somany Ceramics is a fundamentally strong company: Sudhir Nair,positive,positive,positive,positive,positive,positive
+146,sentfin,test,7898,,,,"Gold's expensive, India feels the pinch finally",negative,negative,negative,negative,negative,negative
+147,sentfin,test,4208,,,,Strict import curbs drop gold demand by 13.5% in 2014: World Gold Council,neutral,negative,negative,negative,negative,negative
+148,sentfin,test,4942,,,,Mahendra Alladi appointed CTO at Cigniti Technologies,neutral,neutral,neutral,neutral,neutral,neutral
+149,sentfin,test,9400,,,,"Beaten down power, infra surge on reforms hopes",positive,positive,positive,positive,positive,positive
+150,sentfin,test,3918,,,,"Refinery margins reasonable, but inventory losses hurting oil sector: Prashasta Seth",negative,negative,negative,negative,negative,negative
+151,sentfin,test,5581,,,,5 triggers that can unveil some hidden gems among midcaps,neutral,positive,neutral,neutral,neutral,neutral
+152,sentfin,test,1538,,,,Railways linked stocks gain ahead of budget,positive,positive,positive,positive,positive,positive
+153,sentfin,test,6509,,,,"Aluminium futures rise on global cues, spot demand",positive,positive,positive,positive,positive,positive
+154,sentfin,test,6775,,,,Great Eastern Shipping can touch Rs 306: Ashwani Gujral,positive,positive,positive,neutral,positive,positive
+155,sentfin,test,8423,,,,Grasim Industries Q4 net declines 16.92% to Rs 679.27 crore,negative,negative,negative,negative,negative,negative
+156,sentfin,test,5458,,,,Monsanto appoints Shilpa Divekar Nirula as India Region CEO,neutral,neutral,neutral,neutral,neutral,neutral
+157,sentfin,test,3874,,,,Kansai Nerolac Paints Q1 net down 4% at Rs 61 cr,negative,negative,negative,negative,negative,negative
+158,sentfin,test,6807,,,,Kalpataru Power surges to 5-year high on order win,positive,positive,positive,positive,positive,positive
+159,sentfin,test,2706,,,,Sensex pares gains after hitting record highs; top ten stocks in focus,positive,neutral,neutral,neutral,neutral,neutral
+160,sentfin,test,6074,,,,"RBI net buyer of dollars in December, purchases over $ 5 billion",neutral,neutral,neutral,neutral,neutral,neutral
+161,sentfin,test,2866,,,,South Korean shares gain more than 1 per cent as financials rally; won higher,positive,positive,positive,positive,positive,positive
+162,sentfin,test,6159,,,,Swiss cement maker Holcim appoints Bernard Terver as new Area Manager for India,neutral,neutral,neutral,neutral,neutral,neutral
+163,sentfin,test,7215,,,,Allahabad Bank Q2 net profit up by over 20 per cent,positive,positive,positive,positive,positive,positive
+164,sentfin,test,3549,,,,Ultratech Cements profit declines 6% to Rs 591 crore,negative,negative,negative,negative,negative,negative
+165,sentfin,test,158,,,,What to expect from RBI policy tomorrow,neutral,neutral,neutral,neutral,neutral,neutral
+166,sentfin,test,4686,,,,"Forex, stocks rebound as Ukraine concerns less acute",positive,positive,positive,positive,positive,positive
+167,sentfin,test,7697,,,,Chinese markets bounce back over 6% on attempts to stem rout; state intervention to weigh,positive,positive,positive,positive,positive,positive
+168,sentfin,test,4457,,,,Avoid over-exposure to IT and pharma stocks post elections: Kunj Bansal,positive,neutral,negative,negative,negative,negative
+169,sentfin,test,1889,,,,Deutsche Bank and Diageo outperform weaker European stock markets,positive,positive,positive,positive,positive,positive
+170,sentfin,test,3998,,,,"BHEL may stay under pressure on weak fundamentals, looming disinvestment: Anand Tandon",negative,negative,negative,negative,negative,negative
+171,sentfin,test,8453,,,,Jubilant FoodWorks slips 4% as FII holding hits trigger limit,negative,negative,negative,negative,negative,negative
+172,sentfin,test,3123,,,,Structurally negative on IT sector: Girish Pai,negative,negative,negative,negative,negative,negative
+173,sentfin,test,8224,,,,Galaxy Surfactants withdraws IPO a day before its closing,negative,negative,negative,negative,negative,negative
+174,sentfin,test,273,,,,MCX-SX is well ring-fenced from NSEL crisis: Sebi,neutral,neutral,positive,positive,positive,positive
+175,sentfin,test,3607,,,,DGH to question RIL on falling KG output; stock falls,negative,negative,negative,negative,negative,negative
+176,sentfin,test,7518,,,,Oberoi Realty rallies 15% as SC frees up stuck projects in Mumbai,positive,positive,positive,positive,positive,positive
+177,sentfin,test,1280,,,,A look at how Federal Reserve decision is going to affect Dalal Street,neutral,neutral,neutral,neutral,neutral,neutral
+178,sentfin,test,4708,,,,"European shares slip, Vodafone drops after results",negative,negative,negative,negative,negative,negative
+179,sentfin,test,9220,,,,"BSE, NSE clear merger of two units with Sesa Sterlite",neutral,neutral,neutral,positive,neutral,neutral
+180,sentfin,test,1803,,,,Advanta gains 11% on merger with UPL,positive,positive,positive,positive,positive,positive
+181,sentfin,test,3753,,,,Wary of midcap stocks amid economic slowdown: Hemindra Hazari,negative,negative,negative,negative,negative,negative
+182,sentfin,test,7763,,,,Sugar prices falls on weak demand,negative,negative,negative,negative,negative,negative
+183,sentfin,test,8103,,,,Price of molasses spikes on cane shortage fears,negative,positive,positive,positive,positive,positive
+184,sentfin,test,426,,,,Coffee Day to list shares on Monday,neutral,neutral,neutral,neutral,neutral,neutral
+185,sentfin,test,4874,,,,Bajaj Auto Motorcycles president K Srinivas quits,neutral,neutral,neutral,neutral,neutral,neutral
+186,sentfin,test,887,,,,Markets seems to be getting into budget-trade mode: Ashwani Gujral,neutral,neutral,neutral,neutral,neutral,neutral
+187,sentfin,test,6925,,,,Viceroy Hotels rallies over 9% on stake sale reports,positive,positive,positive,positive,positive,positive
+188,sentfin,test,9175,,,,"RIL, ONGC shares dip after Election Comission stalls gas price hike",negative,negative,negative,negative,negative,negative
+189,sentfin,test,9415,,,,"Wall Street opens flat, S&P 500 near record",neutral,neutral,neutral,neutral,neutral,neutral
+190,sentfin,test,2936,,,,"Augmentation of revenues for food security bill needs to be watched out for: Manish Sonthalia, Motilal Oswal Securities",neutral,neutral,neutral,neutral,neutral,neutral
+191,sentfin,test,7902,,,,Gujarat Petronet plunges 6.6% on weak earnings,negative,negative,negative,negative,negative,negative
+192,sentfin,test,3858,,,,I would suggest to stay away from telecom stocks: G Chokkalingam,negative,negative,negative,negative,negative,negative
+193,sentfin,test,6119,,,,"E Balaji, former CEO and MD of Randstad India, joins TVS Logistics Services",neutral,neutral,neutral,neutral,neutral,neutral
+194,sentfin,test,3410,,,,European shares head for first weekly drop since April,negative,negative,negative,negative,negative,negative
+195,sentfin,test,7384,,,,SRF Q2 profit jumps 60.87 per cent to Rs 76.85 crore,positive,positive,positive,positive,positive,positive
+196,sentfin,test,5053,,,,"Analyst View: Market wrap for Thursday, December 15",neutral,neutral,neutral,neutral,neutral,neutral
+197,sentfin,test,8874,,,,ICICI Bank Q2 PAT grows 15.1% YoY; stock slips on asset quality concerns,negative,neutral,neutral,negative,neutral,negative
+198,sentfin,test,1944,,,,Its time to take banking sector funds into account,positive,neutral,neutral,positive,neutral,positive
+199,sentfin,test,6236,,,,"Sensex @ 28,000 or 35,000; what the biggest hurdle for markets? Here what ET poll found",neutral,neutral,neutral,neutral,neutral,neutral
+200,sentfin,test,3477,,,,"Oil,pricey inputs make it a sticky affair for Pidilite",negative,negative,negative,negative,negative,negative
+201,sentfin,test,8283,,,,Promoter group pares 3.24% stake in Kotak Mahindra Bank,negative,negative,neutral,negative,negative,neutral
+202,sentfin,test,3645,,,,Hong Kong index inches down from highest level since December,negative,negative,negative,negative,negative,negative
+203,sentfin,test,4368,,,,"Oil, power & transportation will form market bulwark in coming years: Ajay Bodke",positive,positive,positive,positive,positive,positive
+204,sentfin,test,3594,,,,China yuan edges down on weak midpoint and FDI data,negative,negative,negative,negative,negative,negative
+205,sentfin,test,4308,,,,"LinkedIn, Twitter & Yelp: Wall Street unwilling to overlook missteps at some of its Internet darlings",neutral,negative,negative,negative,negative,negative
+206,sentfin,test,5756,,,,Snapdeal to go public in 1-2 years: Co-founder Kunal Bahl,neutral,neutral,neutral,neutral,neutral,neutral
+207,sentfin,test,8047,,,,Global growth concerns trim Asia FX weekly gains,negative,negative,negative,negative,negative,negative
+208,sentfin,test,4102,,,,Sell Tata Power Ltd with a target of Rs 79: Ashwani Gujral,negative,negative,negative,negative,negative,negative
+209,sentfin,test,464,,,,Bond yields steady; treasury bill outcome watched,neutral,neutral,neutral,neutral,neutral,neutral
+210,sentfin,test,5211,,,,NSIC may soon become Mini-ratna I company: CMD,neutral,neutral,neutral,neutral,neutral,neutral
+211,sentfin,test,6961,,,,Automotive Stampings to raise Rs 29 cr via rights issue,positive,neutral,neutral,neutral,neutral,neutral
+212,sentfin,test,954,,,,Sebi chief UK Sinha to get two-year extension; notification soon,neutral,neutral,neutral,neutral,neutral,neutral
+213,sentfin,test,1720,,,,Emerging-market assets get respite as dollar pulls back,positive,positive,positive,positive,positive,positive
+214,sentfin,test,7454,,,,Dishman Pharma surges 6% on clarification for receipt of USFDA warning letter,positive,positive,positive,positive,positive,positive
+215,sentfin,test,5604,,,,Chinese corporate bond market calm despite default by Chaori Solar,neutral,neutral,neutral,neutral,neutral,neutral
+216,sentfin,test,3902,,,,"Post Q2 results & guidance, foreign brokerages turn cautious on Infosys",negative,negative,negative,negative,negative,negative
+217,sentfin,test,3945,,,,Sell Tech Mahindra with target price of Rs 1750: Ashwani Gujral,negative,negative,negative,negative,negative,negative
+218,sentfin,test,6449,,,,Prestige Estates Projects Q2 net jumps 70%,positive,positive,positive,positive,positive,positive
+219,sentfin,test,1098,,,,Launch of 4G services key to Reliance Industries stock: Parag Thakkar,neutral,neutral,neutral,neutral,neutral,neutral
+220,sentfin,test,7860,,,,Book profits in OMC stocks: Ambareesh Baliga,negative,negative,negative,negative,negative,negative
+221,sentfin,test,6496,,,,Zensar Technologies gains 3% on acquisition talks,positive,positive,positive,positive,positive,positive
+222,sentfin,test,7372,,,,Sharekhan picks top investment ideas as market fall makes valuations reasonable,neutral,positive,positive,neutral,positive,positive
+223,sentfin,test,776,,,,5 factors indicating the tide is turning for banking sector,neutral,positive,positive,positive,positive,positive
+224,sentfin,test,3622,,,,Engineering stocks not really strong at the moment: Deepak Mohoni,negative,negative,negative,negative,negative,negative
+225,sentfin,test,644,,,,NSEL to rematerialise e-series contracts from April 12 onwards,neutral,neutral,neutral,neutral,neutral,neutral
+226,sentfin,test,721,,,,State government companies lure PFs with high-return bond issues,neutral,neutral,neutral,neutral,neutral,neutral
+227,sentfin,test,4830,,,,European shares stabilise after Portugal-led rout,neutral,neutral,neutral,positive,neutral,neutral
+228,sentfin,test,7696,,,,"Cement sector may attract institutional investors on likely uptick in utilisation rate, RoE: Girish Pai",positive,positive,positive,positive,positive,positive
+229,sentfin,test,9168,,,,"Nifty, Sensex end at record closing highs on strong FII inflow",positive,positive,positive,positive,positive,positive
+230,sentfin,test,2734,,,,"United Breweries gains 28% in four days on bourses, valuations look stretched",positive,neutral,positive,positive,positive,neutral
+231,sentfin,test,9100,,,,"BHEL, Adani Ports among six companies that hit their 52-week lows today",positive,negative,negative,negative,negative,negative
+232,sentfin,test,5383,,,,Essar Oilfields ropes in Ankur Gupta as new CEO,neutral,neutral,neutral,neutral,neutral,neutral
+233,sentfin,test,6482,,,,Trent shares gain nearly 6% on bourses,positive,positive,positive,positive,positive,positive
+234,sentfin,test,7010,,,,Educomp extends gain; stock up 10% on debt restructuring plans,positive,positive,positive,positive,positive,positive
+235,sentfin,test,7878,,,,Cotton farmers to suffer from fibre security,negative,negative,negative,negative,negative,negative
+236,sentfin,test,3224,,,,"Chilli teja futures hit lower circuit, plunges 4%",negative,negative,negative,negative,negative,negative
+237,sentfin,test,643,,,,NSEL ties up with Tanfed to procure vegetables online,neutral,neutral,neutral,neutral,neutral,neutral
+238,sentfin,test,4945,,,,Markets remain in consolidation mode: Ashwani Gujral,neutral,neutral,neutral,neutral,neutral,neutral
+239,sentfin,test,6173,,,,Difficult decision for Yahoo: What should it do with proceeds from Alibaba share sale?,neutral,neutral,neutral,neutral,neutral,neutral
+240,sentfin,test,5046,,,,Aban Offshore broken out of large falling channel:Emkay,neutral,positive,positive,positive,positive,positive
+241,sentfin,test,7130,,,,"Platinum extends gains to 5th day, palladium near 3-year top",positive,positive,positive,positive,positive,positive
+242,sentfin,test,1310,,,,IFFCO acquires 1.12 per cent stake in NCDEX for about Rs 10 crore,neutral,neutral,neutral,neutral,neutral,neutral
+243,sentfin,test,1939,,,,Insurance stocks surge on hopes of FDI limit hike,positive,positive,positive,positive,positive,positive
+244,sentfin,test,8015,,,,Concerns over global growth peg back Britain FTSE,negative,negative,negative,negative,negative,negative
+245,sentfin,test,3688,,,,OBC tanks over 5% as December quarter PAT falls 91%,negative,negative,negative,negative,negative,negative
+246,sentfin,test,3553,,,,Valuations in auto ancillary sector look stretched: Sandip Sabharwal,negative,negative,negative,negative,negative,negative
+247,sentfin,test,3991,,,,"As global oil futures tumble, US cash crude traders ask: What glut?",negative,negative,negative,negative,negative,negative
+248,sentfin,test,9036,,,,"Gilts, IRF soar on receding inflationary pressures, falling crude, ease of trading in futures",positive,positive,positive,positive,positive,positive
+249,sentfin,test,881,,,,Maharashtra Electricity Regulatory Commission appoints Chandra Iyengar as its Chief,neutral,neutral,neutral,neutral,neutral,neutral
+250,sentfin,test,7083,,,,McNally Bharat posts 53% rise in Q3 rise net profit,positive,positive,positive,positive,positive,positive
+251,sentfin,test,7783,,,,Switch out of Piramal: Deepak Mohoni,negative,negative,negative,negative,negative,negative
+252,sentfin,test,7779,,,,Pyramid Saimira reports Rs 5.20-cr loss,negative,negative,negative,negative,negative,negative
+253,sentfin,test,6466,,,,Select edible oils up on retailers demand,positive,positive,positive,positive,positive,positive
+254,sentfin,test,2132,,,,"Earnings outlook strong, keep on buying Eicher Motors: Hemindra Hazari",positive,positive,positive,positive,positive,positive
+255,sentfin,test,5060,,,,Are firms with high Europe exposure in trouble?,neutral,neutral,neutral,neutral,neutral,neutral
+256,sentfin,test,5413,,,,HT Media Q3 net profit at Rs 67.02 crore,neutral,neutral,neutral,neutral,neutral,neutral
+257,sentfin,test,3569,,,,200 tonnes of gold to illegally enter India this year,neutral,neutral,neutral,neutral,neutral,neutral
+258,sentfin,test,6973,,,,"Binani Cement settles 3 pc higher, Binani Ind hit upper-limit",positive,positive,positive,positive,positive,positive
+259,sentfin,test,3289,,,,Aluminium futures down 0.88% on global cues,negative,negative,negative,negative,negative,negative
+260,sentfin,test,5873,,,,Indian Energy Exchange appoints S N Goel as CEO & MD,neutral,neutral,neutral,neutral,neutral,neutral
+261,sentfin,test,4016,,,,"Eicher Motors a case of over-expectation, stock doesn't look cheap: Kunj Bansal",negative,negative,negative,negative,negative,negative
+262,sentfin,test,1032,,,,Currency Corner: Rupee snaps 3-day gain as funds reduce equity exposure,neutral,negative,negative,negative,negative,negative
+263,sentfin,test,410,,,,Dollar steady in Asia ahead of Fed minutes,neutral,neutral,neutral,neutral,neutral,neutral
+264,sentfin,test,9350,,,,Patel Engineering and IVRCL are good plays: Ashit Suri,positive,positive,positive,positive,positive,positive
+265,sentfin,test,4990,,,,Reliance Industries: Expect a flat earnings growth,neutral,neutral,neutral,neutral,neutral,neutral
+266,sentfin,test,7068,,,,Kajaria Ceramics Q3 profit up 17.79% to Rs 29.39 cr,positive,positive,positive,positive,positive,positive
+267,sentfin,test,7360,,,,Relief over China growth pushes dollar to 1-week high versus yen,positive,positive,positive,positive,positive,positive
+268,sentfin,test,590,,,,"Investors on sidelines ahead of US holiday, ECB meeting",neutral,neutral,neutral,neutral,neutral,neutral
+269,sentfin,test,7302,,,,Infra stocks a good buy from a long-term perspective: Sudip Bandyopadhyay,positive,positive,positive,positive,positive,positive
+270,sentfin,test,600,,,,Keki Mistry joins advisory board of Cox & Kings,neutral,neutral,neutral,neutral,neutral,neutral
+271,sentfin,test,2261,,,,"Post-integration, Tech Mahindra will be a good buy: Ashit Suri",positive,positive,positive,positive,positive,positive
+272,sentfin,test,5940,,,,Samvat 2071: Top nine stocks for Diwali 2014 by Microsec Capital,neutral,neutral,neutral,neutral,neutral,neutral
+273,sentfin,test,7610,,,,"InterGlobe Aviation's Rs 3,018 crore IPO over-subscribed by two times on Day 3",positive,positive,positive,positive,positive,positive
+274,sentfin,test,1436,,,,Zinc futures gain 1.56 pc on global cues,positive,positive,positive,positive,positive,positive
+275,sentfin,test,4326,,,,"Insider trading: Sebi slaps notices, fines on staff of top corporates like Wipro, ITC, M&M",negative,negative,negative,negative,negative,negative
+276,sentfin,test,8022,,,,Cummins reports 21% decline in Q3 net profit,negative,negative,negative,negative,negative,negative
+277,sentfin,test,1878,,,,Comfortable to buy Airtel at 320-350 levels: Sajiv Dhawan,positive,positive,positive,positive,positive,positive
+278,sentfin,test,5486,,,,P Madhusudan assumes charge as new CMD of RINL,neutral,neutral,neutral,neutral,neutral,neutral
+279,sentfin,test,5893,,,,"Market driven by expectation of a reformist government, says Vijai Mantri",neutral,neutral,positive,positive,positive,positive
+280,sentfin,test,4529,,,,"Brokerage views on Tech Mahindra, Sesa Goa, United Spirits, PFC",neutral,neutral,neutral,neutral,neutral,neutral
+281,sentfin,test,3386,,,,"Crudes slide continues, oil companies' shares fall in sync",negative,negative,negative,negative,negative,negative
+282,sentfin,test,6079,,,,Rupee will continue to stay in 60 to 63 range: Arindam Ghosh,neutral,neutral,neutral,neutral,neutral,neutral
+283,sentfin,test,210,,,,"Immediate target for Nifty at 7,935-7,940: Mitesh Thacker",neutral,positive,neutral,neutral,neutral,neutral
+284,sentfin,test,2180,,,,Indians on spending spree: Time to nibble at discretionary stocks,positive,positive,positive,positive,positive,positive
+285,sentfin,test,3,,,,Mid caps now turn into market darlings,positive,positive,positive,positive,positive,positive
+286,sentfin,test,9042,,,,"Look at adding Infosys, TCS, MindTree and Persistent Systems on every dip: Ajay Bodke",positive,positive,positive,positive,positive,positive
+287,sentfin,test,217,,,,See Nifty heading towards 5180-5150 levels: Ashwani Gujral,neutral,negative,negative,neutral,negative,negative
+288,sentfin,test,6124,,,,Fertiliser stocks should be looked only after any move on deregulation: Ashwani Gujral,neutral,neutral,neutral,neutral,neutral,neutral
+289,sentfin,test,873,,,,Jet Airways appoints aviation specialist Cramer Ball as new CEO,neutral,neutral,neutral,neutral,neutral,neutral
+290,sentfin,test,1968,,,,Metals and banking are likely to outperform: Ashwani Gujral,positive,positive,positive,positive,positive,positive
+291,sentfin,test,5810,,,,Bharti Realty appoints S K Sayal as Managing Director and CEO,neutral,neutral,neutral,neutral,neutral,neutral
+292,sentfin,test,7604,,,,Idea Cellular to be the top pick among the telecom stocks: Rajat Rajgarhia,positive,positive,positive,positive,positive,positive
+293,sentfin,test,6919,,,,Ultratech Cement shares jump nearly 6% post strong earnings,positive,positive,positive,positive,positive,positive
+294,sentfin,test,832,,,,Five things to watch out for in TCS Q1 results,neutral,neutral,neutral,neutral,neutral,neutral
+295,sentfin,test,7412,,,,Varun Shipping FY11 profit up 17.45 pc at Rs 14.74 crore,positive,positive,positive,positive,positive,positive
+296,sentfin,test,7509,,,,"MRPL now a Schedule A company, to be entitled to more benefits",positive,positive,positive,positive,positive,positive
+297,sentfin,test,5690,,,,Matrimony.com files papers to raise Rs 600-700 cr via IPO,neutral,neutral,neutral,neutral,neutral,neutral
+298,sentfin,test,1566,,,,Nitin Fire surges on acquisition plan in Europe,positive,positive,positive,positive,positive,positive
+299,sentfin,test,3009,,,,Silver falls 0.36% in futures trade,negative,negative,negative,negative,negative,negative
+300,sentfin,test,2899,,,,"Rise in US bond yields may direct realignment towards EM pack: Gaurav Mehta, Ambit Capital",neutral,neutral,neutral,neutral,neutral,neutral
+301,sentfin,test,7803,,,,Bearish on Great Offshore: Ashwani Gujral,negative,negative,negative,negative,negative,negative
+302,sentfin,test,501,,,,ABN Amro IPO values bank at $17.9 billion,neutral,neutral,neutral,neutral,neutral,neutral
+303,sentfin,test,4962,,,,Nifty seen in a tight 6000-6300 range,neutral,neutral,neutral,neutral,neutral,neutral
+304,sentfin,test,1561,,,,Take oil-ONGC mix in your portfolio: Rajesh Jain,positive,neutral,positive,positive,positive,positive
+305,sentfin,test,5203,,,,No new money coming into IT: Gautam Trivedi,neutral,negative,negative,negative,negative,negative
+306,sentfin,test,6265,,,,Soybean futures regain on fresh buying,positive,positive,positive,positive,positive,positive
+307,sentfin,test,4867,,,,Ample crude supplies until mid-2016: IEA chief,neutral,neutral,neutral,neutral,neutral,neutral
+308,sentfin,test,6976,,,,Broader market stocks that can rally 20% in short term,positive,positive,positive,positive,positive,positive
+309,sentfin,test,503,,,,ABB relying on short-term orders to lower risk,neutral,neutral,neutral,neutral,neutral,neutral
+310,sentfin,test,2411,,,,Firstsource Solutions Q3 net up 5 pc to Rs 35 crore,positive,positive,positive,positive,positive,positive
+311,sentfin,test,2724,,,,Suzlon Energy rallies 20% in two sessions as Q4 net loss narrows,positive,positive,positive,positive,positive,positive
+312,sentfin,test,7283,,,,"Hind Copper eyes better margin, Rs 273-cr net profit in FY'14",positive,positive,positive,positive,positive,positive
+313,sentfin,test,6242,,,,"Duncan Fertilisers acquisition wont have a major impact on JP Associates stock: Fayeza Hafizee, Intime Spectrum Securities",neutral,neutral,neutral,neutral,neutral,neutral
+314,sentfin,test,2840,,,,"CMC may spring positive surprise next week, among small cap IT names: Avinnash Gorakssakar",positive,positive,positive,positive,positive,positive
+315,sentfin,test,4853,,,,"Apple shareholders, do not panic",neutral,neutral,neutral,neutral,neutral,neutral
+316,sentfin,test,3038,,,,Railway stocks extend losses on profit-booking,negative,negative,negative,negative,negative,negative
+317,sentfin,test,6045,,,,Larsen & Toubro Infotech set to hire top executives ahead of IPO,neutral,neutral,neutral,neutral,neutral,neutral
+318,sentfin,test,8006,,,,Brent falls after Chinese data; stays below $101,negative,negative,negative,negative,negative,negative
+319,sentfin,test,5636,,,,FTIL to 'highlight correct facts' of MCX-SX buyback to CBI,neutral,neutral,negative,neutral,neutral,neutral
+320,sentfin,test,4156,,,,DLF slips over 4% as Q1 net profit slips on lower home sales,negative,negative,negative,negative,negative,negative
+321,sentfin,test,6329,,,,DHFL winning back investors trust,positive,positive,positive,positive,positive,positive
+322,sentfin,test,6997,,,,"Cyclical stocks come full circle, ride high on earnings upgrades",positive,positive,positive,positive,positive,positive
+323,sentfin,test,6305,,,,Maize futures rise on spot demand,positive,positive,positive,positive,positive,positive
+324,sentfin,test,3881,,,,Maharashtra likely to have 100 lakh tonnnes sugarcane uncrushed this season,negative,neutral,negative,negative,negative,negative
+325,sentfin,test,8934,,,,"Drop in Q3 profits, crash in spot LNG prices makes life hard for GAIL",negative,negative,negative,negative,negative,negative
+326,sentfin,test,5855,,,,G-7 agrees to slap more sanctions on Russia; markets on edge,neutral,negative,negative,negative,negative,negative
+327,sentfin,test,336,,,,IiAS names Hetal Dalal as COO,neutral,neutral,neutral,neutral,neutral,neutral
+328,sentfin,test,3497,,,,Public offers feel heat of sliding market in 2011,negative,negative,negative,negative,negative,negative
+329,sentfin,test,4842,,,,38 companies in the BSE 500 have paid more than 25 per cent of their net profit as dividend,neutral,neutral,neutral,neutral,neutral,neutral
+330,sentfin,test,8427,,,,Haitong Securities shares fall 10 per cent after trading resumes,negative,negative,negative,negative,negative,negative
+331,sentfin,test,400,,,,Ravi Ruia quits as Essar Energy chief,neutral,neutral,neutral,neutral,neutral,neutral
+332,sentfin,test,1059,,,,"FMC turns the heat on UCX, orders a forensic audit now",neutral,negative,negative,negative,negative,negative
+333,sentfin,test,4795,,,,Morgan Stanley India head steps down,neutral,neutral,neutral,neutral,neutral,neutral
+334,sentfin,test,1381,,,,"Daimler India CV rejigs top management, Aydogan Cakmaz to head R&D for trucks in Asia",neutral,neutral,neutral,neutral,neutral,neutral
+335,sentfin,test,8097,,,,Palm oil eases after Greece rejects bailout terms,negative,negative,negative,negative,negative,negative
+336,sentfin,test,2455,,,,Jyothy Lab Q2 net up 54% at over Rs 38 crore,positive,positive,positive,positive,positive,positive
+337,sentfin,test,4837,,,,Coffee Day to list shares tomorrow,neutral,neutral,neutral,neutral,neutral,neutral
+338,sentfin,test,469,,,,"Barclays appoints heads of equities for India, Korea",neutral,neutral,neutral,neutral,neutral,neutral
+339,sentfin,test,8478,,,,"North America puts its drilling projects on hold, guar slips",negative,negative,negative,negative,negative,negative
+340,sentfin,test,6240,,,,"Watch out for spectrum auction and Reliance Jio entry in Telecom space: Parag Thakkar, HDFC Securities",neutral,neutral,neutral,neutral,neutral,neutral
+341,sentfin,test,7331,,,,"NBFC space looks attractive, but valuations are fairly stretched: Anand Tandon",positive,neutral,neutral,positive,neutral,neutral
+342,sentfin,test,8197,,,,Clariant Chemicals slips; buyback value lower than market price,negative,negative,negative,negative,negative,negative
+343,sentfin,test,2195,,,,JSW Steel Q1 steel production up 1% at 2.86 MT,positive,positive,positive,positive,positive,positive
+344,sentfin,test,5065,,,,"August 18, 2014: Mecklai Financial report on Rupee",neutral,neutral,neutral,neutral,neutral,neutral
+345,sentfin,test,6289,,,,Near-term outlook seen strong for Nifty,positive,positive,positive,positive,positive,positive
+346,sentfin,test,3158,,,,Hedge funds have never hated gold this much,negative,negative,negative,negative,negative,negative
+347,sentfin,test,3662,,,,Infotech PAT down 16% on higher operating expenses; topline up,negative,negative,negative,negative,negative,negative
+348,sentfin,test,4062,,,,Nifty's worst New Year start since 1996; what experts are betting on,negative,negative,negative,negative,negative,negative
+349,sentfin,test,6873,,,,Sanofi Q1 Net up 16.44% at Rs 51.7 crore,positive,positive,positive,positive,positive,positive
+350,sentfin,test,4587,,,,"Dow, S&P 500 end slightly lower after Fed minutes",positive,negative,negative,negative,negative,negative
+351,sentfin,test,2069,,,,Airline stocks soar as lower oil prices bring down fares,positive,positive,positive,positive,positive,positive
+352,sentfin,test,1695,,,,Acquisitions double GCPL's topline,positive,positive,positive,positive,positive,positive
+353,sentfin,test,5793,,,,"AAP effect: After sizzling 2013, foggy start for Sensex in 2014",neutral,negative,negative,negative,negative,negative
+354,sentfin,test,5715,,,,Nothing has changed for real estate sector structurally: Pramod Gubbi,neutral,neutral,neutral,neutral,neutral,neutral
+355,sentfin,test,3548,,,,UltraTech Cement numbers not that good: P Phani Sekhar,negative,negative,negative,negative,negative,negative
+356,sentfin,test,4352,,,,"HPCL, BPCL, IOC excellent stocks to buy if subsidy issues get cleared: Sudip Bandyopadhyay",positive,positive,positive,positive,positive,positive
+357,sentfin,test,6665,,,,Unichem Laboratories jumps on report of sale plans,positive,positive,positive,positive,positive,positive
+358,sentfin,test,7782,,,,Pistachio prices fall on sluggish demand,negative,negative,negative,negative,negative,negative
+359,sentfin,test,7192,,,,USFDA reports no observations in Granules India plant; stock surges,positive,positive,positive,positive,positive,positive
+360,sentfin,test,8452,,,,JSPL shares slump over 10% amid reports of bids rejection,negative,negative,negative,negative,negative,negative
+361,sentfin,test,684,,,,Santosh Nayar to be MD and CEO of IFCI,neutral,neutral,neutral,neutral,neutral,neutral
+362,sentfin,test,6035,,,,"Insurance Bill is not a game changer: P Phani Sekhar, Angel Broking",neutral,negative,neutral,neutral,neutral,neutral
+363,sentfin,test,630,,,,"Nifty50 may not break 8,000 in hurry: Sandeep Wagle",neutral,negative,neutral,negative,negative,neutral
+364,sentfin,test,2379,,,,"Calculus: Refining margins, paradip unit may boost Indian Oil Corporation's stock",positive,positive,positive,positive,positive,positive
+365,sentfin,test,4217,,,,Worst is not over; Nifty could go down to sub-7500 level: Sandeep Wagle,negative,negative,negative,negative,negative,negative
+366,sentfin,test,3925,,,,Russia Sistema down 7.6 per cent after Yevtushenkov house arrest ruling,negative,negative,negative,negative,negative,negative
+367,sentfin,test,7441,,,,CLP India's wind energy arm raises Rs 600 crore via green bonds,positive,neutral,neutral,neutral,neutral,neutral
+368,sentfin,test,7762,,,,Legal hurdle sours sugar exports,negative,negative,negative,negative,negative,negative
+369,sentfin,test,4488,,,,"Retail, life sciences and financial services are our focus areas: HCL",neutral,neutral,neutral,neutral,neutral,neutral
+370,sentfin,test,1342,,,,Clarity on MAT holds the key; 5% downside can't be ruled out: Mayuresh Joshi,neutral,negative,negative,negative,negative,negative
+371,sentfin,test,8382,,,,Colgate Palmolive Q1 net down 27.16% at Rs 134.91 crore,negative,negative,negative,negative,negative,negative
+372,sentfin,test,2695,,,,Ramco Systems gains as company may raise Rs 300 cr through QIP,positive,positive,positive,positive,positive,positive
+373,sentfin,test,6825,,,,"MMTC zooms 21% on bonus issue, stock split plans",positive,positive,positive,positive,positive,positive
+374,sentfin,test,859,,,,IC Sahu is new ED in-charge of IISCO Steel Plant,neutral,neutral,neutral,neutral,neutral,neutral
+375,sentfin,test,1556,,,,Parsvnath Developers rallies 5% on fund raising plans,positive,positive,positive,positive,positive,positive
+376,sentfin,test,6577,,,,"Investor accounts at NSDL, CDSL cross 2 crore",neutral,neutral,neutral,neutral,neutral,positive
+377,sentfin,test,1210,,,,Do not see more consolidation in large cap pharma stocks: Vijai Mantri,neutral,neutral,neutral,neutral,neutral,neutral
+378,sentfin,test,241,,,,"July 10, 2014: Mecklai Financial report on Rupee",neutral,neutral,neutral,neutral,neutral,neutral
+379,sentfin,test,5530,,,,Sebi seeks clarification from 3 firms on IPO plans,neutral,neutral,neutral,neutral,neutral,neutral
+380,sentfin,test,543,,,,Create framework to fight cyber attacks on markets: Sebi,neutral,neutral,neutral,neutral,neutral,neutral
+381,sentfin,test,8081,,,,Mentha oil futures remain weak on sluggish demand,negative,negative,negative,negative,negative,negative
+382,sentfin,test,8932,,,,Doubt on Dalal Street: Sensex sheds 518 points as fast as a bullet train,negative,negative,negative,negative,negative,negative
+383,sentfin,test,6110,,,,"As Modi government first anniversary approaches, are markets headed for an inflection point?",neutral,neutral,neutral,neutral,neutral,neutral
+384,sentfin,test,7421,,,,ABB India posts 25 per cent jump in net profit in Q3,positive,positive,positive,positive,positive,positive
+385,sentfin,test,1055,,,,F&O tracker: India VIX seen in 16-22 range for Nov expiry,neutral,neutral,neutral,neutral,neutral,neutral
+386,sentfin,test,3016,,,,Sensex in red; top ten stocks in focus,negative,negative,negative,negative,negative,negative
+387,sentfin,test,4209,,,,Structural issues may continue to weigh on realty stocks; bounceback unlikely: Deepak Shenoy,negative,negative,negative,negative,negative,negative
+388,sentfin,test,3684,,,,Murli Indst to dilute stake to partly-fund 3 cement plants,neutral,neutral,neutral,neutral,neutral,neutral
+389,sentfin,test,1182,,,,WL Ross asks OCM to wipe out losses by March 2013,neutral,neutral,neutral,neutral,neutral,neutral
+390,sentfin,test,9276,,,,"Thomas Cook, Sterling Holiday merger deal gets BSE, NSE nod",neutral,neutral,positive,positive,positive,positive
+391,sentfin,test,758,,,,Waiting for Nifty to move above 5570-5575: Mitesh Thacker,neutral,neutral,neutral,neutral,neutral,neutral
+392,sentfin,test,9227,,,,"Coromandel, Tata Chemicals, National Fertilizer good fertilizer stocks: Gaurang Shah",positive,positive,positive,positive,positive,positive
+393,sentfin,test,4999,,,,Sebi attaches accounts in Edserv Softsystems IPO,neutral,negative,negative,negative,negative,negative
+394,sentfin,test,1672,,,,Guarseed futures recovers on short-covering,positive,positive,positive,positive,positive,positive
+395,sentfin,test,4040,,,,Infinite Comp slips over 35% in two days on poor FY16 guidance,negative,negative,negative,negative,negative,negative
+396,sentfin,test,1268,,,,"Syndicate Bank can be bought at around 137: Prasad Kushe, Technical Analyst",neutral,positive,positive,positive,positive,positive
+397,sentfin,test,5858,,,,GoDaddy's IPO to value web-hosting company at up to $2.87 billion,neutral,neutral,neutral,neutral,neutral,neutral
+398,sentfin,test,8701,,,,Stay away from PSU banks until reforms kick in: Nitin Raheja,negative,negative,negative,negative,negative,negative
+399,sentfin,test,2548,,,,TCS shares extend gain on purchase of French IT provider Alti,positive,positive,positive,positive,positive,positive
+400,phrasebank,test,1944,True,,,Finnish OKO bank has signed a cooperation agreement with Raiffeisen concerning Finnish companies ' investments in Russia .,positive,neutral,neutral,neutral,neutral,neutral
+401,phrasebank,test,3993,True,,,Operating loss totaled EUR 25mn compared to a profit of EUR 63mn in the corresponding period in 2005 .,negative,negative,negative,negative,negative,negative
+402,phrasebank,test,3812,True,,,The contract is worth some EUR 1 million .,neutral,neutral,neutral,neutral,neutral,neutral
+403,phrasebank,test,412,False,,,`` Management decided at the end of 2005 to increase cathode copper capacity .,neutral,neutral,neutral,neutral,neutral,neutral
+404,phrasebank,test,3633,False,,,in Finland Finnish pharmaceutical company Orion Corporation OMX Helsinki : ORNAV said on Wednesday 7 January that it has concluded its personnel negotiations in Finland and will reduce the number of personnel by 205 .,negative,negative,neutral,negative,negative,negative
+405,phrasebank,test,1988,False,,,"Upon completion , Keskuskatu will form the backbone of Helsinki 's pedestrianised downtown area , linking up with the city 's other main pedestrian precincts .",positive,neutral,neutral,neutral,neutral,neutral
+406,phrasebank,test,4254,True,,,The exercise originated in Finland in the early 1930s as a training method for cross-country skiers .,neutral,neutral,neutral,neutral,neutral,neutral
+407,phrasebank,test,3743,False,,,"Sampo Group that has become a major shareholder in Nordea owns TrygVesta 's main competitor , If P & C Insurance .",neutral,neutral,neutral,neutral,neutral,neutral
+408,phrasebank,test,1070,False,,,"Pearl Plaza LLC , the joint venture of SRV and Shanghai Industrial Investment Holdings Co Ltd , has concluded the investment decision on construction of the first phase of the shopping center in Saint Petersburg , Russia .",positive,neutral,neutral,neutral,neutral,neutral
+409,phrasebank,test,1972,False,,,The StoneGate UTM solution offers protection against inbound and outbound attacks .,positive,neutral,neutral,neutral,neutral,neutral
+410,phrasebank,test,2237,False,,,The offer represents a premium of 24 % over the stock 's closing price on Friday .,positive,positive,positive,positive,positive,positive
+411,phrasebank,test,2142,False,,,"Kai Tulonen , Chief Technology Officer , SysOpen Digia says : `` Mobility Business Suite represents a significant milestone in the company 's offering to the telecommunications industry .",positive,positive,positive,positive,positive,neutral
+412,phrasebank,test,3126,False,,,Some of the lay-offs will be implemented using part-time employment contracts .,neutral,negative,negative,neutral,negative,neutral
+413,phrasebank,test,1738,False,,,"`` I am very pleased and proud of our performance last year , '' Chief Executive Juha Rantanen said in a statement .",positive,positive,positive,positive,positive,positive
+414,phrasebank,test,2467,True,,,"Glaston 's share GLA1V is listed on the NASDAQ OMX Helsinki , Mid Cap List .",neutral,neutral,neutral,neutral,neutral,neutral
+415,phrasebank,test,2610,True,,,"The company will publish its financial statement for 2008 on February 25 , 2009 .",neutral,neutral,neutral,neutral,neutral,neutral
+416,phrasebank,test,2065,False,,,`` The announced investment of the carmaker Hyundai for example sounds optimistically for us as of course new cars mean new tires . '',positive,positive,positive,positive,positive,positive
+417,phrasebank,test,2789,False,,,"ALEXANDRIA , Va. , May 23 -- Matti Harkonen and Pentti Sipponen , both of Espoo , Finland , Osmo Suovaniemi of Helsinki , Finland , and Tapani Tiusanen of Vantaa , Finland , have developed a paper web press device .",neutral,neutral,neutral,neutral,neutral,neutral
+418,phrasebank,test,4084,False,,,"`` This transaction supports Huhtamaki 's strategic review of rigid plastic consumer goods operations '' , says Huhtam+ñki Oyj 's CEO Jukka Moisio .",neutral,neutral,neutral,positive,neutral,neutral
+419,phrasebank,test,2861,False,,,credit 20 November 2009 - Finnish glass technology company Glaston Oyj Abp ( HEL : GLA1V ) said today it concluded a EUR74m revolving credit facility agreement with its core banks .,positive,neutral,neutral,neutral,neutral,neutral
+420,phrasebank,test,4628,False,,,"Sales in local currencies decreased by 0.5 percent while the number of subscribers rose by 12.7 million to a total of 147.6 million at the end of fourth quarter , the company said .",neutral,neutral,neutral,negative,neutral,neutral
+421,phrasebank,test,2638,False,,,The implementation of the deal is subject to the approval by the Finnish Competition Authority .,neutral,neutral,neutral,neutral,neutral,neutral
+422,phrasebank,test,1198,True,,,Competition authorities will have to approve the deal before it can be finalized .,neutral,neutral,neutral,neutral,neutral,neutral
+423,phrasebank,test,1111,True,,,"The total investment in the Vantaa plant extension will amount to around 10 million euro , and Okmetic 's share of the investments will be worth around 2.7 million .",neutral,neutral,neutral,neutral,neutral,neutral
+424,phrasebank,test,2294,False,,,"Outokumpu of Finland , stainless steel manufacturer , plans to enter into a supply agreement with the Indian Railways .",positive,neutral,neutral,neutral,neutral,neutral
+425,phrasebank,test,3983,False,,,"With the government exempting certain stainless steel products from anti-dumping duties , Finland-based Outokumpu today said it will look to enter into supply pacts with the Indian Railways soon .",neutral,neutral,positive,positive,positive,neutral
+426,phrasebank,test,703,True,,,"As a result , the company currently anticipates net sales to increase and the operating result to be positive .",positive,positive,positive,positive,positive,positive
+427,phrasebank,test,4496,False,,,"`` While concerns remain longer term , size and scale may enable Nokia to hold on to its newfound margin improvements in the near term , '' the analyst wrote .",positive,positive,positive,positive,positive,positive
+428,phrasebank,test,2327,True,,,"It will be operated by Nokia , and supported by its Nokia NetAct network and service management system .",neutral,neutral,neutral,neutral,neutral,neutral
+429,phrasebank,test,3423,True,,,This includes a EUR 39.5 mn change in the fair value of investment properties .,neutral,positive,neutral,neutral,neutral,neutral
+430,phrasebank,test,3286,False,,,The most significant challengers in the market are Logset and Sampo-Rosenlew .,neutral,neutral,neutral,neutral,neutral,neutral
+431,phrasebank,test,161,True,,,"Both operating profit and net sales for the 12-month period increased , respectively from EUR10 .5 m and EUR28 .8 m , as compared to the financial year 2004 .",positive,positive,positive,positive,positive,positive
+432,phrasebank,test,465,False,,,"`` Of course , we are in talks with all those coming up with new projects that involve material handling , '' Konecranes President and CEO Pekka Lundmark said , when asked whether it was talking to Reliance Industries for supplying equipment to its upcoming refinery in Jamnagar .",neutral,neutral,neutral,neutral,neutral,neutral
+433,phrasebank,test,2355,True,,,`` There is no room to modify the share component as we have already indicated . '',neutral,neutral,neutral,neutral,neutral,neutral
+434,phrasebank,test,211,False,,,"In addition , Kone signed a two-year maintenance contract for the escalators .",positive,positive,neutral,positive,positive,neutral
+435,phrasebank,test,1212,True,,,"Elcoteq 's Electronics Manufacturing Services ( EMS ) Business Segment serves customers globally in Engineering , Manufacturing and Fulfillment services .",neutral,neutral,neutral,neutral,neutral,neutral
+436,phrasebank,test,1624,True,,,"The contractor of the shopping center , China State Construction Engineering Corporation , has previously built e.g. airports , hotels and factories for large international customers in different parts of the world .",neutral,neutral,neutral,neutral,neutral,neutral
+437,phrasebank,test,4031,False,,,Nokia Siemens Networks has struggled to make a profit in the past two years .,negative,negative,negative,negative,negative,negative
+438,phrasebank,test,1895,False,,,City CU Welcomes DART Members DALLAS-City CU welcomes the members of DART FCU as they merge with City CU .,neutral,neutral,neutral,neutral,neutral,neutral
+439,phrasebank,test,4057,True,,,"Finnish electronics manufacturing services EMS company Elcoteq SE posted a net loss of 66.4 mln euro $ 91.2 mln for the first half of 2007 , compared to a net profit of 7.1 mln euro $ 9.8 mln for the same period of 2006 .",negative,negative,negative,negative,negative,negative
+440,phrasebank,test,2924,False,,,"Glaston , headquartered in Tampere , Finland , is a growing , international glass technology company .",positive,neutral,neutral,positive,neutral,neutral
+441,phrasebank,test,4311,True,,,Currently the quarterly applied surcharges differ significantly from the actual market prices .,neutral,neutral,neutral,neutral,neutral,neutral
+442,phrasebank,test,2874,True,,,"During the rally , which was authorized by the city administration , a consulate official came out to the workers , spoke to them and took a letter from them .",neutral,neutral,neutral,neutral,neutral,neutral
+443,phrasebank,test,2052,True,,,"The price of raw material aluminium went up at the end of 2005 , but the company considers its outlook for 2006 favourable .",positive,positive,neutral,positive,positive,positive
+444,phrasebank,test,4241,True,,,"The authorisation is in force until the end of the next Annual General Meeting and repeals the authorisation to acquire own shares given by the General Meeting held on April 4 , 2007 .",neutral,neutral,neutral,neutral,neutral,neutral
+445,phrasebank,test,3144,True,,,"Tecnomen 's solution can be used for prepaid and post-paid billing , for charging and rating of voice and video calls , data traffic and any kind of content services in both mobile and fixed networks .",neutral,neutral,neutral,neutral,neutral,neutral
+446,phrasebank,test,2020,False,,,"In the beginning of this year , Wartsila had secured an order to deliver four gas-fuelled main engines and propulsion machinery for the same vessel .",positive,positive,positive,positive,positive,positive
+447,phrasebank,test,2652,True,,,"The money will be spread mainly over 2011 and 2012 , the company said .",neutral,neutral,neutral,neutral,neutral,neutral
+448,phrasebank,test,1570,False,,,"On the other hand , Finnish sawmills ' production has decreased even more .",negative,negative,negative,negative,negative,negative
+449,phrasebank,test,928,False,,,"`` The new structure provides better communication , faster decision-making and cost savings , '' Proha said .",positive,positive,positive,positive,positive,positive
+450,phrasebank,test,3833,False,,,"The Economic Development and Trade Ministry and Industry and Energy Ministry , along with the Kostroma regional administration and the Russian Lumberman and Timber Exporters Union , has been carrying out work to acquire investment for the construction of a pulp and paper mill in Neya since 2003 .",neutral,neutral,neutral,neutral,neutral,neutral
+451,phrasebank,test,2852,True,,,"Companies evaluated in the report include Aladdin , CA , F-Secure , Kaspersky , Marshal , McAfee , Microsoft , Panda , Proofpoint , Sophos , Symantec , Trend Micro , Tumbleweed , and Websense .",neutral,neutral,neutral,neutral,neutral,neutral
+452,phrasebank,test,317,False,,,"`` The transaction strengthens our position ... in design and branded goods , '' said Fiskars president and CEO Heikki Allonen , pointing out that the two groups have relatively few overlapping operations .",positive,positive,positive,positive,positive,positive
+453,phrasebank,test,2177,True,,,"Previously , EB delivered a custom solution for LG Electronics and now is making it commercially available for other mobile terminal vendors as well as to wireless operators .",positive,neutral,neutral,neutral,neutral,neutral
+454,phrasebank,test,1280,False,,,"LLC , a voice and data management solution provider to wireless companies with operations worldwide , will be transferring its U.S. deployment operations to the Finnish mobile giant , which includes civil works and site acquisition services .",neutral,neutral,neutral,neutral,neutral,neutral
+455,phrasebank,test,1913,True,,,"Sanoma Learning & Literature , offering print and digital learning materials , is present in eleven countries .",neutral,neutral,neutral,neutral,neutral,neutral
+456,phrasebank,test,4372,True,,,`` Those uncertainties cloud the long-term outlook . '',negative,negative,negative,negative,negative,negative
+457,phrasebank,test,1697,False,,,"When new types of network elements are added to the network , the conversion file is updated by adding the information required for converting the message format of the new network element type to the format understood by the management system .",neutral,neutral,neutral,neutral,neutral,neutral
+458,phrasebank,test,2296,True,,,Profit for the period was EUR 15.6 mn compared to EUR 14.1 mn in 2007 .,positive,positive,positive,positive,positive,positive
+459,phrasebank,test,942,True,,,Cargotec Germany GmbH has been awarded a contract by Stadtverwaltung Mainz for chassis bodies under Open procedure .,positive,positive,positive,positive,positive,positive
+460,phrasebank,test,2514,False,,,"M-real Corporation Press release on 3 November at 10:35 am M-real Corporation was the second best company in the materials sector including e.g. forest industry companies in the Carbon Disclosure Leadership Index CDLI , Nordic Report 2009 .",positive,positive,positive,positive,positive,positive
+461,phrasebank,test,2745,False,,,Finnish beverage company Olvi is one of the last listed companies in Finland that has not yet published its financial result for the second quarter of 2009 .,neutral,neutral,neutral,neutral,neutral,neutral
+462,phrasebank,test,2062,True,,,` Very recommendable ' is the Nokian Z G2 according to the ` ADAC judgement ' in the latest summer tyre test of the German automobile association ADAC .,positive,positive,positive,positive,positive,positive
+463,phrasebank,test,3961,False,,,"Under Finnish law , Parliament grants licences to build nuclear power plants .",neutral,neutral,neutral,neutral,neutral,neutral
+464,phrasebank,test,648,True,,,"In the first nine months of 2010 , the company 's net loss narrowed to EUR 415,000 from EUR 7.4 million for the corresponding period of 2009 .",positive,positive,positive,positive,positive,positive
+465,phrasebank,test,1710,True,,,"Profitability ( EBIT % ) was 13.6 % , compared to 14.3 % in Q2 2009 .",negative,negative,negative,negative,negative,negative
+466,phrasebank,test,3204,True,,,"The Company serves approximately 3,000 customers in over 100 countries .",neutral,neutral,neutral,neutral,neutral,neutral
+467,phrasebank,test,2286,True,,,"ADP News - Feb 25 , 2009 - Finnish printed circuit board PCB maker Aspocomp Group Oyj HEL : ACG1V said today it swung to a net profit of EUR 300,000 USD 385,000 for 2008 versus a net loss of EUR 65.3 million",positive,positive,positive,positive,positive,positive
+468,phrasebank,test,1422,True,,,The share of the share capital of both above mentioned shareholders remains below 5 % .,neutral,neutral,neutral,neutral,neutral,neutral
+469,phrasebank,test,1285,False,,,Merging the two free sheets will clarify the market situation .,neutral,neutral,neutral,neutral,neutral,neutral
+470,phrasebank,test,4025,False,,,"In the reporting period , EPS stood at EUR0 .07 versus EUR0 .11 .",negative,negative,negative,negative,negative,negative
+471,phrasebank,test,1033,True,,,"Conference Call To participate via a conference call , please dial in 5-10 minutes before the beginning of the event : +44 0 20 7162 0025 Europe or +1 334-á323-á6201 USA .",neutral,neutral,neutral,neutral,neutral,neutral
+472,phrasebank,test,712,True,,,Cash Flow from Operations for the most recent quarter also reached a eight year low .,negative,negative,negative,negative,negative,negative
+473,phrasebank,test,758,True,,,Combining this deep domain expertise with our Application Service Management ASM and outsourcing service offerings has now proved to be a winning combination .,positive,positive,positive,positive,positive,positive
+474,phrasebank,test,4047,False,,,"Raw materials prices have surged in the past year , fueled in part because of the rapid industrialization of China , India and other developing nations .",negative,negative,neutral,neutral,neutral,neutral
+475,phrasebank,test,4370,False,,,"This one was at one time targeted for June 5 , but if we had to guess , it 's been pushed back -- maybe we 're crazy , but we feel like it has n't leaked enough to meet that date at this point .",neutral,neutral,neutral,negative,neutral,neutral
+476,phrasebank,test,4445,False,,,"Kiosk and cinema operations have suffered , in particular .",negative,negative,negative,negative,negative,negative
+477,phrasebank,test,1798,False,,,"According to Bosse , the present cooperation is beneficial to all parties , however .",positive,positive,positive,positive,positive,positive
+478,phrasebank,test,1162,False,,,"Aho is proud of the company 's new product , Lordi-Cola .",neutral,neutral,neutral,neutral,neutral,neutral
+479,phrasebank,test,1950,True,,,"After the reporting period , BioTie North American licensing partner Somaxon Pharmaceuticals announced positive results with nalmefene in a pilot Phase 2 clinical trial for smoking cessation .",positive,positive,positive,positive,positive,positive
+480,phrasebank,test,558,False,,,"The tower it chose to add , due to go into operation in the summer , will increase total capacity to 80 broadsheet or 160 tabloid pages , with the ability to run 32 - and 48-page products side by side .",positive,neutral,neutral,neutral,neutral,neutral
+481,phrasebank,test,2104,False,,,"Finnish Metso will supply new wood handling and bleaching lines , as well as a rebuild of the kraft liner washing line for Klabin 's Tel+¬maco Borba mill in the Brazilian state of Paran+í .",positive,positive,neutral,positive,positive,neutral
+482,phrasebank,test,1499,True,,,Another noticeable thing is that the search for Tata and Airtel brands was mostly related to ` broadband connections ' .,neutral,neutral,neutral,neutral,neutral,neutral
+483,phrasebank,test,2499,False,,,Kershaw takes up the position with immediate effect from her previous role as marketing manager of Sankey Home & Garden Products .,neutral,neutral,neutral,neutral,neutral,neutral
+484,phrasebank,test,2626,True,,,"The e-commerce site and flagship will be managed by Marimekko North America Retail LLC , a subsidiary established in the U.S. last year .",neutral,neutral,neutral,neutral,neutral,neutral
+485,phrasebank,test,3027,True,,,"Mercator will use the software for its logistic , retail and wholesale operations in Slovenia and its other markets in southeastern Europe .",neutral,neutral,neutral,neutral,neutral,neutral
+486,phrasebank,test,3367,True,,,"The start of the negotiations , relating to Glaston 's efficiency program , was announced in October .",neutral,neutral,neutral,neutral,neutral,neutral
+487,phrasebank,test,1919,False,,,The energy-efficient data center will be built by combining an effective energy solution with state-of-the-art technology .,positive,neutral,neutral,neutral,neutral,neutral
+488,phrasebank,test,530,True,,,"Tikkurila Powder Coatings has some 50 employees at its four paint plants , which generated revenues of EUR2 .4 m USD3 .3 m in 2010 .",neutral,neutral,neutral,neutral,neutral,neutral
+489,phrasebank,test,2153,True,,,"Net interest income totaled EUR 15.9 mn , compared to EUR 15.6 mn a year earlier .",positive,positive,positive,positive,positive,positive
+490,phrasebank,test,851,False,,,"In accordance with our strategy , we strengthened our local presence by establishing a representative office in South Africa in October .",positive,neutral,neutral,positive,neutral,neutral
+491,phrasebank,test,3427,True,,,"Through the Nordic Exchange , OMX offers access to approximately 80 percent of the Nordic and Baltic securities market .",neutral,neutral,neutral,neutral,neutral,neutral
+492,phrasebank,test,472,False,,,Finnish house manufacturers are targeting the strongly growing one-family house market in Russia .,neutral,positive,positive,positive,positive,neutral
+493,phrasebank,test,3531,False,,,Around 50 percent of the world 's ro-ro fleet is over 25 years old and needs to be scrapped for environmental reasons .,neutral,neutral,neutral,neutral,neutral,neutral
+494,phrasebank,test,749,False,,,"A portion , $ 12.5 million , will be recorded as part of its winnings in a prior patent dispute with Finnish phone maker Nokia Oyj .",positive,positive,positive,positive,positive,neutral
+495,phrasebank,test,2013,True,,,"Fiskars , a 360-year-old global business best known for its orange-handled scissors , expects to derive synergies of EUR5 million a year by consolidating certain parts of the housewares division where the two compete .",positive,positive,positive,positive,positive,positive
+496,phrasebank,test,4345,False,,,The emerging markets that Raisio has chosen to enter so far are marked by relatively low per capita food consumption .,neutral,neutral,neutral,neutral,neutral,neutral
+497,phrasebank,test,634,False,,,"The Vaisala Group is a successful international technology company that develops , manufactures and markets electronic measurement systems and products .",positive,positive,neutral,positive,positive,neutral
+498,phrasebank,test,2784,False,,,"ALEXANDRIA , Va. , Dec. 17 -- Reijo Salovaara , Nastola , Finland , has developed a veneer cutter .",neutral,neutral,neutral,neutral,neutral,neutral
+499,phrasebank,test,664,False,,,The costs of the new ropax vessels are 30 % lower than those of the present ones .,positive,positive,positive,positive,positive,positive
+500,phrasebank,test,448,False,,,The companies ' aim is to finalize the negotiations and sign the contracts at the start of October 2008 .,neutral,neutral,neutral,neutral,neutral,neutral
+501,phrasebank,test,4421,True,,,Relations with the City have been further damaged by comments from Mr Ashley criticising City investors and analysts as `` cry babies '' .,negative,negative,negative,negative,negative,negative
+502,phrasebank,test,4007,False,,,"According shipping company Viking Line , the EU decision will have a significant financial impact .",neutral,negative,neutral,neutral,neutral,neutral
+503,phrasebank,test,1358,False,,,"The center offers a comprehensive range of device design services spanning from electronics , mechanics and software design to a full range of testing laboratory services .",neutral,neutral,neutral,neutral,neutral,neutral
+504,phrasebank,test,3262,True,,,The group reiterated its forecast that handset manufacturers will sell around 915 mln units this year globally .,neutral,neutral,neutral,neutral,neutral,neutral
+505,phrasebank,test,4275,True,,,"The scheme for TeliaSonera and Altimo is practically identical , except that it involves the merger of their stakes in VimpelCom and Kyivstar .",neutral,neutral,neutral,neutral,neutral,neutral
+506,phrasebank,test,2316,False,,,This assignment strengthens Poyry 's position as an international provider of engineering and project services to the chemical process industry .,positive,positive,positive,positive,positive,positive
+507,phrasebank,test,1711,False,,,"Several large stocks tacked lower , however .",negative,negative,negative,negative,negative,negative
+508,phrasebank,test,1765,False,,,The new policy was also aimed at making the companies more profitable and competitive .,positive,neutral,neutral,neutral,neutral,neutral
+509,phrasebank,test,1443,False,,,"Thus the group 's balance sheet will have about EUR25 .8 m of goodwill , the company added .",neutral,neutral,neutral,neutral,neutral,neutral
+510,phrasebank,test,2600,True,,,The company 's board of directors will propose a dividend of EUR 0.14 for 2008 at the annual general meeting .,neutral,neutral,neutral,neutral,neutral,neutral
+511,phrasebank,test,471,False,,,"A In August 2007 , Latvijas Finieris ordered all production lines for a new green veneer mill to be built in Ukmerge , central Lithuania .",neutral,neutral,neutral,neutral,neutral,neutral
+512,phrasebank,test,2303,False,,,"The Bristol Port Company has sealed a one million pound contract with Cooper Specialised Handling to supply it with four 45-tonne , customised reach stackers from Konecranes .",positive,positive,positive,positive,positive,neutral
+513,phrasebank,test,1907,False,,,"Nurminen Logistics provides high-quality logistics services , such as railway transports , terminal services , forwarding , special and heavy transports and medical transports .",neutral,neutral,neutral,neutral,neutral,neutral
+514,phrasebank,test,1945,False,,,Paper maker Stora Enso Oyj said Friday it has been acquitted of charges that it participated in a paper price-fixing conspiracy in the United States .,positive,positive,positive,positive,positive,positive
+515,phrasebank,test,3325,True,,,"The Point Village , designed by Scott Tallon Walker , will include a shopping center , office premises , a hotel and a cinema .",neutral,neutral,neutral,neutral,neutral,neutral
+516,phrasebank,test,3771,True,,,"The bond , with a maturity of five years , is part of the bank 's domestic bond program .",neutral,neutral,neutral,neutral,neutral,neutral
+517,phrasebank,test,1016,False,,,"According to Pietinalho , doctors should motivate their patients who smoke every time they visit their doctors .",neutral,neutral,neutral,neutral,neutral,neutral
+518,phrasebank,test,4473,False,,,"Thanks to his wide contact network and good knowledge of market and business environment , he will give a great contribution to the further development of our Indian operations '' , tells Incap 's President & CEO Juhani Hanninen .",positive,positive,positive,positive,positive,positive
+519,phrasebank,test,90,False,,,"`` The change will optimize the operational efficiencies of our growing business , '' said Julia Prohaska , director of marketing communications for Fiskars .",positive,neutral,positive,positive,positive,positive
+520,phrasebank,test,3201,True,,,The company 's model is based on developer contracting construction projects and customer focused project management .,neutral,neutral,neutral,neutral,neutral,neutral
+521,phrasebank,test,4754,True,,,"Operating profit totalled EUR 1.22 mn , down from EUR 3.56 mn in the first quarter of 2008 .",negative,negative,negative,negative,negative,negative
+522,phrasebank,test,3331,False,,,The price of GMO soy is 5 % -7 % lower than that of non-GMO .,neutral,neutral,neutral,neutral,neutral,neutral
+523,phrasebank,test,4766,True,,,The company said that sales in the three months to the end of March slid to EUR86 .4 m US$ 113.4 m from EUR91 .2 m last year .,negative,negative,negative,negative,negative,negative
+524,phrasebank,test,986,False,,,The parties have agreed to negotiate definitive distribution and license agreements by the end of June 2010 .,positive,neutral,neutral,neutral,neutral,neutral
+525,phrasebank,test,2047,False,,,"The Group , with net sales of EUR 235 million in 2009 , employs more than 2 000 people in 33 countries .",neutral,neutral,neutral,neutral,neutral,neutral
+526,phrasebank,test,4342,False,,,The difference can be explained by the fact that two shipping companies have stopped operating in the Gulf of Finland .,neutral,neutral,neutral,neutral,neutral,neutral
+527,phrasebank,test,1019,False,,,"Additionally , retailers can use the same hardware across all tasks in stores and throughout the warehouse , providing substantial savings on support and infrastructure costs .",neutral,positive,positive,positive,positive,neutral
+528,phrasebank,test,3740,True,,,Russia 's Video International Group holds a controlling stake in Russian Media Ventures .,neutral,neutral,neutral,neutral,neutral,neutral
+529,phrasebank,test,2950,True,,,"In a release on Oct. 28 , Peab said the two businesses will continue to be conducted under the brands Cliffton and Stockholm Entreprenad , both part of the Peab Group .",neutral,neutral,neutral,neutral,neutral,neutral
+530,phrasebank,test,3534,False,,,As a result some 20 persons will no longer be needed .,negative,negative,negative,negative,negative,negative
+531,phrasebank,test,4152,False,,,Finnish airline Finnair is starting the temporary layoffs of cabin crews in February 2010 .,negative,negative,negative,negative,negative,negative
+532,phrasebank,test,2035,False,,,Roshan 's net sales in 2006 were $ 191 million and EBITDA was $ 66.5 million .,neutral,neutral,neutral,neutral,neutral,neutral
+533,phrasebank,test,266,True,,,"Pretax profit rose to EUR 1,019 mn from EUR 1,007 in the corresponding period in 2005 .",positive,positive,positive,positive,positive,positive
+534,phrasebank,test,563,False,,,Lemcon signed an investment cooperation agreement with the Kaluga regional administration last November .,positive,neutral,neutral,neutral,neutral,neutral
+535,phrasebank,test,1837,False,,,"cents Scout for potential acquisition targets , with detailed insight into the companies financial and operational performance .",neutral,neutral,neutral,neutral,neutral,neutral
+536,phrasebank,test,711,False,,,"Stora Enso R shares rose 1.20 pct to 11.84 eur , UPM-Kymmene was also dragged higher , rising 1.68 pct to 17.56 eur and M-Real B added 2.38 pct to 4.30 eur .",positive,positive,positive,positive,positive,positive
+537,phrasebank,test,2057,False,,,The value of the confirmed aircraft orders totals EUR 2bn .,neutral,positive,positive,neutral,positive,neutral
+538,phrasebank,test,560,True,,,"Basware Corporation stock exchange release August 31 , 2010 at 16:25 Basware signed a large deal with an international industrial group Basware will deliver Invoice Automation solution and Connectivity Services to an international industrial group .",positive,positive,positive,positive,positive,positive
+539,phrasebank,test,1356,True,,,"The business has sales of about ( Euro ) 35 million ( $ 44million ) , and has been responsible for sales and marketing of Lanxess 's paper chemicals business , which Kemira bought for ( Euro ) 88 million early this year ( CW , Jan. 11 , p. 22 ) .",neutral,neutral,neutral,neutral,neutral,neutral
+540,phrasebank,test,4659,False,,,"Finnish Scanfil , a systems supplier and contract manufacturer to the communications sector and the electronics industry , reports net sales of EUR 49.6 mn in the first quarter of 2009 , which are only a per cent smaller than in the corresponding period in 2008 .",negative,negative,negative,negative,negative,negative
+541,phrasebank,test,1125,True,,,`` Directors and shareholders alike should ask why these practices were allowed to continue . '',neutral,negative,negative,negative,negative,negative
+542,phrasebank,test,3455,True,,,"With five different game modes , co-op tournaments , 4 player split-screen and multiplayer modes , players can have as much fun as they would if they were actually fishing .",neutral,neutral,neutral,neutral,neutral,neutral
+543,phrasebank,test,3652,True,,,"It now owns 80,565 shares in Amer Sports Corporation , equaling 0.11 % of the company 's share capital and voting rights .",neutral,neutral,neutral,neutral,neutral,neutral
+544,phrasebank,test,878,False,,,"Recovery has been evident in the liquid handling business , particularly in areas outside Europe and primarily in North America and Asia .",positive,positive,positive,positive,positive,positive
+545,phrasebank,test,2830,False,,,"BasWare Invoice Processing , BasWare Contract Matching , BasWare Order Matching and BasWare KPI Reporting Tool are part of the BasWare 's Enterprise Purchase to Pay solution suite .",neutral,neutral,neutral,neutral,neutral,neutral
+546,phrasebank,test,908,True,,,"The original name Componenta +àm+Ñl , as a subsidiary of the Finnish Componenta Group , has been changed to +àm+Ñl Components and the company has seen a 63 % growth in Q1 2010 , in comparison to Q1 2009 .",positive,positive,positive,positive,positive,positive
+547,phrasebank,test,748,False,,,`` This is a win for all OEMs targeting to develop WiMAX products .,positive,positive,positive,positive,positive,positive
+548,phrasebank,test,2851,True,,,com and possibly also through photo-msn .,neutral,neutral,neutral,neutral,neutral,neutral
+549,phrasebank,test,3563,True,,,"Currently , the company uses eight similar reach stackers and four empty container handlers by Konecranes .",neutral,neutral,neutral,neutral,neutral,neutral
+550,phrasebank,test,559,True,,,"Uponor made an operating profit of EUR 151.0 mn , up from EUR 143.7 mn , which made 2007 a record year .",positive,positive,positive,positive,positive,positive
+551,phrasebank,test,4816,True,,,Finnish waste management and cleaning group Lassila & Tikanoja Oyj ( L&T ) net profit went down to 32.2 mln euro ( $ 47.7 mln ) for 2007 from 35.3 mln euro ( $ 52.3 mln ) for 2006 .,negative,negative,negative,negative,negative,negative
+552,phrasebank,test,2612,False,,,"The company will use the money for product development and research activities through 2013 in its key markets Finland , Germany , Italy and France .",neutral,neutral,neutral,neutral,neutral,neutral
+553,phrasebank,test,3133,False,,,"Stora Enso has also had meetings with the labor authorities , Employment and Economic Development Centres and representatives of the government in order to find solutions .",neutral,neutral,neutral,neutral,neutral,neutral
+554,phrasebank,test,2602,True,,,The company 's share is listed in the Mid Cap segment of the NASDAQ OMX Helsinki .,neutral,neutral,neutral,neutral,neutral,neutral
+555,phrasebank,test,3382,True,,,"The train is expected to cross the Russian territory in 9 days , reaching the Vostochny port .",neutral,neutral,neutral,neutral,neutral,neutral
+556,phrasebank,test,3101,True,,,Raisio is the site of the main production plants as well as company headquarters .,neutral,neutral,neutral,neutral,neutral,neutral
+557,phrasebank,test,3163,True,,,"The approximately 20,000 dwt vessel has been ordered from India .",neutral,neutral,neutral,neutral,neutral,neutral
+558,phrasebank,test,103,True,,,Construction volumes meanwhile grow at a rate of 10-15 percent annually .,positive,positive,positive,positive,positive,positive
+559,phrasebank,test,1813,False,,,Swiss franc surged to record 1.42 euros after it reported sharpest gain in manufacturing in March .,positive,positive,positive,positive,positive,positive
+560,phrasebank,test,2780,False,,,"AHMS will also offer Hotel and Hotel Project Consultancy , Management Services , Brand Franchise , Training and Sales and Marketing services on a pan-India basis .",neutral,neutral,neutral,neutral,neutral,neutral
+561,phrasebank,test,1867,False,,,"The iTunes-based material will be accessible on Windows-based or Macintosh computers and transferable to portable devices , including Apple 's iPods .",positive,neutral,neutral,neutral,neutral,neutral
+562,phrasebank,test,2082,False,,,Brazilian mobile player Telemig Celular yesterday announced that it has selected Finnish software developer Tecnomen Oyj to expand its prepaid billing system .,positive,positive,positive,positive,positive,positive
+563,phrasebank,test,1928,False,,,The tool is a patent pending design that allows consumers to lay out their entire project on a removable plate using multiple clear stamps of any kind .,neutral,neutral,neutral,neutral,neutral,neutral
+564,phrasebank,test,1927,True,,,"The tests , conducted at Nokia Siemens ' LTE center of competence in Espoo , Finland , follow the company 's production start of LTE-ready Flexi Multiradio Base Stations for the 800 MHz band in April 2010 , and complement earlier tests with Nokia on the 2100 MHz and 2600 MHz bands .",neutral,neutral,neutral,neutral,neutral,neutral
+565,phrasebank,test,2815,False,,,"As part of the reorganisation , Pohjola Insurance 's 250 field staff for private customers will join the payroll of local cooperative banks from the beginning of October 2008 .",neutral,neutral,neutral,neutral,neutral,neutral
+566,phrasebank,test,4594,True,,,"Operating loss totalled EUR 0.9 mn , down from a profit of EUR 2.7 mn .",negative,negative,negative,negative,negative,negative
+567,phrasebank,test,3611,True,,,HK Ruokatalo 's target is to know the consumers .,neutral,neutral,neutral,neutral,neutral,neutral
+568,phrasebank,test,282,True,,,"Section : Regional News - The demand in Finnair 's Asian traffic , measured in passenger kilometers , was up 34.9 % in August compare to last year .",positive,positive,positive,positive,positive,positive
+569,phrasebank,test,133,False,,,"The transaction doubles Tecnomens workforse , and adds a fourth to their net sales .",positive,positive,positive,positive,positive,positive
+570,phrasebank,test,2646,False,,,The majority of the company 's personnel in Finland is temporarily laid off from one to six weeks in the period from February to June 2009 period .,negative,negative,negative,negative,negative,negative
+571,phrasebank,test,3159,False,,,"The airline was targeting travel agents , tour operators and travel management companies to raise awareness first before targeting consumers , he added .",neutral,neutral,neutral,neutral,neutral,neutral
+572,phrasebank,test,4294,False,,,"`` Soon after , the collisions started . ''",neutral,neutral,negative,negative,negative,negative
+573,phrasebank,test,172,True,,,"Both operating profit and sales for the three-month period increased , respectively from EUR0 .3 m and EUR13 .1 m , as compared to the corresponding period in 2005 .",positive,positive,positive,positive,positive,positive
+574,phrasebank,test,3625,False,,,"In addition to Russia , we now seek additional growth in Ukraine .",positive,neutral,neutral,neutral,neutral,neutral
+575,phrasebank,test,3000,False,,,KESKO FOOD LTD PRESS RELEASE 04.01.2006 AT 13.00 Kesko Food Ltd is launching a major TV campaign to recruit as many as one hundred new K-food retailers .,positive,neutral,neutral,neutral,neutral,neutral
+576,phrasebank,test,3375,False,,,"The Tekla Structures 16 installation has been built according to Microsoft 's requirements for the Windows 7 certification , the Company added .",neutral,neutral,neutral,neutral,neutral,neutral
+577,phrasebank,test,1420,True,,,The server is responsible for managing devices and user accounts and a desktop client application enables remote access to the mobile phones .,neutral,neutral,neutral,neutral,neutral,neutral
+578,phrasebank,test,2024,False,,,International operations accounted for over 80 % of net sales .,neutral,neutral,neutral,neutral,neutral,neutral
+579,phrasebank,test,2282,False,,,"Growth was strongest in F-Secure 's operator ISPs , mobile operators and cable operators business .",positive,positive,positive,positive,positive,positive
+580,phrasebank,test,2936,True,,,Her present position is the director of Stockmann 's international department stores .,neutral,neutral,neutral,neutral,neutral,neutral
+581,phrasebank,test,1346,False,,,Technopolis is Europe 's leading operator of technoparks .,positive,neutral,neutral,neutral,neutral,neutral
+582,phrasebank,test,1640,False,,,"The Nokia Music Store begins trading on Tuesday , selling singles and albums as well as live music streaming .",neutral,neutral,neutral,neutral,neutral,neutral
+583,phrasebank,test,716,True,,,"Earnings per share ( EPS ) were EUR0 .03 , up from the loss of EUR0 .083 .",positive,positive,positive,positive,positive,positive
+584,phrasebank,test,3975,True,,,Valmet Automotive reports net sales of EUR 85mn and operating profit of EUR 8mn .,neutral,neutral,neutral,neutral,neutral,neutral
+585,phrasebank,test,747,False,,,"`` The margarine business has been put into good shape in the last two years , making it a natural addition to Bunge , which is looking to leverage its position in the Central and Northern European markets , '' Raisio CEO Matti Rihko said in a statement .",positive,positive,positive,positive,positive,positive
+586,phrasebank,test,258,True,,,"Operating profit was EUR 139.7 mn , up 23 % from EUR 113.8 mn .",positive,positive,positive,positive,positive,positive
+587,phrasebank,test,3653,True,,,It posted a turnover of 4.5 mln euro $ 6.1 mln and an operating profit of 1.5 mln euro $ 2.0 mln for 2006 .,neutral,neutral,neutral,neutral,neutral,neutral
+588,phrasebank,test,816,True,,,"According to Nordic financial group Nordea 's analyst Sami Sarkamies , this makes Nokia 's portfolio competitive again .",positive,positive,positive,positive,positive,positive
+589,phrasebank,test,995,False,,,The world 's biggest magazine paper maker said the program to improve efficiency will include closing several of its least competitive mills and would cover all the company 's operations resulting in annual savings of some euro200 million US$ 240 million .,positive,positive,positive,positive,positive,positive
+590,phrasebank,test,3828,True,,,"The Division also includes joint sales , marketing and controlling functions for these units .",neutral,neutral,neutral,neutral,neutral,neutral
+591,phrasebank,test,3936,True,,,The value of the deal has not been disclosed .,neutral,neutral,neutral,neutral,neutral,neutral
+592,phrasebank,test,4027,True,,,"Loss after financial items totalled EUR 9.7 mn , compared to a profit of EUR 1.3 mn in the corresponding period in 2008 .",negative,negative,negative,negative,negative,negative
+593,phrasebank,test,218,True,,,"In the second quarter of 2010 , the group 's net profit rose to EUR3 .1 m from EUR2 .5 m in April-June 2009 .",positive,positive,positive,positive,positive,positive
+594,phrasebank,test,3422,True,,,This corresponds to 6.81 percent of Okmetic 's share capital and voting rights .,neutral,neutral,neutral,neutral,neutral,neutral
+595,phrasebank,test,3934,True,,,The value of the contract is in total USD12m .,neutral,neutral,positive,neutral,neutral,neutral
+596,phrasebank,test,361,True,,,"Profit per share was EUR 1.03 , up from EUR 0.87 .",positive,positive,positive,positive,positive,positive
+597,phrasebank,test,903,True,,,The Group also has a strong global position in other fishing categories .,positive,neutral,positive,neutral,neutral,neutral
+598,phrasebank,test,2340,False,,,"Following its strategy , Tikkurila has established a fully-owned sales company TOO Tikkurila in Almaty , Kazakhstan , for marketing decorative paints under the Finnish Tikkurila brand and the Russian Teks brand .",neutral,neutral,neutral,neutral,neutral,neutral
+599,phrasebank,test,2459,True,,,"Finnish Sampo-Rosenlew manufactures approximately seven forest machines monthly , and about half of machines are exported .",neutral,neutral,neutral,neutral,neutral,neutral
+600,phrasebank,test,1827,False,,,`` We want to serve K-citymarket customers by offering them interesting and topical selections .,neutral,neutral,neutral,neutral,neutral,neutral
+601,phrasebank,test,3881,True,,,"The order values at EUR 6.9 mn , and it consists of design services and hardware and software licences .",neutral,positive,positive,neutral,positive,neutral
+602,phrasebank,test,1339,False,,,Sponda plans to renovate old real estate and develop new property .,neutral,neutral,neutral,neutral,neutral,neutral
+603,phrasebank,test,2091,False,,,Diluted loss per share stood at EUR 0.15 versus EUR 0.26 .,positive,positive,positive,positive,positive,positive
+604,phrasebank,test,4420,True,,,Operating profit excluding non-recurring items was EUR 7.8 million compared to EUR 11.2 million .,negative,negative,negative,negative,negative,negative
+605,phrasebank,test,2115,False,,,"In 2006 , TeliaSonera net sales were SEK 91 bn , EBITDA was SEK 32.266 bn , net income was SEK 19.28 bn .",neutral,neutral,neutral,neutral,neutral,neutral
+606,phrasebank,test,4247,False,,,The company is reportedly searching for a replacement for CEO Olli-Pekka Kallasvuo .,neutral,neutral,neutral,neutral,neutral,neutral
+607,phrasebank,test,1682,False,,,Together they generate Aspo 's goodwill .,neutral,neutral,neutral,neutral,neutral,neutral
+608,phrasebank,test,843,False,,,"Furthermore , efficiency improvement measures initiated earlier are now bearing fruit , '' CEO Jan Lang said .",positive,positive,positive,positive,positive,positive
+609,phrasebank,test,2203,False,,,The companies expect the first orders already in 2011 .,positive,neutral,positive,neutral,neutral,neutral
+610,phrasebank,test,2662,True,,,The output of the contracts totals 72 MWe .,neutral,neutral,neutral,neutral,neutral,neutral
+611,phrasebank,test,4218,False,,,Managing Director Timo Kohtam+ñki of Lemmink+ñinen Infra nevertheless points out the continued need for infrastructure construction in the Baltic markets .,neutral,neutral,neutral,neutral,neutral,neutral
+612,phrasebank,test,2798,True,,,"Altogether CapMan employs approximately 150 people in Helsinki , Stockholm , Copenhagen , Oslo , Moscow and Luxembourg .",neutral,neutral,neutral,neutral,neutral,neutral
+613,phrasebank,test,3409,True,,,Their names have not yet been released .,neutral,neutral,neutral,neutral,neutral,neutral
+614,phrasebank,test,2510,True,,,Metso 's delivery will include a complete coated board line with related air systems and two winders .,neutral,positive,positive,neutral,positive,neutral
+615,phrasebank,test,3005,True,,,"L+ñnnen Tehtaat 's Food Division was reorganised into two strategic business units , Apetit Frozen Foods and Jams , and Apetit Fish .",neutral,neutral,neutral,neutral,neutral,neutral
+616,phrasebank,test,667,False,,,"The third quarter result also includes a 400,000 euro ( $ 575,000 ) provision for down-sizing of lure manufacturing in Ireland .",neutral,negative,negative,negative,negative,negative
+617,phrasebank,test,990,False,,,The third order awarded to Outokumpu Technology is by Shalkiya Zinc of Kazakhstan for the Shalkiya zinc-lead project in Kazakhstan .,positive,positive,positive,positive,positive,positive
+618,phrasebank,test,595,True,,,"The company recorded revenues of E658 .1 million during the fiscal year ended December 2007 , an increase of 23 % over 2006 .",positive,positive,positive,positive,positive,positive
+619,phrasebank,test,3579,True,,,"EQ Bank forecasts Olvi 's net sales at EUR 67mn in the second quarter of 2009 , and operating profit at EUR 6.4 mn .",neutral,neutral,neutral,neutral,neutral,neutral
+620,phrasebank,test,2498,True,,,Kemira 's partner in the project is St. Petersburg Water Works .,neutral,neutral,neutral,neutral,neutral,neutral
+621,phrasebank,test,2570,True,,,"Steek , which was set up in 2002 , is based in Bordeaux , southwestern France .",neutral,neutral,neutral,neutral,neutral,neutral
+622,phrasebank,test,840,False,,,"Fiskars has a strong portfolio of international brands , which include Fiskars , Iittala , Gerber , Silva and Buster .",positive,neutral,neutral,positive,neutral,neutral
+623,phrasebank,test,3723,False,,,Pharmaceutical market in Netherlands Global Research & Data Services published recently a market analysis about the pharmaceutical markets in Netherlands .,neutral,neutral,neutral,neutral,neutral,neutral
+624,phrasebank,test,1236,False,,,"Harju Elekter was founded in 1968 , and is the leading producer of electrical equipment and materials in the Baltic States .",neutral,neutral,neutral,neutral,neutral,neutral
+625,phrasebank,test,1488,False,,,6 October 2010 - Finnish paints and coatings company Tikkurila Oyj HEL : TIK1V announced today the launch of Tikkurila ProHouse method for protection of wooden surfaces via treatment with Ultra Pro waterborne products .,neutral,neutral,neutral,neutral,neutral,neutral
+626,phrasebank,test,85,False,,,No blind-spots coming from 1 vantage point allows investigators to see the whole story in high resolution with no unbroken video .,neutral,neutral,neutral,positive,neutral,neutral
+627,phrasebank,test,4222,True,,,"Neste Oil s refineries have a combined crude oil refining capacity of approximately 260,000 barrels a day .",neutral,neutral,neutral,neutral,neutral,neutral
+628,phrasebank,test,4736,True,,,"However , the net sales declined to EUR 803.6 million from EUR 1.2 billion .",negative,negative,negative,negative,negative,negative
+629,phrasebank,test,4203,False,,,"In parallel , TeliaSonera has decided to conduct a compulsory acquisition .",neutral,neutral,neutral,neutral,neutral,neutral
+630,phrasebank,test,434,True,,,Increase in the number of shares is based on the option rights which were granted to the management of the company under the stock option plan 2006 .,neutral,neutral,neutral,neutral,neutral,neutral
+631,phrasebank,test,3871,False,,,The newspaper 's best sales asset is high quality journalism and journalistic content .,neutral,neutral,neutral,neutral,neutral,neutral
+632,phrasebank,test,732,False,,,"`` However , the rapidly increasing costs and the strengthening of the euro were challenging for the whole industry , and they impacted on our results . ''",negative,negative,negative,negative,negative,negative
+633,phrasebank,test,4082,False,,,The groups 's turnover for the full fiscal year is expected to show a slight increase from the previous fiscal year .,positive,positive,positive,positive,positive,positive
+634,phrasebank,test,1616,True,,,"The company is owned by the State of Finland and the European Aeronautic Defense and Space Company EADS N.V. Tekla is an international software company that provides solutions for building and construction , energy distribution and municipalities .",neutral,neutral,neutral,neutral,neutral,neutral
+635,phrasebank,test,2256,True,,,"Via the move , the company aims annual savings of some EUR3m , the main part of which are expected to be realized this year .",positive,positive,positive,positive,positive,positive
+636,phrasebank,test,4479,False,,,"According to Rautaruukki , the company wants to promote the use of emission-free energy sources .",neutral,neutral,neutral,neutral,neutral,neutral
+637,phrasebank,test,342,True,,,"In the reporting period , the company 's operating profit grew by 43.2 % to EUR 6 million .",positive,positive,positive,positive,positive,positive
+638,phrasebank,test,2,False,,,"The international electronic industry company Elcoteq has laid off tens of employees from its Tallinn facility ; contrary to earlier layoffs the company contracted the ranks of its office workers , the daily Postimees reported .",negative,negative,negative,negative,negative,negative
+639,phrasebank,test,3332,False,,,The prices of stainless steel also rose in Europe .,neutral,positive,positive,positive,positive,positive
+640,phrasebank,test,2002,False,,,"In China , Finnish Kone that provides elevators , escalators , and solutions for modernisation and maintenance will build 342 escalators that will be installed in a high-speed railway section between Beijing and Shanghai in a 1.5 years ' time .",positive,positive,positive,positive,positive,positive
+641,phrasebank,test,431,False,,,"In April 2005 , Neste separated from its parent company , Finnish energy company Fortum , and became listed on the Helsinki Stock Exchange .",neutral,neutral,neutral,neutral,neutral,neutral
+642,phrasebank,test,1788,True,,,"Mika Stahlberg , VP F-Secure Labs , said , `` We are excited and proud that F-Secure has been recognized by AV-Comparatives as the Product of the Year .",positive,positive,positive,positive,positive,positive
+643,phrasebank,test,1987,True,,,"The Stena Poseidon is a so-called Panamax tanker , designed to be able to pass through the narrow passages in the Panama Canal 's locks .",neutral,neutral,neutral,neutral,neutral,neutral
+644,phrasebank,test,2338,True,,,"The other seats would go to Edgar Edmonds , an American with experience of the clothing and retail industry , and Christian Fischer , an Austrian with experience in the winter sports goods business .",neutral,neutral,neutral,neutral,neutral,neutral
+645,phrasebank,test,3131,True,,,"Stockholm , 3 March 2011 About Cybercom The Cybercom Group is a high-tech consultancy that offers global sourcing for end-to-end solutions .",neutral,neutral,neutral,neutral,neutral,neutral
+646,phrasebank,test,854,False,,,Industry Investment is very interested in Glaston 's solar energy projects .,positive,neutral,positive,positive,positive,neutral
+647,phrasebank,test,4787,False,,,Our superior customer centricity and expertise in digital services set us apart from our competitors .,positive,neutral,neutral,positive,neutral,positive
+648,phrasebank,test,1870,False,,,The StoneGate product is centrally manageable and suited for both physical and virtual environments .,neutral,neutral,neutral,neutral,neutral,neutral
+649,phrasebank,test,3177,False,,,"The city will invite , however , a public procurement tender for the tailor-made public furniture , such as park benches , litter receptacles , public toilets , as well as bus shelters , street lights , and other .",neutral,neutral,neutral,neutral,neutral,neutral
+650,phrasebank,test,3372,False,,,The technology park will be built near St. Petersburg-based Pulkovo airport .,neutral,neutral,neutral,neutral,neutral,neutral
+651,phrasebank,test,1008,False,,,"The Group brand portfolio includes the leading brand in the industry , Rapala , and other global brands like VMC , Storm , Blue Fox , Luhr Jensen , Williamson , Marttiini and Sufix .",neutral,neutral,neutral,neutral,neutral,neutral
+652,phrasebank,test,940,False,,,"According to a report by Neomarkka , Kuitu Finland 's customers are interested in buying the company 's products when it restarts production .",positive,positive,positive,positive,positive,positive
+653,phrasebank,test,564,True,,,Ruukki forecast a 15-20 % annual sales growth and a positive pretax result for 2010 .,positive,positive,positive,positive,positive,positive
+654,phrasebank,test,2694,False,,,"Through its partnership with Finnish Paulig 's Danish subsidiary Oscar , Puljonki acquired a sales organization in the European market .",neutral,neutral,neutral,positive,neutral,neutral
+655,phrasebank,test,799,False,,,"`` We continued actively to focus R&D and to position our offering away from point solutions towards dynamic end-to-end solutions , '' Ervio stated .",positive,neutral,neutral,neutral,neutral,neutral
+656,phrasebank,test,3255,False,,,"The first four of the new shop-in-shops will be opened this spring : on Madison Avenue in New York as well as in Chicago , Los Angeles and San Francisco .",neutral,neutral,neutral,neutral,neutral,neutral
+657,phrasebank,test,337,True,,,"However , the proportion of the paid standing orders grew in 2009 .",positive,positive,positive,positive,positive,positive
+658,phrasebank,test,2810,False,,,"As a result , the company will temporarily lay-off 25 % of the whole personnel , approximately 270 persons at Kirkkonummi and Nivala factories .",negative,negative,negative,negative,negative,negative
+659,phrasebank,test,1041,False,,,"He does not believe , however , that HKScan or Atria will start to use imported meat as Finnish consumers prefer domestic products .",neutral,neutral,neutral,neutral,neutral,neutral
+660,phrasebank,test,3606,True,,,Group net sales in the third quarter of 2007 totaled EUR 142.3 mn and operating profit EUR 4.3 mn .,neutral,neutral,neutral,neutral,neutral,neutral
+661,phrasebank,test,3608,False,,,"GUANGDONG , October 26 , SinoCast -- Nokia Telecommunications Dongguan branch entered into a letter of intent to open a Nokia Class in Qingyuan Polytechnic , Qingyuan City of Guangdong Province .",neutral,neutral,neutral,neutral,neutral,neutral
+662,phrasebank,test,1885,False,,,`` Russia is ready to participate in an open tender for Lattelecom 's privatization .,neutral,neutral,neutral,neutral,neutral,neutral
+663,phrasebank,test,780,False,,,Stora Enso owns 43 percent of Bergvik and earns therefore SEK 1.5 bn on the value appreciation .,positive,positive,positive,positive,positive,positive
+664,phrasebank,test,3649,True,,,"It is being developed by Symbian , the software licensing consortium led by Nokia .",neutral,neutral,neutral,neutral,neutral,neutral
+665,phrasebank,test,2942,True,,,"Igor and Oleg Yankov , who currently manage Moron and Vitim , will hold onto the 25 % stake for now .",neutral,neutral,neutral,neutral,neutral,neutral
+666,phrasebank,test,1089,False,,,"The device can also be used for theft protection and positioning of vehicles , boats and other assets .",neutral,neutral,neutral,neutral,neutral,neutral
+667,phrasebank,test,4310,False,,,"Cramo 's manager Jarmo Laasanen said hiring of equipment and machinery in Lithuania differs from the other Baltic countries in that in Lithuania still many public structures such as roads , bridges , airports and shops are being built .",neutral,positive,neutral,neutral,neutral,neutral
+668,phrasebank,test,3244,True,,,"The facility will be used to refinance Citycon 's existing credit facility , the company said .",neutral,neutral,neutral,neutral,neutral,neutral
+669,phrasebank,test,4696,True,,,Net sales fell by 5 % from the previous accounting period .,negative,negative,negative,negative,negative,negative
+670,phrasebank,test,155,False,,,Alma Media expects its net sales to increase as forecast previously .,positive,positive,positive,positive,positive,positive
+671,phrasebank,test,3251,False,,,The Finnish paints company acquired the remaining 49 pct that it did not own from Ukraine 's LGU for an undisclosed sum .,neutral,neutral,neutral,neutral,neutral,neutral
+672,phrasebank,test,2346,False,,,Atria will also buy the shares of Kauhajoen Teurastamokiinteistot Oy (Kauhajoki slaughterhouse property)from Itikka Co-operative .,neutral,neutral,neutral,neutral,neutral,neutral
+673,phrasebank,test,3593,True,,,"FL Group 's private equity division manages all operating companies , including Icelandair Group , FL Travel Group , Bluebird and Sterling .",neutral,neutral,neutral,neutral,neutral,neutral
+674,phrasebank,test,2284,True,,,It therefore seems that Finnish shipping company Viking Line will get the subsidy it needs to order its new LNG-fuelled vessel .,positive,positive,positive,positive,positive,positive
+675,phrasebank,test,3965,True,,,"Under the transaction agreement , Metsaliitto will purchase 24.7 % of Metsa-Botnia 's shares from UPM and 3 % from M-real .",neutral,neutral,neutral,neutral,neutral,neutral
+676,phrasebank,test,796,False,,,`` Stonesoft sees great promise in the future of IPv6 .,positive,neutral,positive,positive,positive,positive
+677,phrasebank,test,3397,True,,,The value of the orders is about EUR 25mn .,neutral,positive,positive,neutral,positive,neutral
+678,phrasebank,test,708,False,,,"Westend ICT Plc s new 409,665,891 shares and increase of share capital with EUR 2,000,000 based on the resolutions of extraordinary shareholders meeting on 27 December 2010 have today registered in the Trade Register .",neutral,neutral,neutral,neutral,neutral,neutral
+679,phrasebank,test,1589,False,,,"Reporting in accordance with the merged business operations will start as of January 1 , 2011 .",neutral,neutral,neutral,neutral,neutral,neutral
+680,phrasebank,test,4166,False,,,All other charges were dismissed .,neutral,positive,positive,positive,positive,positive
+681,phrasebank,test,1533,False,,,"If the employee leaves the company within the duration of the cover , the money invested to ensure commitment is returned to the company .",neutral,neutral,neutral,neutral,neutral,neutral
+682,phrasebank,test,2764,False,,,"According to Saarioinen 's Managing Director Ilkka M+ñkel+ñ , the food industry sector has a significant excess of production machinery .",neutral,negative,negative,negative,negative,negative
+683,phrasebank,test,3510,False,,,"After the transaction , Danske Bank becomes an equal player with Nordic bank group Nordea in the Nordic countries .",neutral,neutral,neutral,positive,neutral,positive
+684,phrasebank,test,3274,True,,,"The latest result included per-share charges of 5 cents for stock compensation , 1 cent for research and development and 1 cent for strategic investments .",neutral,neutral,negative,neutral,neutral,neutral
+685,phrasebank,test,6,True,,,"For the last quarter of 2010 , Componenta 's net sales doubled to EUR131m from EUR76m for the same period a year earlier , while it moved to a zero pre-tax profit from a pre-tax loss of EUR7m .",positive,positive,positive,positive,positive,positive
+686,phrasebank,test,4574,True,,,"The result will also be burdened by increased fixed costs associated with operations in China , and restructuring costs in Japan .",negative,negative,negative,negative,negative,negative
+687,phrasebank,test,4339,False,,,"The contract also includes cutting and edging wagon parts at Ruukki 's steel service centres in Seinajoki and Raahe , from where they will be delivered to VR for welding and assembly .",neutral,positive,neutral,neutral,neutral,neutral
+688,phrasebank,test,2623,True,,,The deal will have no significant effect on the acquiring company 's equity ratio .,neutral,neutral,neutral,neutral,neutral,neutral
+689,phrasebank,test,3627,True,,,"In addition to verification of an identity and digital signatures , new state-approved Mobile ID enables to cast votes in elections as well .",neutral,neutral,neutral,neutral,neutral,neutral
+690,phrasebank,test,3465,False,,,"---------------------------------------------------------------------- -------------- Munich , 14 January 2008 : BAVARIA Industriekapital AG closed the acquisition of Elcoteq Communications Technology GmbH in Offenburg , Germany , with the approval of the",neutral,neutral,neutral,neutral,neutral,neutral
+691,phrasebank,test,138,True,,,21 October 2010 - Finnish fishing tackle company Rapala VMC Corp ( HEL : RAP1V ) said today its net profit rose to EUR18 .9 m for the first nine months of 2010 from EUR15 .1 m for the same period a year earlier .,positive,positive,positive,positive,positive,positive
+692,phrasebank,test,3862,False,,,The manufacturing will begin in Pietarsaari in the beginning of the year 2009 and the delivery will take place in October 2009 .,neutral,neutral,neutral,neutral,neutral,neutral
+693,phrasebank,test,591,True,,,"( ADP News ) - Dec 11 , 2008 - Finnish construction and engineering company Outotec Oyj ( OMX : OTE1V ) said today it won a EUR 28 million ( USD 36.8 m ) order to expand the phosphate concentrator in Siilinjarvi of Norwegian minera",positive,positive,positive,positive,positive,positive
+694,phrasebank,test,1086,False,,,The cooperation with airBaltic is expected to lead to the transfer of Finncomm to the ownership of airBaltic in time .,neutral,neutral,neutral,neutral,neutral,neutral
+695,phrasebank,test,1213,False,,,"Elisa Corporation , headquartered in Helsinki , is a Finnish telecomms company offering private and corporate customers a comprehensive range of telecomms services .",neutral,neutral,neutral,neutral,neutral,neutral
+696,phrasebank,test,272,True,,,"Profit for the period was EUR 5.9 mn , up from EUR 1.3 mn .",positive,positive,positive,positive,positive,positive
+697,phrasebank,test,3623,True,,,"In addition , the Kazakh delegation will visit Finland 's SITRA investment fund , Honkarakenne Ltd and Nokia headquarters to study TeliaSonera Ltd JSC 's activities .",neutral,neutral,neutral,neutral,neutral,neutral
+698,phrasebank,test,2521,True,,,No financial details were disclosed .,neutral,neutral,neutral,neutral,neutral,neutral
+699,phrasebank,test,1737,False,,,ABB Deutsche Bank upgraded its recommendation on Swiss-Swedish engineering group ABB Ltd. to ` Buy ' from ` Hold ' .,positive,positive,positive,positive,positive,positive
+700,alpaca,alpaca,10037,,2026-09-15T21:31:18Z,JPM,JPMorgan Chase Raises Quarterly Dividend by 10%,,positive,positive,positive,positive,positive
+701,alpaca,alpaca,14274,,2026-11-19T13:01:13Z,JPM,JPMorgan Chase Increases Stake in Irish Residential Properties REIT,,neutral,neutral,neutral,neutral,neutral
+702,alpaca,alpaca,9475,,2026-09-04T10:31:26Z,ORCL,Morgan Stanley Adjusts Price Target on Oracle to $210 From $207,,positive,positive,positive,positive,positive
+703,alpaca,alpaca,5268,,2026-07-05T01:01:15Z,MA,Mastercard Joins Consortium to Support Open USD Stablecoin,,neutral,neutral,neutral,neutral,neutral
+704,alpaca,alpaca,14497,,2026-11-23T22:32:18Z,GS,Goldman Sachs to Host Industrials and Materials Conference,,neutral,neutral,neutral,neutral,neutral
+705,alpaca,alpaca,13336,,2026-11-05T16:01:29Z,MSFT,Microsoft Announces $30 Billion Investment in U.K. Supercomputing Facility,,neutral,neutral,neutral,neutral,neutral
+706,alpaca,alpaca,7866,,2026-08-07T11:31:35Z,GS,Goldman Sachs International Discloses Further Dealings in DCC Energy PLC,,neutral,neutral,neutral,neutral,neutral
+707,alpaca,alpaca,1841,,2026-05-16T13:00:32Z,AVGO,Duquesne Family Office Acquires Stake in Broadcom,,neutral,neutral,neutral,neutral,neutral
+708,alpaca,alpaca,14195,,2026-11-18T14:32:17Z,DUK,BMO Capital Adjusts Price Target on Duke Energy to $138 From $128,,positive,positive,positive,positive,positive
+709,alpaca,alpaca,4821,,2026-06-26T23:00:55Z,TSLA,Class Action Lawsuit Filed Against Tesla Over 'Full Self-Driving' Marketing,,negative,negative,negative,negative,negative
+710,alpaca,alpaca,4625,,2026-06-24T21:31:10Z,META,Qualcomm to Supply Data Center CPUs to Meta,,positive,positive,positive,positive,positive
+711,alpaca,alpaca,2557,,2026-05-28T13:03:04Z,AMT,AmeriTrust Financial Technologies Inc. Reports First Quarter 2026 Financial Results,,neutral,neutral,neutral,neutral,neutral
+712,alpaca,alpaca,3307,,2026-06-05T21:30:56Z,LLY,"Citi Maintains Buy Rating and $1,500 Price Target for Eli Lilly",,neutral,positive,positive,positive,positive
+713,alpaca,alpaca,1398,,2026-05-07T23:00:59Z,VZ,Erste Group Downgrades Verizon to Hold,,negative,negative,negative,negative,negative
+714,alpaca,alpaca,1106,,2026-05-06T02:00:52Z,XOM,ExxonMobil Reports Potential $800 Million Impairment from Qatar LNG Disruptions,,negative,negative,negative,negative,negative
+715,alpaca,alpaca,12533,,2026-10-26T13:31:52Z,ORCL,Oracle Introduces Fusion Setup and Configuration Registry to Automate AI Deployments,,neutral,neutral,neutral,neutral,neutral
+716,alpaca,alpaca,6611,,2026-07-22T11:31:26Z,CAT,Analyst Jerry Revich Maintains Buy Rating on Caterpillar,,neutral,positive,positive,positive,positive
+717,alpaca,alpaca,13662,,2026-11-10T19:01:46Z,ORCL,Oracle Announces 2026 Partner Award Winners,,neutral,neutral,neutral,neutral,neutral
+718,alpaca,alpaca,11673,,2026-10-12T18:02:06Z,BA,Goldman Sachs Adjusts Boeing Price Target to $253 From $277,,negative,negative,negative,negative,negative
+719,alpaca,alpaca,5338,,2026-07-06T18:01:44Z,PYPL,J.P. Morgan Initiates Coverage on PayPal with Hold Rating,,neutral,neutral,neutral,neutral,neutral
+720,alpaca,alpaca,15130,,2026-12-05T14:01:35Z,META,Meta Restricts Accounts of Malaysian Education Minister,,neutral,neutral,neutral,neutral,neutral
+721,alpaca,alpaca,3781,,2026-06-12T15:01:03Z,BAC,Bank of America Participates in HEICO Corporation's $2.2 Billion Credit Facility Expansion,,neutral,neutral,neutral,neutral,neutral
+722,alpaca,alpaca,6787,,2026-07-23T19:01:29Z,GS,Goldman Sachs Adjusts Price Target on Raymond James Financial to $199,,neutral,neutral,neutral,neutral,neutral
+723,alpaca,alpaca,4778,,2026-06-26T12:00:58Z,AMZN,Amazon Joins RAISE US Workforce Development Coalition,,neutral,neutral,neutral,neutral,neutral
+724,alpaca,alpaca,3509,,2026-06-09T15:01:12Z,JNJ,Johnson & Johnson Receives UK Approval for Autoimmune Disease Drug,,positive,positive,positive,positive,positive
+725,alpaca,alpaca,11764,,2026-10-13T19:01:37Z,INTC,Intel Joins Founding Members of New OCP Workstream for Secure AI Infrastructure,,neutral,neutral,neutral,neutral,neutral
+726,alpaca,alpaca,13176,,2026-11-04T00:01:37Z,NVDA,DeepInfra Announces New Benefits for NVIDIA Inception Members,,neutral,neutral,neutral,neutral,neutral
+727,alpaca,alpaca,10624,,2026-09-25T12:02:07Z,DUK,Duke Energy Appoints Joyce Mullen to Board of Directors,,neutral,neutral,neutral,neutral,neutral
+728,alpaca,alpaca,10321,,2026-09-21T15:01:53Z,PFE,Pfizer Partners with ZERO Prostate Cancer for Patient Support,,neutral,neutral,neutral,neutral,neutral
+729,alpaca,alpaca,7828,,2026-08-06T21:31:33Z,NEE,Monteverde & Associates PC Continues Investigation into NextEra Energy and Dominion Energy Merger,,negative,negative,negative,negative,negative
+730,alpaca,alpaca,8137,,2026-08-12T13:31:17Z,INTC,UBS Adjusts Intel Price Target to $112 From $121,,negative,negative,negative,negative,negative
+731,alpaca,alpaca,10295,,2026-09-21T11:31:29Z,TSLA,Tesla's Racial Discrimination Trial in California Begins,,negative,negative,negative,negative,negative
+732,alpaca,alpaca,5824,,2026-07-12T13:00:54Z,TSLA,Tesla Establishes Robotaxi Staging Hub in Miami,,neutral,neutral,neutral,neutral,neutral
+733,alpaca,alpaca,1871,,2026-05-18T01:00:41Z,AMD,BofA Securities Raises AMD Price Target to $500,,positive,positive,positive,positive,positive
+734,alpaca,alpaca,14851,,2026-12-01T19:01:35Z,AAPL,Apple Launches (RED) Donation Campaign for World AIDS Day,,neutral,neutral,neutral,neutral,neutral
+735,alpaca,alpaca,9892,,2026-09-14T10:31:40Z,NKE,Citigroup Adjusts Nike Price Target to $39,,neutral,neutral,neutral,neutral,neutral
+736,alpaca,alpaca,14115,,2026-11-17T19:01:27Z,UNH,UnitedHealth Group Shares Decline Following Proposed Medicare Advantage Audit Framework,,negative,negative,negative,negative,negative
+737,alpaca,alpaca,3316,,2026-06-06T02:00:58Z,XOM,ExxonMobil Expands Carbon Capture and Storage Operations in Louisiana,,neutral,neutral,neutral,neutral,neutral
+738,alpaca,alpaca,2963,,2026-06-02T21:30:44Z,NFLX,Netflix Reports Q1 2026 Revenue of $12.3 Billion and Updates Ad-Tier Strategy,,neutral,neutral,neutral,neutral,neutral
+739,alpaca,alpaca,9237,,2026-09-01T13:31:32Z,HD,The Home Depot Executives to Present at Goldman Sachs Global Consumer and Retail Conference,,neutral,neutral,neutral,neutral,neutral
+740,alpaca,alpaca,786,,2026-05-04T12:01:09Z,UPS,Amazon Logistics Expansion Pressures FedEx and UPS Shares,,negative,negative,negative,negative,negative
+741,alpaca,alpaca,12754,,2026-10-28T18:02:08Z,LMT,TD Cowen Adjusts Lockheed Martin Price Target to $650,,neutral,neutral,neutral,neutral,neutral
+742,alpaca,alpaca,7903,,2026-08-07T23:01:06Z,CAT,Resolution Copper Awards Contracts Including Caterpillar Equipment Procurement,,neutral,positive,positive,positive,neutral
+743,alpaca,alpaca,5486,,2026-07-08T11:31:10Z,AVGO,Apple and Broadcom Announce $30 Billion Multi-Year U.S. Chip Supply Agreement,,positive,positive,positive,positive,positive
+744,alpaca,alpaca,7362,,2026-07-31T00:01:17Z,META,Meta Reports Second Quarter 2026 Earnings Miss and Rising AI Costs,,negative,negative,negative,negative,negative
+745,alpaca,alpaca,13943,,2026-11-14T14:01:29Z,TSLA,Tesla Opens Cybercab Pre-orders for Select Customers,,neutral,neutral,neutral,neutral,neutral
+746,alpaca,alpaca,13868,,2026-11-13T03:01:37Z,JPM,JPMorgan Chase & Co. Reports Change in Voting Rights in K+S Aktiengesellschaft,,neutral,neutral,neutral,neutral,neutral
+747,alpaca,alpaca,1441,,2026-05-08T19:00:49Z,WMT,Unifor Members at Walmart Canada Ratify Historic First Collective Agreement,,neutral,neutral,neutral,neutral,neutral
+748,alpaca,alpaca,8171,,2026-08-12T21:31:33Z,PEP,Pepsi National Battle of the Bands Announces 2027 Return to The Palm Beaches,,neutral,neutral,neutral,neutral,neutral
+749,alpaca,alpaca,7658,,2026-08-05T00:01:32Z,AMD,AMD Reports Financial Results for Second Quarter 2026,,neutral,neutral,neutral,neutral,neutral
+750,alpaca,alpaca,11272,,2026-10-06T15:01:37Z,JPM,JPMorgan Chase Reports Change in Major Holdings of Intertek Group PLC,,neutral,neutral,neutral,neutral,neutral
+751,alpaca,alpaca,11993,,2026-10-16T10:31:48Z,KO,Barclays Raises Price Target on The Coca-Cola Company,,positive,positive,positive,positive,positive
+752,alpaca,alpaca,10866,,2026-09-30T10:31:47Z,SBUX,Rothschild & Co Redburn Adjusts Starbucks Price Target,,neutral,neutral,neutral,neutral,neutral
+753,alpaca,alpaca,3315,,2026-06-06T00:01:40Z,SBUX,Starbucks Executive Brady Brewer Files Notice of Proposed Stock Sale,,neutral,neutral,neutral,neutral,neutral
+754,alpaca,alpaca,10179,,2026-09-17T19:01:43Z,MRK,Merck Sharp & Dohme LLC Highlights Phase 2/3 Trial for MK-1045 in Acute Lymphocytic Leukemia,,neutral,neutral,neutral,neutral,neutral
+755,alpaca,alpaca,10739,,2026-09-28T15:01:35Z,MA,Darragh Whelan Departs Mastercard for Executive Role at ID.me,,neutral,neutral,neutral,neutral,neutral
+756,alpaca,alpaca,2373,,2026-05-26T15:01:12Z,BA,National Airlines Takes Delivery of Second Boeing 777 Freighter,,neutral,neutral,neutral,neutral,neutral
+757,alpaca,alpaca,787,,2026-05-04T12:01:10Z,DIS,Disney Confirms Second Season of 'Star Wars: Maul - Shadow Lord',,neutral,neutral,neutral,neutral,neutral
+758,alpaca,alpaca,13913,,2026-11-13T19:01:22Z,MSFT,Microsoft Experiences Widespread Global Service Outage,,negative,negative,negative,negative,negative
+759,alpaca,alpaca,6006,,2026-07-14T20:31:15Z,META,Meta Announces Date for Second Quarter 2026 Financial Results,,neutral,neutral,neutral,neutral,neutral
+760,alpaca,alpaca,11114,,2026-10-04T01:01:17Z,TSLA,Tesla Launches Full-Self Driving (FSD) Beta Program in Latin America,,neutral,neutral,neutral,neutral,neutral
+761,alpaca,alpaca,2691,,2026-05-29T15:00:59Z,DIS,Disney Files Early License Renewals for ABC Stations Under Protest,,neutral,neutral,neutral,neutral,neutral
+762,alpaca,alpaca,7908,,2026-08-08T00:01:37Z,CVX,Chevron Technology Ventures Invests in SwissDrones and Xplorate Expansion,,neutral,neutral,neutral,neutral,neutral
+763,alpaca,alpaca,985,,2026-05-05T12:01:04Z,MSFT,Microsoft Releases 2026 Work Trend Index on AI Adoption,,neutral,neutral,neutral,neutral,neutral
+764,alpaca,alpaca,4333,,2026-06-22T01:01:21Z,NEE,"NextEra Energy Capital Holdings, Inc. Issues $1.5 Billion in New Debt",,neutral,neutral,neutral,neutral,neutral
+765,alpaca,alpaca,9474,,2026-09-04T10:31:24Z,AVGO,Broadcom Reports Fiscal Third Quarter 2026 Financial Results,,neutral,neutral,neutral,neutral,neutral
+766,alpaca,alpaca,6032,,2026-07-15T10:31:11Z,AAPL,Apple Silicon M1/M2 Graphics Achieve First Conformant OpenCL 3.1 Implementation,,neutral,neutral,neutral,neutral,neutral
+767,alpaca,alpaca,6818,,2026-07-24T02:01:19Z,MA,Mastercard and Sunrate Release White Paper on Agentic AI in B2B Payments,,neutral,neutral,neutral,neutral,neutral
+768,alpaca,alpaca,14945,,2026-12-02T19:01:32Z,MSFT,Microsoft Evaluates Energy Investments in Mexico for Data Center Operations,,neutral,neutral,neutral,neutral,neutral
+769,alpaca,alpaca,3263,,2026-06-05T13:31:17Z,INTC,Hitachi and Intel Announce Strategic Collaboration to Accelerate AI Transformation,,neutral,neutral,neutral,neutral,neutral
+770,alpaca,alpaca,467,,2026-05-01T10:31:03Z,GS,Goldman Sachs Reports Broad-Based Growth in India's Auto Retail Market for April,,positive,positive,positive,positive,positive
+771,alpaca,alpaca,7194,,2026-07-29T15:01:17Z,META,Agerpoint Awarded Meta AI Glasses Impact Grant,,neutral,positive,neutral,neutral,neutral
+772,alpaca,alpaca,13159,,2026-11-03T21:31:43Z,AVGO,Broadcom Shares Rise Following Disclosure of Anthropic AI Equipment Lease Commitments,,positive,positive,positive,positive,positive
+773,alpaca,alpaca,2077,,2026-05-20T15:00:36Z,MSFT,CAI Announces Strategic Partnership with Microsoft,,neutral,neutral,neutral,neutral,neutral
+774,alpaca,alpaca,3473,,2026-06-09T10:31:11Z,V,OpenWay Collaborates with Visa to Accelerate Payment Product Launches,,neutral,neutral,neutral,neutral,neutral
+775,alpaca,alpaca,2439,,2026-05-27T11:31:17Z,DIS,Max Fashion Celebrates 20th Anniversary with 'Toy Story 5' Kids Festival in India,,neutral,neutral,neutral,neutral,neutral
+776,alpaca,alpaca,11251,,2026-10-06T11:31:42Z,CVX,Chevron CEO Highlights Cost Competitiveness of Deep-Water Projects,,neutral,neutral,neutral,neutral,neutral
+777,alpaca,alpaca,1564,,2026-05-12T10:30:54Z,XOM,ExxonMobil Pauses Baytown Hydrogen Project,,negative,negative,negative,negative,negative
+778,alpaca,alpaca,13397,,2026-11-06T11:31:40Z,SBUX,Starbucks China Shifts Strategy Toward High-Quality Store Productivity,,neutral,neutral,neutral,neutral,neutral
+779,alpaca,alpaca,658,,2026-05-02T13:00:54Z,TSLA,Tesla Launches China-Sourced Model 3 in Canada at Record-Low Price,,neutral,neutral,neutral,neutral,neutral
+780,alpaca,alpaca,3840,,2026-06-14T01:01:18Z,INTC,Intel Expands Collaboration with Cadence Design Systems for 14A Process Technology,,neutral,neutral,neutral,neutral,neutral
+781,alpaca,alpaca,14544,,2026-11-24T16:02:36Z,FCX,Freeport-McMoRan's Indonesian Joint Venture Closes $750 Million Senior Notes Offering,,neutral,neutral,neutral,neutral,neutral
+782,alpaca,alpaca,7119,,2026-07-28T20:31:19Z,NVDA,Taiwan Prosecutors Detain Additional Suspect in Illegal Export Probe,,neutral,negative,negative,negative,negative
+783,alpaca,alpaca,2017,,2026-05-19T18:00:53Z,DIS,Disney Research Fellow Lanny Smoot to Deliver Keynote at 2026 Innovation Conference,,neutral,neutral,neutral,neutral,neutral
+784,alpaca,alpaca,9611,,2026-09-08T13:31:41Z,META,Tech Transparency Project Reports Meta Ran Over 300 Paid Ads Containing Child Sexual Abuse Imagery,,negative,negative,negative,negative,negative
+785,alpaca,alpaca,6970,,2026-07-27T13:31:26Z,NVDA,"NAVER, NVIDIA, and Brookfield Expand South Korean AI Factory Infrastructure",,neutral,neutral,neutral,neutral,neutral
+786,alpaca,alpaca,5465,,2026-07-08T10:30:56Z,AAPL,Apple Loses EU Court Challenge Against Digital Markets Act Gatekeeper Designation,,negative,negative,negative,negative,negative
+787,alpaca,alpaca,8582,,2026-08-20T10:31:02Z,AAPL,Apple Proposes New App Store Fee Structure for European Union Developers,,neutral,neutral,neutral,neutral,neutral
+788,alpaca,alpaca,11822,,2026-10-14T13:31:35Z,AVGO,UfiSpace Showcases Broadcom-Powered Networking Platforms at OCP Global Summit,,neutral,neutral,neutral,neutral,neutral
+789,alpaca,alpaca,5933,,2026-07-14T10:31:18Z,COST,Citic Securities Initiates Coverage of Costco Wholesale with Add Rating,,positive,positive,positive,positive,positive
+790,alpaca,alpaca,7550,,2026-08-04T02:01:15Z,MSFT,Microsoft Issues Security Warning Regarding Cyber Threat Targeting Hotel Wi-Fi,,neutral,neutral,neutral,neutral,neutral
+791,alpaca,alpaca,5289,,2026-07-06T10:31:17Z,KO,Swire Coca-Cola and Subway Hong Kong/Macau Sign Strategic Partnership,,neutral,neutral,neutral,neutral,neutral
+792,alpaca,alpaca,7080,,2026-07-28T13:31:25Z,JPM,JPMorgan Chase Updates Major Holdings in Evotec SE to 5.09%,,neutral,neutral,neutral,neutral,neutral
+793,alpaca,alpaca,15072,,2026-12-04T11:32:06Z,NKE,"Moody's Downgrades Nike to A3 from A2, Maintains Negative Outlook",,negative,negative,negative,negative,negative
+794,alpaca,alpaca,4478,,2026-06-23T15:01:17Z,DIS,Make-A-Wish America Appoints Disney Experiences Chairman Thomas Mazloum to Board,,neutral,neutral,neutral,neutral,neutral
+795,alpaca,alpaca,10085,,2026-09-16T12:02:04Z,PFE,Pfizer Named 2026 Corporate Champion of Neurodiversity by Creative Spirit,,neutral,neutral,positive,neutral,neutral
+796,alpaca,alpaca,6733,,2026-07-23T11:31:14Z,TSLA,Cantor Fitzgerald Adjusts Price Target on Tesla to $485 From $510,,negative,negative,negative,negative,negative
+797,alpaca,alpaca,14627,,2026-11-25T22:32:02Z,META,Banks Arranging $4.5 Billion Loan for CoreWeave Secured by Meta-Linked GPUs,,neutral,neutral,neutral,neutral,neutral
+798,alpaca,alpaca,4023,,2026-06-16T19:01:16Z,MSFT,Microsoft Launches New Surface Pro and Surface Laptop Devices,,neutral,neutral,neutral,neutral,neutral
+799,alpaca,alpaca,15100,,2026-12-04T19:01:31Z,META,Videowise Partners with Meta for Live Shopping Ads,,neutral,neutral,neutral,neutral,neutral
+800,alpaca,alpaca,9998,,2026-09-15T13:31:35Z,AVGO,Broadcom Earns 'Certified Leader' Status in AV-Comparatives' 2025 EPR Test,,neutral,neutral,positive,neutral,neutral
+801,alpaca,alpaca,1340,,2026-05-07T13:31:33Z,MSFT,Per Scholas and Microsoft Launch Critical Infrastructure Training Program,,neutral,neutral,neutral,neutral,neutral
+802,alpaca,alpaca,13314,,2026-11-05T13:02:01Z,DUK,Duke Energy Reports Q3 2026 Financial Results and Updates Annual Guidance,,neutral,neutral,neutral,neutral,neutral
+803,alpaca,alpaca,6778,,2026-07-23T18:01:23Z,BAC,Bank of America Enhances EricaAssist with Generative AI,,neutral,neutral,neutral,neutral,neutral
+804,alpaca,alpaca,13770,,2026-11-11T22:31:58Z,NFLX,Netflix Retains Russell Brand Stand-Up Special Following Conviction,,neutral,neutral,neutral,neutral,neutral
+805,alpaca,alpaca,6754,,2026-07-23T13:31:17Z,ORCL,Guggenheim Maintains Oracle Buy Rating and $400 Price Target,,neutral,positive,positive,positive,positive
+806,alpaca,alpaca,5799,,2026-07-10T23:01:07Z,AAPL,Apple Files Lawsuit Against OpenAI Over Alleged Trade Secret Theft,,neutral,negative,negative,negative,negative
+807,alpaca,alpaca,2573,,2026-05-28T15:00:46Z,BAC,Bank of America Recognized as Top U.S. Credit Card Issuer by Keynova Group,,neutral,neutral,positive,neutral,neutral
+808,alpaca,alpaca,5695,,2026-07-09T21:31:31Z,COP,ConocoPhillips Removed from Wrongful Death Climate Lawsuit,,positive,positive,positive,positive,positive
+809,alpaca,alpaca,2899,,2026-06-02T11:31:13Z,PYPL,Hey Savi and PayPal Launch UK's First Agentic Commerce Platform with In-App Checkout,,neutral,neutral,neutral,neutral,neutral
+810,alpaca,alpaca,4538,,2026-06-24T10:31:06Z,WMT,"Shapermint Expands Retail Presence to 1,600 Additional Walmart Stores",,neutral,positive,positive,positive,neutral
+811,alpaca,alpaca,5802,,2026-07-10T23:01:09Z,META,Meta to Begin Manufacturing 'Iris' AI Chip in September 2026,,neutral,neutral,neutral,neutral,neutral
+812,alpaca,alpaca,12701,,2026-10-28T11:31:25Z,V,JPMorgan Adjusts Price Target on Visa to $455 From $450,,positive,positive,positive,positive,positive
+813,alpaca,alpaca,9618,,2026-09-08T13:32:11Z,V,Visa Expands Data Offering for Blockchain Lenders,,neutral,neutral,neutral,neutral,neutral
+814,alpaca,alpaca,10228,,2026-09-18T15:01:30Z,GS,Goldman Sachs Strategists Forecast 11% Corporate Earnings Growth for Next Year,,positive,positive,positive,positive,positive
+815,alpaca,alpaca,13169,,2026-11-03T22:31:38Z,MCD,McDonald's Announces Pokémon Happy Meal Collaboration,,neutral,neutral,neutral,neutral,neutral
+816,alpaca,alpaca,13272,,2026-11-04T22:32:16Z,GS,Goldman Sachs Adjusts Apollo Global Management Price Target,,neutral,neutral,neutral,neutral,neutral
+817,alpaca,alpaca,13299,,2026-11-05T11:32:12Z,MCD,BTIG Raises McDonald's Price Target to $305,,positive,positive,positive,positive,positive
+818,alpaca,alpaca,13630,,2026-11-10T14:31:49Z,META,Pixelworks Partners With Meta to Bring TrueCut Motion Cinematic Content to Meta VR Devices,,neutral,neutral,neutral,neutral,neutral
+819,alpaca,alpaca,8612,,2026-08-20T13:31:23Z,GS,Goldman Sachs Adjusts Price Target on Estée Lauder to $112,,neutral,neutral,neutral,neutral,neutral
+820,alpaca,alpaca,11776,,2026-10-13T23:01:31Z,AMZN,Amazon Health AI Tool Rated Top Virtual Assistant in Industry Research,,neutral,neutral,positive,neutral,neutral
+821,alpaca,alpaca,3136,,2026-06-04T11:30:58Z,MSFT,Hanshow Launches xPilot in Collaboration with Microsoft,,neutral,neutral,neutral,neutral,neutral
+822,alpaca,alpaca,3444,,2026-06-08T21:31:47Z,UPS,Barclays Maintains Sell Rating on UPS,,negative,negative,negative,negative,negative
+823,alpaca,alpaca,8471,,2026-08-18T18:01:19Z,AAPL,Apple to Modify App Store Terms for European Union Developers,,neutral,neutral,neutral,neutral,neutral
+824,alpaca,alpaca,12593,,2026-10-27T10:31:31Z,JPM,JPMorgan Chase Discloses Increased Holding in Yellow Cake PLC,,neutral,neutral,neutral,neutral,neutral
+825,alpaca,alpaca,3684,,2026-06-11T11:31:19Z,GS,"Goldman Sachs Maintains 'Buy' Rating on Nebius Group, Raises Price Target to $267",,positive,positive,positive,positive,positive
+826,alpaca,alpaca,7576,,2026-08-04T11:31:15Z,WMT,Mighty Paw Launches Dog Treats at Walmart,,neutral,neutral,neutral,neutral,neutral
+827,alpaca,alpaca,14134,,2026-11-17T22:31:59Z,AMD,AMD Insider Executes $5.06 Million Share Sale,,neutral,neutral,neutral,neutral,neutral
+828,alpaca,alpaca,11648,,2026-10-12T13:31:40Z,V,BNP Paribas Adjusts Price Target on Visa,,neutral,neutral,neutral,neutral,neutral
+829,alpaca,alpaca,14687,,2026-11-27T11:31:55Z,TSLA,Tesla Files Plans to Acquire German Company Emag,,neutral,neutral,neutral,neutral,neutral
+830,alpaca,alpaca,15104,,2026-12-04T19:01:53Z,COST,"Raymond James Adjusts Costco Wholesale Price Target to $1,200 From $1,050",,positive,positive,positive,positive,positive
+831,alpaca,alpaca,10184,,2026-09-17T21:31:33Z,JPM,JPMorgan Chase Increases Prime Rate to 7%,,neutral,neutral,neutral,neutral,neutral
+832,alpaca,alpaca,7763,,2026-08-06T10:31:28Z,JPM,JPMorgan Chase's Anti-Fraud Program Under Federal Review Following Whistleblower Complaint,,negative,negative,negative,negative,negative
+833,alpaca,alpaca,12795,,2026-10-29T10:31:35Z,BAC,Bank of America Issues Security Warning Regarding AI Agents,,neutral,neutral,neutral,neutral,neutral
+834,alpaca,alpaca,886,,2026-05-04T20:30:52Z,WMT,USDA Recalls Great Value Frozen Pizzas Over Salmonella Concerns,,negative,negative,negative,negative,negative
+835,alpaca,alpaca,11873,,2026-10-14T23:02:10Z,LMT,Lockheed Martin Announces $300 Million Expansion and Job Creation Plan,,neutral,neutral,neutral,neutral,neutral
+836,alpaca,alpaca,12247,,2026-10-21T10:31:31Z,WMT,Walmart Canada and Tori Wesszer Unveil 2026 Holiday Fraiche Collection,,neutral,neutral,neutral,neutral,neutral
+837,alpaca,alpaca,2808,,2026-06-01T13:31:15Z,COST,Costco and AEON to Expand Imports from Ferghana Region,,neutral,neutral,neutral,neutral,neutral
+838,alpaca,alpaca,13634,,2026-11-10T14:32:06Z,MSFT,IBM and Microsoft Announce New AI Agent Platform,,neutral,neutral,neutral,neutral,neutral
+839,alpaca,alpaca,5243,,2026-07-03T18:01:26Z,NFLX,Federal Court of Appeal Grants Netflix Motion to Strike Music Rights Group's Filing,,neutral,positive,positive,positive,positive
+840,alpaca,alpaca,5375,,2026-07-07T10:31:21Z,GS,Goldman Sachs Reports Record M&A Advisory Volume in First Half of 2026,,positive,positive,positive,positive,positive
+841,alpaca,alpaca,2356,,2026-05-26T13:31:00Z,WMT,Jumex GoMix Gummies Expand U.S. Distribution with Walmart Rollout,,neutral,positive,positive,positive,neutral
+842,alpaca,alpaca,1620,,2026-05-13T18:00:49Z,NEM,Newmont Exercises Right to Maintain Ownership Stake in Solitario Resources,,neutral,neutral,neutral,neutral,neutral
+843,alpaca,alpaca,9310,,2026-09-02T10:31:34Z,PEP,PepsiCo Products Seized in Illicit Indian Relabeling Operation,,negative,negative,negative,negative,negative
+844,alpaca,alpaca,9406,,2026-09-03T11:31:18Z,LLY,Rothschild & Co Redburn Adjusts Eli Lilly Price Target to $930,,neutral,neutral,neutral,neutral,neutral
+845,alpaca,alpaca,14955,,2026-12-02T20:01:47Z,DUK,Duke Energy Submits License Renewal Application for Brunswick Nuclear Plant,,neutral,neutral,neutral,neutral,neutral
+846,alpaca,alpaca,14141,,2026-11-18T01:01:32Z,VZ,Verizon Mobile Service Experiences Outage,,negative,negative,negative,negative,negative
+847,alpaca,alpaca,9561,,2026-09-07T10:31:19Z,NVDA,NVIDIA CEO Jensen Huang Comments on Artificial General Intelligence Milestone,,neutral,neutral,neutral,neutral,neutral
+848,alpaca,alpaca,8569,,2026-08-19T23:01:17Z,JPM,JPMorgan Chase Strategic Investment Group Supports Castelion,,neutral,neutral,neutral,neutral,neutral
+849,alpaca,alpaca,14587,,2026-11-25T12:31:58Z,TSLA,European Union Postpones Approval Discussion for Tesla's Self-Driving Technology,,negative,negative,negative,negative,negative

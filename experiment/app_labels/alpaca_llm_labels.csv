@@ -1,0 +1,301 @@
+row,ts,symbols,headline,haiku,opus
+0,2026-04-29T04:31:35Z,MRK,Belén Garijo Assumes Role as CEO of Sanofi,neutral,neutral
+1,2026-04-29T06:01:42Z,MRK,Merck KGaA Holds 31st Annual General Meeting and Marks Leadership Transition,neutral,neutral
+2,2026-04-29T07:01:36Z,NEM,"Vectorworks, Inc. Expands European Presence Through Acquisition of ComputerWorks",neutral,neutral
+3,2026-04-29T07:01:45Z,MRK,Barclays Maintains Neutral Rating on Merck KGaA,neutral,neutral
+4,2026-04-29T07:02:28Z,META,Metacon Publishes Annual Report for 2025,neutral,neutral
+5,2026-04-29T07:02:40Z,BAC,B-Act SA Awarded Construction Management Contract for Large-Scale PV Project,positive,positive
+6,2026-04-29T07:03:00Z,COP,Copernico SIM Acquires 4Timing Business Unit for EUR2.6 Million,neutral,neutral
+7,2026-04-29T10:31:12Z,TSLA,Tesla Files for Official Market Entry in Bulgaria,neutral,neutral
+8,2026-04-29T10:31:12Z,TSLA,NHTSA Closes Investigation into Tesla Model Y Steering Wheel Detachments,positive,positive
+9,2026-04-29T10:31:15Z,NVDA,LG Electronics and NVIDIA Discuss Potential Cooperation in Robotics and AI,neutral,neutral
+10,2026-04-29T10:31:15Z,NVDA,PATEO and NVIDIA Partner on AI-Powered Vehicle Solutions,neutral,neutral
+11,2026-04-29T10:31:16Z,XOM,ExxonMobil Guyana Awards New Drilling Contract to Noble Corporation,neutral,neutral
+12,2026-04-29T10:31:16Z,AMZN,AWS Launches Public Preview of OpenTelemetry Metrics Support in CloudWatch,neutral,neutral
+13,2026-04-29T10:31:16Z,WMT,Walmart Faces Class-Action Lawsuit Over 'Plant-Based' Labeling,negative,negative
+14,2026-04-29T10:31:16Z,JPM,JPMorgan Chase Named First Worldwide Olympic Banking Partner,neutral,neutral
+15,2026-04-29T10:31:16Z,JPM,JPMorgan Chase Announces €3.35 Million Philanthropic Funding for European Energy Sector,neutral,neutral
+16,2026-04-29T10:31:16Z,XOM,ExxonMobil Awards $150 Million Limited Notice to Proceed to Saipem for Guyana's Longtail Project,neutral,neutral
+17,2026-04-29T10:31:16Z,AMZN,Amazon and Anthropic Expand Strategic AI Collaboration,neutral,neutral
+18,2026-04-29T10:31:16Z,META,China Orders Meta to Reverse $2 Billion Acquisition of AI Startup Manus,negative,negative
+19,2026-04-29T10:31:16Z,WMT,Walmart Seeks Approval for Drone Delivery in Seminole County,neutral,neutral
+20,2026-04-29T10:31:16Z,META,European Commission Finds Meta in Breach of Digital Services Act Over Minors' Safety,negative,negative
+21,2026-04-29T10:31:16Z,V,Visa Reports Strong Fiscal Second Quarter 2026 Results and Raises Full-Year Guidance,positive,positive
+22,2026-04-29T10:31:17Z,AAPL,Apple Shares Behind-the-Scenes Look at MacBook Neo Launch Video,neutral,neutral
+23,2026-04-29T10:31:17Z,AAPL,Apple Launches App Store Subscription Option with 12-Month Commitment,neutral,neutral
+24,2026-04-29T10:31:22Z,ORCL,Oracle Reaffirms Support for OpenAI Amid Market Concerns,neutral,neutral
+25,2026-04-29T10:31:22Z,ORCL,Oracle Partners with Kenya to Support Digital Economy Growth,neutral,neutral
+26,2026-04-29T10:31:22Z,COST,"Costco Finalizes Land Purchase for New Store in Suncheon, South Korea",neutral,neutral
+27,2026-04-29T10:31:22Z,AMD,IDC Research Commissioned by AMD Finds Over 60% of Enterprises Deploying AI PCs,neutral,neutral
+28,2026-04-29T10:31:22Z,SBUX,Starbucks Raises 2026 Outlook Following Strong Fiscal Second-Quarter Results,positive,positive
+29,2026-04-29T10:31:22Z,INTC,Intel Launches Core Ultra Series 3 Processors in the Philippines,neutral,neutral
+30,2026-04-29T10:31:23Z,BAC,Bank of America Strategists Question 'Sell in May' Strategy for 2026,neutral,neutral
+31,2026-04-29T10:31:23Z,CVX,Chevron Signs MoU with Libya's National Oil Corporation for Shale Resource Evaluation,neutral,neutral
+32,2026-04-29T10:31:23Z,NFLX,Dave Chappelle to Perform Three Shows at Netflix Is a Joke Fest,neutral,neutral
+33,2026-04-29T10:31:23Z,LLY,Eli Lilly Enters Strategic Partnership with Profluent Bio for AI-Designed Gene Editing,neutral,neutral
+34,2026-04-29T10:31:23Z,KO,The Coca-Cola Company Reports Strong Q1 2026 Results and Updates Full-Year Guidance,positive,positive
+35,2026-04-29T10:31:26Z,MRK,Merck & Co. Reports Q1 2026 Earnings,neutral,neutral
+36,2026-04-29T10:31:27Z,GS,Goldman Sachs Restricts Hong Kong Employees from Using Anthropic AI Models,neutral,neutral
+37,2026-04-29T10:31:29Z,MA,Mastercard and FIDO Alliance Collaborate on AI Agent Payment Standards,neutral,neutral
+38,2026-04-29T10:31:32Z,NKE,Nike Opens Permanent 'Air Lab' in Milan,neutral,neutral
+39,2026-04-29T10:31:32Z,NKE,"Nike Announces 1,400 Global Job Cuts as Part of 'Win Now' Strategy",negative,negative
+40,2026-04-29T10:31:33Z,NEE,NextEra Energy Resources to Build 250-Megawatt Solar Plant for Graphic Packaging,positive,neutral
+41,2026-04-29T10:31:33Z,COP,ConocoPhillips Executives Discuss Global Energy Market Volatility with U.S. Officials,neutral,neutral
+42,2026-04-29T10:31:33Z,MCD,McDonald's Saudi Arabia Releases Economic Impact Report,neutral,neutral
+43,2026-04-29T10:31:34Z,DIS,Disneyland Implements Facial Recognition Technology at Entrance Lanes,neutral,neutral
+44,2026-04-29T10:31:34Z,DIS,Disney CEO Confirms No Plans to Spin Off ESPN,neutral,neutral
+45,2026-04-29T10:31:34Z,BA,Copa Airlines Orders 40 Boeing 737 MAX Aircraft,positive,positive
+46,2026-04-29T10:31:34Z,BA,Boeing Partners with LightSolver to Advance Engineering Simulations,neutral,neutral
+47,2026-04-29T10:31:34Z,VZ,Verizon and Digital Promise Expand Innovative Learning Schools Program,neutral,neutral
+48,2026-04-29T10:31:34Z,PFE,Pfizer Reports Q1 2026 Financial Results,neutral,neutral
+49,2026-04-29T10:31:34Z,DIS,FCC Orders Disney and ABC to File Early License Renewals,negative,negative
+50,2026-04-29T10:31:35Z,PLD,Prologis Declares Quarterly Dividend,neutral,neutral
+51,2026-04-29T10:31:36Z,PEP,PepsiCo Joins Renewable Energy Initiative in Europe,neutral,neutral
+52,2026-04-29T10:31:36Z,PEP,PepsiCo Reports Q1 2026 Revenue Growth Driven by Price Cuts and Healthier Snacks,positive,positive
+53,2026-04-29T10:31:36Z,PEP,Mirinda Unveils 'Smile Please' Global Platform and Refreshed Visual Identity,neutral,neutral
+54,2026-04-29T10:31:36Z,PEP,PepsiCo Launches Greenhouse Program APAC 2026: The IMPACT Edition,neutral,neutral
+55,2026-04-29T10:31:39Z,NEM,Newmont CEO Appointed to ICMM,neutral,neutral
+56,2026-04-29T10:31:48Z,AMT,American Tower Reports Q1 2026 Results and Increases Full-Year Guidance,positive,positive
+57,2026-04-29T10:31:55Z,O,Realty Income and Prologis Highlight Shift Toward Strategic REIT Partnerships,neutral,neutral
+58,2026-04-29T12:01:15Z,AMZN,AWS Rebrands Amazon Connect as Amazon Connect Customer and Expands AI Portfolio,neutral,neutral
+59,2026-04-29T12:01:16Z,AAPL,Apple Faces Unfair Labor Practice Allegations Over Store Closure,negative,negative
+60,2026-04-29T12:01:16Z,NVDA,NVIDIA Launches Nemotron 3 Nano Omni Multimodal AI Model,neutral,neutral
+61,2026-04-29T12:01:17Z,TSLA,Tesla Announces Global Rollout Plan for FSD V14 Lite,neutral,neutral
+62,2026-04-29T12:01:18Z,LLY,Eli Lilly Acquires Ajax Therapeutics for Up to $2.3 Billion,neutral,neutral
+63,2026-04-29T12:01:23Z,ORCL,Oracle NetSuite Launches AI Coding Skills for SuiteCloud Developers,neutral,neutral
+64,2026-04-29T12:01:23Z,NFLX,Netflix Announces Cast and Production Start for New Harlan Coben Series 'The Woods',neutral,neutral
+65,2026-04-29T12:01:23Z,V,Visa Adds Five Blockchains to Stablecoin Settlement Pilot,neutral,neutral
+66,2026-04-29T12:01:23Z,COST,Costco Adds Bottled Water Option to Iconic $1.50 Hot Dog Combo,neutral,neutral
+67,2026-04-29T12:01:24Z,CVX,Chevron CEO Mike Wirth Meets with President Trump to Discuss Energy Market Impacts,neutral,neutral
+68,2026-04-29T12:01:25Z,MA,Mastercard Announces Participation in Upcoming Investor Conferences,neutral,neutral
+69,2026-04-29T12:01:28Z,MCD,McDonald's Highlights High-Protein Menu Options,neutral,neutral
+70,2026-04-29T12:01:28Z,INTC,Intel Boosts Margins Through Strategic Yield Salvage,positive,positive
+71,2026-04-29T12:01:30Z,KO,The Coca-Cola Company Appoints Cole Palmer as Global Brand Ambassador,neutral,neutral
+72,2026-04-29T12:01:33Z,PFE,Pfizer Reaches Patent Settlement Agreements for VYNDAMAX,neutral,neutral
+73,2026-04-29T12:01:34Z,PEP,PepsiCo Canada CEO Cara Keating Receives Canadian Grand Prix Lifetime Achievement Award,neutral,neutral
+74,2026-04-29T12:01:37Z,DIS,Disneyland Expands Star Wars: Galaxy's Edge Timeline,neutral,neutral
+75,2026-04-29T12:01:38Z,GS,Goldman Sachs Alternatives Leads $60 Million Series C Funding for Kashable,neutral,neutral
+76,2026-04-29T12:01:43Z,NEM,Newmont Issues Default Notice Against Barrick Over Nevada Gold Mines Joint Venture,negative,negative
+77,2026-04-29T12:01:43Z,PLD,Prologis Expands Prague Logistics Park with DSV Sale-Leaseback,neutral,neutral
+78,2026-04-29T12:01:44Z,LMT,Australia Approves A$2.3 Billion Acquisition of Lockheed Martin HIMARS and PrSM,positive,positive
+79,2026-04-29T13:01:16Z,AMZN,AWS Launches Amazon Quick Desktop AI Assistant,neutral,neutral
+80,2026-04-29T13:01:16Z,NVDA,NVIDIA Executive Discusses Physical AI Collaboration with Samsung and SK Hynix,neutral,neutral
+81,2026-04-29T13:01:16Z,AAPL,Apple Promotes Johny Srouji to Chief Hardware Officer,neutral,neutral
+82,2026-04-29T13:01:18Z,MSFT,Richtech Robotics Launches AI-Driven Robotic Solutions on Microsoft Marketplace,neutral,neutral
+83,2026-04-29T13:01:19Z,LLY,Eli Lilly's Recent M&A Activity Reaches Nearly $21 Billion in 2026,neutral,neutral
+84,2026-04-29T13:01:20Z,WMT,CWENCH Hydration Launches at Walmart Canada,neutral,neutral
+85,2026-04-29T13:01:20Z,WMT,Walmart Plans Remodels for 58 Florida Stores in 2026,neutral,neutral
+86,2026-04-29T13:01:20Z,WMT,FREE BIRD Southern Spring Water Expands into Walmart Southeast Stores,neutral,neutral
+87,2026-04-29T13:01:22Z,JPM,Jamie Dimon Warns of Potential Credit-Driven Economic Downturn,negative,neutral
+88,2026-04-29T13:01:23Z,JNJ,Johnson & Johnson Announces Positive Phase 3 Data for Multiple Oncology Therapies,positive,positive
+89,2026-04-29T13:01:23Z,MA,Mastercard Concludes Chargeback Lifecycle Masterclass in Dhaka,neutral,neutral
+90,2026-04-29T13:01:24Z,ORCL,Oracle Addresses Workforce Redesign Amid AI Expansion,neutral,neutral
+91,2026-04-29T13:01:24Z,ORCL,Oracle NetSuite Introduces AI Coding Skills for SuiteCloud Developers,neutral,neutral
+92,2026-04-29T13:01:28Z,DUK,North Carolina Utilities Commission Holds Public Hearing on Duke Energy Rate Hike Proposals,neutral,neutral
+93,2026-04-29T13:01:28Z,FCX,Freeport-McMoRan Highlights Water Stewardship in Sustainability Report,neutral,neutral
+94,2026-04-29T13:01:29Z,INTC,Intel's Wildcat Lake Core Series 3 Processors Show Competitive Multi-Thread Performance,positive,positive
+95,2026-04-29T13:01:31Z,GS,"The Goldman Sachs Group, Inc. Prices Callable Fixed Rate Notes Due 2041",neutral,neutral
+96,2026-04-29T13:01:31Z,GS,Goldman Sachs Warns of AI-Driven Valuation Risks in US Stock Market,neutral,neutral
+97,2026-04-29T13:01:35Z,NKE,Nike Faces Accounting Uncertainty Over $1 Billion in Tariff Refunds,negative,negative
+98,2026-04-29T13:01:37Z,NEE,NextEra Energy and Google Collaborate on Potential Restart of Duane Arnold Nuclear Plant,neutral,neutral
+99,2026-04-29T13:01:39Z,PYPL,Commerce Integrates PayPal's Store Sync for AI-Powered Shopping,neutral,neutral
+100,2026-04-29T13:01:39Z,PYPL,PayPal Launches 'PayPal Ads ID' for Advertising Industry,neutral,neutral
+101,2026-04-29T13:01:40Z,BA,Boeing and SCAT Airlines Announce Order for Five 737 MAX Jets,positive,positive
+102,2026-04-29T13:01:46Z,PFE,Pfizer Announces Positive Phase 3 Results for ELREXFIO in Multiple Myeloma,positive,positive
+103,2026-04-29T13:01:51Z,LMT,Lockheed Martin Warns of UK Defense Capability Gaps in High North,neutral,neutral
+104,2026-04-29T13:01:55Z,AMT,American Tower CEO Highlights Growth Drivers in Infrastructure Investment,neutral,neutral
+105,2026-04-29T13:03:17Z,AMT,AmeriTrust Financial Technologies Inc. Reports 2025 Annual Financial Results,neutral,neutral
+106,2026-04-29T14:01:19Z,AAPL,UBS Raises Apple Price Target to $287 Ahead of Earnings,positive,positive
+107,2026-04-29T14:01:26Z,MSFT,Microsoft Updates Digital Maps to Align with International Law,neutral,neutral
+108,2026-04-29T14:01:28Z,ORCL,Oracle Expands AI Database Capabilities with Private Agent Factory,neutral,neutral
+109,2026-04-29T14:01:28Z,LLY,Eli Lilly Investors Focus on Foundayo Launch Ahead of Q1 Earnings,neutral,neutral
+110,2026-04-29T14:01:28Z,ORCL,Oracle Announces Global Workforce Reductions,neutral,neutral
+111,2026-04-29T14:01:30Z,AMZN,Meta Strikes Multibillion-Dollar Agreement to Utilize Amazon's Custom AI Chips,positive,positive
+112,2026-04-29T14:01:32Z,WMT,Walmart Proposes 'Delivery Depot' in Poughkeepsie,neutral,neutral
+113,2026-04-29T14:01:32Z,WMT,Walmart Opens Third Owned Milk Processing Facility in Texas,neutral,neutral
+114,2026-04-29T14:01:34Z,COP,ConocoPhillips Prepares for Upcoming Q1 2026 Earnings Release,neutral,neutral
+115,2026-04-29T14:01:35Z,LMT,Canada Reviews F-35 Fighter Jet Procurement Plan,neutral,negative
+116,2026-04-29T14:01:38Z,GS,Goldman Sachs Alternatives Leads $150 Million Series E Funding for Aidoc,neutral,neutral
+117,2026-04-29T14:01:41Z,SO,Southern Company Executive Compensation Discussed in Industry Report,neutral,neutral
+118,2026-04-29T14:01:53Z,NEE,NextEra Energy CEO John Ketchum Named Among Top-Paid Utility Executives,neutral,neutral
+119,2026-04-29T14:01:54Z,DIS,Disney Announces New 'Soarin' Across America' Attraction,neutral,neutral
+120,2026-04-29T14:01:56Z,VZ,Verizon Reports Q1 2026 Earnings and Raises Full-Year Guidance,positive,positive
+121,2026-04-29T14:01:56Z,BA,Boeing and Norsk e-Fuel Launch Joint Program to Test E-Fuels,neutral,neutral
+122,2026-04-29T14:01:56Z,BA,"Boeing Announces $380,000 Investment in Wichita Community Programs",neutral,neutral
+123,2026-04-29T15:01:26Z,OXY,Occidental Petroleum's UAE Operations Impacted by UAE's Exit from OPEC,negative,neutral
+124,2026-04-29T15:01:34Z,UPS,FedEx and UPS to Return Tariff Refunds to Customers,neutral,neutral
+125,2026-04-29T15:01:34Z,UPS,UPS to Close 27 Additional Parcel Facilities in 2026,neutral,neutral
+126,2026-04-29T16:01:21Z,AMZN,Amazon and Anthropic Expand Strategic AI Partnership,neutral,neutral
+127,2026-04-29T16:01:21Z,AMZN,Amazon and Sage Expand Collaboration for Agentic AI,neutral,neutral
+128,2026-04-29T16:01:21Z,AMZN,Amazon Launches Interactive AI Audio Chat for Shopping,neutral,neutral
+129,2026-04-29T16:01:23Z,MSFT,CISA Adds Windows Shell Vulnerability to Known Exploited Vulnerabilities Catalog,negative,negative
+130,2026-04-29T16:01:24Z,MA,Glass Joins Mastercard Start Path Program,neutral,neutral
+131,2026-04-29T16:01:24Z,ORCL,Oracle Enhances Security with AI-Driven Vulnerability Detection,neutral,neutral
+132,2026-04-29T16:01:24Z,V,Visa Launches Third Round of 'She's Next' Initiative in Egypt,neutral,neutral
+133,2026-04-29T16:01:25Z,XOM,ExxonMobil Introduces Voluntary Retail Voting Program,neutral,neutral
+134,2026-04-29T16:01:25Z,AAPL,Apple TV+ Announces Season 5 Premiere Date for 'Trying',neutral,neutral
+135,2026-04-29T16:01:28Z,HD,The Home Depot Expands Advertising Capabilities on Reddit and Pinterest,neutral,neutral
+136,2026-04-29T16:01:28Z,CVX,Chevron Reports First-Quarter 2026 Financial Results,neutral,neutral
+137,2026-04-29T16:01:29Z,AMD,Vanguard Capital Management Reports 7.48% Stake in AMD,neutral,neutral
+138,2026-04-29T16:01:30Z,FCX,Freeport-McMoRan Reports Progress in Water Stewardship and Recycling,neutral,neutral
+139,2026-04-29T16:01:32Z,LLY,Eli Lilly Partners with Profluent Bio for AI-Driven Gene Editing,neutral,neutral
+140,2026-04-29T16:01:36Z,UNH,UnitedHealth Group Expands Rural Payment Acceleration Pilot,neutral,neutral
+141,2026-04-29T16:01:37Z,DIS,Disney CEO Confirms ESPN Will Not Be Spun Off,neutral,neutral
+142,2026-04-29T16:01:37Z,BA,NASA and Boeing Complete Wind Tunnel Testing for Truss-Braced Wing Design,neutral,neutral
+143,2026-04-29T16:01:38Z,MCD,McDonald's Appoints Mustafa Husain as U.S. Chief Information Officer,neutral,neutral
+144,2026-04-29T16:01:38Z,MCD,McDonald's to Launch New Crafted Beverage Line in U.S. Restaurants,neutral,neutral
+145,2026-04-29T16:01:38Z,PEP,PepsiCo and Coca-Cola Capitalize on 'Dirty Soda' Trend,positive,neutral
+146,2026-04-29T16:01:38Z,MCD,McDonald's Philippines Enters Renewable Energy Partnership with EvoEnergi,neutral,neutral
+147,2026-04-29T16:01:49Z,PLD,Prologis Q1 2026 Operational Metrics Highlight Industrial Market Strength,positive,positive
+148,2026-04-29T16:01:50Z,LMT,Lockheed Martin to Provide Training Systems for U.S. Navy's E-130J Phoenix II,positive,positive
+149,2026-04-29T16:01:51Z,NEM,Vanguard Capital Management Discloses 7.7% Stake in Newmont Corporation,neutral,neutral
+150,2026-04-29T16:01:55Z,SBUX,Starbucks and Boyu Capital Finalize Joint Venture in China,neutral,neutral
+151,2026-04-29T16:32:07Z,COST,Costain Group PLC Announces Share Buyback Transaction,neutral,neutral
+152,2026-04-29T18:01:13Z,AAPL,Apple Developing AI-Powered Photo Editing Tools for Upcoming OS Releases,neutral,neutral
+153,2026-04-29T18:01:13Z,AAPL,Apple to Host Live Public Screening of Miami Grand Prix in Times Square,neutral,neutral
+154,2026-04-29T18:01:16Z,NVDA,Arrive AI Deploys NVIDIA Isaac Sim and Blackwell GPUs for Robotics Development,neutral,neutral
+155,2026-04-29T18:01:17Z,MSFT,Genspark.ai Announces Strategic Partnership with Microsoft,neutral,neutral
+156,2026-04-29T18:01:18Z,V,Visa Announces New $20 Billion Share Repurchase Program,positive,positive
+157,2026-04-29T18:01:18Z,V,Wells Fargo to Migrate to Visa's Pismo Cloud-Based Ledger Solution,neutral,positive
+158,2026-04-29T18:01:19Z,TSLA,MDB Transportation Launches Three-Week Tesla Semi Freight Pilot,neutral,neutral
+159,2026-04-29T18:01:19Z,TSLA,Tesla Announces Global Expansion Plan for FSD V14 Lite,neutral,neutral
+160,2026-04-29T18:01:19Z,TSLA,Tesla Releases Spring Update 2026.14 with Enhanced Service Mode Features,neutral,neutral
+161,2026-04-29T18:01:20Z,MRK,Merck Receives FDA Approval for HIV Treatment Idvynso,positive,positive
+162,2026-04-29T18:01:20Z,AMD,Susquehanna Raises AMD Price Target to $375 Ahead of Q1 Earnings,positive,positive
+163,2026-04-29T18:01:20Z,AVGO,Broadcom Releases Guidance on Private Cloud Cost Optimization in the AI Era,neutral,neutral
+164,2026-04-29T18:01:20Z,AVGO,Broadcom Publishes Insights on GenAI Observability and AI Adoption Challenges,neutral,neutral
+165,2026-04-29T18:01:20Z,AMD,Northland Capital Downgrades AMD to Market Perform,negative,negative
+166,2026-04-29T18:01:20Z,JNJ,UK High Court Considers Group Litigation Order Against Johnson & Johnson,negative,negative
+167,2026-04-29T18:01:22Z,BAC,"Bank of America, N.A. Named to Regional Determinations Committees",neutral,neutral
+168,2026-04-29T18:01:24Z,SBUX,"Starbucks Appoints Stephen Piacentini as EVP, Chief Coffeehouse Design and Development Officer",neutral,neutral
+169,2026-04-29T18:01:25Z,INTC,Intel Secures Tesla as First Major 14A Foundry Customer,positive,positive
+170,2026-04-29T18:01:26Z,GS,"The Goldman Sachs Group, Inc. Holds 2026 Annual Meeting of Shareholders",neutral,neutral
+171,2026-04-29T18:01:30Z,NKE,Nike Extends Partnership with Basketball Prospect AJ Dybantsa,neutral,neutral
+172,2026-04-29T18:01:33Z,NEE,NextEra Energy Receives License Extension for St. Lucie Nuclear Plant,positive,positive
+173,2026-04-29T18:01:46Z,LMT,Sikorsky and Partners Demonstrate Fully Autonomous Helicopter Flight,positive,neutral
+174,2026-04-29T18:01:46Z,LMT,Lockheed Martin Awarded $177 Million Contract for F-35 Test Aircraft,positive,positive
+175,2026-04-29T18:01:49Z,DUK,"Duke Energy Foundation Awards $5,000 Grant to Heart-to-Heart Inc.",neutral,neutral
+176,2026-04-29T18:31:24Z,MRK,Merck Foundation CEO Dr. Rasha Kelej Recognized as One of the '100 Most Impactful Voices 2026',neutral,neutral
+177,2026-04-29T19:01:12Z,TSLA,Tesla Sued Over Workplace Injury at Gigafactory Texas,negative,negative
+178,2026-04-29T19:01:12Z,AVGO,"Broadcom Secures Multi-Year AI Chip Supply Agreements with Google, Meta, and Anthropic",positive,positive
+179,2026-04-29T19:01:13Z,AAPL,Bloomberg Reports Major Camera Hardware Upgrades for iPhone 18 Pro,neutral,neutral
+180,2026-04-29T19:01:13Z,MSFT,Microsoft Scheduled to Report Fiscal Third-Quarter Results,neutral,neutral
+181,2026-04-29T19:01:15Z,AMD,AMD CTO Mark Papermaster Discusses AI Efficiency with Liquid AI CEO,neutral,neutral
+182,2026-04-29T19:01:18Z,XOM,Minority Investor Appeals ExxonMobil Subpoena Ruling in Fifth Circuit,negative,neutral
+183,2026-04-29T19:01:19Z,PLD,Prologis Sells Gateway Center Industrial Park to Blackstone for $195.9 Million,neutral,neutral
+184,2026-04-29T19:01:19Z,LMT,Lockheed Martin Completes Critical Production Milestone for GPS IIIF Satellite,positive,positive
+185,2026-04-29T19:01:20Z,NFLX,Netflix Leads Streaming Industry with Lowest Ad Load for Movies and TV,neutral,neutral
+186,2026-04-29T19:01:26Z,INTC,Freedom Broker Upgrades Intel to Buy Following Strong Q1 Results,positive,positive
+187,2026-04-29T19:01:26Z,INTC,Intel Confirms Performance and Efficiency Gains for 18A-P Node,positive,positive
+188,2026-04-29T19:01:28Z,GS,Goldman Sachs Dials Up Private Credit Risk-Reward,neutral,neutral
+189,2026-04-29T19:01:30Z,PEP,"PepsiCo, Givaudan, Smurfit WestRock, and Statkraft Sign 10-Year Renewable Energy Agreement",neutral,neutral
+190,2026-04-29T19:01:30Z,NEE,Iowa Senate Passes Tax Break Bill Benefiting Nuclear Energy Projects,positive,positive
+191,2026-04-29T19:01:30Z,DIS,Disney Employees Report High Usage of AI Chatbots,neutral,neutral
+192,2026-04-29T19:31:23Z,UPS,UPS to Return Tariff Refunds to Customers,neutral,neutral
+193,2026-04-29T20:01:13Z,AAPL,Apple Reportedly Debating Future of MagSafe on iPhone,neutral,neutral
+194,2026-04-29T20:01:14Z,AMZN,AWS Launches Expanded Amazon Connect Suite for Agentic AI,neutral,neutral
+195,2026-04-29T20:01:14Z,AMZN,AWS Partners with OpenAI to Launch Managed Agents on Bedrock,neutral,neutral
+196,2026-04-29T20:01:19Z,PLD,Fibra Prologis Increases Offer for Fibra Macquarie Assets,neutral,neutral
+197,2026-04-29T20:01:20Z,NFLX,Netflix Reports 6.5 Million Peak Viewers for 'Supernova: Genesis' Live Event,positive,neutral
+198,2026-04-29T20:01:20Z,V,Visa Expands Agentic Ready Program to Asia Pacific and Latin America,neutral,neutral
+199,2026-04-29T20:01:21Z,TSLA,Tesla China Launches May 2026 Financing Incentives,neutral,neutral
+200,2026-04-29T20:01:22Z,ORCL,Wedbush Maintains Outperform Rating on Oracle with $225 Price Target,neutral,neutral
+201,2026-04-29T20:01:22Z,ORCL,Oracle Redesigns Project Jupiter Data Center to Use Fuel Cell Microgrid,neutral,neutral
+202,2026-04-29T20:01:25Z,INTC,Intel Shares Surge on Potential Alphabet Partnership Speculation,neutral,positive
+203,2026-04-29T20:01:28Z,GS,"The Goldman Sachs Group, Inc. Announces Offering of Fixed Rate Senior Notes",neutral,neutral
+204,2026-04-29T20:01:29Z,PEP,"PepsiCo, Givaudan, and Smurfit WestRock Sign 10-Year Renewable Energy Agreement in Europe",neutral,neutral
+205,2026-04-29T20:01:33Z,NEE,NextEra Energy Resources Secures Grid Access for Wyoming Wind Projects,positive,positive
+206,2026-04-29T20:01:39Z,COP,ConocoPhillips Explores Potential Acquisitions in Canada,neutral,neutral
+207,2026-04-29T21:01:16Z,AVGO,Broadcom Files Amended Form 144/A Regarding Insider Stock Resale,neutral,neutral
+208,2026-04-29T21:01:16Z,META,Meta Reports Strong First Quarter 2026 Financial Results,positive,positive
+209,2026-04-29T21:01:16Z,AMZN,Amazon Reports Strong Q1 2026 Financial Results,positive,positive
+210,2026-04-29T21:01:17Z,AAPL,Apple Developing Dedicated Siri App with Chat Interface,neutral,neutral
+211,2026-04-29T21:01:17Z,JPM,JPMorgan Chase Prices $1.285 Million in Callable Fixed-Rate Notes,neutral,neutral
+212,2026-04-29T21:01:17Z,MSFT,Microsoft Reports Fiscal Third-Quarter 2026 Financial Results,neutral,neutral
+213,2026-04-29T21:01:21Z,NFLX,Charlize Theron to Star in New Netflix Surfing Movie,neutral,neutral
+214,2026-04-29T21:01:22Z,AMD,AMD Shares Rise Following Bullish Analyst Commentary,positive,positive
+215,2026-04-29T21:01:24Z,SBUX,Starbucks Reports Record Growth in Loyalty Program Membership,positive,positive
+216,2026-04-29T21:01:25Z,HD,Home Depot Price Targets Raised by Stifel and RBC Capital,positive,positive
+217,2026-04-29T21:01:27Z,MCD,McDonald's Highlights High-Protein Menu Options to Meet Consumer Demand,neutral,neutral
+218,2026-04-29T21:01:29Z,VZ,Verizon's Visible Brand Launches $25 Monthly 5G Home Internet,neutral,neutral
+219,2026-04-29T21:31:26Z,UPS,UPS Reports First-Quarter 2026 Financial Results,neutral,neutral
+220,2026-04-29T21:31:45Z,O,Vanguard Portfolio Management Reports 8.72% Stake in Realty Income,neutral,neutral
+221,2026-04-29T21:31:51Z,OXY,Occidental Petroleum Shares Rise Amid Broader Energy Sector Gains,neutral,positive
+222,2026-04-29T22:01:18Z,META,Meta Provides Second Quarter 2026 Revenue Guidance,neutral,neutral
+223,2026-04-29T22:01:18Z,V,Visa Expands Stablecoin Settlement Pilot with Five New Blockchains,neutral,neutral
+224,2026-04-29T22:01:19Z,NVDA,NVIDIA Sets Conference Call for First-Quarter Financial Results,neutral,neutral
+225,2026-04-29T22:01:21Z,NFLX,Netflix Begins Production on New Harlan Coben Series 'The Woods',neutral,neutral
+226,2026-04-29T22:01:25Z,CVX,Chevron CEO Mike Wirth Discusses Methane Reduction Strategies,neutral,neutral
+227,2026-04-29T22:01:28Z,UNH,UnitedHealthcare Extends In-Network Coverage Agreement with NewYork-Presbyterian,neutral,neutral
+228,2026-04-29T22:01:35Z,MCD,Health Inspection Report Reveals Sanitation Issues at Kenosha County McDonald's,negative,negative
+229,2026-04-29T22:01:37Z,CAT,ProPetro's PROPWR Unit Expands Strategic Framework Agreement with Caterpillar,positive,neutral
+230,2026-04-29T22:01:38Z,BA,Boeing Confirms Successful Launch of ViaSat-3 F3 Satellite,positive,positive
+231,2026-04-30T00:01:20Z,AAPL,Apple Reportedly Cancels Plans for Foldable 'iPad Ultra',negative,negative
+232,2026-04-30T00:01:23Z,WMT,"Walmart Opens New Store in Celina, Texas",neutral,neutral
+233,2026-04-30T00:01:23Z,AVGO,Broadcom Semiconductor Business Sees Explosive AI-Driven Growth in Fiscal 2026,positive,positive
+234,2026-04-30T00:01:23Z,AMZN,Amazon Announces Prime Day 2026 to Take Place in June,neutral,neutral
+235,2026-04-30T00:01:23Z,MSFT,North America's Building Trades Unions and Microsoft Expand AI Training Initiative,neutral,neutral
+236,2026-04-30T00:01:24Z,LLY,Federal Judge Dismisses Portions of Eli Lilly's Lawsuit Against Empower Pharmacy,negative,negative
+237,2026-04-30T00:01:24Z,XOM,ExxonMobil Donates £2 Million in Equipment to Fife College,neutral,neutral
+238,2026-04-30T00:01:25Z,TSLA,Tesla Confirms High-Volume Production of Semi Truck,positive,positive
+239,2026-04-30T00:01:31Z,NFLX,Netflix Confirms Dave Chappelle Shows for 'Netflix Is a Joke' Festival,neutral,neutral
+240,2026-04-30T00:01:32Z,LMT,Lockheed Martin Awarded $1.13 Billion Contract for HIMARS Launchers,positive,positive
+241,2026-04-30T00:01:33Z,BAC,Bank of America Analysts Report on Non-Traded BDC Redemption Trends,neutral,neutral
+242,2026-04-30T00:01:35Z,CVX,Chevron Engages with Libyan Government on Energy Investment Expansion,neutral,neutral
+243,2026-04-30T00:01:37Z,KO,The Coca-Cola Company Announces $650 Million Investment in New Fairlife Production Facility,neutral,neutral
+244,2026-04-30T00:01:55Z,COP,Vanguard Capital Management Reports 7.52% Passive Stake in ConocoPhillips,neutral,neutral
+245,2026-04-30T00:31:16Z,DUK,Vanguard Capital Management Reports 7.54% Stake in Duke Energy,neutral,neutral
+246,2026-04-30T00:31:24Z,UPS,UPS Reaffirms Full-Year 2026 Guidance Amidst Market Volatility,neutral,neutral
+247,2026-04-30T00:31:33Z,NKE,University of San Diego Renews Multi-Year Partnership with Nike and BSN Sports,neutral,neutral
+248,2026-04-30T02:01:21Z,AVGO,Vanguard Capital Management Reports 7.49% Stake in Broadcom Inc.,neutral,neutral
+249,2026-04-30T02:01:21Z,INTC,Supreme Court to Review Retirement Fund Benchmark Case Against Intel,negative,negative
+250,2026-04-30T02:01:24Z,NFLX,Claire Danes to Star in and Executive Produce New Netflix Series 'Lovesick',neutral,neutral
+251,2026-04-30T02:01:25Z,MRK,BMO Capital Markets Highlights Increased Confidence in Merck's Long-Term Growth,positive,positive
+252,2026-04-30T02:01:34Z,DIS,Disney Announces 2026 Dates for Mickey's Not-So-Scary Halloween Party,neutral,neutral
+253,2026-04-30T02:01:44Z,COP,ConocoPhillips Shares Rise Amid Global Crude Oil Price Surge,neutral,positive
+254,2026-04-30T02:01:50Z,PLD,FIBRA Prologis Reports First Quarter 2026 Financial Results,neutral,neutral
+255,2026-04-30T02:01:51Z,FCX,Vanguard Reports 7.49% Stake in Freeport-McMoRan,neutral,neutral
+256,2026-04-30T07:01:44Z,NEM,Nemetschek Reports Strong Q1 2026 Financial Results and Confirms Annual Guidance,positive,positive
+257,2026-04-30T07:02:33Z,CVX,Carvolix Strengthens Board of Directors and Governance Structure,neutral,neutral
+258,2026-04-30T07:02:51Z,META,Metacon Receives Customer Payments of EUR 4.1 Million,neutral,positive
+259,2026-04-30T10:31:10Z,JPM,JPMorgan Chase Denies Allegations in Ongoing Lawsuit,neutral,negative
+260,2026-04-30T10:31:14Z,META,Meta Increases 2026 Capital Expenditure Forecast to $125-145 Billion,neutral,neutral
+261,2026-04-30T10:31:14Z,TSLA,Tesla Reports Mixed Q1 2026 Results,neutral,neutral
+262,2026-04-30T10:31:14Z,AAPL,Apple Reports Q2 2026 Financial Results,neutral,neutral
+263,2026-04-30T10:31:15Z,WMT,Walmart Expands In-Store Beauty Expert Program,neutral,neutral
+264,2026-04-30T10:31:15Z,NVDA,NVIDIA's NVentures Invests in Legal AI Startup Legora,neutral,neutral
+265,2026-04-30T10:31:15Z,XOM,Report Links ExxonMobil to Significant US Advertising Spending on Fossil Fuels,neutral,neutral
+266,2026-04-30T10:31:15Z,LLY,Eli Lilly Confirms Counterfeit Mounjaro Products Seized in India Are Not Authentic,negative,neutral
+267,2026-04-30T10:31:21Z,ORCL,Oracle Initiates Workforce Reductions in Ireland,negative,negative
+268,2026-04-30T10:31:21Z,MA,Mastercard Foundation Launches EdTech Fellowship in Uganda,neutral,neutral
+269,2026-04-30T10:31:21Z,NFLX,Netflix Series 'Emily in Paris' to Film in Mykonos,neutral,neutral
+270,2026-04-30T10:31:23Z,CVX,Chevron Delegation Meets with Bangladesh Prime Minister Tarique Rahman,neutral,neutral
+271,2026-04-30T10:31:24Z,AMD,AMD Developer Day Showcases AI Agent Capabilities,neutral,neutral
+272,2026-04-30T10:31:24Z,AMD,Acer Launches Japan's First Copilot+ PCs Featuring AMD Ryzen AI 400 Series,neutral,neutral
+273,2026-04-30T10:31:24Z,SBUX,Starbucks Hosts Partner Origin Experience in Sumatra,neutral,neutral
+274,2026-04-30T10:31:24Z,SBUX,Starbucks Launches Global Beverage Collection Inspired by The Devil Wears Prada 2,neutral,neutral
+275,2026-04-30T10:31:24Z,SBUX,Starbucks Opens New Reserve Store at Hamilton House in New Delhi,neutral,neutral
+276,2026-04-30T10:31:29Z,INTC,Intel and Egypt Partner to Advance Digital Infrastructure and AI Strategy,neutral,neutral
+277,2026-04-30T10:31:29Z,INTC,Intel Initiates Multi-Year Strategic Reset Under Kevork Kechichian,neutral,neutral
+278,2026-04-30T10:31:30Z,DIS,Disney+ Secures Rights to Broadcast Men's Champions League Matches,positive,positive
+279,2026-04-30T10:31:32Z,PEP,PepsiCo Announces Strategic Growth Plan for India Beverage Market,neutral,neutral
+280,2026-04-30T10:31:32Z,GS,Goldman Sachs Tops Oil and Gas M&A Advisory Rankings for Q1 2026,positive,positive
+281,2026-04-30T10:31:33Z,MCD,McDonald's Philippines Partners with EvoEnergi for Renewable Energy Supply,neutral,neutral
+282,2026-04-30T10:31:33Z,BA,Biman Bangladesh Airlines to Sign $3.7 Billion Deal for 14 Boeing Aircraft,positive,positive
+283,2026-04-30T10:31:34Z,CAT,Caterpillar Reports First-Quarter 2026 Financial Results,neutral,neutral
+284,2026-04-30T10:31:36Z,NEE,"NextEra Energy Inc. Unit Goes Ex-Dividend on April 30, 2026",neutral,neutral
+285,2026-04-30T10:31:51Z,UPS,UPS to Refund Recovered Customs Duties to Customers,neutral,neutral
+286,2026-04-30T11:01:31Z,PYPL,PayPal Announces Strategic Reorganization and Executive Leadership Changes,neutral,neutral
+287,2026-04-30T11:01:33Z,NUE,Analysts Adjust Price Targets for Nucor Following Q1 2026 Earnings,neutral,neutral
+288,2026-04-30T11:01:33Z,NUE,Nucor Corporation Reports First Quarter 2026 Financial Results,neutral,neutral
+289,2026-04-30T12:01:10Z,NVDA,NVIDIA B300 Server Prices Surge in China Amid Supply Crackdown,neutral,neutral
+290,2026-04-30T12:01:16Z,MSFT,Microsoft Reports Shift to Consumption-Based Pricing in Customer Service,neutral,neutral
+291,2026-04-30T12:01:16Z,MSFT,Microsoft Increases 2026 Capital Expenditure Forecast to $190 Billion,neutral,neutral
+292,2026-04-30T12:01:22Z,META,Meta Enters $24 Billion in New Multi-Year Infrastructure Contracts,positive,neutral
+293,2026-04-30T12:01:23Z,TSLA,Tesla Increases 2026 Capital Expenditure Guidance to Over $25 Billion,neutral,neutral
+294,2026-04-30T12:01:23Z,JPM,JPMorgan Chase Releases New Economic Brief on Alabama's Workforce,neutral,neutral
+295,2026-04-30T12:01:24Z,LLY,Eli Lilly Reports Strong Q1 2026 Financial Results and Raises Full-Year Guidance,positive,positive
+296,2026-04-30T12:01:24Z,CAT,Caterpillar Reports Strong First-Quarter 2026 Financial Results,positive,positive
+297,2026-04-30T12:01:24Z,XOM,ExxonMobil Q1 2026 Earnings Preview Highlights Potential One-Time Charges,negative,negative
+298,2026-04-30T12:01:24Z,AMD,AMD Zen 6 Architecture Rumored to Utilize 2nm Process Node,neutral,neutral
+299,2026-04-30T12:01:24Z,COST,Costco Introduces Caramel Churro Sundae to Food Court Menu,neutral,neutral

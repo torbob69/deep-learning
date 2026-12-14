@@ -13,6 +13,7 @@ This report follows the experiments in the order they were run. Each stage lists
 | 5. Improving DeBERTa-v3 | 2026-12-05 | `78353d0`, `0f7e286` | LS 0.25, agreement-aware LS, Twitter relabelling, LLRD + dropout, seed 45 | 5 |
 | 6. Scenario E | 2026-12-05 | `0de8cfa` | Training on PhraseBank + Twitter combined, all 5 models, one fixed recipe, seed 45 | 6 |
 | 7. Experiment F | 2026-12-06 | `6ab2f88` | Training only the top encoder layers of DeBERTa-v3 on scenario E | 7 |
+| 10. LLM labelers | 2026-12-14 | same commit as Section 11 | Sonnet 5.5, Haiku 5.5 and Gemini as labelers for Alpaca headlines, tested against human labels. Not adopted | 11 |
 | Conclusion | | | What worked, what did not, final recommendation | 8 |
 
 Stages 1–2 report 3–5 seed means. Stages 3–7 use one training seed (45), so differences below about 0.005 in-domain and 0.012 on FiQA are ties.
@@ -1426,5 +1427,142 @@ Laya (`convaiinnovations/laya`, https://huggingface.co/convaiinnovations/laya) t
 Not planned: **Jev** (closed, paid API, headlines would leave the machine) and **Next-Concept Modeling** (arXiv:2610.14162, a text generation framework with a transformer generator; no classification experiment found in the parts read), which can be cited as related work only.
 
 **Expectation to state honestly:** with the small training set, no non-transformer is expected to beat E-DeBERTa; their value is to justify the choice. A better sentiment classifier also does not imply a better volatility forecast (9.14).
+
+## 11. Stage 10: LLM Labelers for Alpaca Headlines
+
+**Source:** `llm_eval.ipynb`, run on 2026-12-14. Labels are in `app_labels/llm_validation.csv` and `app_labels/alpaca_llm_labels.csv`.
+
+**Question:** the 15,142 Alpaca headlines have no human labels. Can LLMs label them well enough to be used as training or evaluation data?
+
+**Short answer:** not for this project. Against human labels, the majority vote of three LLMs reaches macro-F1 0.878 on news headlines (SEntFiN), 0.874 on PhraseBank and 0.857 on 150 hand-labelled Alpaca headlines. The target is about 0.90, so LLM labels are not used.
+
+### 11.1 Method
+
+The procedure follows the workflow of Pangakis and Wolken (2025): write the label rules, compare the LLM with human labels on a trial set, improve the rules, then test on unseen human-labelled texts. The choice of metrics and the rule that test data must not be used to improve the prompt follow Törnberg (2024).
+
+| Step | What was done |
+|---|---|
+| Labelers | Sonnet 5.5, Haiku 5.5 (both as Claude Code subagents) and Gemini ("4 Hydrogen" in the Gemini web app, temporary chats). Combined label = majority vote |
+| Human labels | SEntFiN: news headlines, 3 annotators (Sinha et al., 2022). PhraseBank `Sentences_50Agree`: 16 annotators with finance backgrounds (Section 4.2) |
+| Trial set | 100 random SEntFiN headlines, one round of rule changes |
+| Test set | 300 other SEntFiN headlines and 300 PhraseBank sentences, with the rules frozen |
+| Alpaca sample | 150 random headlines, labelled by hand by the author |
+
+All samples are random with seed 45. All three models got the same rules. No model saw the human labels or another model's answers.
+
+**Two differences from the paper:** the human labels come from existing datasets instead of new annotation, because this is a one-person project. The samples are also smaller (100 and 600 texts, against 250 and 1,000 per task in the paper).
+
+### 11.2 Pilot: Haiku Against Opus
+
+Haiku 5.5 and Opus 5.5 first labelled the first 300 Alpaca headlines with an earlier version of the rules. They agreed on 94.3% (macro-F1 0.905, kappa 0.856). This only shows that two models from the same company agree with each other, not that either is correct. The main test therefore uses human labels, and Opus is no longer used as the reference.
+
+### 11.3 Trial Set: Improving the Rules
+
+| Labeler | Macro-F1, first rules | Macro-F1, final rules |
+|---|---|---|
+| Sonnet 5.5 | 0.898 | 0.920 |
+| Haiku 5.5 | 0.860 | 0.917 |
+| Gemini | 0.823 | 0.875 |
+| Majority vote | 0.877 | 0.909 |
+
+The change added rules for analyst opinions, executives leaving, bonus shares and pledged shares. These scores are optimistic, because the rules were tuned on the same 100 headlines. Only the test set below counts as the result.
+
+### 11.4 Test Set Results
+
+Macro-F1 with 95% bootstrap intervals:
+
+| Labeler | SEntFiN (n = 300) | PhraseBank (n = 300) | Both (n = 600) | Kappa, both |
+|---|---|---|---|---|
+| Sonnet 5.5 | 0.868 [0.829, 0.906] | 0.866 [0.823, 0.905] | 0.867 [0.841, 0.894] | 0.782 |
+| Haiku 5.5 | 0.874 [0.834, 0.911] | 0.852 [0.804, 0.894] | 0.867 [0.840, 0.895] | 0.785 |
+| Gemini | 0.881 [0.840, 0.917] | 0.880 [0.833, 0.919] | 0.884 [0.857, 0.910] | 0.812 |
+| **Majority vote** | **0.878** [0.837, 0.914] | **0.874** [0.830, 0.911] | **0.877** [0.850, 0.904] | **0.801** |
+
+F1 per class for the majority vote:
+
+| Class | SEntFiN | PhraseBank |
+|---|---|---|
+| Negative | 0.894 (84 texts) | 0.903 (29 texts) |
+| Neutral | 0.850 (114 texts) | 0.893 (173 texts) |
+| Positive | 0.889 (102 texts) | 0.824 (98 texts) |
+
+### 11.5 Findings
+
+1. **The three models perform about the same.** Gemini has the highest score, but the intervals overlap widely.
+2. **The majority vote is not shown to be better than a single model.** The difference in macro-F1 is +0.010 [−0.003, 0.024] against Sonnet, +0.010 [−0.001, 0.022] against Haiku and −0.007 [−0.022, 0.007] against Gemini. All three intervals contain 0.
+3. **Disagreement between the models is a useful warning.** All three agreed on 544 of 600 test texts, where the vote was right 90.6% of the time. On the other 56 texts it was right only 57.1% of the time. This is the main benefit of using three models.
+4. **Most errors involve neutral.** The vote confused positive with negative in only 5 of 600 texts. On PhraseBank, it called 23 of 98 positive sentences neutral.
+5. **Ambiguous human labels explain part of the gap.** On the 136 PhraseBank sentences where every annotator agreed, the vote reaches 0.949. This matches Section 4.2. Some human labels also look questionable, for example "IOC reports Rs 961-crore net loss in December quarter", labelled neutral in SEntFiN.
+
+### 11.6 Opus 5.5 as a Comparison
+
+Opus 5.5 labelled the same texts with the same frozen rules. This was done after the results above were known, to see whether a larger model does better. It is not part of the majority vote.
+
+| Test set | Opus 5.5 macro-F1 | Majority vote | Gemini |
+|---|---|---|---|
+| SEntFiN (n = 300) | 0.878 [0.838, 0.914] | 0.878 | 0.881 |
+| PhraseBank (n = 300) | 0.877 [0.834, 0.914] | 0.874 | 0.880 |
+| Both (n = 600) | 0.879 [0.853, 0.906] | 0.877 | 0.884 |
+| PhraseBank, all annotators agree (n = 136) | 0.968 [0.930, 0.994] | 0.949 | 0.968 |
+
+Opus 5.5 on both test sets (accuracy 0.877, kappa 0.803):
+
+| Class | Precision | Recall | F1 | Texts |
+|---|---|---|---|---|
+| Negative | 0.857 | 0.956 | 0.904 | 113 |
+| Neutral | 0.868 | 0.895 | 0.882 | 287 |
+| Positive | 0.904 | 0.805 | 0.852 | 200 |
+
+1. **Opus is not shown to be better than the other labelers.** The difference in macro-F1 is +0.012 [−0.007, 0.031] against Sonnet, +0.012 [−0.003, 0.028] against Haiku, −0.005 [−0.021, 0.012] against Gemini and +0.002 [−0.013, 0.017] against the vote. All four intervals contain 0.
+2. **The models mostly make the same errors.** Opus differs from the human label on 74 of 600 texts. On 49 of them, all four models give the same answer. The largest group is 17 PhraseBank sentences that people labelled positive and all four models labelled neutral.
+3. **What this suggests:** a stronger model alone is unlikely to raise the score much. Possible reasons are ambiguous human labels, different label rules, or a bias that all four models share. The 49 texts are listed in `llm_eval.ipynb` and still need to be read by hand to tell these apart.
+
+Opus was therefore not added to the majority vote. Choosing a model because of its score on this test set would also make the result too optimistic.
+
+### 11.7 Alpaca Sample
+
+| Label | Sonnet 5.5 | Haiku 5.5 | Gemini | Majority vote |
+|---|---|---|---|---|
+| Negative | 22 | 24 | 24 | 24 |
+| Neutral | 110 | 100 | 97 | 101 |
+| Positive | 18 | 26 | 29 | 25 |
+
+All three models agree on 90.7% of the 150 headlines, and there was no three-way tie.
+
+The author then labelled the same 150 headlines by hand: 28 negative, 93 neutral and 29 positive. Scores against those labels:
+
+| Labeler | Accuracy | Macro-F1 | Kappa | F1 negative | F1 neutral | F1 positive |
+|---|---|---|---|---|---|---|
+| Sonnet 5.5 | 0.860 | 0.819 | 0.717 | 0.880 | 0.897 | 0.681 |
+| Haiku 5.5 | 0.873 | 0.850 | 0.758 | 0.885 | 0.902 | 0.764 |
+| Gemini | 0.853 | 0.831 | 0.724 | 0.885 | 0.884 | 0.724 |
+| **Majority vote** | **0.880** | **0.857** [0.790, 0.915] | **0.769** | 0.885 | 0.907 | 0.778 |
+| Opus 5.5 (comparison) | 0.887 | 0.861 | 0.779 | 0.885 | 0.914 | 0.784 |
+
+The vote and the hand labels differ on 18 headlines, and neutral is involved in all of them. In 13 of the 18, the vote chose neutral where the hand label is positive or negative. Some of these headlines do not state a direction, such as "Citigroup Adjusts Nike Price Target to $39", so the hand label can be doubtful too.
+
+### 11.8 Limitations
+
+- **Small Alpaca check.** The 150 headlines contain only 28 negative and 29 positive ones, so the interval is wide and includes 0.90.
+- **Possible data contamination.** SEntFiN and PhraseBank are public, so the models may have seen them in training. Törnberg (2024) warns about this. The scores may be too high.
+- **Gemini is hard to reproduce.** The web app does not give an exact model version or settings, and Google can change them.
+- **One run per text.** Whether a model gives the same label twice was not tested.
+- **Batch labelling.** Each model labelled 75 to 100 texts per file, so one text may have influenced the label of another.
+- **Different label rules.** The annotators of SEntFiN and PhraseBank used their own instructions, not the rules in this project.
+- **One annotator on Alpaca.** One student who is not a finance expert labelled the sample with the help of translations. No second person checked the labels, and consistency over time has not been measured.
+
+### 11.9 Decision and Next Steps
+
+**LLM labels are not used.** The target is a macro-F1 of about 0.90, and the majority vote scores below it on SEntFiN (0.878), PhraseBank (0.874) and Alpaca (0.857). The full Alpaca set is not labelled with LLMs. This section stays in the report as a tested option that was not adopted.
+
+1. Train on existing labelled headline datasets instead, after checking how each one was labelled.
+2. Keep the 150 hand-labelled Alpaca headlines as a test set only, never for training.
+3. Score DeBERTa-v3 on those 150 headlines and compare it with the majority vote (0.857).
+
+### 11.10 References
+
+- Pangakis, N., & Wolken, S. (2025). Keeping humans in the loop: Human-centered automated annotation with generative AI. *Proceedings of the International AAAI Conference on Web and Social Media, 19*(1), 1471–1492. https://doi.org/10.1609/icwsm.v19i1.35883
+- Sinha, A., Kedas, S., Kumar, R., & Malo, P. (2022). SEntFiN 1.0: Entity-aware sentiment analysis for financial news. *Journal of the Association for Information Science and Technology, 73*(9), 1314–1335. https://doi.org/10.1002/asi.24634
+- Törnberg, P. (2024). Best practices for text annotation with large language models. *Sociologica, 18*(2), 67–85. https://doi.org/10.6092/issn.1971-8853/19461
 
 # Most recent experiment : 14/12/2026 : changing into specialized headline dataset

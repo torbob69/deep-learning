@@ -22,7 +22,7 @@ Stages 1–2 report 3–5 seed means. Stages 3–7 use one training seed (45), s
 ## Summary
 
 - **Final model:** DeBERTa-v3-base, class-weighted CE, LS 0.1, trained on **PhraseBank + Twitter combined** (scenario E, Section 6). Seed 45: PB test 0.871, TW test 0.875, FiQA ±0.05 0.563, average of the three 0.770. This was the app model until Stage 11.
-- **App model after Stage 11 (Section 12.9):** DeBERTa-v3-base trained on four headline datasets. It beats the scenario E model by +0.101 macro-F1 on headlines and ties it on the 150 Alpaca app headlines (v2 labels), but loses 0.07–0.14 on PhraseBank and Twitter.
+- **App model after Stage 11 (Section 12.11):** DeBERTa-v3-base trained on four headline datasets. Under the app labelling convention (rule v4, Section 12.8.3) it beats the scenario E model by +0.296 macro-F1 on the 150 Alpaca app headlines and by +0.101 on the headline test, but loses 0.07–0.14 on PhraseBank and Twitter. The volatility results in Section 9 still have to be re-run with it.
 - **How the experiments got there:**
   1. **Stages 1–2:** the model ranking is DeBERTa-v3-base ≥ RoBERTa-base > FinBERT-tone ≈ BERT-base ≈ FinBERT-pretrain, and it holds across seeds. Class-weighted CE gives a small but consistent gain, mostly on FiQA. Domain pretraining (FinBERT) does not beat the newer general models.
   2. **Stage 3:** label smoothing 0.1 keeps the ranking and the F1 scores, but does not close the train–val gap.
@@ -30,8 +30,8 @@ Stages 1–2 report 3–5 seed means. Stages 3–7 use one training seed (45), s
   4. **Stage 5:** only agreement-aware label smoothing helped PhraseBank, and only slightly. Nothing improved Twitter. Twitter-trained models transfer better than PhraseBank-trained ones.
   5. **Stage 6:** training on both datasets avoids the cross-dataset collapse. It gives the best average for all 5 models, and for DeBERTa it costs nothing on either in-domain test.
   6. **Stage 7:** freezing lower layers does not help. Full fine-tuning stays.
-  7. **Stage 11:** training on headline datasets wins on headlines and loses on PhraseBank and Twitter. On the app headlines, the result depends on whether company announcements count as positive.
-- **Still open:** review the v2 Alpaca labels (Section 12.8) and confirm the headline DeBERTa on seeds 42 and 43.
+  7. **Stage 11:** training on headline datasets wins on headlines and loses on PhraseBank and Twitter. On the app headlines, the winner depends on the labelling convention: the E model wins under rule v3, the headline model under rule v4, which the author chose for the app.
+- **Still open:** re-run the Section 9 volatility evaluation with the headline DeBERTa, a human check of the v4 labels, and seeds 42 and 43.
 
 ## Method
 
@@ -1106,7 +1106,7 @@ All results from Section 3 onwards come from a single seed (45), so differences 
 ### 8.5 Final Recommendation
 
 - **Model:** DeBERTa-v3-base, class-weighted CE, LS 0.1, 5 epochs, full fine-tuning, trained on PhraseBank + Twitter combined (Section 6.6). Saved as `models/deberta-v3-base_E_combined_seed45_cw_ls0.1`.
-- **Update (Stage 11):** for the app, Section 12.9 now recommends the headline-trained DeBERTa instead.
+- **Update (Stage 11):** for the app, Section 12.11 now uses the headline-trained DeBERTa instead, under the app labelling convention (rule v4).
 - **Why:** best avg3 (0.770), no loss on either in-domain test against the specialists, and the top model in every stage.
 - **Before the final write-up:**
   - Confirm the scenario E model on seeds 42 and 43.
@@ -1634,7 +1634,7 @@ Stage 6 train F1 is val F1 + gap from Section 6.3.
 3. **The ranking at the top holds:** DeBERTa-v3-base ≈ RoBERTa-base > the others, though by less than before.
 4. **Gaps for the FinBERTs stay large (0.146–0.148):** both peak at epoch 5 with train F1 near 0.98–0.99, so they memorise the headline train set.
 
-**Caveat: different val sets.** Scenario E's val set is PhraseBank + Twitter; this stage's val set is headlines. As in Section 6.3, val F1 and gap are only strictly comparable within one stage. A lower val F1 here can mean a harder val set, not a worse model. Sections 12.6–12.8 compare the models on the same test sets.
+**Caveat: different val sets.** Scenario E's val set is PhraseBank + Twitter; this stage's val set is headlines. As in Section 6.3, val F1 and gap are only strictly comparable within one stage. A lower val F1 here can mean a harder val set, not a worse model. Sections 12.6–12.10 compare the models on the same test sets.
 
 ### 12.4 Findings
 
@@ -1688,59 +1688,133 @@ True neutral share: 39.8%. Paired bootstrap (1,000 resamples), headlines − E: 
 1. **Each model wins on its own kind of text.** E leads by 0.07–0.14 on sentences and tweets (Section 12.6). The headline model leads by 0.10 on headlines, and by 0.068 on SEntFiN, the headline set with documented human annotation (3 annotators).
 2. **E over-predicts neutral on headlines** (50% predicted vs 40% true). The gap is largest on Canadian press-release titles and Investing.com.
 
-### 12.8 Alpaca App Headlines (150)
+### 12.8 App Labelling Convention and the Alpaca Labels
 
-**Labels.** Two versions, both in `app_labels/my_labels_150_v2.xlsx`:
+The 150 Alpaca headlines are the only test set from the app itself, so their labels decide which model fits the app. Four label versions were made, all in `app_labels/my_labels_150_v2.xlsx`. None is a human-checked gold standard, so the Alpaca scores measure agreement with a labelling convention, not accuracy.
 
-- **v1 (`label_old`):** the labels from Section 11.7 (28 negative, 93 neutral, 29 positive). They were made with AI assistance and have not been checked by a human.
-- **v2 (`label`):** relabelled on 2026-12-15 by Claude (Opus 5.5), following a rule set by the author: company news that is likely good for the business (own investment or expansion, product launch, partnership, contract won) is positive, depending on context. The full rules are in the file's `rules` sheet. 33 labels changed: 28 neutral → positive, 4 positive → neutral (results headlines with no stated direction, one price-target change with no number) and 1 negative → neutral (a results headline with no negative signal). The result is 27 negative, 70 neutral and 53 positive. 12 borderline rows are flagged in the `check` column, mostly price targets "to $X" with no "from" value. The author has not reviewed v2 yet.
-
-Neither version is a human-checked gold standard, so the Alpaca scores measure agreement with a labelling convention, not accuracy.
-
-Macro-F1:
-
-| Model | Trained on | v1 labels | v2 labels |
-|---|---|---|---|
-| BERT-base | headlines | 0.496 | 0.662 |
-| FinBERT-pretrain | headlines | 0.485 | 0.666 |
-| FinBERT-tone | headlines | 0.493 | **0.669** |
-| RoBERTa-base | headlines | 0.429 | 0.583 |
-| DeBERTa-v3-base | headlines | 0.505 | 0.646 |
-| DeBERTa-v3-base | E (PB+TW) | **0.690** | 0.618 |
-| LLM majority vote (Section 11.7) | — | 0.857 | not scored |
-
-DeBERTa per class on v2 (precision / recall):
-
-| DeBERTa-v3-base | Negative | Positive | Neutral | Accuracy |
+| Version | Column | Made by | Convention | Negative / Neutral / Positive |
 |---|---|---|---|---|
-| Headlines | 0.800 / 0.741 | 0.526 / **0.962** | **0.857** / 0.343 | 0.633 |
-| E (PB+TW) | 0.773 / 0.630 | **0.810** / 0.321 | 0.579 / **0.886** | 0.640 |
+| v1 | `label_old` | Author, with AI assistance (Section 11.7) | Announcements mostly neutral | 28 / 93 / 29 |
+| v2 | `label` | Claude (Opus 5.5), 2026-12-15 | Announcements positive "depending on context"; 12 rows flagged in `check` | 27 / 70 / 53 |
+| v3 | `label_v3` | Sonnet 5.5, 2026-12-16 | Rule v3 (`app_labels/app_label_rules.md`): neutral unless the news is material | 20 / 108 / 22 |
+| **v4** | `label_v4` | Sonnet 5.5, 2026-12-16 | **Rule v4 (`app_labels/app_label_rules_v4.md`), the app convention** | 23 / 22 / 105 |
 
-Paired bootstrap (2,000 resamples), DeBERTa headlines − E: v1 −0.186 [−0.287, −0.079], v2 +0.028 [−0.086, +0.138].
+#### 12.8.1 How the Training Datasets Label Headlines
+
+Only SEntFiN documents its labelling: 3 business master's students, guideline "think like investors", consensus with the curator deciding under 2% of cases (Sinha et al., 2022). The Mendeley page names no labeller and points to a "Data Labeling Code" notebook, so its labels may be machine-made. The Investing.com card states nothing. The Canadian card says "manually validated" without details. The datasets also follow different conventions (keyword match on the cleaned data, positive / neutral / negative %):
+
+| Headline type | SEntFiN | Mendeley | Investing.com | Canadian |
+|---|---|---|---|---|
+| Launch / partnership / collaboration | 6 / 90 / 4 | 11 / 86 / 2 | 73 / 17 / 10 | 45 / 55 / 0 |
+| Invest / expand / acquire | 46 / 38 / 16 | 24 / 66 / 9 | 37 / 56 / 7 | 71 / 26 / 3 |
+| Dividend / buyback | 32 / 53 / 15 | 22 / 73 / 5 | 77 / 15 / 8 | 17 / 82 / 1 |
+
+SEntFiN and Mendeley treat launches and partnerships as neutral; Investing.com, 40% of the headline training data, treats them as positive.
+
+#### 12.8.2 Agreement Check With Rule v3
+
+**Setup:** 100 random headlines per training dataset (seed 45, 400 in total, shuffled, dataset names hidden) were labelled by Sonnet 5.5 under rule v3, in 4 batches of 100. Each dataset's own labels were then compared with Sonnet's. Files: `app_labels/agreement_check/` (`key.csv` holds the dataset labels, `labels_sonnet_*.csv` the first run, `labels_sonnet_v2_*.csv` the second).
+
+The first run used a draft of rule v3 that judged only the company and listed market commentary as neutral, so stated market moves such as "Gold declines before Fed meeting" became neutral (Sonnet: 69% neutral vs 43% in the dataset labels). The rule was corrected back to the Section 11 wording ("company, asset or market", a stated price move counts), the 400 headlines were relabelled once, and the rule was then frozen.
+
+| Dataset | Agreement, draft rule | Agreement, rule v3 [95% CI] | Kappa | SEntFiN − dataset [95% CI] |
+|---|---|---|---|---|
+| SEntFiN | 0.72 | **0.86** [0.79, 0.92] | 0.79 | — |
+| Mendeley | 0.64 | 0.79 [0.71, 0.86] | 0.66 | +0.07 [−0.04, +0.17] |
+| Investing.com | 0.64 | 0.74 [0.66, 0.82] | 0.60 | +0.12 [+0.01, +0.23] |
+| Canadian | 0.62 | 0.61 [0.52, 0.71] | 0.24 | +0.25 [+0.13, +0.36] |
+
+- **Rule v3 is close to SEntFiN's human convention** (0.86, about what Sonnet scored on SEntFiN in Section 11.4).
+- **Only 1 of 400 headlines flipped direction** (positive vs negative). All other differences concern where neutral ends.
+- **Canadian differs systematically:** 34 of its 49 positives are small-company press releases ("Announces Completion of Resource Estimate", "Receipt of $1.3 Million Payment") that rule v3 calls neutral. Investing.com's disagreements go both ways and look partly like label noise.
+- **Not acted on:** a plan to drop Canadian, label all 15,142 Alpaca headlines with Sonnet and retrain was dropped. Canadian is only 4.5% of the headline data (1,504 of 33,108), and the author chose to settle the app convention first.
+
+#### 12.8.3 Rule v4: the App Convention
+
+After seeing the v3 results (Section 12.9), the author chose a positive-leaning convention for the app, written down as rule v4 before the v4 labels were made:
+
+- **Positive:** any growth, business-development or shareholder-friendly news regardless of size (launches, partnerships, joining consortia, expansions, investments, stakes bought, contracts, awards, CSR initiatives, approvals, dividends, buybacks, buy ratings), price-target changes unless a cut is stated, results unless a miss is stated, rising prices.
+- **Negative:** stated bad news (misses, cuts, downgrades, lawsuits, outages, recalls, impairments, paused projects, falling prices), the same as rule v3.
+- **Neutral:** only procedural items with no business action and no direction: filings and holdings disclosures, insider sales, conferences and dates, executive and board changes, hold ratings, commentary with no direction.
+
+Against v3, 82 of the 108 v3-neutral headlines become positive under v4. The two versions agree on all positive and almost all negative headlines.
+
+**Why this convention is a choice, not a correction:** v3 matches SEntFiN's human labels better (Section 12.8.2), while v4 matches the convention the headline-trained models learned, mainly from Investing.com. It also makes most company news non-neutral, which weakens the "something material happened" meaning of |S| in the volatility model (Section 9.14). The author chose v4 for the app.
+
+### 12.9 Results on the Alpaca Headlines
+
+Macro-F1 (seed 45):
+
+| Model | Trained on | v1 | v2 | v3 | **v4 (app)** |
+|---|---|---|---|---|---|
+| BERT-base | headlines | 0.496 | 0.662 | 0.526 | 0.628 |
+| FinBERT-pretrain | headlines | 0.485 | 0.666 | 0.525 | 0.651 |
+| FinBERT-tone | headlines | 0.493 | **0.669** | 0.515 | 0.646 |
+| RoBERTa-base | headlines | 0.429 | 0.583 | 0.491 | 0.677 |
+| **DeBERTa-v3-base** | **headlines** | 0.505 | 0.646 | 0.502 | **0.748** |
+| DeBERTa-v3-base | E (PB+TW) | **0.690** | 0.618 | **0.765** | 0.452 |
+| LLM majority vote (Section 11.7) | — | 0.857 | not scored | not scored | not scored |
+
+On v4 (23 negative, 105 positive, 22 neutral), each headline model against the E DeBERTa (paired bootstrap, 2,000 resamples):
+
+| Model | Macro-F1 | Accuracy | Predicted neg / pos / neu | − E DeBERTa [95% CI] |
+|---|---|---|---|---|
+| **DeBERTa headlines** | **0.748** | **0.820** | 25 / 97 / 28 | **+0.296** [+0.191, +0.394] |
+| RoBERTa headlines | 0.677 | 0.747 | 22 / 90 / 38 | +0.225 [+0.130, +0.316] |
+| FinBERT-pretrain headlines | 0.651 | 0.693 | 22 / 75 / 53 | +0.200 [+0.110, +0.285] |
+| FinBERT-tone headlines | 0.646 | 0.680 | 24 / 71 / 55 | +0.194 [+0.118, +0.271] |
+| BERT-base headlines | 0.628 | 0.660 | 26 / 71 / 53 | +0.177 [+0.084, +0.264] |
+| DeBERTa E (PB+TW) | 0.452 | 0.380 | 22 / 21 / 107 | — |
 
 **Findings:**
 
-1. **The ranking depends on the label convention.** With announcements as neutral (v1), E leads clearly. With announcements as positive (v2), the two DeBERTa models tie.
-2. **The two models make opposite errors.** E calls most positive news neutral (positive recall 0.32 on v2). The headline model calls a lot of routine news positive (neutral recall 0.34 on v2). On v1 it called 66 of 93 neutral headlines positive, mostly announcements such as "Microsoft Announces $30 Billion Investment in U.K. Supercomputing Facility".
-3. **On v2, BERT-base and both FinBERTs score slightly above DeBERTa** (0.66–0.67 vs 0.646). With 150 headlines the 95% intervals are about ±0.09, so this is within noise.
-4. **All models are far from the 0.90 target.**
+1. **The winner on the app headlines is decided by the convention.** Under v3 the E DeBERTa wins by 0.263 [0.154, 0.367]; under v4 it loses by 0.296 [0.191, 0.394]. Under v2 the two tie.
+2. **Each model reproduces the convention of its training data.** The E DeBERTa learned "neutral unless an effect is stated" from PhraseBank and Twitter and predicts 107 of 150 as neutral (v3 has 108). The headline DeBERTa learned "company news is positive", mainly from Investing.com, and predicts 97 positive (v4 has 105).
+3. **Under v4 every headline model beats the E DeBERTa,** and the headline DeBERTa is the best of them, so the validation-based choice of DeBERTa over RoBERTa (Section 12.4) and the app result agree.
+4. **All models remain below the 0.90 target.** The labels are AI-made and only 150 headlines, so the 95% intervals are about ±0.1.
 
-### 12.9 Which DeBERTa for the App
+### 12.10 Full Comparison: Headline DeBERTa vs E DeBERTa
 
-**Recommendation:** the headline-trained DeBERTa (`models/deberta-v3-base_headlines_seed45_cw_ls0.1`) replaces the scenario E model as the app model, pending the review of the v2 labels.
+Macro-F1 on every test set, headline DeBERTa (H) − E DeBERTa (E), paired bootstrap:
+
+| Test set | n | Labels | E | H | H − E [95% CI] |
+|---|---|---|---|---|---|
+| Headline test | 4,967 | mixed | 0.749 | **0.850** | **+0.101** [+0.089, +0.113] |
+| • SEntFiN | 1,429 | 3 humans | 0.816 | **0.884** | **+0.068** [+0.049, +0.088] |
+| • Mendeley | 1,355 | unknown | 0.798 | **0.855** | **+0.058** [+0.037, +0.079] |
+| • Investing.com | 1,955 | unknown | 0.674 | **0.815** | **+0.141** [+0.119, +0.163] |
+| • Canadian | 228 | "manually validated" | 0.430 | **0.635** | **+0.206** [+0.097, +0.351] |
+| • without Canadian | 4,739 | mixed | 0.755 | **0.854** | **+0.099** [+0.088, +0.111] |
+| PhraseBank test | 726 | 16 humans | **0.871** | 0.804 | **−0.066** [−0.096, −0.036] |
+| Twitter test | 2,388 | humans | **0.875** | 0.738 | **−0.137** [−0.156, −0.119] |
+| FiQA ±0.05 | 1,171 | score threshold | 0.563 | **0.584** | **+0.022** [+0.002, +0.042] |
+| FiQA 0 | 1,171 | score threshold | 0.518 | 0.532 | +0.014 [−0.001, +0.030] |
+| FiQA ±0.10 | 1,171 | score threshold | 0.605 | **0.633** | **+0.028** [+0.006, +0.050] |
+| Alpaca v1 | 150 | AI-assisted | **0.690** | 0.505 | **−0.185** [−0.289, −0.076] |
+| Alpaca v2 | 150 | Claude | 0.618 | 0.646 | +0.028 [−0.083, +0.138] |
+| Alpaca v3 | 150 | Sonnet, rule v3 | **0.765** | 0.502 | **−0.263** [−0.367, −0.154] |
+| **Alpaca v4** | 150 | **Sonnet, rule v4 (app)** | 0.452 | **0.748** | **+0.296** [+0.191, +0.394] |
+
+Share predicted neutral (true share in brackets): headline test E 50% / H 35% (40%); Investing.com E 52% / H 25% (30%); PhraseBank E 56% / H 61% (59%); Twitter E 61% / H 48% (66%); Alpaca E 71% / H 19% (v3 72%, v4 15%).
+
+- **The headline DeBERTa wins on all headline sets and on the app headlines under v4.**
+- **The E DeBERTa wins on PhraseBank and Twitter,** the text types it was trained on and that the app does not score.
+
+### 12.11 App Model Decision
+
+**Decision:** under the app convention (rule v4), the headline-trained DeBERTa (`models/deberta-v3-base_headlines_seed45_cw_ls0.1`) becomes the app's sentiment model, replacing the scenario E model.
 
 - **For:**
-  - The app only scores news headlines. On headlines it beats E by +0.101 overall and by +0.068 on SEntFiN.
-  - Its convention (company announcements count as positive) matches the author's rule (v2).
-  - On the Alpaca app headlines it ties with E under v2, so the app sample does not overturn the headline result.
-- **Against:**
-  - It loses 0.07 on PB and 0.14 on TW. The app does not see sentences or tweets, so this matters little for the app.
-  - It over-calls positive on routine news (neutral recall 0.34 on Alpaca v2), so the app's sentiment signal will lean positive.
-  - Single seed, and it is tied with RoBERTa on the headline test (Section 12.4).
+  - It is the best model on the app headlines under v4 (0.748, +0.296 over E) and on the headline test (+0.101), including the human-labelled SEntFiN part (+0.068).
+  - It is also the model selected by validation macro-F1 among the headline models.
+- **Against and open:**
+  - The app convention was chosen after the results were seen, and it matches the headline model's training convention. Under rule v3, which agrees better with SEntFiN's human labels, the E DeBERTa would be the app model.
+  - The Alpaca labels are AI-made (Sonnet 5.5) and only 150 headlines.
+  - The volatility results in Section 9 used S from the E DeBERTa. The headline DeBERTa makes S much more positive, so the small QLIKE gain from S (Section 9.13) has to be re-run with the new model before it can be claimed for the app.
+  - Single seed.
 
-### 12.10 Next Steps
+### 12.12 Next Steps
 
-1. The author reviews the v2 labels (33 changes, 12 flagged rows).
-2. Read the neutral headlines the headline DeBERTa calls positive on v2, to find which kinds of routine news cause it.
-3. Confirm the headline DeBERTa vs RoBERTa on seeds 42 and 43.
-4. Look at the Canadian errors to see whether they are label noise or a style problem.
+1. Re-run the Chronos-2 evaluation (Section 9) with S from the headline DeBERTa.
+2. The author labels the 50 headlines in `app_labels/my_labels_50_again.xlsx` under rule v4, as a human check of the v4 labels.
+3. Confirm the headline DeBERTa on seeds 42 and 43.

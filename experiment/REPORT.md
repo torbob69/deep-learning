@@ -14,13 +14,15 @@ This report follows the experiments in the order they were run. Each stage lists
 | 6. Scenario E | 2026-12-05 | `0de8cfa` | Training on PhraseBank + Twitter combined, all 5 models, one fixed recipe, seed 45 | 6 |
 | 7. Experiment F | 2026-12-06 | `6ab2f88` | Training only the top encoder layers of DeBERTa-v3 on scenario E | 7 |
 | 10. LLM labelers | 2026-12-14 | same commit as Section 11 | Sonnet 5.5, Haiku 5.5 and Gemini as labelers for Alpaca headlines, tested against human labels. Not adopted | 11 |
+| 11. Headline datasets | 2026-12-14 to 12-15 | uncommitted (`main_colab.ipynb`) | All 5 models retrained on 4 headline datasets (Mendeley, SEntFiN, Investing.com, Canadian), scenario E recipe, seed 45. Also tested on PB, TW, FiQA and 150 Alpaca headlines (two label versions) | 12 |
 | Conclusion | | | What worked, what did not, final recommendation | 8 |
 
 Stages 1–2 report 3–5 seed means. Stages 3–7 use one training seed (45), so differences below about 0.005 in-domain and 0.012 on FiQA are ties.
 
 ## Summary
 
-- **Final model:** DeBERTa-v3-base, class-weighted CE, LS 0.1, trained on **PhraseBank + Twitter combined** (scenario E, Section 6). Seed 45: PB test 0.871, TW test 0.875, FiQA ±0.05 0.563, average of the three 0.770. This is the app model.
+- **Final model:** DeBERTa-v3-base, class-weighted CE, LS 0.1, trained on **PhraseBank + Twitter combined** (scenario E, Section 6). Seed 45: PB test 0.871, TW test 0.875, FiQA ±0.05 0.563, average of the three 0.770. This was the app model until Stage 11.
+- **App model after Stage 11 (Section 12.9):** DeBERTa-v3-base trained on four headline datasets. It beats the scenario E model by +0.101 macro-F1 on headlines and ties it on the 150 Alpaca app headlines (v2 labels), but loses 0.07–0.14 on PhraseBank and Twitter.
 - **How the experiments got there:**
   1. **Stages 1–2:** the model ranking is DeBERTa-v3-base ≥ RoBERTa-base > FinBERT-tone ≈ BERT-base ≈ FinBERT-pretrain, and it holds across seeds. Class-weighted CE gives a small but consistent gain, mostly on FiQA. Domain pretraining (FinBERT) does not beat the newer general models.
   2. **Stage 3:** label smoothing 0.1 keeps the ranking and the F1 scores, but does not close the train–val gap.
@@ -28,7 +30,8 @@ Stages 1–2 report 3–5 seed means. Stages 3–7 use one training seed (45), s
   4. **Stage 5:** only agreement-aware label smoothing helped PhraseBank, and only slightly. Nothing improved Twitter. Twitter-trained models transfer better than PhraseBank-trained ones.
   5. **Stage 6:** training on both datasets avoids the cross-dataset collapse. It gives the best average for all 5 models, and for DeBERTa it costs nothing on either in-domain test.
   6. **Stage 7:** freezing lower layers does not help. Full fine-tuning stays.
-- **Still open:** confirm the scenario E model on seeds 42 and 43.
+  7. **Stage 11:** training on headline datasets wins on headlines and loses on PhraseBank and Twitter. On the app headlines, the result depends on whether company announcements count as positive.
+- **Still open:** review the v2 Alpaca labels (Section 12.8) and confirm the headline DeBERTa on seeds 42 and 43.
 
 ## Method
 
@@ -1103,6 +1106,7 @@ All results from Section 3 onwards come from a single seed (45), so differences 
 ### 8.5 Final Recommendation
 
 - **Model:** DeBERTa-v3-base, class-weighted CE, LS 0.1, 5 epochs, full fine-tuning, trained on PhraseBank + Twitter combined (Section 6.6). Saved as `models/deberta-v3-base_E_combined_seed45_cw_ls0.1`.
+- **Update (Stage 11):** for the app, Section 12.9 now recommends the headline-trained DeBERTa instead.
 - **Why:** best avg3 (0.770), no loss on either in-domain test against the specialists, and the top model in every stage.
 - **Before the final write-up:**
   - Confirm the scenario E model on seeds 42 and 43.
@@ -1434,7 +1438,7 @@ Not planned: **Jev** (closed, paid API, headlines would leave the machine) and *
 
 **Question:** the 15,142 Alpaca headlines have no human labels. Can LLMs label them well enough to be used as training or evaluation data?
 
-**Short answer:** not for this project. Against human labels, the majority vote of three LLMs reaches macro-F1 0.878 on news headlines (SEntFiN), 0.874 on PhraseBank and 0.857 on 150 hand-labelled Alpaca headlines. The target is about 0.90, so LLM labels are not used.
+**Short answer:** not for this project. Against human labels, the majority vote of three LLMs reaches macro-F1 0.878 on news headlines (SEntFiN) and 0.874 on PhraseBank. On 150 Alpaca headlines it scores 0.857 against the author's labels, which were made with AI assistance (Section 12.8). The target is about 0.90, so LLM labels are not used.
 
 ### 11.1 Method
 
@@ -1446,7 +1450,7 @@ The procedure follows the workflow of Pangakis and Wolken (2025): write the labe
 | Human labels | SEntFiN: news headlines, 3 annotators (Sinha et al., 2022). PhraseBank `Sentences_50Agree`: 16 annotators with finance backgrounds (Section 4.2) |
 | Trial set | 100 random SEntFiN headlines, one round of rule changes |
 | Test set | 300 other SEntFiN headlines and 300 PhraseBank sentences, with the rules frozen |
-| Alpaca sample | 150 random headlines, labelled by hand by the author |
+| Alpaca sample | 150 random headlines, labelled by the author with AI assistance (not checked by a human) |
 
 All samples are random with seed 45. All three models got the same rules. No model saw the human labels or another model's answers.
 
@@ -1529,7 +1533,7 @@ Opus was therefore not added to the majority vote. Choosing a model because of i
 
 All three models agree on 90.7% of the 150 headlines, and there was no three-way tie.
 
-The author then labelled the same 150 headlines by hand: 28 negative, 93 neutral and 29 positive. Scores against those labels:
+The author then labelled the same 150 headlines with AI assistance: 28 negative, 93 neutral and 29 positive. These labels have not been checked by a human, so the scores below measure agreement between AI labelers, not accuracy. Section 12.8 adds a second label version. Scores against those labels:
 
 | Labeler | Accuracy | Macro-F1 | Kappa | F1 negative | F1 neutral | F1 positive |
 |---|---|---|---|---|---|---|
@@ -1539,7 +1543,7 @@ The author then labelled the same 150 headlines by hand: 28 negative, 93 neutral
 | **Majority vote** | **0.880** | **0.857** [0.790, 0.915] | **0.769** | 0.885 | 0.907 | 0.778 |
 | Opus 5.5 (comparison) | 0.887 | 0.861 | 0.779 | 0.885 | 0.914 | 0.784 |
 
-The vote and the hand labels differ on 18 headlines, and neutral is involved in all of them. In 13 of the 18, the vote chose neutral where the hand label is positive or negative. Some of these headlines do not state a direction, such as "Citigroup Adjusts Nike Price Target to $39", so the hand label can be doubtful too.
+The vote and the author's labels differ on 18 headlines, and neutral is involved in all of them. In 13 of the 18, the vote chose neutral where the author's label is positive or negative. Some of these headlines do not state a direction, such as "Citigroup Adjusts Nike Price Target to $39", so the author's label can be doubtful too.
 
 ### 11.8 Limitations
 
@@ -1549,15 +1553,15 @@ The vote and the hand labels differ on 18 headlines, and neutral is involved in 
 - **One run per text.** Whether a model gives the same label twice was not tested.
 - **Batch labelling.** Each model labelled 75 to 100 texts per file, so one text may have influenced the label of another.
 - **Different label rules.** The annotators of SEntFiN and PhraseBank used their own instructions, not the rules in this project.
-- **One annotator on Alpaca.** One student who is not a finance expert labelled the sample with the help of translations. No second person checked the labels, and consistency over time has not been measured.
+- **Alpaca labels are AI-assisted.** The author, a student who is not a finance expert, labelled the sample with AI assistance and the help of translations. No human has checked the labels, so the Alpaca comparison is between AI labelers. Consistency over time has not been measured.
 
 ### 11.9 Decision and Next Steps
 
 **LLM labels are not used.** The target is a macro-F1 of about 0.90, and the majority vote scores below it on SEntFiN (0.878), PhraseBank (0.874) and Alpaca (0.857). The full Alpaca set is not labelled with LLMs. This section stays in the report as a tested option that was not adopted.
 
 1. Train on existing labelled headline datasets instead, after checking how each one was labelled.
-2. Keep the 150 hand-labelled Alpaca headlines as a test set only, never for training.
-3. Score DeBERTa-v3 on those 150 headlines and compare it with the majority vote (0.857).
+2. Keep the 150 labelled Alpaca headlines as a test set only, never for training.
+3. Score DeBERTa-v3 on those 150 headlines and compare it with the majority vote (0.857). Done in Section 12.8.
 
 ### 11.10 References
 
@@ -1566,3 +1570,177 @@ The vote and the hand labels differ on 18 headlines, and neutral is involved in 
 - Törnberg, P. (2024). Best practices for text annotation with large language models. *Sociologica, 18*(2), 67–85. https://doi.org/10.6092/issn.1971-8853/19461
 
 # Most recent experiment : 14/12/2026 : changing into specialized headline dataset
+
+## 12. Stage 11: Training on Headline Datasets Only
+
+**Source:** `main_colab.ipynb`, run on Google Colab on 2026-12-14. The saved models are on Google Drive (`volty_models/*_headlines_seed45_cw_ls0.1`).
+
+**Why:** the app scores news headlines (Finnhub, Alpaca). PhraseBank (full sentences) and Twitter (tweets) do not look like headlines, and Section 11 showed LLM labels are not good enough to label Alpaca. So this stage trains on existing human-labelled headline datasets instead (step 1 of Section 11.9).
+
+### 12.1 Setup
+
+| Source | Content | Notes |
+|---|---|---|
+| Mendeley | Indian market headlines | First 10,957 rows only. The rest are generated paraphrases with unreliable labels |
+| SEntFiN | Indian news headlines, 3 annotators | Same dataset as the Section 11 test set |
+| Investing.com | Global market headlines | Hugging Face `MASHXD/investing_financial_news_headlines` |
+| Canadian | Press-release titles | Hugging Face `Jean-Baptiste/financial_news_sentiment`, title column only |
+
+- **Cleaning:** HTML unescape, URLs removed, mentions and cashtags normalised, emoji to text, whitespace fixed. Empty texts removed.
+- **Conflicts and duplicates:** headlines that appear with different labels (case-insensitive) are dropped completely, then remaining duplicates are dropped.
+- **Split:** 70 / 15 / 15, stratified by label, split seed 42. The test set has 4,967 headlines (1,230 negative, 1,760 positive, 1,977 neutral).
+- **Recipe:** the same as scenario E (Section 6): class-weighted CE (weights negative 1.346, positive 0.941, neutral 0.837), LS 0.1, LR 2e-5, batch 32, 5 epochs, 10% warmup + linear decay, max length 64, seed 45, best epoch by val macro-F1.
+
+### 12.2 Results (Seed 45)
+
+| Model | Best epoch | Train F1 | Val F1 | Gap | Test macro-F1 | Test weighted F1 | Test accuracy |
+|---|---|---|---|---|---|---|---|
+| BERT-base | 2 | 0.924 | 0.839 | 0.085 | 0.839 | 0.837 | 0.838 |
+| FinBERT-pretrain | 5 | 0.982 | 0.837 | 0.146 | 0.842 | 0.839 | 0.839 |
+| FinBERT-tone | 5 | 0.987 | 0.839 | 0.148 | 0.841 | 0.839 | 0.839 |
+| RoBERTa-base | 5 | 0.959 | 0.850 | 0.108 | **0.853** | **0.850** | **0.851** |
+| **DeBERTa-v3-base** | 3 | 0.942 | **0.851** | 0.091 | 0.850 | 0.847 | 0.848 |
+
+Train F1 is measured on the full train split at the selected epoch. DeBERTa is selected by val macro-F1 (0.8510 vs RoBERTa 0.8505).
+
+**Test macro-F1 per source:**
+
+| Model | Canadian | Investing.com | Mendeley | SEntFiN |
+|---|---|---|---|---|
+| BERT-base | 0.587 | 0.781 | 0.856 | 0.886 |
+| FinBERT-pretrain | 0.627 | 0.782 | 0.881 | 0.881 |
+| FinBERT-tone | 0.661 | 0.783 | **0.882** | 0.874 |
+| RoBERTa-base | **0.674** | 0.809 | 0.861 | **0.897** |
+| DeBERTa-v3-base | 0.635 | **0.815** | 0.855 | 0.884 |
+
+**F1 per class (test):** neutral is the weakest class for every model (0.809–0.818), against 0.849–0.868 for negative and 0.857–0.875 for positive. Neutral recall is the main loss (0.764–0.799): neutral headlines get called positive or negative.
+
+### 12.3 Comparison with Stage 6 (Scenario E): Train and Val F1
+
+Stage 6 train F1 is val F1 + gap from Section 6.3.
+
+| Model | Train F1: E → headlines | Val F1: E → headlines | Gap: E → headlines |
+|---|---|---|---|
+| BERT-base | 0.975 → 0.924 (−0.051) | 0.829 → 0.839 (+0.010) | 0.146 → 0.085 (−0.061) |
+| FinBERT-pretrain | 0.980 → 0.982 (+0.002) | 0.820 → 0.837 (+0.017) | 0.160 → 0.146 (−0.014) |
+| FinBERT-tone | 0.926 → 0.987 (+0.061) | 0.824 → 0.839 (+0.015) | 0.102 → 0.148 (+0.046) |
+| RoBERTa-base | 0.973 → 0.959 (−0.014) | 0.864 → 0.850 (−0.014) | 0.109 → 0.108 (−0.001) |
+| **DeBERTa-v3-base** | 0.975 → 0.942 (−0.033) | 0.874 → 0.851 (−0.023) | 0.101 → 0.091 (−0.010) |
+
+**Findings:**
+
+1. **The models are much closer together on headlines.** Val F1 spans 0.837–0.851 (0.014), against 0.820–0.874 (0.054) in scenario E. The weaker models (BERT-base, both FinBERTs) gain on val, the strong ones (RoBERTa, DeBERTa) lose.
+2. **DeBERTa fits the train set less and the gap shrinks (0.101 → 0.091), but val F1 falls with it (−0.023).** By the rule from Section 8.4, this is not an improvement in itself. The smaller gap mainly comes from the best epoch moving from 5 to 3.
+3. **The ranking at the top holds:** DeBERTa-v3-base ≈ RoBERTa-base > the others, though by less than before.
+4. **Gaps for the FinBERTs stay large (0.146–0.148):** both peak at epoch 5 with train F1 near 0.98–0.99, so they memorise the headline train set.
+
+**Caveat: different val sets.** Scenario E's val set is PhraseBank + Twitter; this stage's val set is headlines. As in Section 6.3, val F1 and gap are only strictly comparable within one stage. A lower val F1 here can mean a harder val set, not a worse model. Sections 12.6–12.8 compare the models on the same test sets.
+
+### 12.4 Findings
+
+1. **DeBERTa-v3-base and RoBERTa-base tie.** DeBERTa wins val by 0.0005 and RoBERTa wins test by 0.003. Both are within single-seed noise.
+2. **Canadian is the weak source (0.59–0.67).** Its titles are press-release style ("X Announces Q3 Results Conference Call"), and its label mix differs from the other sources. One combined score hides this.
+3. **Domain pretraining still does not help overall.** Both FinBERTs score below RoBERTa and DeBERTa on test. They only win on Mendeley.
+4. **Overfitting starts early.** Val loss is lowest at epoch 2 for all five models, then rises while val F1 stays flat.
+
+### 12.5 Caveats
+
+- **Single seed (45).** With about 5,000 val and test headlines, differences under about 0.005 are ties.
+- **Training was split across sessions.** BERT, both FinBERTs and RoBERTa were trained in an earlier session (their curves are hardcoded in the notebook). DeBERTa was trained separately, with the same code and seed.
+
+### 12.6 Additional Testing: PhraseBank, Twitter and FiQA
+
+**Source:** the "Additional Testing" cells at the end of `main_colab.ipynb`, run on 2026-12-15 on a local GPU (RTX 4060).
+
+**Test sets:** rebuilt with the stage 1–7 code: PB test 726 sentences, TW test 2,388 tweets (official `sent_valid.csv`), FiQA 1,171 texts at thresholds ±0.05, 0 and ±0.10. Sizes and label mixes match the earlier stages, and the stage 6 DeBERTa scores exactly its Section 6.3 results on them (0.871 / 0.875 / 0.563). None of these texts are in the headline train or val splits.
+
+Macro-F1, scenario E (Section 6.3) → headline-trained model of the same architecture:
+
+| Model | PB test | TW test | FiQA ±0.05 | avg3 |
+|---|---|---|---|---|
+| BERT-base | 0.829 → 0.726 (−0.103) | 0.833 → 0.704 (−0.129) | 0.523 → 0.526 (+0.003) | 0.728 → 0.652 (−0.076) |
+| FinBERT-pretrain | 0.839 → 0.701 (−0.138) | 0.811 → 0.696 (−0.115) | 0.498 → 0.521 (+0.023) | 0.716 → 0.640 (−0.076) |
+| FinBERT-tone | 0.841 → 0.777 (−0.064) | 0.811 → 0.697 (−0.114) | 0.493 → 0.518 (+0.025) | 0.715 → 0.664 (−0.051) |
+| RoBERTa-base | 0.872 → 0.788 (−0.084) | 0.865 → 0.725 (−0.140) | 0.562 → 0.556 (−0.006) | 0.766 → 0.690 (−0.076) |
+| **DeBERTa-v3-base** | 0.871 → 0.804 (−0.067) | 0.875 → 0.738 (−0.137) | 0.563 → **0.585** (+0.022) | 0.770 → 0.709 (−0.061) |
+
+FiQA at 0 / ±0.10 for the headline models: BERT 0.481 / 0.561, FinBERT-pretrain 0.479 / 0.567, FinBERT-tone 0.475 / 0.561, RoBERTa 0.511 / 0.605, DeBERTa 0.532 / 0.633. Only the stage 6 DeBERTa was rerun here; the other E numbers are taken from Section 6.3.
+
+**Findings:**
+
+1. **Every headline model loses 0.06–0.14 on PB and TW.** Neither dataset is in its training data, and full sentences and tweets differ from headlines.
+2. **FiQA is equal or slightly better** (−0.006 to +0.025). For DeBERTa the gain (+0.022) is above the single-seed noise of about 0.012.
+3. **avg3 falls by 0.05–0.08 for every model.** avg3 is built from PB, TW and FiQA, so it favours the E models by design. It says nothing about headlines.
+
+### 12.7 Stage 6 DeBERTa on the Headline Test Set
+
+The reverse check: the scenario E DeBERTa scored on the 4,967-headline test set. Only 2 of these headlines are in its training data.
+
+| DeBERTa-v3-base | All | SEntFiN | Mendeley | Investing.com | Canadian | Predicted neutral |
+|---|---|---|---|---|---|---|
+| **Headlines** | **0.850** | **0.884** | **0.855** | **0.815** | **0.635** | 35.0% |
+| E (PB+TW) | 0.749 | 0.816 | 0.798 | 0.674 | 0.430 | 50.2% |
+
+True neutral share: 39.8%. Paired bootstrap (1,000 resamples), headlines − E: **+0.101 [+0.089, +0.113]**.
+
+**Findings:**
+
+1. **Each model wins on its own kind of text.** E leads by 0.07–0.14 on sentences and tweets (Section 12.6). The headline model leads by 0.10 on headlines, and by 0.068 on SEntFiN, the headline set with documented human annotation (3 annotators).
+2. **E over-predicts neutral on headlines** (50% predicted vs 40% true). The gap is largest on Canadian press-release titles and Investing.com.
+
+### 12.8 Alpaca App Headlines (150)
+
+**Labels.** Two versions, both in `app_labels/my_labels_150_v2.xlsx`:
+
+- **v1 (`label_old`):** the labels from Section 11.7 (28 negative, 93 neutral, 29 positive). They were made with AI assistance and have not been checked by a human.
+- **v2 (`label`):** relabelled on 2026-12-15 by Claude (Opus 5.5), following a rule set by the author: company news that is likely good for the business (own investment or expansion, product launch, partnership, contract won) is positive, depending on context. The full rules are in the file's `rules` sheet. 33 labels changed: 28 neutral → positive, 4 positive → neutral (results headlines with no stated direction, one price-target change with no number) and 1 negative → neutral (a results headline with no negative signal). The result is 27 negative, 70 neutral and 53 positive. 12 borderline rows are flagged in the `check` column, mostly price targets "to $X" with no "from" value. The author has not reviewed v2 yet.
+
+Neither version is a human-checked gold standard, so the Alpaca scores measure agreement with a labelling convention, not accuracy.
+
+Macro-F1:
+
+| Model | Trained on | v1 labels | v2 labels |
+|---|---|---|---|
+| BERT-base | headlines | 0.496 | 0.662 |
+| FinBERT-pretrain | headlines | 0.485 | 0.666 |
+| FinBERT-tone | headlines | 0.493 | **0.669** |
+| RoBERTa-base | headlines | 0.429 | 0.583 |
+| DeBERTa-v3-base | headlines | 0.505 | 0.646 |
+| DeBERTa-v3-base | E (PB+TW) | **0.690** | 0.618 |
+| LLM majority vote (Section 11.7) | — | 0.857 | not scored |
+
+DeBERTa per class on v2 (precision / recall):
+
+| DeBERTa-v3-base | Negative | Positive | Neutral | Accuracy |
+|---|---|---|---|---|
+| Headlines | 0.800 / 0.741 | 0.526 / **0.962** | **0.857** / 0.343 | 0.633 |
+| E (PB+TW) | 0.773 / 0.630 | **0.810** / 0.321 | 0.579 / **0.886** | 0.640 |
+
+Paired bootstrap (2,000 resamples), DeBERTa headlines − E: v1 −0.186 [−0.287, −0.079], v2 +0.028 [−0.086, +0.138].
+
+**Findings:**
+
+1. **The ranking depends on the label convention.** With announcements as neutral (v1), E leads clearly. With announcements as positive (v2), the two DeBERTa models tie.
+2. **The two models make opposite errors.** E calls most positive news neutral (positive recall 0.32 on v2). The headline model calls a lot of routine news positive (neutral recall 0.34 on v2). On v1 it called 66 of 93 neutral headlines positive, mostly announcements such as "Microsoft Announces $30 Billion Investment in U.K. Supercomputing Facility".
+3. **On v2, BERT-base and both FinBERTs score slightly above DeBERTa** (0.66–0.67 vs 0.646). With 150 headlines the 95% intervals are about ±0.09, so this is within noise.
+4. **All models are far from the 0.90 target.**
+
+### 12.9 Which DeBERTa for the App
+
+**Recommendation:** the headline-trained DeBERTa (`models/deberta-v3-base_headlines_seed45_cw_ls0.1`) replaces the scenario E model as the app model, pending the review of the v2 labels.
+
+- **For:**
+  - The app only scores news headlines. On headlines it beats E by +0.101 overall and by +0.068 on SEntFiN.
+  - Its convention (company announcements count as positive) matches the author's rule (v2).
+  - On the Alpaca app headlines it ties with E under v2, so the app sample does not overturn the headline result.
+- **Against:**
+  - It loses 0.07 on PB and 0.14 on TW. The app does not see sentences or tweets, so this matters little for the app.
+  - It over-calls positive on routine news (neutral recall 0.34 on Alpaca v2), so the app's sentiment signal will lean positive.
+  - Single seed, and it is tied with RoBERTa on the headline test (Section 12.4).
+
+### 12.10 Next Steps
+
+1. The author reviews the v2 labels (33 changes, 12 flagged rows).
+2. Read the neutral headlines the headline DeBERTa calls positive on v2, to find which kinds of routine news cause it.
+3. Confirm the headline DeBERTa vs RoBERTa on seeds 42 and 43.
+4. Look at the Canadian errors to see whether they are label noise or a style problem.

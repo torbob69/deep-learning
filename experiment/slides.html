@@ -3,408 +3,786 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Comparing FinBERT, RoBERTa, and DeBERTa-v3 for Financial Sentiment Classification</title>
+<title>volty: financial headline sentiment</title>
 <style>
-  :root { --ink:#1a1a1a; --mute:#595959; --line:#ddd; --accent:#1f3a5f; --good:#2e6b3f; --bad:#9b2c2c; --bar:#9aa9bb; --barA:#cfd6df; }
-  * { box-sizing:border-box; margin:0; padding:0; }
-  html, body { background:#eceae6; font-family:"Helvetica Neue", Helvetica, Arial, sans-serif; color:var(--ink); }
-  .slide { width:1280px; height:720px; margin:24px auto; background:#fff; padding:56px 72px 48px; position:relative; display:flex; flex-direction:column; overflow:hidden; }
-  .slide::after { content:attr(data-n); position:absolute; right:40px; bottom:24px; font-size:13px; color:var(--mute); }
-  .kicker { font-size:15px; font-weight:600; color:var(--accent); margin-bottom:10px; }
-  h1 { font-size:52px; font-weight:600; line-height:1.15; max-width:1050px; }
-  h2 { font-size:36px; font-weight:600; line-height:1.2; margin-bottom:32px; max-width:1050px; }
-  p, li { font-size:22px; line-height:1.5; }
-  ul { padding-left:24px; } li { margin-bottom:12px; }
-  .mute { color:var(--mute); }
-  .small { font-size:16px; }
-  .cols { display:grid; grid-template-columns:1fr 1fr; gap:56px; }
-  .cols3 { display:grid; grid-template-columns:repeat(3,1fr); gap:40px; }
-  table { border-collapse:collapse; width:100%; font-size:18px; }
-  th, td { text-align:left; padding:9px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
-  th { font-weight:600; color:var(--mute); font-size:15px; }
-  .tight td, .tight th { padding:6px 8px; font-size:15px; }
-  .tight th { font-size:13px; }
-  td.n, th.n { text-align:right; font-variant-numeric:tabular-nums; }
-  tr.hl td { background:#f1f4f8; font-weight:600; }
-  .good { color:var(--good); font-weight:600; } .bad { color:var(--bad); font-weight:600; }
-  .stat b { display:block; font-size:64px; font-weight:600; line-height:1.1; font-variant-numeric:tabular-nums; }
-  .stat span { display:block; font-size:19px; color:var(--mute); margin-top:8px; line-height:1.4; }
-  .foot { margin-top:auto; font-size:15px; color:var(--mute); border-top:1px solid var(--line); padding-top:12px; }
-  .center { justify-content:center; }
-  .lead { font-size:28px; line-height:1.45; max-width:980px; }
-  .quote { font-size:44px; font-weight:600; margin:8px 0 24px; }
-  .flow { display:flex; align-items:stretch; margin:12px 0 32px; }
-  .flow div { flex:1; border:1px solid var(--line); padding:18px 14px; font-size:19px; line-height:1.35; text-align:center; display:flex; align-items:center; justify-content:center; }
-  .flow i { flex:0 0 36px; display:flex; align-items:center; justify-content:center; font-style:normal; font-size:24px; color:var(--mute); }
-  .flow.steps div { flex-direction:column; gap:8px; font-size:16px; color:var(--mute); }
-  .flow.steps div b { font-size:19px; color:var(--ink); }
-  .flow div.hl { background:#f1f4f8; font-weight:600; }
-  .bars { display:grid; grid-template-columns:110px 1fr 76px; gap:8px 14px; align-items:center; font-size:17px; }
-  .bars .track { background:#f3f3f3; height:22px; }
-  .bars .fill { background:var(--bar); height:100%; }
-  .bars .fill.acc { background:var(--accent); }
-  .bars .v { text-align:right; font-variant-numeric:tabular-nums; }
-  .gbar { display:grid; grid-template-columns:150px 1fr; gap:14px; align-items:center; font-size:16px; }
-  .gbar .row { display:grid; grid-template-columns:1fr 48px; gap:2px 8px; align-items:center; font-size:13px; font-variant-numeric:tabular-nums; }
-  .gbar .t { height:11px; background:#f3f3f3; } .gbar .t span { display:block; height:100%; }
-  .legend { font-size:15px; color:var(--mute); margin-top:14px; }
-  .legend i { display:inline-block; width:12px; height:12px; vertical-align:-1px; margin:0 6px 0 16px; }
-  .scen { list-style:none; padding:0; } .scen li { font-size:19px; margin-bottom:14px; font-family:Menlo, Consolas, monospace; } .scen li b { font-family:"Helvetica Neue", Helvetica, Arial, sans-serif; }
-  .ex { font-family:Menlo, Consolas, monospace; font-size:19px; border:1px solid var(--line); padding:14px 16px; line-height:1.45; }
-  .refs { padding-left:24px; } .refs li { font-size:14px; line-height:1.4; margin-bottom:7px; }
-  .tl { display:grid; grid-template-columns:repeat(7,1fr); gap:16px; position:relative; margin-top:24px; }
-  .tl::before { content:""; position:absolute; left:8px; right:8px; top:9px; height:2px; background:var(--line); }
-  .tl div { position:relative; padding-top:36px; }
-  .tl div::before { content:""; position:absolute; left:0; top:2px; width:16px; height:16px; border-radius:50%; background:#fff; border:2px solid var(--bar); }
-  .tl div.hl::before { background:var(--accent); border-color:var(--accent); }
-  .tl b { display:block; font-size:19px; margin-bottom:8px; }
-  .tl span { display:block; font-size:15px; color:var(--mute); line-height:1.4; margin-bottom:12px; }
-  .tl em { display:block; font-style:normal; font-size:16px; line-height:1.4; }
-  .appendix .kicker { color:var(--mute); }
-  a { color:var(--accent); }
-  code { font-family:Menlo, Consolas, monospace; font-size:.9em; }
-  @media screen {
-    body.deck { overflow:hidden; height:100vh; }
-    body.deck .slide { display:none; }
-    body.deck .slide.on { display:flex; position:absolute; top:50%; left:50%; margin:0; transform:translate(-50%,-50%) scale(var(--k,1)); }
-  }
-  @media print { html, body { background:#fff; } .slide { margin:0; page-break-after:always; } @page { size:1280px 720px; margin:0; } }
+/* Same Inter file the app ships (assets/fonts/Inter.ttf). The app never uses the display cut
+   except for the wordmark, so optical sizing is pinned to the text cut (opsz 14). */
+@font-face{font-family:"Inter";src:url("../app/frontend/volty_app/assets/fonts/Inter.ttf") format("truetype");font-weight:100 900;font-display:swap}
+:root{
+  --primary:#5B2C9E;--primary-text:#A87FE6;--primary-soft:#1F1338;--primary-edge:#3B2178;
+  --gain-text:#55C4A2;--loss-text:#E7556E;
+  --bg:#0E0E10;--shell:#070708;--surface:#18181B;--raised:#1F1F23;
+  --text:#EFEFF1;--muted:#ADADB8;--border:#2F2F35;--outline:#4A4A52;--hint:#6E6E78;
+  --amber:#F0B95A;--sky:#5BB8E8;
+  --ease:cubic-bezier(.165,.84,.44,1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--shell);color:var(--text);overflow:hidden;-webkit-font-smoothing:antialiased}
+body{font-family:"Inter",system-ui,sans-serif;font-optical-sizing:none;font-variation-settings:"opsz" 14;font-weight:400}
+.num,td,th,.tn,svg .val{font-variant-numeric:tabular-nums}
+#viewport{position:fixed;inset:0;display:grid;place-items:center}
+#stage{width:1920px;height:1080px;position:relative;transform-origin:center;flex:none;background:var(--bg);border-radius:14px;overflow:hidden}
+.slide{position:absolute;inset:0;padding:96px 144px 88px;display:none;flex-direction:column}
+.slide.on{display:flex;animation:in 220ms var(--ease)}
+@keyframes in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+/* living data: every animation starts from the finished state, so print and reduced motion are static */
+.gy,.gx{transform-box:fill-box}
+.gy{transform-origin:50% 100%}.gx{transform-origin:0 50%}.rad{transform-origin:0 0}
+@keyframes gy{from{transform:scaleY(0)}}
+@keyframes gx{from{transform:scaleX(0)}}
+@keyframes fi{from{opacity:0;transform:translateY(10px)}}
+@keyframes dr{from{stroke-dashoffset:1}}
+@keyframes rad{from{transform:scale(0)}}
+.slide.on .gy{animation:gy 900ms var(--ease) backwards;animation-delay:var(--d,0ms)}
+.slide.on .gx{animation:gx 900ms var(--ease) backwards;animation-delay:var(--d,0ms)}
+.slide.on .fi{animation:fi 600ms var(--ease) backwards;animation-delay:var(--d,0ms)}
+.slide.on .dr{stroke-dasharray:1;animation:dr 1000ms var(--ease) backwards;animation-delay:var(--d,0ms)}
+.slide.on .rad{animation:rad 900ms var(--ease) backwards;animation-delay:var(--d,0ms)}
+.bob{animation:bob 4.6s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-8px)}}
+.still *{animation:none!important}
+@media (prefers-reduced-motion:reduce){.slide.on,.slide.on .gy,.slide.on .gx,.slide.on .fi,.slide.on .dr,.slide.on .rad,.bob{animation:none}}
+
+/* type: scale from the app, titles light (450), nothing at 600+, big numbers never bold */
+.kicker{font-size:24px;font-weight:500;color:var(--primary-text);margin-bottom:20px}
+h1{font-size:104px;font-weight:450;line-height:1.04}
+h2{font-size:60px;font-weight:450;line-height:1.1;max-width:1500px}
+h3{font-size:30px;font-weight:500;margin-bottom:14px}
+p{font-size:28px;line-height:1.4;color:var(--muted)}
+.sub{font-size:34px;color:var(--muted);line-height:1.4;max-width:1150px;margin-top:28px}
+.num{font-weight:400;color:var(--text)}
+.big{font-size:120px;line-height:1}.mid{font-size:76px;line-height:1}.sm{font-size:44px;line-height:1}
+.lbl{font-size:24px;color:var(--muted);margin-top:10px}
+.v{color:var(--primary-text)}.g{color:var(--gain-text)}.r{color:var(--loss-text)}.mut{color:var(--muted)}
+.body{flex:1;display:flex;gap:96px;margin-top:44px;min-height:0}
+.col{display:flex;flex-direction:column;min-width:0}
+.grow{flex:1}
+.row{display:flex;gap:72px}
+.note{font-size:22px;color:var(--muted);margin-top:16px;line-height:1.4}
+.wordmark{font-weight:380;font-variation-settings:"opsz" 32;letter-spacing:-.03em}
+
+/* icon + short label: no tiles, no boxes */
+.ic{color:var(--primary-text);flex:none}
+.it{display:flex;gap:22px;align-items:flex-start}
+.it .ic{width:60px;height:60px}
+.it strong{display:block;font-size:31px;font-weight:500;line-height:1.2}
+.it span{display:block;font-size:25px;color:var(--muted);margin-top:6px;line-height:1.35}
+.its{display:grid;grid-template-columns:1fr 1fr;gap:52px 88px}
+.its.three{grid-template-columns:1fr 1fr 1fr}
+.stack{display:flex;flex-direction:column;gap:40px}
+
+/* data rows with a bar */
+.rw{display:flex;align-items:center;gap:22px;height:92px}
+.rw .ic{width:52px;height:52px}
+.rw .nm{width:290px;font-size:29px;font-weight:500;line-height:1.15}
+.rw .nm small{display:block;font-size:21px;color:var(--muted);font-weight:400;margin-top:3px}
+.rw .bar{flex:1;height:20px}
+.rw .bar i{display:block;height:100%;border-radius:6px;background:var(--primary-text);width:var(--w)}
+.rw .num{width:120px;text-align:right;font-size:34px}
+
+svg text{font-family:"Inter",system-ui,sans-serif;fill:var(--muted);font-size:21px;font-optical-sizing:none;font-variation-settings:"opsz" 14}
+svg .val{fill:var(--text);font-size:22px}
+svg .ax{stroke:var(--border);stroke-width:1}
+.legend{display:flex;gap:30px;font-size:22px;color:var(--muted);margin-bottom:14px;flex-wrap:wrap}
+.legend span{display:inline-flex;align-items:center;gap:10px}
+.legend s{display:inline-block;width:22px;height:12px;border-radius:3px;text-decoration:none}
+
+table{border-collapse:separate;border-spacing:5px}
+th{font-weight:500;color:var(--muted);text-align:center;padding:6px 8px;font-size:21px}
+td{padding:11px 10px;text-align:center;border-radius:6px;color:var(--text);font-size:24px;min-width:128px}
+td.n{text-align:left;background:none!important;font-weight:500;min-width:250px;font-size:25px;padding-left:0}
+td.grp{background:none!important;text-align:left;color:var(--primary-text);font-weight:500;font-size:25px;padding:20px 0 4px}
+td.na{color:var(--hint)}
+tr.hi td{font-weight:600}
+
+.flow{display:flex;align-items:flex-start;gap:20px}
+.node{flex:1;display:flex;flex-direction:column;gap:12px}
+.node .hd{display:flex;align-items:center;gap:14px}
+.node .ic{width:56px;height:56px}
+.node h3{font-size:30px;margin:0;line-height:1.15}
+.node p{font-size:25px}
+.node.hl h3{color:var(--primary-text)}
+.arr{flex:none;color:var(--hint);margin-top:14px}
+mark{background:none;color:var(--primary-text)}
+.line{font-size:36px;color:var(--text);line-height:1.5}
+.line.raw{color:var(--muted)}
+
+#hud{position:fixed;left:0;right:0;bottom:12px;display:flex;justify-content:center;gap:18px;color:var(--muted);font-size:14px;z-index:5;pointer-events:none}
+.hit{position:fixed;top:0;bottom:0;width:16%;z-index:4;cursor:pointer}
+#prev{left:0}#next{right:0}
+@media print{
+  @page{size:1920px 1080px;margin:0}
+  html,body{overflow:visible;height:auto;background:#0E0E10}
+  #viewport{position:static;display:block}
+  #stage{transform:none!important;height:auto;width:1920px;border-radius:0;overflow:visible}
+  .slide{position:relative;display:flex!important;height:1080px;break-after:page;animation:none!important}
+  .slide *{animation:none!important}
+  #hud,.hit{display:none}
+}
 </style>
 </head>
-<body class="deck">
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+<symbol id="bird" viewBox="30 62 205 140">
+  <path d="M120 150C110 118 116 88 134 66C138 96 146 124 156 146Z" fill="#E9DDFF"/>
+  <path d="M206 136C218 135 228 140 229 146C229 152 218 155 206 152Z" fill="#9D7BEA"/>
+  <g fill="#fff" stroke="#fff" stroke-width="4" stroke-linejoin="round">
+    <path d="M64 168C86 150 120 142 150 146C162 128 184 120 202 128C214 134 216 148 208 156C198 166 182 170 168 172C140 190 104 194 72 186C60 194 48 196 36 196C46 188 54 178 64 168Z"/>
+    <path d="M140 150C150 112 176 86 210 74C200 110 182 136 166 154Z"/>
+  </g>
+  <path d="M184 126C186 113 194 105 205 102C201 110 199 118 199 125Z" fill="#fff"/>
+  <rect x="190" y="130" width="9" height="17" rx="4.5" fill="#5E35B1"/>
+</symbol>
+<symbol id="mark" viewBox="0 0 256 256">
+  <rect width="256" height="256" rx="58" fill="#5B2C9E"/>
+  <g transform="translate(-11 -16) scale(1.1)">
+    <path d="M120 150C110 118 116 88 134 66C138 96 146 124 156 146Z" fill="#E9DDFF"/>
+    <path d="M206 136C218 135 228 140 229 146C229 152 218 155 206 152Z" fill="#9D7BEA"/>
+    <g fill="#fff" stroke="#fff" stroke-width="4" stroke-linejoin="round">
+      <path d="M64 168C86 150 120 142 150 146C162 128 184 120 202 128C214 134 216 148 208 156C198 166 182 170 168 172C140 190 104 194 72 186C60 194 48 196 36 196C46 188 54 178 64 168Z"/>
+      <path d="M140 150C150 112 176 86 210 74C200 110 182 136 166 154Z"/>
+    </g>
+    <path d="M184 126C186 113 194 105 205 102C201 110 199 118 199 125Z" fill="#fff"/>
+    <rect x="190" y="130" width="9" height="17" rx="4.5" fill="#5E35B1"/>
+  </g>
+</symbol>
+<symbol id="arrow" viewBox="0 0 48 24"><path d="M2 12h40M32 4l10 8-10 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+<symbol fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" id="i-news" viewBox="0 0 48 48"><rect x="8" y="9" width="32" height="30" rx="5"/><path d="M15 18h18M15 25h18M15 32h10"/></symbol>
+<symbol fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" id="i-chat" viewBox="0 0 48 48"><path d="M8 12a4 4 0 0 1 4-4h24a4 4 0 0 1 4 4v16a4 4 0 0 1-4 4H22l-8 7v-7h-2a4 4 0 0 1-4-4z"/></symbol>
+<symbol fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" id="i-qa" viewBox="0 0 48 48"><path d="M8 12a4 4 0 0 1 4-4h24a4 4 0 0 1 4 4v16a4 4 0 0 1-4 4H22l-8 7v-7h-2a4 4 0 0 1-4-4z"/><path d="M20 16a4 4 0 1 1 5 4c-1 .6-1 1.4-1 2.5M24 27v.5"/></symbol>
+<symbol fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" id="i-wire" viewBox="0 0 48 48"><circle cx="24" cy="24" r="3"/><path d="M15 15a13 13 0 0 0 0 18M33 15a13 13 0 0 1 0 18M9 9a21 21 0 0 0 0 30M39 9a21 21 0 0 1 0 30"/></symbol>
+<symbol fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" id="i-users" viewBox="0 0 48 48"><circle cx="18" cy="16" r="6"/><path d="M6 40c0-7 5-12 12-12s12 5 12 12"/><circle cx="34" cy="18" r="5"/><path d="M34 29c5 0 8 4 8 10"/></symbol>
+<symbol fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" id="i-moon" viewBox="0 0 48 48"><path d="M38 28A15 15 0 1 1 20 10a12 12 0 0 0 18 18z"/></symbol>
+<symbol fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" id="i-chart" viewBox="0 0 48 48"><path d="M6 36l9-12 8 6 9-14 10 8"/><path d="M6 42h36"/></symbol>
+<symbol fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" id="i-net" viewBox="0 0 48 48"><circle cx="12" cy="14" r="4"/><circle cx="12" cy="34" r="4"/><circle cx="24" cy="24" r="4"/><circle cx="36" cy="14" r="4"/><circle cx="36" cy="34" r="4"/><path d="M16 15l4 7M16 33l4-7M28 22l5-6M28 26l5 6"/></symbol>
+<symbol fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" id="i-layers" viewBox="0 0 48 48"><path d="M24 6l18 9-18 9-18-9z"/><path d="M6 24l18 9 18-9M6 33l18 9 18-9"/></symbol>
+<symbol fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" id="i-copy" viewBox="0 0 48 48"><rect x="16" y="16" width="24" height="24" rx="4"/><path d="M32 16v-4a4 4 0 0 0-4-4H12a4 4 0 0 0-4 4v16a4 4 0 0 0 4 4h4"/></symbol>
+<symbol fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" id="i-split" viewBox="0 0 48 48"><path d="M24 42V24M24 24L10 10M24 24L38 10M10 10v9M10 10h9M38 10v9M38 10h-9"/></symbol>
+<symbol fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" id="i-warn" viewBox="0 0 48 48"><path d="M24 6L44 40H4z"/><path d="M24 20v10M24 35v.5"/></symbol>
+<symbol fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" id="i-flask" viewBox="0 0 48 48"><path d="M18 6h12M20 6v14L8 38a3 3 0 0 0 3 5h26a3 3 0 0 0 3-5L28 20V6"/><path d="M14 32h20"/></symbol>
+<symbol fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" id="i-check" viewBox="0 0 48 48"><circle cx="24" cy="24" r="17"/><path d="M16 24l6 6 11-12"/></symbol>
+<symbol fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" id="i-x" viewBox="0 0 48 48"><circle cx="24" cy="24" r="17"/><path d="M17 17l14 14M31 17L17 31"/></symbol>
+<symbol fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" id="i-target" viewBox="0 0 48 48"><circle cx="24" cy="24" r="17"/><circle cx="24" cy="24" r="9"/><path d="M24 24h.5"/></symbol>
+<symbol fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" id="i-cpu" viewBox="0 0 48 48"><rect x="12" y="12" width="24" height="24" rx="4"/><rect x="19" y="19" width="10" height="10" rx="1"/><path d="M18 6v6M30 6v6M18 36v6M30 36v6M6 18h6M6 30h6M36 18h6M36 30h6"/></symbol>
+<symbol fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" id="i-db" viewBox="0 0 48 48"><ellipse cx="24" cy="12" rx="15" ry="6"/><path d="M9 12v24c0 3 7 6 15 6s15-3 15-6V12M9 24c0 3 7 6 15 6s15-3 15-6"/></symbol>
+<symbol fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" id="i-server" viewBox="0 0 48 48"><rect x="7" y="8" width="34" height="14" rx="4"/><rect x="7" y="26" width="34" height="14" rx="4"/><path d="M14 15h.5M14 33h.5"/></symbol>
+<symbol fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" id="i-phone" viewBox="0 0 48 48"><rect x="14" y="5" width="20" height="38" rx="5"/><path d="M21 37h6"/></symbol>
+<symbol fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" id="i-cloud" viewBox="0 0 48 48"><path d="M14 36a8 8 0 0 1-1-16 11 11 0 0 1 21-2 9 9 0 0 1 0 18z"/></symbol>
+<symbol fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" id="i-scale" viewBox="0 0 48 48"><path d="M24 8v32M14 40h20M8 14h32"/><path d="M8 14l-5 12a6 6 0 0 0 10 0zM40 14l-5 12a6 6 0 0 0 10 0z"/></symbol>
+<symbol fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" id="i-book" viewBox="0 0 48 48"><path d="M8 10a4 4 0 0 1 4-4h24v32H12a4 4 0 0 0-4 4zM8 42a4 4 0 0 1 4-4h24"/></symbol>
+<symbol fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" id="i-bolt" viewBox="0 0 48 48"><path d="M26 4L10 26h12l-2 18 18-24H26z"/></symbol>
+<symbol fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" id="i-clock" viewBox="0 0 48 48"><circle cx="24" cy="24" r="17"/><path d="M24 14v10l7 4"/></symbol>
+<symbol fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" id="i-tag" viewBox="0 0 48 48"><path d="M6 24V8h16l20 20-16 16z"/><path d="M15 15h.5"/></symbol>
+<symbol fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" id="i-pencil" viewBox="0 0 48 48"><path d="M8 40l2-9L33 8l7 7-23 23z"/><path d="M28 13l7 7"/></symbol>
+<symbol fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" id="i-sliders" viewBox="0 0 48 48"><path d="M8 14h32M8 24h32M8 34h32"/><path d="M16 10v8M30 20v8M20 30v8"/></symbol>
+<symbol fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" id="i-repeat" viewBox="0 0 48 48"><path d="M8 20v-3a5 5 0 0 1 5-5h22l-5-5M40 28v3a5 5 0 0 1-5 5H13l5 5"/></symbol>
+<symbol fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" id="i-eye" viewBox="0 0 48 48"><path d="M3 24s8-14 21-14 21 14 21 14-8 14-21 14S3 24 3 24z"/><circle cx="24" cy="24" r="6"/></symbol>
+<symbol fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" id="i-search" viewBox="0 0 48 48"><circle cx="21" cy="21" r="13"/><path d="M31 31l11 11"/></symbol>
+<symbol fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" id="i-shield" viewBox="0 0 48 48"><path d="M24 6l15 5v11c0 9-6 16-15 20C15 38 9 31 9 22V11z"/><path d="M17 24l5 5 9-10"/></symbol>
+<symbol fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" id="i-pulse" viewBox="0 0 48 48"><path d="M4 24h9l5-12 7 24 5-12h14"/></symbol>
+<symbol fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" id="i-snow" viewBox="0 0 48 48"><path d="M24 4v40M7 14l34 20M41 14L7 34"/></symbol>
+<symbol fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" id="i-code" viewBox="0 0 48 48"><path d="M16 14L6 24l10 10M32 14l10 10-10 10M27 8l-6 32"/></symbol>
+<symbol fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" id="i-rocket" viewBox="0 0 48 48"><path d="M24 4c8 6 11 16 9 26H15C13 20 16 10 24 4zM15 30l-6 8 9-2M33 30l6 8-9-2"/><circle cx="24" cy="18" r="3"/></symbol>
+<symbol fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" id="i-trophy" viewBox="0 0 48 48"><path d="M14 6h20v12a10 10 0 0 1-20 0zM14 10H6v4a8 8 0 0 0 8 8M34 10h8v4a8 8 0 0 1-8 8M24 28v8M16 42h16M19 36h10"/></symbol>
+</g>
+</defs>
+</svg>
 
-<section class="slide center">
-  <div class="kicker">Deep Learning Project · December 2026</div>
-  <h1>Comparing FinBERT, RoBERTa, and DeBERTa-v3 for Financial Sentiment Classification on News and Tweets</h1>
-  <p class="mute" style="margin-top:32px">Kelly Setiawan · Graciana Marvella Allegra · Nicholas Wilson Andrean</p>
+<div id="viewport">
+<div id="stage">
+
+<!-- 1 TITLE -->
+<section class="slide" data-title="Title">
+  <div style="display:flex;align-items:center;gap:20px">
+    <svg width="60" height="60"><use href="#mark"/></svg>
+    <span class="wordmark" style="font-size:36px">volty</span>
+  </div>
+  <div class="grow col" style="justify-content:center">
+    <div class="kicker">Deep Learning, Final project, COMP6826001</div>
+    <h1 style="font-size:68px;max-width:1080px;line-height:1.1">Comparing FinBERT, RoBERTa and DeBERTa-v3 for financial sentiment on news headline</h1>
+    <div class="row" style="gap:64px;margin-top:64px;font-size:26px;color:var(--muted)">
+      <div><span style="color:var(--text);font-weight:500">Kelly Setiawan</span><br>2802426054</div>
+      <div><span style="color:var(--text);font-weight:500">Graciana Marvella Allegra</span><br>2802432132</div>
+      <div><span style="color:var(--text);font-weight:500">Nicholas Wilson Andrean</span><br>2802398870</div>
+    </div>
+  </div>
+  <svg class="bob" width="430" height="295" style="position:absolute;right:150px;top:250px"><use href="#bird"/></svg>
 </section>
 
-<section class="slide center">
-  <div class="kicker">Key result</div>
-  <h1 style="margin-bottom:48px">One model reads financial news and tweets as well as two specialists</h1>
-  <div class="cols3">
-    <div class="stat"><b>87.1%</b><span>macro-F1 on news</span></div>
-    <div class="stat"><b>87.5%</b><span>macro-F1 on tweets</span></div>
-    <div class="stat"><b>1 model</b><span>DeBERTa-v3, trained on both</span></div>
+<!-- 2 PROBLEM -->
+<section class="slide" data-title="Problem summary">
+  <div class="kicker">Problem summary</div>
+  <h2>Volatility drives risk, and the news moves it first.</h2>
+  <div class="body" style="gap:110px">
+    <div class="col" style="width:760px;gap:46px;justify-content:center">
+      <div class="it fi"><svg class="ic"><use href="#i-users"/></svg><div><strong>Who needs it</strong><span>Risk analysts, portfolio managers, retail investors</span></div></div>
+      <div class="it fi" style="--d:120ms"><svg class="ic"><use href="#i-moon"/></svg><div><strong>When they read it</strong><span>US markets open at night in Jakarta</span></div></div>
+      <div class="it fi" style="--d:240ms"><svg class="ic"><use href="#i-clock"/></svg><div><strong>GARCH and HAR are late</strong><span>They only see past returns, after the price moved</span></div></div>
+    </div>
+    <div class="col grow" style="justify-content:center;gap:34px">
+      <div class="fi" style="--d:200ms;font-size:30px;color:var(--muted)">Why word lists fail on finance</div>
+      <div class="num fi" style="--d:300ms;font-size:76px;line-height:1">“loss narrowed”</div>
+      <div class="row fi" style="--d:420ms;gap:56px;font-size:30px;align-items:center">
+        <div style="display:flex;align-items:center;gap:14px"><svg class="ic" style="width:44px;height:44px;color:var(--muted)"><use href="#i-search"/></svg><span class="mut">Word list</span> <span class="r">negative</span></div>
+        <div style="display:flex;align-items:center;gap:14px"><svg class="ic" style="width:44px;height:44px"><use href="#i-net"/></svg><span class="mut">Transformer</span> <span class="g">positive</span></div>
+      </div>
+      <p class="fi" style="--d:520ms;font-size:26px">It reads each word in context. Class probabilities become a daily sentiment signal for volatility.</p>
+    </div>
   </div>
 </section>
 
-<section class="slide center">
-  <div class="kicker">Problem</div>
-  <h1>Risk models react only after the price has moved</h1>
-  <p class="lead mute" style="margin-top:28px">GARCH and HAR use past returns only. News arrives first, but analysts and investors cannot read every headline.</p>
-</section>
-
-<section class="slide center">
-  <div class="kicker">Why word lists fail</div>
-  <p class="quote">"Loss narrowed"</p>
-  <table style="max-width:820px">
-    <tr><td>Word list</td><td class="bad">Negative: contains "loss"</td></tr>
-    <tr><td>Actual meaning</td><td class="good">Positive: the loss got smaller</td></tr>
-  </table>
-</section>
-
-<section class="slide center">
-  <div class="kicker">Solution</div>
-  <h2>A Transformer that reads each word in context</h2>
-  <div class="flow">
-    <div>Headline or tweet</div><i>→</i>
-    <div class="hl">Fine-tuned Transformer</div><i>→</i>
-    <div>Negative / neutral / positive probabilities</div><i>→</i>
-    <div>Daily sentiment signal</div><i>→</i>
-    <div>Streamlit app</div>
+<!-- 3 OBJECTIVES -->
+<section class="slide" data-title="Objectives">
+  <div class="kicker">Objectives</div>
+  <h2>One headline in, one risk signal out.</h2>
+  <div class="grow col" style="justify-content:center"><div class="flow">
+    <div class="node fi"><div class="hd"><svg class="ic"><use href="#i-news"/></svg><h3>Headline</h3></div><p>News feeds</p></div>
+    <svg class="arr" width="44" height="22"><use href="#arrow"/></svg>
+    <div class="node hl fi" style="--d:150ms"><div class="hd"><svg class="ic"><use href="#i-net"/></svg><h3>Sentiment model</h3></div><p>This project</p></div>
+    <svg class="arr" width="44" height="22"><use href="#arrow"/></svg>
+    <div class="node fi" style="--d:300ms"><div class="hd"><svg class="ic"><use href="#i-chart"/></svg><h3>Daily score</h3></div><p>Per stock, per day</p></div>
+    <svg class="arr" width="44" height="22"><use href="#arrow"/></svg>
+    <div class="node fi" style="--d:450ms"><div class="hd"><svg class="ic"><use href="#i-pulse"/></svg><h3>Volatility</h3></div><p>Chronos-2 forecast</p></div>
+    <svg class="arr" width="44" height="22"><use href="#arrow"/></svg>
+    <div class="node fi" style="--d:600ms"><div class="hd"><svg class="ic"><use href="#i-shield"/></svg><h3>Range, stop-loss</h3></div><p>On the stock page</p></div>
+  </div></div>
+  <div class="col" style="gap:44px;padding-bottom:20px">
+    <h3 style="font-size:32px;margin:0">Three questions</h3>
+    <div class="its three">
+      <div class="it fi" style="--d:700ms"><svg class="ic"><use href="#i-book"/></svg><div><strong>Does finance pre-training help?</strong></div></div>
+      <div class="it fi" style="--d:820ms"><svg class="ic"><use href="#i-trophy"/></svg><div><strong>Which model wins, in and out of domain?</strong></div></div>
+      <div class="it fi" style="--d:940ms"><svg class="ic"><use href="#i-target"/></svg><div><strong>Does it hold on text it never saw?</strong></div></div>
+    </div>
   </div>
-  <p><b>This deck answers RQ1:</b> which model scores the highest macro-F1, in-domain and on unseen data?</p>
 </section>
 
-<section class="slide">
-  <div class="kicker">Data</div>
-  <h2>Two datasets to train, one unseen dataset to test</h2>
-  <table>
-    <tr><th>Dataset</th><th class="n">Size</th><th>Neg / Neu / Pos</th><th>Role</th></tr>
-    <tr><td><a href="https://huggingface.co/datasets/takala/financial_phrasebank" target="_blank">Financial PhraseBank</a></td><td class="n">4,846 sentences</td><td>12 / 59 / 28%</td><td>Train + test</td></tr>
-    <tr><td><a href="https://huggingface.co/datasets/zeroshot/twitter-financial-news-sentiment" target="_blank">Twitter Financial News</a></td><td class="n">11,931 tweets</td><td>15 / 65 / 20%</td><td>Train + test</td></tr>
-    <tr><td><a href="https://huggingface.co/datasets/TheFinAI/en-fiqa-absa" target="_blank">FiQA</a></td><td class="n">1,173 posts</td><td>33 / 4 / 63%</td><td>Unseen test only</td></tr>
-  </table>
-  <p style="margin-top:28px">Always predicting Neutral already gives ~60% accuracy, so we use <b>macro-F1</b>.</p>
+<!-- 4 DATASET -->
+<section class="slide" data-title="Dataset">
+  <div class="kicker">Dataset</div>
+  <h2>Four headline datasets to learn from, four to test on.</h2>
+  <div class="body" style="gap:120px">
+    <div class="col grow">
+      <div style="display:flex;align-items:baseline;gap:24px;margin-bottom:8px"><span class="num mid v" data-count="33108">33,108</span><span class="lbl" style="margin:0">headlines, cleaned</span></div>
+      <h3 style="margin-top:14px">Learn from (test-split counts)</h3>
+      <div class="rw fi"><svg class="ic"><use href="#i-chart"/></svg><div class="nm">Investing.com<small>global markets</small></div><div class="bar"><i class="gx" style="--w:82%"></i></div><span class="num" data-count="1955">1,955</span></div>
+      <div class="rw fi" style="--d:100ms"><svg class="ic"><use href="#i-users"/></svg><div class="nm">SEntFiN<small>3 human annotators</small></div><div class="bar"><i class="gx" style="--w:60%;--d:100ms"></i></div><span class="num" data-count="1429">1,429</span></div>
+      <div class="rw fi" style="--d:200ms"><svg class="ic"><use href="#i-news"/></svg><div class="nm">Mendeley<small>Indian market</small></div><div class="bar"><i class="gx" style="--w:57%;--d:200ms"></i></div><span class="num" data-count="1355">1,355</span></div>
+      <div class="rw fi" style="--d:300ms"><svg class="ic"><use href="#i-tag"/></svg><div class="nm">Canadian<small>press-release titles</small></div><div class="bar"><i class="gx" style="--w:10%;--d:300ms"></i></div><span class="num" data-count="228">228</span></div>
+    </div>
+    <div class="col grow">
+      <div style="height:84px"></div>
+      <h3 style="margin-top:14px">Only tested on, never trained on</h3>
+      <div class="rw fi" style="--d:400ms"><svg class="ic" style="color:var(--muted)"><use href="#i-book"/></svg><div class="nm">PhraseBank<small>finance sentences</small></div><div class="bar"><i class="gx" style="--w:30%;--d:400ms;background:var(--outline)"></i></div><span class="num" data-count="726">726</span></div>
+      <div class="rw fi" style="--d:500ms"><svg class="ic" style="color:var(--muted)"><use href="#i-chat"/></svg><div class="nm">Twitter<small>financial tweets</small></div><div class="bar"><i class="gx" style="--w:100%;--d:500ms;background:var(--outline)"></i></div><span class="num" data-count="2388">2,388</span></div>
+      <div class="rw fi" style="--d:600ms"><svg class="ic" style="color:var(--muted)"><use href="#i-qa"/></svg><div class="nm">FiQA<small>posts, scored</small></div><div class="bar"><i class="gx" style="--w:49%;--d:600ms;background:var(--outline)"></i></div><span class="num" data-count="1171">1,171</span></div>
+      <div class="rw fi" style="--d:700ms"><svg class="ic" style="color:var(--muted)"><use href="#i-wire"/></svg><div class="nm">Alpaca<small>the app's own news</small></div><div class="bar"><i class="gx" style="--w:6%;--d:700ms;background:var(--outline)"></i></div><span class="num" data-count="150">150</span></div>
+    </div>
+  </div>
 </section>
 
-<section class="slide center">
+<!-- 5 DATA QUALITY -->
+<section class="slide" data-title="Data quality">
+  <div class="kicker">Data quality, bias and limitations</div>
+  <h2>The same news gets different labels in each dataset.</h2>
+  <div class="body" style="gap:90px">
+    <div class="col grow">
+      <div class="legend"><span><s style="background:#A87FE6"></s>SEntFiN</span><span><s style="background:#EFEFF1"></s>Mendeley</span><span><s style="background:#F0B95A"></s>Investing.com</span><span><s style="background:#5BB8E8"></s>Canadian</span></div>
+      <div id="c-conv"></div>
+      <p class="note">Percent of each headline type labelled positive.</p>
+    </div>
+    <div class="col stack" style="width:640px;justify-content:center">
+      <div class="it fi"><svg class="ic"><use href="#i-scale"/></svg><div><strong>Neutral is the biggest headline class</strong><span>40% of headlines. Always guessing neutral scores 40%, so we use macro-F1.</span></div></div>
+      <div class="it fi" style="--d:140ms"><svg class="ic"><use href="#i-copy"/></svg><div><strong>Conflicts and copies removed</strong><span>Same text, different label: dropped.</span></div></div>
+      <div class="it fi" style="--d:280ms"><svg class="ic"><use href="#i-warn"/></svg><div><strong>Labels follow each source</strong><span>Some label launches positive, some neutral.</span></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 6 PREPROCESSING -->
+<section class="slide" data-title="Preprocessing">
   <div class="kicker">Preprocessing</div>
-  <h2>One pipeline for every dataset and model</h2>
-  <div class="flow steps">
-    <div><b>Clean</b>Remove URLs, mask $ticker and @user, emoji to text</div><i>→</i>
-    <div><b>Deduplicate</b>Drop repeats and conflicting labels</div><i>→</i>
-    <div><b>Block leakage</b>Remove training texts found in test</div><i>→</i>
-    <div><b>Split</b>Stratified, seed 42</div><i>→</i>
-    <div class="hl"><b>Tokenize</b>Each model's own tokenizer, max 64 tokens</div>
+  <h2>Clean the text, remove contradictions, split once.</h2>
+  <div class="grow col" style="justify-content:center;gap:22px">
+    <div class="fi" style="font-size:22px;color:var(--muted)">Example input</div>
+    <div class="line raw fi" style="--d:60ms">Tesla beats Q3 <span style="color:var(--text)">$TSLA 📈 @elonmusk https://t.co/x #</span>earnings</div>
+    <div style="display:flex;align-items:center;gap:20px;color:var(--primary-text)" class="fi"><svg width="44" height="22" style="transform:rotate(90deg)"><use href="#arrow"/></svg><span style="font-size:22px">same rule for every model</span></div>
+    <div class="line fi" style="--d:200ms">Tesla beats Q3 <mark>$ticker</mark> <mark>chart increasing</mark> <mark>@user</mark> earnings</div>
   </div>
-  <div class="ex">$BYND - JPMorgan reels in expectations https://t.co/bd0x…  →  $ticker - JPMorgan reels in expectations</div>
-</section>
-
-<section class="slide">
-  <div class="kicker">Models</div>
-  <h2>Two finance-specific models, three general models</h2>
-  <table>
-    <tr><th>Model</th><th class="n">Params</th><th>Pretrained on</th></tr>
-    <tr><td><b>BERT-base</b> (Baseline)</td><td class="n">110M</td><td>Books and Wikipedia</td></tr>
-    <tr><td><b>FinBERT</b> (E1)</td><td class="n">110M</td><td>4.9B tokens of financial reports</td></tr>
-    <tr><td><b>FinBERT-tone</b> (E2)</td><td class="n">110M</td><td>FinBERT + analyst-report tone labels</td></tr>
-    <tr><td><b>RoBERTa-base</b> (E3)</td><td class="n">125M</td><td>160 GB of general English</td></tr>
-    <tr><td><b>DeBERTa-v3-base</b> (E4)</td><td class="n">184M</td><td>160 GB of general English</td></tr>
-  </table>
-  <div class="foot">Same recipe for all: full fine-tuning, AdamW, LR 2e-5, batch 32, up to 5 epochs, weighted loss (E5) + label smoothing 0.1.</div>
-</section>
-
-<section class="slide">
-  <div class="kicker">Evaluation scenarios · <code>SCENARIOS</code> in main.ipynb</div>
-  <h2>Every model is tested on news, tweets, and FiQA</h2>
-  <ul class="scen">
-    <li><b>A · PhraseBank</b><br>train : pb &nbsp;·&nbsp; val : pb &nbsp;·&nbsp; test : pb, tw, fiqa</li>
-    <li><b>B · Twitter</b><br>train : tw &nbsp;·&nbsp; val : tw &nbsp;·&nbsp; test : tw, pb, fiqa</li>
-    <li><b>AB · Combined</b><br>train : pb + tw &nbsp;·&nbsp; val : pb + tw &nbsp;·&nbsp; test : pb, tw, fiqa</li>
-    <li><b>D · Zero-shot</b><br>train : - &nbsp;·&nbsp; val : - &nbsp;·&nbsp; test : pb, tw, fiqa</li>
-  </ul>
-  <div class="foot"><b>avg3</b> = mean macro-F1 over the three test sets, our robustness score.</div>
-</section>
-
-<section class="slide">
-  <div class="kicker">Results · Reference points</div>
-  <h2>Fine-tuning adds 13–19 points of macro-F1</h2>
-  <table>
-    <tr><th>Model</th><th class="n">News</th><th class="n">Tweets</th><th class="n">FiQA</th></tr>
-    <tr><td>Always Neutral</td><td class="n">24.8%</td><td class="n">26.4%</td><td class="n">2.8%</td></tr>
-    <tr><td>FinBERT-tone, no fine-tuning</td><td class="n">74.0%</td><td class="n">68.8%</td><td class="n">39.2%</td></tr>
-    <tr class="hl"><td>DeBERTa-v3, fine-tuned (AB)</td><td class="n">87.1%</td><td class="n">87.5%</td><td class="n">56.3%</td></tr>
-  </table>
-</section>
-
-<section class="slide">
-  <div class="kicker">Results · Model ranking</div>
-  <h2>Modern general models beat finance-specific ones</h2>
-  <div class="cols" style="grid-template-columns:1.3fr 1fr">
-    <div>
-      <div class="gbar">
-        <span><b>DeBERTa-v3</b></span><div class="row"><div class="t"><span style="width:70.5%;background:var(--barA)"></span></div><span>70.5%</span><div class="t"><span style="width:74.2%;background:var(--bar)"></span></div><span>74.2%</span><div class="t"><span style="width:77.0%;background:var(--accent)"></span></div><span><b>77.0%</b></span></div>
-        <span><b>RoBERTa</b></span><div class="row"><div class="t"><span style="width:69.3%;background:var(--barA)"></span></div><span>69.3%</span><div class="t"><span style="width:72.7%;background:var(--bar)"></span></div><span>72.7%</span><div class="t"><span style="width:76.6%;background:var(--accent)"></span></div><span><b>76.6%</b></span></div>
-        <span>BERT</span><div class="row"><div class="t"><span style="width:60.9%;background:var(--barA)"></span></div><span>60.9%</span><div class="t"><span style="width:68.4%;background:var(--bar)"></span></div><span>68.4%</span><div class="t"><span style="width:72.8%;background:var(--accent)"></span></div><span><b>72.8%</b></span></div>
-        <span>FinBERT</span><div class="row"><div class="t"><span style="width:63.8%;background:var(--barA)"></span></div><span>63.8%</span><div class="t"><span style="width:68.5%;background:var(--bar)"></span></div><span>68.5%</span><div class="t"><span style="width:71.6%;background:var(--accent)"></span></div><span><b>71.6%</b></span></div>
-        <span>FinBERT-tone</span><div class="row"><div class="t"><span style="width:65.2%;background:var(--barA)"></span></div><span>65.2%</span><div class="t"><span style="width:70.2%;background:var(--bar)"></span></div><span>70.2%</span><div class="t"><span style="width:71.5%;background:var(--accent)"></span></div><span><b>71.5%</b></span></div>
-      </div>
-      <p class="legend"><i style="background:var(--barA);margin-left:0"></i>A · PhraseBank <i style="background:var(--bar)"></i>B · Twitter <i style="background:var(--accent)"></i>AB · Combined</p>
+  <div class="col" style="gap:36px;padding-bottom:6px">
+    <div class="its three">
+      <div class="it fi" style="--d:320ms"><svg class="ic"><use href="#i-warn"/></svg><div><strong>Drop contradictions</strong><span>Same text, two labels</span></div></div>
+      <div class="it fi" style="--d:420ms"><svg class="ic"><use href="#i-copy"/></svg><div><strong>De-duplicate</strong><span>Case-insensitive</span></div></div>
+      <div class="it fi" style="--d:520ms"><svg class="ic"><use href="#i-split"/></svg><div><strong>Stratified split</strong><span>Seed 42, same label mix</span></div></div>
     </div>
-    <div>
-      <p style="margin-bottom:16px">avg3, seed 45</p>
-      <ul>
-        <li><b>RQ1:</b> DeBERTa-v3 ranks first.</li>
-        <li>FinBERT is no better than plain BERT.</li>
-        <li>Same ranking over 80 multi-seed runs.</li>
-      </ul>
+    <div id="c-split"></div>
+  </div>
+</section>
+
+<!-- 7 MODEL CONSTRUCTION -->
+<section class="slide" data-title="Model construction">
+  <div class="kicker">Model construction</div>
+  <h2>A transformer encoder with a three-way head.</h2>
+  <div id="c-arch" style="margin-top:36px;flex:1"></div>
+</section>
+
+<!-- 8 MODELS -->
+<section class="slide" data-title="Models">
+  <div class="kicker">Pretrained models</div>
+  <h2>Five pretrained models, fine-tuned end to end.</h2>
+  <div class="body" style="flex-direction:column;gap:0;margin-top:30px;justify-content:center">
+    <div id="r-models"></div>
+    <div class="its" style="margin-top:40px;grid-template-columns:1fr 1fr">
+      <div class="it"><svg class="ic" style="width:48px;height:48px"><use href="#i-layers"/></svg><div><span style="margin:0;font-size:25px">No layers frozen. The 3-way head starts random.</span></div></div>
+      <div class="it"><svg class="ic" style="width:48px;height:48px"><use href="#i-shield"/></svg><div><span style="margin:0;font-size:25px">ProsusAI FinBERT excluded: it saw PhraseBank.</span></div></div>
     </div>
   </div>
-  <div class="foot">Consistent with Bansal et al. (2025). FinBERT: Huang et al. (2022).</div>
 </section>
 
-<section class="slide">
-  <div class="kicker">Results · Overfitting</div>
-  <h2>Errors come from labels that annotators disputed</h2>
-  <div class="cols">
-    <div>
-      <p class="small mute" style="margin-bottom:14px">News test accuracy by annotator agreement</p>
-      <div class="bars">
-        <span>100%</span><div class="track"><div class="fill acc" style="width:97%"></div></div><span class="v">96–98%</span>
-        <span>75–99%</span><div class="track"><div class="fill" style="width:90%"></div></div><span class="v">89–91%</span>
-        <span>66–74%</span><div class="track"><div class="fill" style="width:72.5%"></div></div><span class="v">71–74%</span>
-        <span>&gt;50–65%</span><div class="track"><div class="fill" style="width:62%"></div></div><span class="v">61–63%</span>
+<!-- 8b WHY FIVE MODELS -->
+<section class="slide" data-title="Why these models">
+  <div class="kicker">Why these five models</div>
+  <h2>Each model changes one thing.</h2>
+  <div class="grow col" style="justify-content:center;gap:0">
+    <div id="r-why"></div>
+  </div>
+  <div class="its three" style="padding-bottom:16px">
+    <div class="it fi" style="--d:700ms"><svg class="ic" style="width:48px;height:48px"><use href="#i-layers"/></svg><div><span style="margin:0;font-size:25px">All 12 layers, 110M to 184M parameters</span></div></div>
+    <div class="it fi" style="--d:800ms"><svg class="ic" style="width:48px;height:48px"><use href="#i-cpu"/></svg><div><span style="margin:0;font-size:25px">All five fit one 8 GB GPU at batch 32</span></div></div>
+    <div class="it fi" style="--d:900ms"><svg class="ic" style="width:48px;height:48px"><use href="#i-scale"/></svg><div><span style="margin:0;font-size:25px">One recipe, so the model is the only variable</span></div></div>
+  </div>
+</section>
+
+<!-- 9 TRAINING -->
+<section class="slide" data-title="Training setup">
+  <div class="kicker">Training setup</div>
+  <h2>One recipe for every model.</h2>
+  <div class="body" style="gap:100px">
+    <div class="col" style="width:850px;justify-content:center">
+      <div class="its three" style="gap:56px 44px">
+        <div class="fi"><svg class="ic" style="width:48px;height:48px"><use href="#i-bolt"/></svg><div class="num mid" style="margin-top:12px">2e-5</div><div class="lbl">learning rate</div></div>
+        <div class="fi" style="--d:90ms"><svg class="ic" style="width:48px;height:48px"><use href="#i-layers"/></svg><div class="num mid" style="margin-top:12px">32</div><div class="lbl">batch size</div></div>
+        <div class="fi" style="--d:180ms"><svg class="ic" style="width:48px;height:48px"><use href="#i-repeat"/></svg><div class="num mid" style="margin-top:12px">5</div><div class="lbl">epochs, best kept</div></div>
+        <div class="fi" style="--d:270ms"><svg class="ic" style="width:48px;height:48px"><use href="#i-code"/></svg><div class="num mid" style="margin-top:12px">64</div><div class="lbl">max tokens</div></div>
+        <div class="fi" style="--d:360ms"><svg class="ic" style="width:48px;height:48px"><use href="#i-snow"/></svg><div class="num mid" style="margin-top:12px">0.1</div><div class="lbl">label smoothing</div></div>
+        <div class="fi" style="--d:450ms"><svg class="ic" style="width:48px;height:48px"><use href="#i-scale"/></svg><div class="num mid" style="margin-top:12px">1.35</div><div class="lbl">negative class weight</div></div>
       </div>
     </div>
-    <ul>
-      <li>Train macro-F1 reaches ~98%; validation stops at 81–87%.</li>
-      <li><b>69% of errors</b> fall on the 28% of sentences with under 75% agreement.</li>
-    </ul>
-  </div>
-</section>
-
-<section class="slide">
-  <div class="kicker">Results · Unseen data</div>
-  <h2>On FiQA, models answer Neutral far too often</h2>
-  <div class="cols3">
-    <div class="stat"><b>30–50</b><span>points lost from in-domain to FiQA</span></div>
-    <div class="stat"><b>40–67%</b><span>predicted Neutral, vs 4.4% actual</span></div>
-    <div class="stat"><b>71–82%</b><span>macro-F1 on positive vs negative only</span></div>
-  </div>
-  <div class="foot">The models read polarity correctly; the drop comes from FiQA's different label mix.</div>
-</section>
-
-<section class="slide">
-  <div class="kicker">Results · Experiment timeline</div>
-  <h2>Seven stages; the combined model stays best</h2>
-  <div class="tl">
-    <div><b>Phase 1</b><span>5 models × 2 losses, 5 seeds</span><em class="good">DeBERTa-v3 best; weighted loss helps</em></div>
-    <div><b>Label smoothing 0.1</b><span>All models</span><em>Same accuracy; better calibration on news</em></div>
-    <div><b>Round 1</b><span>Stronger smoothing, agreement-aware smoothing, relabelling</span><em class="good">Agreement-aware smoothing works</em></div>
-    <div><b>Round 2</b><span>Stronger regularisation, 10 epochs</span><em class="bad">Helps news, hurts FiQA and tweets</em></div>
-    <div><b>Round 3</b><span>Relabelled tweets, clean test</span><em class="bad">Not adopted</em></div>
-    <div class="hl"><b>Scenario AB</b><span>5 models, news + tweets</span><em class="good">Best avg3: 77.0%</em></div>
-    <div><b>Experiment F</b><span>Train only the top layers</span><em class="bad">Val F1 drops; full fine-tuning stays</em></div>
-  </div>
-  <div class="foot">Rounds 1–3 and F on DeBERTa-v3 only. Full numbers in the appendix.</div>
-</section>
-
-<section class="slide">
-  <div class="kicker">Results · What we tried</div>
-  <h2>What worked and what did not</h2>
-  <div class="cols">
-    <div>
-      <p style="margin-bottom:12px"><b class="good">Worked</b></p>
-      <ul>
-        <li>Class-weighted loss (E5)</li>
-        <li>Uniform label smoothing 0.1 (calibration on news)</li>
-        <li>Label smoothing scaled by annotator agreement</li>
-        <li>Training on news + tweets together</li>
-      </ul>
-    </div>
-    <div>
-      <p style="margin-bottom:12px"><b class="bad">Did not work</b></p>
-      <ul>
-        <li>Uniform label smoothing 0.25</li>
-        <li>Stronger regularisation (LLRD + dropout)</li>
-        <li>Training past 5 epochs</li>
-        <li>Manually relabelling 129 tweets</li>
-        <li>Training only the top layers (F)</li>
-      </ul>
+    <div class="col grow" style="justify-content:center">
+      <h3>Learning rate over training</h3>
+      <div id="c-lr"></div>
+      <p class="note">AdamW, weight decay 0.01. The checkpoint with the best validation macro-F1 is kept.</p>
     </div>
   </div>
-  <div class="foot">Full numbers in appendix C.</div>
 </section>
 
-<section class="slide">
-  <div class="kicker">Results · Latest experiment</div>
-  <h2>Specialists collapse on the other dataset; the combined model does not</h2>
-  <table>
-    <tr><th>DeBERTa-v3 trained on</th><th class="n">News</th><th class="n">Tweets</th><th class="n">FiQA</th><th class="n">avg3</th></tr>
-    <tr><td>A · News only</td><td class="n">87.0%</td><td class="n bad">72.6%</td><td class="n">51.8%</td><td class="n">70.5%</td></tr>
-    <tr><td>B · Tweets only</td><td class="n bad">78.6%</td><td class="n">87.4%</td><td class="n">56.6%</td><td class="n">74.2%</td></tr>
-    <tr class="hl"><td>AB · Both</td><td class="n">87.1%</td><td class="n">87.5%</td><td class="n">56.3%</td><td class="n">77.0%</td></tr>
-  </table>
-</section>
-
-<section class="slide">
-  <div class="kicker">Conclusion and next steps</div>
-  <h2>Deploy DeBERTa-v3 trained on news and tweets</h2>
-  <div class="cols">
-    <ul>
-      <li><b>RQ1:</b> DeBERTa-v3 wins; domain pretraining does not help.</li>
-      <li>Remaining errors come from ambiguous labels.</li>
-      <li>Limitation: later experiments use one seed.</li>
-    </ul>
-    <ul>
-      <li>Confirm on seeds 42 and 43.</li>
-      <li>Deploy on Hugging Face + Streamlit; test with 5 users.</li>
-      <li>RQ2–3: add daily sentiment to HAR.</li>
-    </ul>
+<!-- 10 EXPERIMENT PLAN -->
+<section class="slide" data-title="Experiment plan">
+  <div class="kicker">Experiment plan</div>
+  <h2>One pipeline, five models, one decision.</h2>
+  <div class="grow col" style="justify-content:center"><div class="flow" id="timeline"></div></div>
+  <div class="col" style="padding-bottom:20px">
+    <div class="its three">
+      <div class="it fi" style="--d:900ms"><svg class="ic"><use href="#i-target"/></svg><div><strong>Metric: macro-F1</strong><span>Mean of the three class F1 scores</span></div></div>
+      <div class="it fi" style="--d:1000ms"><svg class="ic"><use href="#i-split"/></svg><div><strong>Model picked on validation</strong><span>The test set is never used to choose</span></div></div>
+      <div class="it fi" style="--d:1100ms"><svg class="ic"><use href="#i-repeat"/></svg><div><strong>Same seed, same recipe</strong><span>Seed 45. Differences under 0.005 are ties</span></div></div>
+    </div>
   </div>
 </section>
 
-<section class="slide">
+<!-- 11 ARCHITECTURE -->
+<section class="slide" data-title="System architecture">
+  <div class="kicker">Implementation, system architecture</div>
+  <h2>A modular monolith: one codebase, two processes.</h2>
+  <div id="c-sys" style="margin-top:20px;flex:1"></div>
+</section>
+
+<!-- 12 TECH STACK -->
+<section class="slide" data-title="Tech stack">
+  <div class="kicker">Implementation, tech stack</div>
+  <h2>Python for the models, Flutter for the screen.</h2>
+  <div class="body" style="gap:50px;align-items:flex-start;margin-top:64px" id="stack"></div>
+</section>
+
+<!-- 13 TRAIN VAL TEST -->
+<section class="slide" data-title="Train, validation, test">
+  <div class="kicker">Results</div>
+  <h2>Train, validation and test for every model.</h2>
+  <div class="legend" style="margin-top:28px"><span><s style="background:#4A4A52"></s>Train</span><span><s style="background:#5B2C9E"></s>Validation</span><span><s style="background:#A87FE6"></s>Test</span></div>
+  <div class="grow col" style="min-height:0"><div id="c-tvt-h"></div></div>
+  <div class="row" style="gap:70px;margin-top:8px">
+    <div class="it grow fi" style="--d:900ms"><svg class="ic" style="width:48px;height:48px"><use href="#i-warn"/></svg><div><span style="margin:0">FinBERT memorises: train 0.99, validation 0.84</span></div></div>
+    <div class="it grow fi" style="--d:1000ms"><svg class="ic" style="width:48px;height:48px"><use href="#i-trophy"/></svg><div><span style="margin:0">DeBERTa has the best validation score, 0.851</span></div></div>
+  </div>
+</section>
+
+<!-- 14 SCORECARD -->
+<section class="slide" data-title="Scorecard">
+  <div class="kicker">Results</div>
+  <h2>Every model on every dataset.</h2>
+  <div class="grow col" style="justify-content:center"><div id="t-score"></div>
+    <p class="note" style="margin-top:18px">Macro-F1. Train and validation come from the headline training data. Headlines is the held-out headline test, the rest are other held-out sets.</p></div>
+</section>
+
+<!-- 15 HELD-OUT -->
+<section class="slide" data-title="Held-out sets">
+  <div class="kicker">Results</div>
+  <h2>DeBERTa leads on four of five held-out sets.</h2>
+  <div class="body" style="gap:60px;margin-top:24px">
+    <div class="col grow">
+      <div class="legend"><span><s style="background:#4A4A52"></s>BERT</span><span><s style="background:#6E6E78"></s>FinBERT-pretrain</span><span><s style="background:#9A9AA6"></s>FinBERT-tone</span><span><s style="background:#5B2C9E"></s>RoBERTa</span><span><s style="background:#A87FE6"></s>DeBERTa</span></div>
+      <div id="c-held"></div>
+    </div>
+    <div class="col" style="width:420px;gap:34px;justify-content:center">
+      <div class="fi"><div class="num big v" data-count="0.850" data-dec="3">0.850</div><div class="lbl">headline test</div></div>
+      <div class="fi" style="--d:150ms"><div class="num mid" data-count="0.748" data-dec="3">0.748</div><div class="lbl">the app's headlines</div></div>
+      <div class="fi" style="--d:300ms"><div class="num mid" data-count="0.584" data-dec="3">0.584</div><div class="lbl">FiQA, the hardest set</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 16 ERROR ANALYSIS -->
+<section class="slide" data-title="Error analysis">
+  <div class="kicker">Results</div>
+  <h2>Where the models fail.</h2>
+  <div class="body" style="gap:70px">
+    <div class="col" style="width:880px">
+      <h3>Headline test by source</h3>
+      <div id="t-source"></div>
+      <div class="it fi" style="margin-top:26px;--d:900ms"><svg class="ic" style="width:48px;height:48px"><use href="#i-warn"/></svg><div><span style="margin:0">Canadian press releases stay weak, 0.59 to 0.67</span></div></div>
+    </div>
+    <div class="col grow">
+      <h3>F1 by class</h3>
+      <div id="c-class"></div>
+      <div class="it fi" style="margin-top:16px;--d:900ms"><svg class="ic" style="width:48px;height:48px"><use href="#i-scale"/></svg><div><span style="margin:0">Neutral is hardest. It is pulled to positive or negative.</span></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 17 LABELLING RULE -->
+<section class="slide" data-title="Labelling rule v4">
+  <div class="kicker">Labelling rule</div>
+  <h2>Rule v4 follows the training data.</h2>
+  <div class="body" style="gap:100px;align-items:center">
+    <div class="col stack" style="width:800px;gap:46px">
+      <div class="it fi"><svg class="ic"><use href="#i-chart"/></svg><div><strong class="g">Positive</strong><span>Launches, partnerships, expansions, contracts, awards, dividends, buybacks. Results unless a miss.</span></div></div>
+      <div class="it fi" style="--d:140ms"><svg class="ic"><use href="#i-warn"/></svg><div><strong class="r">Negative</strong><span>Misses, cuts, downgrades, lawsuits, outages, recalls, falling prices.</span></div></div>
+      <div class="it fi" style="--d:280ms"><svg class="ic"><use href="#i-news"/></svg><div><strong class="mut">Neutral</strong><span>Procedure only: filings, insider sales, dates, board changes, hold ratings.</span></div></div>
+    </div>
+    <div class="col grow">
+      <div style="display:flex;align-items:baseline;gap:22px"><span class="num mid v fi" style="--d:200ms" data-count="40" data-suffix="%">40%</span><span class="lbl" style="margin:0">of the headline data is Investing.com</span></div>
+      <h3 style="margin-top:34px">Launches and partnerships labelled positive</h3>
+      <div class="rw fi" style="--d:300ms"><div class="nm" style="width:230px">Investing.com</div><div class="bar"><i class="gx" style="--w:73%;--d:300ms"></i></div><span class="num" data-count="73" data-suffix="%">73%</span></div>
+      <div class="rw fi" style="--d:400ms"><div class="nm" style="width:230px">Canadian</div><div class="bar"><i class="gx" style="--w:45%;--d:400ms;background:var(--outline)"></i></div><span class="num" data-count="45" data-suffix="%">45%</span></div>
+      <div class="rw fi" style="--d:500ms"><div class="nm" style="width:230px">Mendeley</div><div class="bar"><i class="gx" style="--w:11%;--d:500ms;background:var(--outline)"></i></div><span class="num" data-count="11" data-suffix="%">11%</span></div>
+      <div class="rw fi" style="--d:600ms"><div class="nm" style="width:230px">SEntFiN</div><div class="bar"><i class="gx" style="--w:6%;--d:600ms;background:var(--outline)"></i></div><span class="num" data-count="6" data-suffix="%">6%</span></div>
+      <p class="note" style="margin-top:20px">The biggest source shapes what the model learns, so v4 follows it. Dividends: 77% positive there too.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 17b WHY DEBERTA -->
+<section class="slide" data-title="Why DeBERTa">
+  <div class="kicker">Decision</div>
+  <h2>Why DeBERTa-v3 is the app model.</h2>
+  <div class="body" style="flex:none;gap:80px;margin-top:70px">
+    <div class="fi" style="flex:1"><svg class="ic" style="width:56px;height:56px"><use href="#i-target"/></svg><div class="num big v" style="margin-top:18px" data-count="0.851" data-dec="3">0.851</div><div class="lbl">best validation macro-F1, the rule set in advance</div></div>
+    <div class="fi" style="flex:1;--d:150ms"><svg class="ic" style="width:56px;height:56px"><use href="#i-trophy"/></svg><div class="num big" style="margin-top:18px">4 of 5</div><div class="lbl">held-out sets led, including FiQA and the app's headlines</div></div>
+    <div class="fi" style="flex:1;--d:300ms"><svg class="ic" style="width:56px;height:56px"><use href="#i-scale"/></svg><div class="num big" style="margin-top:18px" data-count="0.091" data-dec="3">0.091</div><div class="lbl">train minus validation gap, FinBERT 0.146</div></div>
+  </div>
+  <div class="grow col" style="justify-content:flex-end;padding-bottom:20px">
+    <div class="its">
+      <div class="it fi" style="--d:500ms"><svg class="ic"><use href="#i-server"/></svg><div><strong>Cheap enough to serve</strong><span>About 0.7 GB, runs in the API and the worker</span></div></div>
+      <div class="it fi" style="--d:620ms"><svg class="ic"><use href="#i-warn"/></svg><div><strong>Honest limit</strong><span>RoBERTa ties on the headline test, 0.853 vs 0.850. One seed.</span></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 18 LIMITS -->
+<section class="slide" data-title="Limitations">
+  <div class="kicker">Discussion and limitations</div>
+  <h2>What limits these results.</h2>
+  <div class="grow col" style="justify-content:center">
+    <div class="its" style="gap:64px 100px">
+      <div class="it fi"><svg class="ic"><use href="#i-repeat"/></svg><div><strong>One training seed</strong><span>Gaps under 0.005 are ties</span></div></div>
+      <div class="it fi" style="--d:100ms"><svg class="ic"><use href="#i-pencil"/></svg><div><strong>150 AI-made labels</strong><span>Alpaca scores are agreement with a rule</span></div></div>
+      <div class="it fi" style="--d:200ms"><svg class="ic"><use href="#i-eye"/></svg><div><strong>Rule v4 chosen after the results</strong><span>It matches what the model learned</span></div></div>
+      <div class="it fi" style="--d:300ms"><svg class="ic"><use href="#i-tag"/></svg><div><strong>Datasets disagree on labels</strong><span>Launches: neutral in some, positive in others</span></div></div>
+      <div class="it fi" style="--d:400ms"><svg class="ic"><use href="#i-warn"/></svg><div><strong>Canadian titles stay weak</strong><span>Only 4.5% of the data</span></div></div>
+      <div class="it fi" style="--d:500ms"><svg class="ic"><use href="#i-pulse"/></svg><div><strong>Volatility test not re-run</strong><span>It needs the new sentiment scores</span></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 19 CONCLUSION -->
+<section class="slide" data-title="Conclusion">
+  <div class="kicker">Conclusion and future work</div>
+  <h2>DeBERTa-v3 is the headline sentiment model.</h2>
+  <div class="body" style="gap:120px;align-items:center">
+    <div class="col stack grow">
+      <h3 class="v">What we found</h3>
+      <div class="it fi"><svg class="ic"><use href="#i-book"/></svg><div><strong>FinBERT did not beat newer models</strong><span>RoBERTa and DeBERTa lead</span></div></div>
+      <div class="it fi" style="--d:140ms"><svg class="ic"><use href="#i-check"/></svg><div><strong>DeBERTa-v3 ships in volty</strong><span>0.850 test, 0.748 on app headlines</span></div></div>
+      <div class="it fi" style="--d:280ms"><svg class="ic"><use href="#i-clock"/></svg><div><strong>Models overfit early</strong><span>Validation loss is lowest at epoch 2</span></div></div>
+    </div>
+    <div class="col stack grow">
+      <h3 class="v">Next</h3>
+      <div class="it fi" style="--d:200ms"><svg class="ic"><use href="#i-repeat"/></svg><div><strong>Seeds 42 and 43</strong><span>Confirm the single-seed result</span></div></div>
+      <div class="it fi" style="--d:340ms"><svg class="ic"><use href="#i-pencil"/></svg><div><strong>Human-check 50 v4 labels</strong><span>Replace AI-made labels</span></div></div>
+      <div class="it fi" style="--d:480ms"><svg class="ic"><use href="#i-pulse"/></svg><div><strong>Re-run the volatility test</strong><span>With the headline model's scores</span></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 20 REFERENCES -->
+<section class="slide" data-title="References">
   <div class="kicker">References</div>
-  <ol class="refs" style="margin-top:12px">
-    <li>Bansal, S., Singh, B. K., &amp; Jain, M. K. (2025). An Analysis of Different Sentiment Analysis Models on Financial Text using Transformer. <i>Proceedings of MULTINOVA (ICAIEHS-2025)</i>, Advances in Intelligent Systems Research 198, 84–99. <a href="https://www.atlantis-press.com/proceedings/icaiehs-25/126016578" target="_blank">atlantis-press.com</a></li>
-    <li>Corsi, F., &amp; Reno, R. (2009). HAR volatility modelling with heterogeneous leverage and jumps. <i>Available at SSRN</i>, 1316953.</li>
-    <li>Ergun, Z. E., &amp; Sefer, E. (2025). FinSentiment: Predicting Financial Sentiment Through Transfer Learning. <i>Intelligent Systems in Accounting, Finance and Management</i>, 32. <a href="https://doi.org/10.1002/isaf.70015" target="_blank">doi.org/10.1002/isaf.70015</a></li>
-    <li>Huang, A., Wang, H., &amp; Yang, Y. (2022). FinBERT: A Large Language Model for Extracting Information from Financial Text. <i>Contemporary Accounting Research</i>. <a href="https://doi.org/10.1111/1911-3846.12832" target="_blank">doi.org/10.1111/1911-3846.12832</a></li>
-    <li>Jung, H.-D., &amp; Jang, B. (2024). Enhancing Financial Sentiment Analysis Ability of Language Model via Targeted Numerical Change-Related Masking. <i>IEEE Access</i>, 12, 50809–50820. <a href="https://doi.org/10.1109/access.2024.3385855" target="_blank">doi.org/10.1109/access.2024.3385855</a></li>
-    <li>Kirtac, K., &amp; Germano, G. (2025). Large language models in finance: what is financial sentiment? <a href="https://doi.org/10.2139/ssrn.5166656" target="_blank">doi.org/10.2139/ssrn.5166656</a></li>
-    <li>Maia, M., Handschuh, S., Freitas, A., Davis, B., McDermott, R., Zarrouk, M., &amp; Balahur, A. (2018). WWW'18 Open Challenge: Financial Opinion Mining and Question Answering. <i>WWW '18 Companion</i>, 1941–1942. <a href="https://researchrepository.universityofgalway.ie/entities/publication/0521bfca-2cfd-4d4a-b5c3-7a32fc46b242" target="_blank">universityofgalway.ie</a></li>
-    <li>Malo, P., Sinha, A., Korhonen, P., Wallenius, J., &amp; Takala, P. (2014). Good debt or bad debt: Detecting semantic orientations in economic texts. <i>JASIST</i>, 65(4), 782–796. <a href="https://asistdl.onlinelibrary.wiley.com/doi/abs/10.1002/asi.23062" target="_blank">doi.org/10.1002/asi.23062</a></li>
-    <li>Peng, X.-H. (2026). Parameter-Efficient Adaptation of Modern Pretrained Encoders for Low-Resource Entity-Level Financial Sentiment Classification. <i>Applied and Computational Engineering</i>. <a href="https://doi.org/10.54254/2755-2721/2026.37226" target="_blank">doi.org/10.54254/2755-2721/2026.37226</a></li>
-  </ol>
+  <h2>References.</h2>
+  <div class="col" style="margin-top:50px;gap:26px;max-width:1500px">
+    <p style="font-size:25px">Bansal, Singh &amp; Jain (2025). An Analysis of Different Sentiment Analysis Models on Financial Text using Transformer. ICAIEHS-2025.</p>
+    <p style="font-size:25px">Huang, Wang &amp; Yang (2022). FinBERT: A Large Language Model for Extracting Information from Financial Text. Contemporary Accounting Research.</p>
+    <p style="font-size:25px">Malo, Sinha, Korhonen, Wallenius &amp; Takala (2014). Good debt or bad debt: Detecting semantic orientations in economic texts. JASIST 65(4).</p>
+    <p style="font-size:25px">Maia et al. (2018). WWW'18 Open Challenge: Financial Opinion Mining and Question Answering. WWW '18 Companion.</p>
+    <p style="font-size:25px">Sinha, Kedas, Kumar &amp; Malo (2022). SEntFiN 1.0: Entity-aware sentiment analysis for financial news. JASIST.</p>
+    <p style="font-size:25px">Corsi &amp; Reno (2009). HAR volatility modelling with heterogeneous leverage and jumps. SSRN 1316953.</p>
+  </div>
 </section>
 
-<!-- ============ APPENDIX ============ -->
-<section class="slide appendix">
-  <div class="kicker">Appendix A · First rows of each dataset</div>
-  <table class="tight" style="font-size:13px">
-    <tr><th>Dataset</th><th>text</th><th>label</th></tr>
-    <tr><td>PhraseBank</td><td>According to Gran , the company has no plans to move all production to Russia , although that is where the company is growing .</td><td>neutral</td></tr>
-    <tr><td>PhraseBank</td><td>The international electronic industry company Elcoteq has laid off tens of employees from its Tallinn facility ; contrary to earlier layoffs the company contracted the ranks of its office workers , the daily Postimees reported .</td><td>negative</td></tr>
-    <tr><td>PhraseBank</td><td>With the new production plant the company would increase its capacity to meet the expected increase in demand and would improve the use of raw materials and therefore increase the production profitability .</td><td>positive</td></tr>
-    <tr><td>Twitter</td><td>$BYND - JPMorgan reels in expectations on Beyond Meat https://t.co/bd0xbFGjkT</td><td>0 (bearish)</td></tr>
-    <tr><td>Twitter</td><td>$CX - Cemex cut at Credit Suisse, J.P. Morgan on weak building outlook https://t.co/KN1g4AWFIb</td><td>0 (bearish)</td></tr>
-    <tr><td>Twitter</td><td>$ESS: BTIG Research cuts to Neutral https://t.co/MCyfTsXc2N</td><td>0 (bearish)</td></tr>
-    <tr><td>FiQA</td><td>Britain's FTSE steadies, supported by Dixons Carphone</td><td>+0.329</td></tr>
-    <tr><td>FiQA</td><td>UPDATE 5-Barclays Chairman McFarlane axes CEO to speed up strategic change</td><td>−0.229</td></tr>
-    <tr><td>FiQA</td><td>Miners Meltdown as BHP to Rio Tinto Sink in Commodities Rout</td><td>−0.665</td></tr>
-  </table>
-  <div class="foot">FiQA scores are continuous; |score| ≤ 0.05 is labelled Neutral.</div>
+<!-- 21 CLOSE -->
+<section class="slide" data-title="Thank you">
+  <div class="grow col" style="justify-content:center">
+    <div style="display:flex;align-items:center;gap:22px"><svg width="72" height="72"><use href="#mark"/></svg><span class="wordmark" style="font-size:44px">volty</span></div>
+    <h1 style="margin-top:44px">Thank you.</h1>
+    <p class="sub">Questions about the data, the models or the app?</p>
+    <div class="row" style="gap:64px;margin-top:56px;font-size:26px;color:var(--muted)">
+      <div>Kelly Setiawan</div><div>Graciana Marvella Allegra</div><div>Nicholas Wilson Andrean</div>
+    </div>
+  </div>
+  <svg class="bob" width="430" height="295" style="position:absolute;right:150px;top:330px"><use href="#bird"/></svg>
 </section>
 
-<section class="slide appendix">
-  <div class="kicker">Appendix B · Phase 1 ranking (5 seeds, macro-F1 %)</div>
-  <table class="tight">
-    <tr><th>Model</th><th>Loss</th><th class="n">News</th><th class="n">Tweets</th><th class="n">FiQA (A)</th><th class="n">FiQA (B)</th><th class="n">Mean</th><th class="n">Seed SD</th></tr>
-    <tr class="hl"><td>DeBERTa-v3</td><td>weighted</td><td class="n">87.0</td><td class="n">88.1</td><td class="n">48.8</td><td class="n">56.5</td><td class="n">70.1</td><td class="n">0.70</td></tr>
-    <tr><td>DeBERTa-v3</td><td>standard</td><td class="n">86.8</td><td class="n">87.5</td><td class="n">48.2</td><td class="n">57.0</td><td class="n">69.9</td><td class="n">0.70</td></tr>
-    <tr><td>RoBERTa</td><td>weighted</td><td class="n">86.7</td><td class="n">87.1</td><td class="n">49.1</td><td class="n">55.3</td><td class="n">69.6</td><td class="n">1.04</td></tr>
-    <tr><td>RoBERTa</td><td>standard</td><td class="n">87.7</td><td class="n">87.7</td><td class="n">47.7</td><td class="n">54.0</td><td class="n">69.3</td><td class="n">0.96</td></tr>
-    <tr><td>FinBERT-tone</td><td>weighted</td><td class="n">85.7</td><td class="n">82.7</td><td class="n">43.1</td><td class="n">49.6</td><td class="n">65.3</td><td class="n">0.76</td></tr>
-    <tr><td>FinBERT-tone</td><td>standard</td><td class="n">85.6</td><td class="n">82.9</td><td class="n">40.4</td><td class="n">49.5</td><td class="n">64.6</td><td class="n">1.17</td></tr>
-    <tr><td>BERT</td><td>weighted</td><td class="n">84.4</td><td class="n">84.2</td><td class="n">35.8</td><td class="n">51.7</td><td class="n">64.0</td><td class="n">0.62</td></tr>
-    <tr><td>BERT</td><td>standard</td><td class="n">85.3</td><td class="n">84.1</td><td class="n">34.9</td><td class="n">50.9</td><td class="n">63.8</td><td class="n">0.69</td></tr>
-    <tr><td>FinBERT</td><td>weighted</td><td class="n">84.7</td><td class="n">82.4</td><td class="n">38.2</td><td class="n">49.3</td><td class="n">63.7</td><td class="n">1.06</td></tr>
-    <tr><td>FinBERT</td><td>standard</td><td class="n">84.6</td><td class="n">83.2</td><td class="n">34.4</td><td class="n">48.8</td><td class="n">62.8</td><td class="n">0.90</td></tr>
-  </table>
-  <div class="foot">Mean over 4 test results (FiQA from both A and B models), so it differs from avg3.</div>
-</section>
-
-<section class="slide appendix">
-  <div class="kicker">Appendix C · Tuning rounds (DeBERTa-v3, seed 45)</div>
-  <table class="tight" style="font-size:16px">
-    <tr><th>Change</th><th>Data</th><th>Effect (points)</th><th>Verdict</th></tr>
-    <tr><td>Label smoothing 0.1</td><td>News + tweets</td><td>F1 unchanged (±0.7); calibration better on news, worse on tweets</td><td>Kept for news</td></tr>
-    <tr><td>Uniform label smoothing 0.25</td><td>News + tweets</td><td>News test −1.3, FiQA −2.4; under-confident</td><td class="bad">Reverted</td></tr>
-    <tr class="hl"><td>Agreement-aware label smoothing</td><td>News</td><td>Val +0.6; +1.7 test vs uniform 0.25; best calibration</td><td class="good">Adopted</td></tr>
-    <tr><td>LLRD 0.85 + dropout 0.15, 10 epochs</td><td>News</td><td>Test 88.0 (best), FiQA −1.8</td><td>Partial</td></tr>
-    <tr><td>LLRD 0.85 + dropout 0.15, 10 epochs</td><td>Tweets</td><td>Val −0.8, gap unchanged</td><td class="bad">Rejected</td></tr>
-    <tr><td>Manual relabel of 129 tweets</td><td>Tweets</td><td>Tweet test −0.8, FiQA +1.5</td><td class="bad">Not adopted</td></tr>
-    <tr class="hl"><td>Train on news + tweets (AB)</td><td>All 5 models</td><td>avg3 +1.3 to +4.4 over B</td><td class="good">Adopted</td></tr>
-    <tr><td>Train only the top layers (F)</td><td>News + tweets</td><td>Val −0.9 to −3.4; gap smaller only when val falls</td><td class="bad">Rejected</td></tr>
-  </table>
-  <div class="foot">Single seed: differences under ~0.5 points in-domain and ~1.2 on FiQA are ties.</div>
-</section>
-
-<section class="slide appendix">
-  <div class="kicker">Appendix D · AI usage log</div>
-  <table class="tight" style="font-size:16px">
-    <tr><th>Tool</th><th>Purpose</th><th>How we checked</th></tr>
-    <tr><td>Claude Code</td><td>Fix UnicodeDecodeError loading PhraseBank (latin-1)</td><td>Row count 4,846, three labels, no missing values</td></tr>
-    <tr><td>Claude Code</td><td>Choose the PyTorch CUDA build</td><td>Driver version from nvidia-smi</td></tr>
-    <tr><td>Claude / Gemini</td><td>Splits, label mapping, FiQA diagnostics, report drafts</td><td>Recomputed counts and SDs in the notebook</td></tr>
-    <tr><td>Claude</td><td>Suggested loading PhraseBank from a Parquet branch</td><td>Returned HTTP 404; switched to the raw archive</td></tr>
-    <tr><td>Claude Code</td><td>Build these slides from REPORT.md and the notebook</td><td>Numbers checked against REPORT.md and notebook output</td></tr>
-  </table>
-</section>
+</div>
+</div>
+<div class="hit" id="prev"></div><div class="hit" id="next"></div>
+<div id="hud"><span id="count"></span><span>Arrows to move, F fullscreen, P print to PDF</span></div>
 
 <script>
-  // ponytail: arrow keys / tap to navigate; slide scaled to fit the screen; print (Ctrl+P) or ?all shows every slide
-  const s = [...document.querySelectorAll('.slide')];
-  s.forEach((el, i) => el.dataset.n = `${i + 1} / ${s.length}`);
-  if (location.search.includes('all')) document.body.classList.remove('deck');
-  const fit = () => document.body.style.setProperty('--k', Math.min(innerWidth / 1280, innerHeight / 720));
-  addEventListener('resize', fit); fit();
-  let i = Math.max(0, Math.min(s.length - 1, (parseInt(location.hash.slice(1)) || 1) - 1));
-  const show = () => { s.forEach((el, k) => el.classList.toggle('on', k === i)); history.replaceState(null, '', '#' + (i + 1)); };
-  addEventListener('keydown', e => {
-    if (['ArrowRight', 'PageDown', ' '].includes(e.key)) i = Math.min(s.length - 1, i + 1);
-    else if (['ArrowLeft', 'PageUp'].includes(e.key)) i = Math.max(0, i - 1);
-    else return;
-    e.preventDefault(); show();
+const $ = (s, r = document) => r.querySelector(s);
+const svg = (w, h, inner) => `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img">${inner}</svg>`;
+const C = {v:"#A87FE6", p:"#5B2C9E", o:"#4A4A52", t:"#EFEFF1", m:"#ADADB8", h:"#6E6E78"};
+const f3 = v => v.toFixed(3), f2 = v => v.toFixed(2);
+
+/* ---------- generic grouped bars (grow from the baseline once) ---------- */
+function gbars(el, groups, series, o){
+  const w=o.w, h=o.h, pl=64, pb=64, pt=26, min=o.min, max=o.max;
+  const iw=w-pl-6, ih=h-pb-pt, gw=iw/groups.length, gap=o.gap??5, bw=Math.min(o.bw||60,(gw-30)/series.length-gap);
+  let s="";
+  o.ticks.forEach(t=>{const y=pt+ih-(t-min)/(max-min)*ih;
+    s+=`<line class="ax" x1="${pl}" x2="${w}" y1="${y}" y2="${y}"/><text x="${pl-12}" y="${y+7}" text-anchor="end" style="font-size:19px">${o.tf?o.tf(t):t}</text>`;});
+  groups.forEach((g,gi)=>{
+    const tw=bw*series.length+gap*(series.length-1), gx=pl+gi*gw+(gw-tw)/2;
+    series.forEach((se,si)=>{
+      const v=g.v[si]; if(v==null) return;
+      const bh=(v-min)/(max-min)*ih, x=gx+si*(bw+gap), y=pt+ih-bh, d=gi*90+si*60;
+      s+=`<rect class="gy" style="--d:${d}ms" x="${x}" y="${y}" width="${bw}" height="${bh}" rx="5" fill="${se.c}"/>`;
+      if(o.labels!==false) s+=`<text class="val fi" style="--d:${d+500}ms;font-size:${o.fs||18}px;font-weight:${(se.b||g.b)?600:400}" x="${x+bw/2}" y="${y-9}" text-anchor="middle">${o.fmt(v)}</text>`;
+    });
+    s+=`<text x="${pl+gi*gw+gw/2}" y="${h-pb+38}" text-anchor="middle" style="fill:${C.t};font-size:${o.lf||22}px;font-weight:${g.b?600:400}">${g.k}</text>`;
   });
-  addEventListener('click', e => {
-    if (e.target.closest('a') || String(getSelection())) return;
-    i = e.clientX > innerWidth / 2 ? Math.min(s.length - 1, i + 1) : Math.max(0, i - 1); show();
+  el.innerHTML=svg(w,h,s);
+}
+
+/* ---------- slides 5, 6 ---------- */
+gbars($("#c-conv"),[
+  {k:"Launch, partnership",v:[6,11,73,45]},{k:"Invest, expand",v:[46,24,37,71]},{k:"Dividend, buyback",v:[32,22,77,17]}
+],[{c:"#A87FE6"},{c:"#EFEFF1"},{c:"#F0B95A"},{c:"#5BB8E8"}],{w:980,h:580,min:0,max:100,ticks:[0,25,50,75,100],tf:t=>t+"%",fmt:v=>v+"%",fs:20,bw:58,lf:24});
+
+$("#c-split").innerHTML=svg(1632,120,
+ `<rect class="gx" x="0" y="0" width="${1632*.7-4}" height="54" rx="8" fill="#A87FE6"/>
+  <rect class="gx" style="--d:200ms" x="${1632*.7}" y="0" width="${1632*.15-4}" height="54" rx="8" fill="#5B2C9E"/>
+  <rect class="gx" style="--d:300ms" x="${1632*.85}" y="0" width="${1632*.15}" height="54" rx="8" fill="#4A4A52"/>
+  <text x="20" y="35" style="fill:#0E0E10;font-size:25px">Train 23,175</text>
+  <text x="${1632*.7+18}" y="35" style="fill:#EFEFF1;font-size:25px">Val 4,966</text>
+  <text x="${1632*.85+18}" y="35" style="fill:#EFEFF1;font-size:25px">Test 4,967</text>
+  <text x="0" y="96">70%</text><text x="${1632*.7}" y="96">15%</text><text x="${1632*.85}" y="96">15%</text>`);
+
+/* ---------- slide 7: classifier architecture ---------- */
+(function(){
+  let s=`<defs><marker id="ah2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1l8 4-8 4" fill="none" stroke="#6E6E78" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+  <style>.t1{fill:#EFEFF1;font-size:26px;font-weight:500}.t2{fill:#ADADB8;font-size:21px}.ln{stroke:#6E6E78;stroke-width:2;fill:none;marker-end:url(#ah2)}</style>`;
+  const fi=d=>`class="fi" style="--d:${d}ms"`;
+  s+=`<g ${fi(0)}><rect x="0" y="170" width="250" height="150" rx="12" fill="#18181B"/><text class="t2" x="24" y="212">Cleaned text</text><text class="t1" x="24" y="258" style="font-size:25px">Tesla beats</text><text class="t1" x="24" y="290" style="font-size:25px">Q3 estimates</text></g>`;
+  s+=`<path class="ln dr" pathLength="1" style="--d:200ms" d="M250 245H300"/>`;
+  s+=`<g ${fi(250)}><rect x="300" y="190" width="170" height="110" rx="12" fill="#18181B"/><text class="t1" x="324" y="236">Tokenizer</text><text class="t2" x="324" y="270">up to 64 tokens</text></g>`;
+  s+=`<path class="ln dr" pathLength="1" style="--d:450ms" d="M470 245H520"/>`;
+  for(let i=0;i<12;i++){ const y=108+i*30;
+    s+=`<rect class="gx" style="--d:${520+i*70}ms" x="520" y="${y}" width="250" height="22" rx="5" fill="${i%2?"#5B2C9E":"#A87FE6"}" opacity="${(.45+i*.045).toFixed(2)}"/>`; }
+  s+=`<text class="t1 fi" style="--d:700ms" x="520" y="76">Encoder, 12 layers</text><text class="t2 fi" style="--d:760ms" x="520" y="490">hidden size 768, self-attention</text>`;
+  s+=`<path class="ln dr" pathLength="1" style="--d:1300ms" d="M770 245H830"/>`;
+  s+=`<g ${fi(1350)}>`; for(let i=0;i<16;i++){ s+=`<rect x="830" y="${160+i*11}" width="56" height="8" rx="2" fill="#A87FE6" opacity="${(.25+((i*37)%10)/14).toFixed(2)}"/>`; } s+=`<text class="t2" x="830" y="360">first-token</text><text class="t2" x="830" y="386">vector</text></g>`;
+  s+=`<path class="ln dr" pathLength="1" style="--d:1450ms" d="M890 245H940"/>`;
+  s+=`<g ${fi(1500)}><rect x="940" y="190" width="200" height="110" rx="12" fill="#18181B"/><text class="t1" x="962" y="236">Dropout</text><text class="t2" x="962" y="270">linear, 3 outputs</text></g>`;
+  s+=`<path class="ln dr" pathLength="1" style="--d:1650ms" d="M1140 245H1190"/>`;
+  s+=`<g ${fi(1700)}><rect x="1190" y="190" width="150" height="110" rx="12" fill="#5B2C9E"/><text class="t1" x="1214" y="252" style="fill:#fff">Softmax</text></g>`;
+  s+=`<path class="ln dr" pathLength="1" style="--d:1850ms" d="M1340 245H1390"/>`;
+  [["negative",.08,"#E7556E"],["positive",.85,"#55C4A2"],["neutral",.07,"#ADADB8"]].forEach((o,i)=>{const y=180+i*60;
+    s+=`<text class="t2 fi" style="--d:${1900+i*80}ms" x="1390" y="${y+14}">${o[0]}</text><rect class="gx" style="--d:${1950+i*80}ms" x="1390" y="${y+22}" width="${(242*o[1]).toFixed(0)}" height="14" rx="4" fill="${o[2]}"/>`;});
+  s+=`<text class="t2" x="1390" y="378">example probabilities</text>`;
+  $("#c-arch").innerHTML=svg(1632,540,s);
+})();
+
+/* ---------- slide 8: models ---------- */
+(function(){
+  const rows=[["BERT-base","110M","i-book","BookCorpus and Wikipedia",110],["FinBERT-pretrain","110M","i-chart","4.9B tokens of financial text",110],["FinBERT-tone","110M","i-chart","plus 10,000 tone-labelled sentences",110],["RoBERTa-base","125M","i-book","160 GB of general text",125],["DeBERTa-v3-base","184M","i-book","same text, replaced-token detection",184]];
+  $("#r-models").innerHTML=rows.map((r,i)=>`<div class="rw fi" style="--d:${i*110}ms"><svg class="ic"><use href="#${r[2]}"/></svg><div class="nm" style="width:330px;font-weight:${i==4?600:500}">${r[0]}</div><div class="bar" style="flex:none;width:480px"><i class="gx" style="--w:${(r[4]/184*100).toFixed(0)}%;--d:${i*110}ms;background:${i==4?"var(--primary-text)":"var(--outline)"}"></i></div><span class="num" style="width:100px;text-align:left;font-size:30px;margin-left:12px;font-weight:${i==4?600:400}">${r[1]}</span><span style="font-size:24px;color:var(--muted)">${r[3]}</span></div>`).join("");
+})();
+
+/* ---------- slide: why these five models ---------- */
+(function(){
+  const rows=[["BERT-base","i-book","Baseline","General text only","var(--muted)"],["FinBERT-pretrain","i-chart","Finance pre-training","Does domain data help?","var(--text)"],["FinBERT-tone","i-chart","Plus tone labels","Does tone tuning help?","var(--text)"],["RoBERTa-base","i-book","Better general recipe","Can general beat finance?","var(--text)"],["DeBERTa-v3-base","i-net","New attention design","Is a new architecture better?","var(--primary-text)"]];
+  $("#r-why").innerHTML=rows.map((r,i)=>`<div class="rw fi" style="--d:${i*110}ms;height:104px"><svg class="ic" style="width:56px;height:56px;${i==4?"":"color:var(--muted)"}"><use href="#${r[1]}"/></svg><div class="nm" style="width:380px;font-size:32px;color:${r[4]};font-weight:${i==4?600:500}">${r[0]}</div><div style="width:450px;font-size:29px;color:var(--text)">${r[2]}</div><div style="font-size:28px;color:var(--muted)">${r[3]}</div></div>`).join("");
+})();
+
+/* ---------- slide 9: learning-rate schedule ---------- */
+(function(){
+  const w=700,h=300,pl=70,pb=50,pt=20,iw=w-pl-10,ih=h-pb-pt,wu=.1;
+  const x=t=>pl+t*iw, y=v=>pt+ih-v*ih;
+  $("#c-lr").innerHTML=svg(w,h,
+   `<line class="ax" x1="${pl}" x2="${w}" y1="${y(0)}" y2="${y(0)}"/><line class="ax" x1="${pl}" x2="${w}" y1="${y(1)}" y2="${y(1)}"/>
+    <text x="${pl-12}" y="${y(1)+7}" text-anchor="end">2e-5</text><text x="${pl-12}" y="${y(0)+7}" text-anchor="end">0</text>
+    <polyline class="dr" pathLength="1" fill="none" stroke="#A87FE6" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" points="${x(0)},${y(0)} ${x(wu)},${y(1)} ${x(1)},${y(0)}"/>
+    <text x="${x(0)}" y="${h-14}">warmup 10%</text><text x="${x(1)}" y="${h-14}" text-anchor="end">linear decay</text>`);
+})();
+
+/* ---------- slide 10: pipeline ---------- */
+(function(){
+  const st=[["Clean","normalise, drop conflicts","i-copy"],["Split","70, 15, 15","i-split"],["Train","five models","i-layers"],["Pick","best validation F1","i-target"],["Test","held-out sets","i-flask"],["Ship","DeBERTa-v3","i-rocket"]];
+  $("#timeline").innerHTML=st.map((x,i)=>`<div class="node fi ${i==5?"hl":""}" style="--d:${i*130}ms"><svg class="ic" style="width:64px;height:64px;${i==5?"":"color:var(--muted)"}"><use href="#${x[2]}"/></svg><h3 style="font-size:30px;margin:6px 0 0">${x[0]}</h3><p style="font-size:24px;color:${i==5?"var(--primary-text)":"var(--muted)"}">${x[1]}</p></div>`+(i<5?`<svg class="arr fi" style="--d:${i*130+60}ms;margin-top:26px" width="36" height="18"><use href="#arrow"/></svg>`:"")).join("");
+})();
+
+/* ---------- slide 11: system architecture ---------- */
+$("#c-sys").innerHTML=svg(1632,640,`
+  <defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1l8 4-8 4" fill="none" stroke="#6E6E78" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+  <style>.bx{fill:#18181B}.sf{fill:#1F1338}.t1{fill:#EFEFF1;font-size:26px;font-weight:500}.t2{fill:#ADADB8;font-size:20px}.ln{stroke:#6E6E78;stroke-width:2;fill:none;marker-end:url(#ah)}</style>
+  <g class="fi"><rect class="bx" x="0" y="20" width="350" height="110" rx="12"/><text class="t1" x="28" y="66">Flutter web</text><text class="t2" x="28" y="98">Vercel, Riverpod</text></g>
+  <g class="fi" style="--d:80ms"><rect class="bx" x="0" y="160" width="350" height="110" rx="12"/><text class="t1" x="28" y="206">Android APK</text><text class="t2" x="28" y="238">same Flutter code</text></g>
+  <path class="ln dr" pathLength="1" style="--d:250ms" d="M350 75H420V125H470"/><path class="ln dr" pathLength="1" style="--d:300ms" d="M350 215H420V165H470"/>
+  <g class="fi" style="--d:350ms"><rect class="sf" x="470" y="90" width="230" height="140" rx="12"/><text class="t1" x="494" y="150">Cloudflare</text><text class="t2" x="494" y="182">Tunnel, HTTPS</text><text class="t2" x="494" y="208">REST and WebSocket</text></g>
+  <path class="ln dr" pathLength="1" style="--d:500ms" d="M700 160H790"/>
+  <g class="fi" style="--d:600ms"><rect x="790" y="70" width="320" height="170" rx="12" fill="#5B2C9E"/><text class="t1" x="818" y="120" style="fill:#fff">api, FastAPI</text><text class="t2" x="818" y="156" style="fill:#E9DDFF">REST, WebSocket hub</text><text class="t2" x="818" y="186" style="fill:#E9DDFF">Headline Check: DeBERTa</text><text class="t2" x="818" y="216" style="fill:#E9DDFF">Simulation job intake</text></g>
+  <g class="fi" style="--d:750ms"><rect class="bx" x="1230" y="70" width="360" height="170" rx="12"/><text class="t1" x="1258" y="120">worker, Python</text><text class="t2" x="1258" y="156">Fetch news and prices</text><text class="t2" x="1258" y="186">Score headlines: DeBERTa</text><text class="t2" x="1258" y="216">Chronos-2 forecast, simulations</text></g>
+  <path class="dr" pathLength="1" style="--d:850ms;stroke:#A87FE6;stroke-width:2;fill:none;marker-end:url(#ah)" d="M1230 130H1110"/><text class="t2" x="1126" y="116" style="fill:#A87FE6;font-size:18px">events</text>
+  <path class="ln dr" pathLength="1" style="--d:900ms" d="M950 240V360"/><path class="ln dr" pathLength="1" style="--d:950ms" d="M1410 240V360"/>
+  <g class="fi" style="--d:1000ms"><rect class="bx" x="790" y="360" width="800" height="150" rx="12"/><text class="t1" x="818" y="410">PostgreSQL</text><text class="t2" x="818" y="446">stocks, headlines, sentiment scores, prices, forecasts</text><text class="t2" x="818" y="476">job queue, event log, LISTEN and NOTIFY</text></g>
+  <path class="ln dr" pathLength="1" style="--d:1100ms" d="M1410 560V510"/>
+  <g class="fi" style="--d:1150ms"><rect class="bx" x="1230" y="560" width="360" height="70" rx="12"/><text class="t2" x="1258" y="603" style="fill:#EFEFF1">Alpaca, Finnhub, yfinance</text></g>
+  <text class="t1" x="0" y="400">Why not microservices?</text>
+  <text class="t2" x="0" y="440">One team, two weeks. Heavy jobs run in a separate</text>
+  <text class="t2" x="0" y="470">worker, so the API stays fast without the network</text>
+  <text class="t2" x="0" y="500">overhead of many services.</text>
+  <text class="t1" x="0" y="570">Deployment</text>
+  <text class="t2" x="0" y="610">Docker Compose on a laptop, public through the tunnel.</text>`);
+
+/* ---------- slide 12: tech stack ---------- */
+(function(){
+  const g=[["Modelling","i-net",["PyTorch","Transformers","scikit-learn","Chronos-2","Colab, RTX 4060"]],["Backend","i-server",["FastAPI","SQLAlchemy 2","Alembic","APScheduler","pytest"]],["Data","i-db",["PostgreSQL","LISTEN and NOTIFY","Alpaca News","Finnhub, yfinance","NYSE calendar"]],["Frontend","i-phone",["Flutter","Riverpod","WebSocket","three.js simulator","Inter typeface"]],["Delivery","i-cloud",["Docker Compose","Cloudflare Tunnel","Vercel","Android APK"]]];
+  $("#stack").innerHTML=g.map((c,i)=>`<div class="col fi" style="flex:1;gap:16px;--d:${i*110}ms"><svg class="ic" style="width:64px;height:64px"><use href="#${c[1]}"/></svg><h3 class="v" style="margin:8px 0 6px">${c[0]}</h3>${c[2].map(t=>`<p style="font-size:27px;color:var(--text)">${t}</p>`).join("")}</div>`).join("");
+})();
+
+/* ---------- slide 13: train / validation / test ---------- */
+const MODELS=["BERT-base","FinBERT-pretrain","FinBERT-tone","RoBERTa-base","DeBERTa-v3-base"];
+const SHORT=["BERT","FB-pre","FB-tone","RoBERTa","DeBERTa"];
+const H={train:[.924,.982,.987,.959,.942],val:[.839,.837,.839,.850,.851],test:[.839,.842,.841,.853,.850]};
+const tvt=(el,D)=>gbars(el,SHORT.map((m,i)=>({k:m,b:i==4,v:[D.train[i],D.val[i],D.test[i]]})),[{c:"#4A4A52"},{c:"#5B2C9E"},{c:"#A87FE6"}],{w:1632,h:600,min:.8,max:1,ticks:[.8,.85,.9,.95,1],tf:f2,fmt:f3,fs:20,bw:78,gap:6,lf:26});
+tvt($("#c-tvt-h"),H);
+
+/* ---------- slide 14: scorecard heat table ---------- */
+(function(){
+  const cols=["Train","Validation","Headlines","PhraseBank","Twitter","FiQA","Alpaca v4"];
+  const R=[[.924,.839,.839,.726,.704,.526,.628],[.982,.837,.842,.701,.696,.521,.651],[.987,.839,.841,.777,.697,.518,.646],[.959,.850,.853,.788,.725,.556,.677],[.942,.851,.850,.804,.738,.584,.748]];
+  const cell=v=>`<td class="tn" style="padding:22px 14px;font-size:28px;min-width:190px;background:rgba(91,44,158,${(.12+.88*Math.min(1,Math.max(0,(v-.45)/.54))).toFixed(2)})">${f3(v)}</td>`;
+  $("#t-score").innerHTML=`<table class="fi" style="border-spacing:8px"><tr><th></th>${cols.map(c=>`<th style="font-size:24px">${c}</th>`).join("")}</tr>${R.map((r,i)=>`<tr class="${i==4?"hi":""}"><td class="n" style="font-size:29px">${MODELS[i]}</td>${r.map(cell).join("")}</tr>`).join("")}</table>`;
+})();
+
+/* ---------- slide 15: held-out sets, five headline models ---------- */
+(function(){
+  const sets=["Headlines","PhraseBank","Twitter","FiQA","Alpaca v4"];
+  const R=[[.839,.726,.704,.526,.628],[.842,.701,.696,.521,.651],[.841,.777,.697,.518,.646],[.853,.788,.725,.556,.677],[.850,.804,.738,.584,.748]];
+  gbars($("#c-held"),sets.map((k,j)=>({k,v:R.map(r=>r[j])})),[{c:"#4A4A52"},{c:"#6E6E78"},{c:"#9A9AA6"},{c:"#5B2C9E"},{c:"#A87FE6",b:1}],{w:1100,h:640,min:.4,max:.9,ticks:[.4,.5,.6,.7,.8,.9],tf:f1=>f1.toFixed(1),fmt:v=>v.toFixed(2).slice(1),fs:16,bw:34,gap:3,lf:23});
+})();
+
+/* ---------- slide 16: error analysis ---------- */
+(function(){
+  const head=["Canadian","Investing.com","Mendeley","SEntFiN"];
+  const rows=[["BERT-base",.5871,.7814,.8564,.8855],["FinBERT-pretrain",.6269,.7824,.8811,.8805],["FinBERT-tone",.6606,.7834,.8824,.8740],["RoBERTa-base",.6737,.8088,.8605,.8971],["DeBERTa-v3-base",.6353,.8147,.8554,.8843]];
+  let h=`<table class="fi"><tr><th></th>${head.map(x=>`<th>${x}</th>`).join("")}</tr>`;
+  rows.forEach(r=>{h+=`<tr class="${r[0].startsWith("DeBERTa")?"hi":""}"><td class="n">${r[0]}</td>`+r.slice(1).map(v=>`<td class="tn" style="background:rgba(91,44,158,${(.12+.88*(v-.58)/.32).toFixed(2)});min-width:140px">${f3(v)}</td>`).join("")+"</tr>";});
+  $("#t-source").innerHTML=h+"</table>";
+  const data=[["BERT",.8493,.8572,.8117],["FinBERT-pre",.8567,.8577,.8115],["FinBERT-tone",.8522,.8618,.8091],["RoBERTa",.8675,.8739,.8184],["DeBERTa",.8620,.8746,.8131]];
+  const cls=[["negative","#E7556E"],["positive","#55C4A2"],["neutral","#ADADB8"]];
+  const w=760,h2=470,pl=170,min=.80,max=.88,iw=w-pl-30;
+  let s="";
+  [.80,.84,.88].forEach(t=>{const x=pl+(t-min)/(max-min)*iw;s+=`<line class="ax" x1="${x}" x2="${x}" y1="6" y2="${h2-46}"/><text x="${x}" y="${h2-14}" text-anchor="middle" style="font-size:19px">${t.toFixed(2)}</text>`;});
+  data.forEach((d,i)=>{const y=34+i*80;s+=`<text x="0" y="${y+7}" style="fill:#EFEFF1;font-size:22px;font-weight:${d[0]=="DeBERTa"?600:400}">${d[0]}</text>`;
+    cls.forEach((c,ci)=>{const x=pl+(d[ci+1]-min)/(max-min)*iw;s+=`<rect class="gy" style="--d:${i*80+ci*60}ms" x="${x-5}" y="${y-17}" width="10" height="34" rx="3" fill="${c[1]}"/>`;});});
+  $("#c-class").innerHTML=`<div class="legend">${cls.map(c=>`<span><s style="background:${c[1]}"></s>${c[0]}</span>`).join("")}</div>`+svg(w,h2,s);
+})();
+
+/* ---------- letter-spacing from the app's dynamic-metrics formula (theme.dart tracking()) ---------- */
+(function(){
+  const w=document.createTreeWalker($("#stage"),NodeFilter.SHOW_TEXT), seen=new Set();
+  while(w.nextNode()){
+    const el=w.currentNode.parentElement; if(!el||seen.has(el)||!w.currentNode.textContent.trim()) continue; seen.add(el);
+    if(el.classList.contains("wordmark")) continue;
+    const fs=parseFloat(getComputedStyle(el).fontSize);
+    el.style.letterSpacing=(fs*(-0.0223+0.185*Math.exp(-0.1745*fs))).toFixed(2)+"px";
+  }
+})();
+
+/* ---------- count-up numbers (the final value stays in the markup as the static fallback) ---------- */
+const still=location.search.includes("still"); if(still) document.documentElement.classList.add("still");
+const reduce=still||matchMedia("(prefers-reduced-motion:reduce)").matches;
+function countUp(root){
+  if(reduce) return;
+  root.querySelectorAll("[data-count]").forEach(el=>{
+    const end=parseFloat(el.dataset.count), dec=+(el.dataset.dec||0), pre=el.dataset.prefix||"";
+    const suf=el.dataset.suffix||"", fmt=v=>pre+(dec?v.toFixed(dec):Math.round(v).toLocaleString("en-US"))+suf;
+    const t0=performance.now(), dur=900, delay=parseFloat(getComputedStyle(el.closest(".fi")||el).getPropertyValue("--d"))||0;
+    el.textContent=fmt(0);
+    const tick=now=>{
+      const k=Math.min(1,Math.max(0,(now-t0-delay)/dur)), e=1-Math.pow(1-k,4);
+      el.textContent=fmt(end*e);
+      if(k<1&&el.closest(".slide.on")) requestAnimationFrame(tick); else el.textContent=fmt(end);
+    };
+    requestAnimationFrame(tick);
   });
-  show();
+}
+
+/* ---------- navigation ---------- */
+const slides=[...document.querySelectorAll(".slide")], stage=$("#stage"), count=$("#count");
+let cur=0;
+function show(i){
+  cur=Math.max(0,Math.min(slides.length-1,i));
+  slides.forEach((s,k)=>s.classList.toggle("on",k===cur));
+  count.textContent=`${cur+1} of ${slides.length}  ${slides[cur].dataset.title}`;
+  history.replaceState(null,"","#"+(cur+1));
+  countUp(slides[cur]);
+}
+function fit(){stage.style.transform=`scale(${Math.min(innerWidth/1920,(innerHeight-24)/1080)})`}
+addEventListener("resize",fit);
+addEventListener("keydown",e=>{
+  if(["ArrowRight","PageDown"," ","Enter"].includes(e.key)){e.preventDefault();show(cur+1)}
+  else if(["ArrowLeft","PageUp","Backspace"].includes(e.key)){e.preventDefault();show(cur-1)}
+  else if(e.key==="Home")show(0);else if(e.key==="End")show(slides.length-1);
+  else if(e.key==="f"||e.key==="F"){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}
+  else if(e.key==="p"||e.key==="P")print();
+});
+$("#next").onclick=()=>show(cur+1);$("#prev").onclick=()=>show(cur-1);
+let tx=0;addEventListener("touchstart",e=>tx=e.touches[0].clientX);
+addEventListener("touchend",e=>{const d=e.changedTouches[0].clientX-tx;if(Math.abs(d)>60)show(cur+(d<0?1:-1))});
+fit();show((parseInt(location.hash.slice(1))||1)-1);
 </script>
 </body>
 </html>

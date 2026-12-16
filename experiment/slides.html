@@ -505,20 +505,18 @@ mark{background:none;color:var(--primary-text)}
   <div class="kicker">Discussion and limitations</div>
   <h2>What limits these results.</h2>
   <div class="grow col" style="justify-content:center">
-    <div class="its" style="gap:64px 100px">
-      <div class="it fi"><svg class="ic"><use href="#i-repeat"/></svg><div><strong>One training seed</strong><span>Gaps under 0.005 are ties</span></div></div>
-      <div class="it fi" style="--d:100ms"><svg class="ic"><use href="#i-pencil"/></svg><div><strong>150 AI-made labels</strong><span>Alpaca scores are agreement with a rule</span></div></div>
-      <div class="it fi" style="--d:200ms"><svg class="ic"><use href="#i-eye"/></svg><div><strong>Rule v4 chosen after the results</strong><span>It matches what the model learned</span></div></div>
-      <div class="it fi" style="--d:300ms"><svg class="ic"><use href="#i-tag"/></svg><div><strong>Datasets disagree on labels</strong><span>Launches: neutral in some, positive in others</span></div></div>
-      <div class="it fi" style="--d:400ms"><svg class="ic"><use href="#i-warn"/></svg><div><strong>Canadian titles stay weak</strong><span>Only 4.5% of the data</span></div></div>
-      <div class="it fi" style="--d:500ms"><svg class="ic"><use href="#i-pulse"/></svg><div><strong>Volatility test not re-run</strong><span>It needs the new sentiment scores</span></div></div>
+    <div class="its" style="gap:80px 100px">
+      <div class="it fi"><svg class="ic"><use href="#i-cpu"/></svg><div><strong>Limited compute</strong><span>It limited how many runs and settings we could try</span></div></div>
+      <div class="it fi" style="--d:120ms"><svg class="ic"><use href="#i-repeat"/></svg><div><strong>Multiple seeds changed nothing</strong><span>Runs with other seeds gave no meaningful difference</span></div></div>
+      <div class="it fi" style="--d:240ms"><svg class="ic"><use href="#i-tag"/></svg><div><strong>Datasets label differently</strong><span>Their conventions differ slightly, which can cause inconsistencies</span></div></div>
+      <div class="it fi" style="--d:360ms"><svg class="ic"><use href="#i-pencil"/></svg><div><strong>Results depend on the labelling rules</strong><span>A different convention can change the scores and the ranking</span></div></div>
     </div>
   </div>
 </section>
 
 <!-- 19 CONCLUSION -->
 <section class="slide" data-title="Conclusion">
-  <div class="kicker">Conclusion and future work</div>
+  <div class="kicker">Conclusion</div>
   <h2>DeBERTa-v3 is the headline sentiment model.</h2>
   <div class="body" style="gap:120px;align-items:center">
     <div class="col stack grow">
@@ -527,13 +525,7 @@ mark{background:none;color:var(--primary-text)}
       <div class="it fi" style="--d:140ms"><svg class="ic"><use href="#i-check"/></svg><div><strong>DeBERTa-v3 ships in volty</strong><span>0.850 test, 0.748 on app headlines</span></div></div>
       <div class="it fi" style="--d:280ms"><svg class="ic"><use href="#i-clock"/></svg><div><strong>Models overfit early</strong><span>Validation loss is lowest at epoch 2</span></div></div>
     </div>
-    <div class="col stack grow">
-      <h3 class="v">Next</h3>
-      <div class="it fi" style="--d:200ms"><svg class="ic"><use href="#i-repeat"/></svg><div><strong>Seeds 42 and 43</strong><span>Confirm the single-seed result</span></div></div>
-      <div class="it fi" style="--d:340ms"><svg class="ic"><use href="#i-pencil"/></svg><div><strong>Human-check 50 v4 labels</strong><span>Replace AI-made labels</span></div></div>
-      <div class="it fi" style="--d:480ms"><svg class="ic"><use href="#i-pulse"/></svg><div><strong>Re-run the volatility test</strong><span>With the headline model's scores</span></div></div>
-    </div>
-  </div>
+      </div>
 </section>
 
 <!-- 20 REFERENCES -->

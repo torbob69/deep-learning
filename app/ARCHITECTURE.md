@@ -312,7 +312,7 @@ Index: `(sentiment_day)`, `(title_norm, published_at)`.
 | score | real | s = p_pos − p_neg |
 | label | text | negative / neutral / positive |
 | confidence | real | |
-| model_version | text | contoh `deberta-v3-base-E-seed45`, supaya terlihat kalau model di-update dan headline diberi skor ulang |
+| model_version | text | contoh `deberta-v3-base_headlines_seed45_cw_ls0.1`, supaya terlihat kalau model di-update dan headline diberi skor ulang |
 | scored_at | timestamptz | |
 
 Aplikasi hanya memakai satu model sentimen (DeBERTa-v3), jadi tidak ada tabel `models`. Skor dipisah dari `headlines` supaya berita bisa disimpan dulu sebelum diberi skor, dan skor bisa ditimpa tanpa menyentuh data berita.
@@ -559,7 +559,7 @@ Ada dua jenis Cloudflare Tunnel:
 | `DATABASE_URL` | koneksi PostgreSQL |
 | `ALPACA_API_KEY`, `ALPACA_API_KEY_SECRET` | **hanya di backend**, sumber berita utama |
 | `FINNHUB_API_KEY` | **hanya di backend**, untuk backfill dan cadangan |
-| `MODEL_DIR` | folder DeBERTa-v3 hasil fine-tune (`deberta-v3-base_E_combined_seed45_cw_ls0.1`) |
+| `MODEL_DIR` | folder DeBERTa-v3 hasil fine-tune (`deberta-v3-base_headlines_seed45_cw_ls0.1`) |
 | `CHRONOS_REVISION` | revisi bobot `amazon/chronos-2` di Hugging Face yang dikunci |
 | `CORS_ORIGINS` | domain Vercel |
 | `CLOUDFLARE_TUNNEL_TOKEN` | token named tunnel |

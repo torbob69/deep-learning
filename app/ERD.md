@@ -182,7 +182,7 @@ Contoh kita: satu baris `(berita, NVDA, is_relevant = true)`, karena judulnya me
 Berita yang dikirim provider di bawah NVDA tapi tidak menyebut Nvidia sama sekali tetap disimpan dengan `is_relevant = false`. Datanya tidak hilang, dan filter relevansi bisa diperiksa atau diubah nanti.
 
 ### 3.4 `headline_scores`: skor sentimen setiap berita
-- Aplikasi hanya memakai satu model sentimen, **DeBERTa-v3-base** hasil eksperimen (skenario E di `experiment/REPORT.md`). Karena itu tidak ada tabel `models`.
+- Aplikasi hanya memakai satu model sentimen, **DeBERTa-v3-base** hasil eksperimen (dilatih pada dataset headline, Bagian 12 di `experiment/REPORT.md`). Karena itu tidak ada tabel `models`.
 - Satu berita = satu baris skor (relasi 1:1 dengan `headlines`). Contoh kita: `p_neg = 0,88`, `score = −0,84`, `label = negative`, `confidence = 0,88`.
 - Primary key `headline_id` memastikan satu berita hanya punya satu skor. Kalau diberi skor ulang, nilainya ditimpa.
 - `model_version` mencatat versi model yang memberi skor. Kalau model di-update di tengah proyek, semua headline diberi skor ulang dan `sentiment_daily` dihitung ulang, supaya isinya tidak bercampur.

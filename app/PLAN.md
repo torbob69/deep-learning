@@ -52,7 +52,7 @@ Teks dari user → model sentimen → Cek Headline (6.11)
 ### Model machine learning (hanya dua)
 | Model | Dilatih tim? | Input → Output | Dipakai di |
 |---|---|---|---|
-| **Model sentimen: DeBERTa-v3-base** (skenario E, dilatih di PhraseBank + Twitter; lihat `experiment/REPORT.md`) | ✅ Fine-tune | Teks headline → probabilitas negatif / netral / positif | Fitur 1, 2, dan kovariat Chronos-2 |
+| **Model sentimen: DeBERTa-v3-base** (dilatih di dataset headline, `deberta-v3-base_headlines_seed45_cw_ls0.1`; lihat `experiment/REPORT.md` Bagian 12) | ✅ Fine-tune | Teks headline → probabilitas negatif / netral / positif | Fitur 1, 2, dan kovariat Chronos-2 |
 | **Chronos-2** | ❌ Zero-shot | Deret volatilitas + deret sentimen harian → forecast volatilitas | Fitur 3, 4, 5 |
 
 Chronos-2 tidak membaca teks. Ia hanya menerima deret angka: volatilitas sebagai target dan sentimen harian S (hasil model sentimen) sebagai kovariat. Jumlah berita N hanya untuk tampilan (6.7).
@@ -298,7 +298,7 @@ O = open, H = high, L = low, C = close.
 
 **Kenapa kovariat digeser:** pada jam 09:00 Jumat, volatilitas terakhir yang diketahui adalah milik Kamis, tetapi berita sampai Jumat 09:00 sudah ada. Dengan menaruh sentimen Jumat di baris Kamis, semua informasi yang tersedia saat forecast dibuat ada di baris terakhir input, sehingga sentimen tetap bisa dimasukkan sebagai *past covariate* biasa. Tidak ada kebocoran, karena berita itu memang sudah terbit sebelum forecast dibuat. Penggeseran ini dilakukan saat menyusun input. Tabel `sentiment_daily` tetap menyimpan hari sentimen apa adanya.
 
-**Output:** forecast kuantil untuk h = 1 sampai 21, dikembalikan dari log ke persen. **σ̂(h) = κ × q50(h)**, dengan κ faktor koreksi bias yang dihitung ulang tiap minggu (lihat di bawah; contoh di dokumen ini memakai κ = 1,21). q50 saja tidak boleh dipakai langsung sebagai σ̂.
+**Output:** forecast kuantil untuk h = 1 sampai 21, dikembalikan dari log ke persen. **σ̂(h) = κ × q50(h)**, dengan κ faktor koreksi bias yang dihitung ulang tiap minggu (lihat di bawah; contoh di dokumen ini memakai κ = 1,22). q50 saja tidak boleh dipakai langsung sebagai σ̂.
 - **h = 1 adalah hari ini** (Jumat dalam contoh), h = 2 hari bursa berikutnya (Senin), dan seterusnya.
 - Forecast dibuat ulang setiap hari. Prediksi "Senin" yang dibuat Jumat digantikan oleh forecast Senin 09:00, yang sudah memakai volatilitas Jumat yang final dan berita akhir pekan.
 
@@ -321,7 +321,7 @@ QLIKE lebih menghukum forecast yang terlalu rendah. Untuk manajemen risiko, mere
 
 **Faktor koreksi bias κ (wajib).** Chronos-2 meramal ln σ, jadi `exp(q50)` adalah **median** σ, dan median selalu lebih rendah dari rata-rata. Tanpa koreksi, forecast meremehkan volatilitas sekitar 9–24% dan kalah dari EWMA (QLIKE test 0,78 vs 0,56). Dengan κ, hasilnya menang dari EWMA dan HAR (0,52 vs 0,56 dan 0,55; hasil lengkap di `experiment/REPORT.md` bagian 9). κ bukan hasil melatih model, hanya satu angka pengali.
 
-κ tidak konstan: 1,21 (Alpaca, Apr–Agu 2026), 1,37 (Finnhub + Alpaca, Jan–Jun 2026), 1,39–1,41 (FNSPID 2018–2019). Karena itu aplikasi **menghitung ulang κ setiap minggu**:
+κ tidak konstan: 1,21 sampai 1,22 (Alpaca, Apr–Agu 2026), 1,37 (Finnhub + Alpaca, Jan–Jun 2026), 1,39–1,41 (FNSPID 2018–2019). Karena itu aplikasi **menghitung ulang κ setiap minggu**:
 ```
 Kapan   : job harian pada hari bursa pertama tiap minggu, sebelum forecast hari itu dibuat
 Data    : semua pasangan (forecast, nilai aktual) dengan hari target di 60 hari bursa terakhir
@@ -357,7 +357,7 @@ batas  = P0 × exp( ± z × σ̂_H )
 
 **Pilihan horizon untuk user:** 1 hari, 1 minggu (5 hari bursa), 2 minggu (10), 1 bulan (21), 3 bulan (63).
 
-**Contoh:** NVDA, P0 = $185. Median Chronos-2 q50(h) = 2,07%, sehingga σ̂(h) = 1,21 × 2,07% = 2,5% untuk 5 hari ke depan.
+**Contoh:** NVDA, P0 = $185. Median Chronos-2 q50(h) = 2,07%, sehingga σ̂(h) = 1,22 × 2,07% = 2,5% untuk 5 hari ke depan.
 - σ̂_5 = √(5 × 2,5²) % = 2,5 × √5 % = **5,59%**
 - Rentang 80%: z × σ̂_5 = 1,28 × 5,59% = 7,16%
 - Batas bawah = 185 × e^−0,0716 = **$172,2**, batas atas = 185 × e^0,0716 = **$198,7**
@@ -368,7 +368,7 @@ Tampilan: *"Dalam 1 minggu, NVDA kemungkinan besar (80%) berada di antara $172 d
 - **Akar jumlah kuadrat:** yang bertambah dari hari ke hari adalah varians, bukan simpangan baku. Volatilitas 5 hari ≈ √5 × volatilitas harian, bukan 5 ×.
 - **exp( )**: harga tidak bisa negatif, dan kenaikan serta penurunan dihitung dalam persen.
 - **Bisa diuji:** di mode backtest (6.10), harga sungguhan seharusnya jatuh di dalam rentang 80% sekitar 80% dari waktu. Kalau jauh lebih jarang, berarti rentangnya terlalu sempit. Ini menjadi salah satu evaluasi dunia nyata di laporan.
-- **Hasil uji awal** (50 saham, σ̂ = κ × q50 dengan κ = 1,21, periode test 1 Sep – 4 Des 2026; detail di `experiment/REPORT.md` 9.10). Rentang 80% mencakup **83% (1 hari), 81% (1 minggu), 79% (2 minggu), 72% (1 bulan)**; rentang 95% mencakup **95%, 94%, 94%, 89%**. Tanpa κ, rentang 80% hanya mencakup 73% sampai 76% untuk 1 hari dan 1 minggu. Untuk 1 bulan rentang cenderung **terlalu sempit** di periode test (di periode tuning justru terlalu lebar, 86%), jadi di tampilan, rentang 1 bulan perlu diberi catatan bahwa kurang akurat. Rentang 3 bulan belum diuji.
+- **Hasil uji awal** (50 saham, konfigurasi `chronos2+s`, σ̂ = κ × q50 dengan κ = 1,22, periode test 1 Sep – 4 Des 2026; detail di `experiment/REPORT.md` 9.10, yang melaporkan `+s+n` dengan hasil hampir sama). Rentang 80% mencakup **83% (1 hari), 82% (1 minggu), 79% (2 minggu), 72% (1 bulan)**; rentang 95% mencakup **95%, 94%, 94%, 89%**. Tanpa κ, rentang 80% hanya mencakup 73% sampai 75% untuk 1 hari dan 1 minggu. Untuk 1 bulan rentang cenderung **terlalu sempit** di periode test (di periode tuning justru terlalu lebar, 86%), jadi di tampilan, rentang 1 bulan perlu diberi catatan bahwa kurang akurat. Rentang 3 bulan belum diuji.
 
 **Keterbatasan:** rumus ini memakai asumsi distribusi normal, sehingga kejadian ekstrem bisa terlihat lebih jarang dari kenyataan. Simulator (6.10) memakai return historis sungguhan, jadi hasilnya bisa dibandingkan.
 
@@ -518,7 +518,7 @@ Banner disclaimer tampil di semua halaman.
 ### Eksperimen
 | Bagian | Baseline | Skenario | Metrik |
 |---|---|---|---|
-| Model sentimen ✅ selesai | BERT-base, FinBERT | 5 model, class-weighted CE, label smoothing, in-domain vs out-of-domain (FiQA), gabungan PhraseBank + Twitter. Hasil: DeBERTa-v3-base skenario E (`experiment/REPORT.md`) | Macro-F1, per-class F1, confusion matrix |
+| Model sentimen ✅ selesai | BERT-base, FinBERT | 5 model, class-weighted CE, label smoothing, in-domain vs out-of-domain (FiQA), gabungan PhraseBank + Twitter. Hasil: DeBERTa-v3-base dilatih di dataset headline (`experiment/REPORT.md` Bagian 12) | Macro-F1, per-class F1, confusion matrix |
 | Volatilitas ✅ selesai (Eksperimen 1: FNSPID 2018 – Jun 2020; Eksperimen 2: Finnhub + Alpaca, Des 2025 – Des 2026) | Naive, EWMA, HAR | Chronos-2 tanpa kovariat → + S → + S dan N (zero-shot, dengan κ). Hasil: `chronos2+s` dengan κ (6.7) | QLIKE, MSE pada log volatilitas |
 | Rentang harga | — | Mode backtest dari banyak tanggal mulai | Coverage rentang 80% dan 95% |
 

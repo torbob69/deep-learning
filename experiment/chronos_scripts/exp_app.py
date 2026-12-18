@@ -23,8 +23,8 @@ n = pd.concat([art.loc[text.str.contains(rx)].assign(ticker=t) for t, rx in ALIA
 print(f'(ticker, headline) rows after alias filter: {len(n)}, tickers {n.ticker.nunique()}', flush=True)
 f = n   # for the ticker filter below
 
-tok = AutoTokenizer.from_pretrained('models/deberta-v3-base_E_combined_seed45_cw_ls0.1')
-mdl = AutoModelForSequenceClassification.from_pretrained('models/deberta-v3-base_E_combined_seed45_cw_ls0.1').cuda().eval()
+tok = AutoTokenizer.from_pretrained('models/deberta-v3-base_headlines_seed45_cw_ls0.1')
+mdl = AutoModelForSequenceClassification.from_pretrained('models/deberta-v3-base_headlines_seed45_cw_ls0.1').cuda().eval()
 uniq = n.headline.drop_duplicates().tolist(); P = []
 with torch.no_grad():
     for i in range(0, len(uniq), 256):

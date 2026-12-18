@@ -1123,10 +1123,10 @@ Notebook: `chronos.ipynb` (data, zero-shot walk-forward, bias correction). Varia
 
 - **Task:** forecast daily volatility sigma for 50 US stocks, horizons h = 1..21 trading days, with Chronos-2 (`amazon/chronos-2`), **no training**.
 - **Target:** ln sigma, where sigma = overnight term + Garman-Klass (PLAN 6.6), from yfinance OHLC (`auto_adjust=True`). 149,774 rows, 2015-01-05 to 2026-12-04.
-- **Covariates (past-only):** S (confidence-weighted sentiment of the day's headlines, scored by the scenario E DeBERTa-v3 model) and ln(1+N) (headline count). Headlines come from the Alpaca News API, filtered by company alias and deduplicated. A news item belongs to trading day t if it was published between 09:00 New York on day t and 09:00 on the next trading day, so the covariates need no extra shift.
-- **News coverage:** the Alpaca account only returns news from 2026-04-29 (queries for NVDA in March 2019 and March 2025 return nothing). The app is therefore treated as "born" on 2026-04-29 (`BIRTH`): S = N = 0 before that date, which is the situation the live app is in. 15,142 articles, 75% of ticker-days since `BIRTH` have at least one headline.
+- **Covariates (past-only):** S (confidence-weighted sentiment of the day's headlines, scored by the headline-trained DeBERTa-v3 model `models/deberta-v3-base_headlines_seed45_cw_ls0.1`, Section 12; `s = p_pos - p_neg`, `c = max p`) and ln(1+N) (headline count). Headlines come from the Alpaca News API, filtered by company alias and deduplicated. A news item belongs to trading day t if it was published between 09:00 New York on day t and 09:00 on the next trading day, so the covariates need no extra shift.
+- **News coverage:** the Alpaca account only returns news from 2026-04-29 (queries for NVDA in March 2019 and March 2025 return nothing). The app is therefore treated as "born" on 2026-04-29 (`BIRTH`): S = N = 0 before that date, which is the situation the live app is in. 15,142 articles, 75% of ticker-days since `BIRTH` have at least one headline (S on those days: mean 0.446, std 0.465).
 - **Walk-forward:** for every trading day d >= `BIRTH` (153 days x 50 stocks), the context is the last 512 rows before d, and h = 1 is day d itself.
-- **Split:** tuning = 2026-04-29 to 2026-08-31, test = 2026-09-01 to 2026-12-04. Report test numbers only; hyper-parameters (the scale factor k below) are fitted on tuning only.
+- **Split:** tuning = 2026-04-29 to 2026-08-31, test = 2026-09-01 to 2026-12-04. The notebook caps the yfinance download at 2026-12-04 (`end='2026-12-05'`) so the window is fixed: the Alpaca news file stops at 2026-12-06, and any later price rows would have S = N = 0 and would unfairly hurt the covariate versions. Report test numbers only; hyper-parameters (the scale factor k below) are fitted on tuning only.
 - **Metric:** QLIKE = r - ln r - 1 with r = sigma^2 / sigma_hat^2 (lower is better). It punishes under-forecasting harder than over-forecasting. QLIKE has no fixed "good" range, so every number is read against the baselines on the same data. Confidence intervals are 95% paired bootstrap over days (days, not rows, are resampled).
 - **Baselines:** naive (yesterday's sigma), EWMA (lambda 0.94 on sigma^2), and HAR (log-HAR on 1/5/22-day averages, pooled OLS fitted on data before `BIRTH`).
 
@@ -1136,8 +1136,8 @@ QLIKE averaged over h = 1..21 (`sigma_hat = exp(q50)`):
 
 | Split | naive | EWMA | chronos2 | +S | +S+N |
 |---|---|---|---|---|---|
-| tuning | 0.776 | **0.403** | 0.466 | 0.470 | 0.469 |
-| test | 1.139 | **0.561** | 0.781 | 0.762 | 0.761 |
+| tuning | 0.776 | **0.403** | 0.466 | 0.478 | 0.476 |
+| test | 1.139 | **0.561** | 0.781 | 0.764 | 0.752 |
 
 Chronos-2 beats naive but loses to EWMA in both splits (the difference excludes 0). The 80% interval (q10 to q90) has coverage 0.822, so its spread is well calibrated.
 
@@ -1155,12 +1155,12 @@ Two corrections, neither trains the model:
 | chronos2 (raw) | 0.466 | 0.781 |
 | chronos2_ln | 0.386 | 0.552 |
 | **chronos2_k** | 0.381 | **0.528** |
-| chronos2+s_k | 0.381 | 0.514 |
-| chronos2+s+n_k | 0.384 | 0.520 |
+| chronos2+s_k | 0.385 | 0.514 |
+| chronos2+s+n_k | 0.386 | 0.510 |
 
 `chronos2_k - EWMA` is -0.0295 on test (CI -0.0419 to -0.0190) and -0.0229 on tuning (CI -0.0275 to -0.0185). With one scale factor, zero-shot Chronos-2 beats EWMA by about 6% in both splits. The log-normal version is not significantly better than EWMA on test.
 
-**Covariates S and N are not consistently useful.** `+s_k - chronos2_k` is -0.0099 on test (CI -0.0182 to -0.0021) but +0.0005 on tuning (CI -0.0019 to +0.0028). `+s+n_k - chronos2_k` is -0.0056 on test (CI includes 0) and +0.0033 on tuning (slightly worse). A small gain in one period and none in the other is not evidence that news helps.
+**Covariates S and N change sign between periods.** `+s_k - chronos2_k` is -0.0109 on test (CI -0.0186 to -0.0035, better) but +0.0041 on tuning (CI +0.0020 to +0.0063, worse). `+s+n_k - chronos2_k` is -0.0154 on test (CI -0.0238 to -0.0072, better) and +0.0053 on tuning (CI +0.0029 to +0.0078, worse). All four intervals exclude 0, so the effect is real in each period but has opposite signs. A gain in one period and a loss in the other is not evidence that news helps in general.
 
 ### 9.4 How Low Can QLIKE Go?
 
@@ -1179,7 +1179,7 @@ Each variant gets its own k from tuning. Only the test column is a fair comparis
 | context 128 | 1.22 | 0.386 | 0.511 |
 | context 256 | 1.23 | 0.382 | 0.500 |
 | + SPY sigma (market), context 512 | 1.24 | 0.378 | 0.504 |
-| + SPY + S, context 512 | 1.24 | 0.379 | 0.498 |
+| + SPY + S, context 512 | 1.24 | 0.384 | 0.498 |
 | + SPY + cross_learning, context 512 | 1.23 | 0.379 | 0.496 |
 | + SPY, context 256 | 1.24 | 0.376 | 0.477 |
 | **+ SPY + cross_learning, context 256** | 1.28 | 0.380 | **0.468** |
@@ -1213,16 +1213,16 @@ Outside October the best variant is about the same as plain `chronos2_k`. In Oct
 ### 9.7 Findings and Recommendation
 
 1. **Raw zero-shot Chronos-2 loses to EWMA** because `exp(q50)` is a median. One scale factor (k about 1.21, fitted on tuning) fixes it, and the result beats EWMA by about 6% in both periods.
-2. **The sentiment/news covariates (S, N) are not proven useful.** Small gain on test, none or slightly negative on tuning, with only 7 months of Alpaca news. They are kept by design (see the decision below), not because the data selected them. Longer histories in 9.11 to 9.13 show a small but fairly consistent QLIKE gain from S alone, and none from N.
+2. **The sentiment/news covariates (S, N) are not proven useful.** On the 7 months of Alpaca news they lower QLIKE on test and raise it on tuning (both significant, opposite signs). They are kept by design (see the decision below), not because the data selected them. Longer histories in 9.11 to 9.13 show a small QLIKE gain from S alone in five of six splits (significant in four), and no consistent gain from N on top of S.
 3. **A market-wide covariate (SPY sigma), a shorter context (256 days) and `cross_learning` each lower test QLIKE,** and the three together give 0.468, about 17% below EWMA. The gain comes mostly from October 2026.
 4. **Tuning cannot separate the variants** (all within 0.006), so the final pick used test information and the test number of the winner is optimistic. The safe statement is that every variant is better than plain `chronos2_k`, which itself beats EWMA and HAR.
 5. **No fine-tuning was done.** Zero-shot already beats the baselines, and the QLIKE floor (about 0.40) leaves little room.
 
-**Decision: sentiment stays in the forecast.** The app keeps the PLAN design (news -> S and N -> Chronos-2 covariates). This is a design choice fixed in PLAN before any result, **not** a choice made because the data showed it helps. The evidence is mixed: against `chronos2_k`, `+s_k` and `+s+n_k` are 0.0099 and 0.0056 lower on test, and 0.0005 and 0.0033 higher on tuning (significant: `+s` on test and `+s+n` on tuning; the other two are not; see 9.3). The cost of keeping S and N is therefore small in either period, but the report must not claim that news improves volatility forecasts. `+s+n` and `+s` are not significantly different from each other, so the PLAN version (S and ln(1+N)) is kept.
+**Decision: sentiment stays in the forecast.** The app keeps the PLAN design (news -> S and N -> Chronos-2 covariates). This is a design choice fixed in PLAN before any result, **not** a choice made because the data showed it helps. The evidence is mixed: against `chronos2_k`, `+s_k` and `+s+n_k` are 0.0109 and 0.0154 lower on test, and 0.0041 and 0.0053 higher on tuning (all four significant; see 9.3). The size is about 1 to 3% of QLIKE in either direction, but the report must not claim that news reliably improves volatility forecasts. `+s+n` is better than `+s` on the Alpaca test split and worse in the other splits (9.13), so the PLAN version (S and ln(1+N)) is kept by design.
 
-**Configuration for the app:** `amazon/chronos-2`, target ln sigma, past covariates S and ln(1+N), context 512 trading days, horizon 21, `sigma_hat = exp(q50) * k` with **k = 1.21** (`chronos2+s+n`, fitted on tuning). The SPY / cross_learning / context 256 variants of 9.5 are an optional extension, not the baseline: they were selected with test information (see point 4) and their gain comes mostly from one month. If the extra SPY feed is wanted later, it can be added as one more past covariate. k should be re-fitted periodically, because the raw bias changed from 1.09 (tuning) to 1.24 (test). No model weights need saving (zero-shot), but the weights revision should be pinned for reproducibility.
+**Configuration for the app:** `amazon/chronos-2`, target ln sigma, past covariates S and ln(1+N), context 512 trading days, horizon 21, `sigma_hat = exp(q50) * k` with **k = 1.22** (`chronos2+s+n`, fitted on tuning; 1.21 for plain `chronos2`). The SPY / cross_learning / context 256 variants of 9.5 are an optional extension, not the baseline: they were selected with test information (see point 4) and their gain comes mostly from one month. If the extra SPY feed is wanted later, it can be added as one more past covariate. k should be re-fitted periodically, because the raw bias changed from 1.09 (tuning) to 1.24 (test). No model weights need saving (zero-shot), but the weights revision should be pinned for reproducibility.
 
-**Consequences for PLAN (done):** PLAN 6.7 now reads `sigma_hat = kappa * q50` (kappa = 1.21; the symbol kappa avoids a clash with the stop-loss multiplier k in PLAN 6.9). The ranges (6.8), stop-loss (6.9) and simulator (6.10) take `sigma_hat` as input, so they widen by about 21% compared with using the raw median. The NVDA example numbers stay valid because the example now starts from the raw median (2.07%) and shows `sigma_hat = 1.21 x 2.07% = 2.5%`. Price-range coverage with the corrected sigma_hat is reported in 9.10.
+**Consequences for PLAN (done):** PLAN 6.7 now reads `sigma_hat = kappa * q50` (kappa = 1.21 for the version without sentiment; the app version `+s+n` is 1.22; the symbol kappa avoids a clash with the stop-loss multiplier k in PLAN 6.9). The ranges (6.8), stop-loss (6.9) and simulator (6.10) take `sigma_hat` as input, so they widen by about 21% compared with using the raw median. The NVDA example numbers stay valid because the example now starts from the raw median (2.07%) and shows `sigma_hat = 1.21 x 2.07% = 2.5%` (1.22 gives 2.5% as well). Price-range coverage with the corrected sigma_hat is reported in 9.10.
 
 ### 9.8 Limitations and Reproducibility
 
@@ -1231,7 +1231,7 @@ Outside October the best variant is about the same as plain `chronos2_k`. In Oct
 - Different news sources for live and research were avoided on purpose (Alpaca for both), but with news available only since 2026-04-29, the covariate context before `BIRTH` is all zeros.
 - The few extreme sigma values in test (for example NVDA 2026-11-23 about 29% and AAPL 2026-07-31 about 9%) are large overnight gaps and look like real moves, but were not cross-checked against a second source. Only 3 test rows exceed 15%.
 - A random sample of headlines was not audited manually, so some noise from list-type articles ("stocks to watch") and from alias matching (for example `Meta`, `Visa`, `Chase`) may remain in S and N.
-- Files: `dataset/chronos/` (`prices_sigma.parquet`, `news_alpaca_raw.parquet`, `dataset.parquet`, `forecasts_zeroshot.parquet`, `forecasts_variants.parquet`, `forecasts_variants2.parquet`); Experiments 1 and 2 add `news_fnspid_raw.parquet`, `news_finnhub_raw.parquet`, `dataset_fnspid.parquet`, `forecasts_fnspid.parquet`, `dataset_app.parquet`, `forecasts_app.parquet`). Their scripts are `fnspid_filter.py`, `finnhub_fetch.py`, `exp_fnspid.py`, `exp_fnspid_ex_covid.py`, `exp_app.py` and `har_sentiment.py` in `chronos_scripts/`. Scripts in `chronos_scripts/`: `variants_1.py` (context 256 and 128, cross_learning, SPY, SPY + S), `variants_2.py` (SPY + context 256, SPY + cross_learning, all three), `eval_variants_1.py` and `eval_variants_2.py` (HAR, per-k QLIKE, bootstrap, monthly breakdown). Run them from `experiment/`. The `eval_variants_*` scripts only read the parquet files above; the `variants_*` scripts need a GPU, the Chronos-2 weights and yfinance (for SPY), but no Alpaca key. The figure `chronos_pred_vs_actual.png` (prediction vs actual, h = 1) is produced by the last cell of `chronos.ipynb`.
+- Files: `dataset/chronos/` (`prices_sigma.parquet`, `news_alpaca_raw.parquet`, `dataset.parquet`, `forecasts_zeroshot.parquet`, `forecasts_variants.parquet`, `forecasts_variants2.parquet`); Experiments 1 and 2 add `news_fnspid_raw.parquet`, `news_finnhub_raw.parquet`, `dataset_fnspid.parquet`, `forecasts_fnspid.parquet`, `dataset_app.parquet`, `forecasts_app.parquet`). Their scripts are `fnspid_filter.py`, `finnhub_fetch.py`, `exp_fnspid.py`, `exp_fnspid_ex_covid.py`, `exp_app.py` and `har_sentiment.py` in `chronos_scripts/`. Scripts in `chronos_scripts/`: `variants_1.py` (context 256 and 128, cross_learning, SPY, SPY + S; S comes from the headline-trained model), `variants_2.py` (SPY + context 256, SPY + cross_learning, all three), `eval_variants_1.py` and `eval_variants_2.py` (HAR, per-k QLIKE, bootstrap, monthly breakdown). Run them from `experiment/`. The `eval_variants_*` scripts only read the parquet files above; the `variants_*` scripts need a GPU, the Chronos-2 weights and yfinance (for SPY), but no Alpaca key. The figure `chronos_pred_vs_actual.png` (prediction vs actual, h = 1) is produced by the last cell of `chronos.ipynb`.
 
 ### 9.9 Background: How Chronos-2 Works (Architecture, Pretraining, Limits)
 
@@ -1262,7 +1262,7 @@ Source: Ansari et al., *Chronos-2: From Univariate to Universal Forecasting*, ar
 
 **Computational cost (measured here)**
 - Model: 120M parameters, loaded once in about 90 s (first download; later runs read the local cache).
-- Inference: one call for 50 stocks x 512 context x 21 horizons takes about 0.2 to 0.9 s on the GPU in this environment (about 0.3 s per configuration on average). The full walk-forward (153 days x 3 configurations, 482k forecast rows) took 97 s. A daily app job for 50 stocks needs about one second plus the cost of fetching prices.
+- Inference: one call for 50 stocks x 512 context x 21 horizons takes about 0.2 to 0.9 s on the GPU in this environment (about 0.3 s per configuration on average). The full walk-forward (153 days x 3 configurations, 482k forecast rows) took 90 s. A daily app job for 50 stocks needs about one second plus the cost of fetching prices.
 - No training, so no training time or checkpoint to store; the only artefact is the pretrained weights.
 
 ### 9.10 MSE on ln sigma, HAR and Price-Range Coverage (PLAN Section 8)
@@ -1277,27 +1277,27 @@ These complete the evaluation required by PLAN section 8. They are computed in t
 | EWMA | 0.403 | 0.561 | 0.205 | 0.204 |
 | HAR (raw / `_k`) | 0.513 / 0.396 | 0.864 / 0.554 | 0.160 / 0.198 | 0.203 / 0.200 |
 | chronos2 (raw / `_k`) | 0.466 / 0.381 | 0.781 / 0.528 | **0.154** / 0.189 | **0.193** / 0.187 |
-| chronos2+s (raw / `_k`) | 0.470 / 0.381 | 0.762 / 0.514 | 0.154 / 0.191 | 0.191 / 0.189 |
-| chronos2+s+n (raw / `_k`) | 0.469 / 0.384 | 0.761 / 0.520 | 0.156 / 0.191 | 0.190 / 0.188 |
+| chronos2+s (raw / `_k`) | 0.478 / 0.385 | 0.764 / 0.514 | 0.156 / 0.191 | 0.191 / 0.189 |
+| chronos2+s+n (raw / `_k`) | 0.476 / 0.386 | 0.752 / 0.510 | 0.156 / 0.194 | 0.189 / 0.189 |
 
-- On the log scale, raw Chronos-2 is the best model in both splits (MSE 0.154 and 0.190 to 0.193, against EWMA 0.205 and 0.204, HAR 0.160 and 0.203). `chronos2+s+n` is significantly better than EWMA (-0.049 tuning, -0.019 test) and HAR (-0.004 and -0.012). Multiplying by k makes the log-scale error worse (for example 0.154 to 0.189 on tuning) because k moves the forecast away from the log median; that is expected, since k is chosen for QLIKE.
-- **Covariates, again mixed:** `chronos2+s+n` vs `chronos2` on MSE is -0.0029 on test (better, CI -0.0044 to -0.0014) and +0.0020 on tuning (worse, CI +0.0005 to +0.0036). Same pattern as QLIKE (9.3): the effect of S and N changes sign between periods.
-- QLIKE app model (`chronos2+s+n_k`) vs EWMA: -0.0351 on test (CI -0.0475 to -0.0227) and -0.0196 on tuning; vs HAR_k: -0.0336 and -0.0117. All excluding 0.
+- On the log scale, raw Chronos-2 is the best model in both splits (MSE 0.154 and 0.189 to 0.193, against EWMA 0.205 and 0.204, HAR 0.160 and 0.203). `chronos2+s+n` is significantly better than EWMA (-0.049 tuning, -0.020 test) and HAR (-0.003 and -0.014). Multiplying by k makes the log-scale error worse (for example 0.154 to 0.189 on tuning) because k moves the forecast away from the log median; that is expected, since k is chosen for QLIKE.
+- **Covariates, again mixed:** `chronos2+s+n` vs `chronos2` on MSE is -0.0039 on test (better, CI -0.0055 to -0.0024) and +0.0027 on tuning (worse, CI +0.0013 to +0.0041). Same pattern as QLIKE (9.3): the effect of S and N changes sign between periods.
+- QLIKE app model (`chronos2+s+n_k`) vs EWMA: -0.0450 on test (CI -0.0594 to -0.0312) and -0.0176 on tuning; vs HAR_k: -0.0434 and -0.0097. All excluding 0.
 
 **Price-range coverage (PLAN 6.8).** Range for horizon H: `P0 * exp(+/- z * sigma_H)`, `sigma_H = sqrt(sum_{h<=H} sigma_hat(h)^2)`, P0 = close of the previous trading day, z = 1.2816 (80%) and 1.96 (95%). Actual = `ln(C[d+H-1] / C[d-1])`. Share of cases inside the range, over all 50 stocks and all forecast days with an observed outcome:
 
 | Model | split | cov80 H=1 | H=5 | H=10 | H=21 | cov95 H=1 | H=5 | H=10 | H=21 |
 |---|---|---|---|---|---|---|---|---|---|
 | EWMA | test | 0.828 | 0.808 | 0.781 | 0.704 | 0.946 | 0.937 | 0.927 | 0.879 |
-| chronos2+s+n raw (k = 1) | test | 0.755 | 0.730 | 0.703 | 0.630 | 0.905 | 0.898 | 0.883 | 0.825 |
-| **chronos2+s+n x 1.21 (app)** | test | **0.831** | **0.814** | **0.790** | **0.715** | **0.946** | **0.940** | **0.938** | **0.890** |
+| chronos2+s+n raw (k = 1) | test | 0.754 | 0.729 | 0.704 | 0.633 | 0.907 | 0.897 | 0.884 | 0.823 |
+| **chronos2+s+n x 1.22 (app)** | test | **0.834** | **0.819** | **0.792** | **0.721** | **0.947** | **0.943** | **0.940** | **0.894** |
 | EWMA | tuning | 0.838 | 0.827 | 0.852 | 0.857 | 0.946 | 0.953 | 0.961 | 0.969 |
-| chronos2+s+n raw (k = 1) | tuning | 0.761 | 0.754 | 0.778 | 0.766 | 0.915 | 0.911 | 0.924 | 0.938 |
-| **chronos2+s+n x 1.21 (app)** | tuning | **0.837** | **0.829** | **0.855** | **0.856** | **0.948** | **0.951** | **0.965** | **0.972** |
+| chronos2+s+n raw (k = 1) | tuning | 0.758 | 0.753 | 0.776 | 0.764 | 0.912 | 0.909 | 0.923 | 0.937 |
+| **chronos2+s+n x 1.22 (app)** | tuning | **0.838** | **0.830** | **0.857** | **0.858** | **0.948** | **0.952** | **0.967** | **0.972** |
 
 - The correction is needed for the ranges too: without k the 80% range covers only 73% to 76% at 1 to 5 days.
-- With k = 1.21 the 80% and 95% ranges are well calibrated at 1 day and 1 week on test (0.83 and 0.81 for 80%; 0.95 and 0.94 for 95%) and slightly too wide on tuning at longer horizons.
-- **At 1 month (H = 21) the test coverage is too low** (0.715 for the 80% range, 0.890 for 95%), while on tuning it is too high (0.856 and 0.972). The ranges are therefore too narrow in the test period (September to December 2026, which includes the October volatility episode and the November NVDA gap) and too wide in the calm tuning period. Coverage at long horizons depends on the period.
+- With k = 1.22 the 80% and 95% ranges are well calibrated at 1 day and 1 week on test (0.83 and 0.82 for 80%; 0.95 and 0.94 for 95%) and slightly too wide on tuning at longer horizons.
+- **At 1 month (H = 21) the test coverage is too low** (0.721 for the 80% range, 0.894 for 95%), while on tuning it is too high (0.858 and 0.972). The ranges are therefore too narrow in the test period (September to December 2026, which includes the October volatility episode and the November NVDA gap) and too wide in the calm tuning period. Coverage at long horizons depends on the period.
 - The Chronos-2 ranges are about as well calibrated as the EWMA ranges, not better. The extra value of Chronos-2 is the lower QLIKE and MSE, not coverage.
 - The 3-month range (PLAN 6.8, where sigma_hat reverts to the one-year mean for h > 21) was not evaluated.
 
@@ -1306,16 +1306,16 @@ These complete the evaluation required by PLAN section 8. They are computed in t
 | Model | QLIKE (with k) | MSE ln sigma |
 |---|---|---|
 | HAR (tuning-only fit) | 0.5396 | 0.1955 |
-| HAR + S | 0.5419 | 0.1961 |
-| HAR + S + N | 0.5422 | 0.1961 |
+| HAR + S | 0.5397 | 0.1955 |
+| HAR + S + N | 0.5395 | 0.1954 |
 
-Adding sentiment makes HAR very slightly **worse** on test (QLIKE +0.0023, CI +0.0013 to +0.0034; MSE +0.0006, CI +0.0003 to +0.0008). The effect is tiny (about 0.4% of QLIKE) and the model is fitted on only about 4 months of data, so extra regressors may simply add noise. It agrees with the Chronos-2 result (9.3): no robust gain from S and N in this data.
+Adding sentiment changes HAR by nothing measurable on test (S: QLIKE +0.0002, CI -0.0009 to +0.0014; S+N: -0.0003, CI -0.0015 to +0.0011; MSE differences below 0.0001, all CIs include 0). The model is fitted on only about 4 months of data. A linear model finds no use for S and N here, which agrees with the mixed Chronos-2 result (9.3).
 
 ### 9.11 Experiment 1: Longer History With FNSPID (2018 to June 2020)
 
-Script: `chronos_scripts/exp_fnspid.py` (data: `fnspid_filter.py`; crash-month check: `exp_fnspid_ex_covid.py`). Same pipeline as 9.1 (S and N from the scenario E DeBERTa, 09:00 New York window, zero-shot Chronos-2 with context 512, h = 1..21), different news source and period.
+Script: `chronos_scripts/exp_fnspid.py` (data: `fnspid_filter.py`; crash-month check: `exp_fnspid_ex_covid.py`). Same pipeline as 9.1 (S and N from the headline-trained DeBERTa, 09:00 New York window, zero-shot Chronos-2 with context 512, h = 1..21), different news source and period.
 
-**Data and what it really is.** The FNSPID file `All_external.csv` (Hugging Face `Zihan1004/FNSPID`) holds 82,820 rows for our tickers, but only for **2009-06-22 to 2020-06-11**, not up to 2023, and for **41 of the 50 tickers** (MSFT, META, GS, CVX, COST, NKE, NUE, PLD, PYPL are missing). **99.5% of the rows carry only a date, not a time.** A date-only article dated D is placed at 12:00 New York on D, so it may be counted up to one day late but never early (no look-ahead). Only 44.7% of the headlines mention their own company or ticker; the rest are list and market-wide articles ("Stocks That Hit 52-Week Highs", "71 Biggest Movers") and are dropped. After de-duplication 36,812 rows remain (35,396 unique headlines scored). Evaluation set: 41 tickers x 614 trading days (2018-01-02 to 2020-06-10), 25,174 rows; 30.9% of ticker-days have news, mean N on those days 2.19, S mean 0.10 and std 0.49. FNSPID articles come from Benzinga; the larger FNSPID file `nasdaq_exteral_data.csv` (about 23 GB, to 2023) was not used.
+**Data and what it really is.** The FNSPID file `All_external.csv` (Hugging Face `Zihan1004/FNSPID`) holds 82,820 rows for our tickers, but only for **2009-06-22 to 2020-06-11**, not up to 2023, and for **41 of the 50 tickers** (MSFT, META, GS, CVX, COST, NKE, NUE, PLD, PYPL are missing). **99.5% of the rows carry only a date, not a time.** A date-only article dated D is placed at 12:00 New York on D, so it may be counted up to one day late but never early (no look-ahead). Only 44.7% of the headlines mention their own company or ticker; the rest are list and market-wide articles ("Stocks That Hit 52-Week Highs", "71 Biggest Movers") and are dropped. After de-duplication 36,812 rows remain (35,396 unique headlines scored). Evaluation set: 41 tickers x 614 trading days (2018-01-02 to 2020-06-10), 25,174 rows; 30.9% of ticker-days have news, mean N on those days 2.19, S mean 0.265 and std 0.543. FNSPID articles come from Benzinga; the larger FNSPID file `nasdaq_exteral_data.csv` (about 23 GB, to 2023) was not used.
 
 **Split:** tuning 2018-01-02 to 2019-06-28 (k fitted here), test 2019-07-01 to 2020-06-10. HAR is fitted before 2018. Because the test contains the COVID crash, results are shown with and without February to March 2020.
 
@@ -1325,20 +1325,20 @@ Script: `chronos_scripts/exp_fnspid.py` (data: `fnspid_filter.py`; crash-month c
 | EWMA | 0.592 | 1.883 | 0.568 |
 | HAR (`_k`) | 0.533 | 1.472 | - |
 | chronos2_k (k = 1.41) | 0.538 | 1.392 | 0.490 |
-| chronos2+s_k (k = 1.39) | 0.536 | 1.353 | **0.479** |
-| chronos2+s+n_k (k = 1.39) | 0.536 | 1.373 | 0.482 |
+| chronos2+s_k (k = 1.39) | 0.537 | 1.349 | **0.479** |
+| chronos2+s+n_k (k = 1.39) | 0.536 | 1.367 | 0.482 |
 
 - `chronos2_k` beats EWMA: -0.054 on tuning and -0.474 on test (CI -0.666 to -0.303), -0.079 on test without the crash (CI -0.105 to -0.054). Against HAR it is equal on tuning (+0.0045, CI includes 0) and better on test (-0.077, CI -0.117 to -0.036).
-- **Sentiment S:** `chronos2+s_k - chronos2_k` is -0.0015 on tuning (not significant), -0.0373 on test (CI -0.0757 to -0.0027), and **-0.0111 on test without the crash (CI -0.0144 to -0.0077)**, about 2% of QLIKE. Inside the crash months it is -0.164 (CI -0.365 to +0.045, not significant).
-- **S + N:** -0.0024 on tuning and -0.0175 on test (neither significant), -0.0071 without the crash (CI -0.0105 to -0.0032). Adding N on top of S gives nothing consistent.
-- MSE on ln sigma (raw median): Chronos-2 is better than EWMA (-0.043 tuning, -0.087 test); S and S+N move it by less than 0.003, not significant.
+- **Sentiment S:** `chronos2+s_k - chronos2_k` is -0.0012 on tuning (CI -0.0055 to +0.0026, not significant), -0.0418 on test (CI -0.0787 to -0.0093), and **-0.0111 on test without the crash (CI -0.0142 to -0.0079)**, about 2% of QLIKE. Inside the crash months it is -0.190 (CI -0.382 to +0.011, not significant).
+- **S + N:** -0.0024 on tuning (not significant), -0.0235 on test (CI -0.0471 to -0.0014), -0.0080 without the crash (CI -0.0113 to -0.0043). S+N is worse than S alone in this experiment (test 1.367 against 1.349, without the crash 0.482 against 0.479).
+- MSE on ln sigma (raw median): Chronos-2 is better than EWMA (-0.043 tuning, -0.087 test); S and S+N move it by less than 0.004, not significant.
 - Test is dominated by February to March 2020: QLIKE in 2020-02 is 13.7 for EWMA and 9.3 for `chronos2_k`, so the mean over the whole test mostly reflects that month.
 
 ### 9.12 Experiment 2: Application Conditions (Finnhub + Alpaca, December 2025 to December 2026)
 
 Script: `chronos_scripts/exp_app.py` (data: `finnhub_fetch.py`). 50 tickers, context 512, same evaluation as 9.11.
 
-**Data.** Finnhub's free tier returns history only from about **2025-12-10** and at most about 250 articles per call (3 single days for NVDA were truncated: 2026-02-26, 03-17, 03-18). The script splits date windows until a call returns fewer than 240 articles. Finnhub total volume is dominated by Yahoo (about 12.7 relevant headlines per stock and day, against 2.1 for Alpaca), which would make N jump about six times at the change of source on 2026-04-29. The experiment therefore uses **Finnhub's Benzinga articles only** (about 1.7 per stock and day, comparable to Alpaca). After de-duplication: 25,575 articles (10,435 Finnhub/Benzinga, 15,140 Alpaca), 24,544 (ticker, headline) rows after the alias filter, 21,964 unique headlines scored. Evaluation set: 50 tickers x 233 trading days (2026-01-02 to 2026-12-04), 11,650 rows, 69.7% of ticker-days with news, mean N 2.94, S mean 0.03 and std 0.38. Context rows before 2025-12-10 have S = N = 0.
+**Data.** Finnhub's free tier returns history only from about **2025-12-10** and at most about 250 articles per call (3 single days for NVDA were truncated: 2026-02-26, 03-17, 03-18). The script splits date windows until a call returns fewer than 240 articles. Finnhub total volume is dominated by Yahoo (about 12.7 relevant headlines per stock and day, against 2.1 for Alpaca), which would make N jump about six times at the change of source on 2026-04-29. The experiment therefore uses **Finnhub's Benzinga articles only** (about 1.7 per stock and day, comparable to Alpaca). After de-duplication: 25,575 articles (10,435 Finnhub/Benzinga, 15,140 Alpaca), 24,544 (ticker, headline) rows after the alias filter, 21,964 unique headlines scored. Evaluation set: 50 tickers x 233 trading days (2026-01-02 to 2026-12-04), 11,650 rows, 69.7% of ticker-days with news, mean N 2.94, S mean 0.400 and std 0.476. Context rows before 2025-12-10 have S = N = 0.
 
 **Split:** tuning 2026-01-02 to 2026-06-30 (k fitted here, k = 1.37 for every model), test 2026-07-01 to 2026-12-04.
 
@@ -1348,12 +1348,12 @@ Script: `chronos_scripts/exp_app.py` (data: `finnhub_fetch.py`). 50 tickers, con
 | EWMA | 0.474 | 0.523 | 0.187 | 0.224 |
 | HAR (QLIKE with `_k`; MSE on the raw HAR) | 0.449 | 0.501 | 0.172 | 0.190 |
 | chronos2 (raw / `_k`) | 0.674 / 0.430 | 0.664 / 0.483 | 0.168 | 0.184 |
-| chronos2+s (raw / `_k`) | - / 0.425 | - / 0.479 | 0.169 | 0.182 |
-| chronos2+s+n (raw / `_k`) | - / 0.434 | - / 0.482 | 0.169 | 0.181 |
+| chronos2+s (raw / `_k`) | - / 0.427 | - / 0.480 | 0.169 | 0.182 |
+| chronos2+s+n (raw / `_k`) | - / 0.434 | - / 0.482 | 0.169 | 0.182 |
 
 - `chronos2_k` beats EWMA (-0.044 tuning, -0.034 test) and HAR_k (-0.019 on both), all with CIs that exclude 0.
-- **Sentiment S:** `chronos2+s_k - chronos2_k` is **-0.0055 on tuning (CI -0.0084 to -0.0027) and -0.0039 on test (CI -0.0069 to -0.0008)**, about 1% of QLIKE, with the same sign in both periods. `+s+n_k`: +0.0035 on tuning and -0.0008 on test, neither significant.
-- On MSE of ln sigma the picture is mixed: S and S+N are slightly **worse** on tuning (+0.0012 and +0.0017, significant) and slightly better on test (-0.0021 and -0.0028, significant).
+- **Sentiment S:** `chronos2+s_k - chronos2_k` is **-0.0038 on tuning (CI -0.0065 to -0.0012) and -0.0035 on test (CI -0.0061 to -0.0009)**, about 1% of QLIKE, with the same sign in both periods. `+s+n_k`: +0.0036 on tuning (CI +0.0007 to +0.0072, worse) and -0.0019 on test (CI -0.0046 to +0.0007, not significant).
+- On MSE of ln sigma the picture is mixed: S and S+N are slightly **worse** on tuning (+0.0012 and +0.0016, significant) and slightly better on test (-0.0021 and -0.0026, significant).
 - The 80% price-range coverage was not repeated for this experiment.
 
 ### 9.13 What the Three Evaluations Say About Sentiment
@@ -1362,14 +1362,14 @@ Effect on QLIKE against plain `chronos2_k` (negative = sentiment helps; "sig" = 
 
 | Evaluation | S: tuning | S: test | S + N: tuning | S + N: test |
 |---|---|---|---|---|
-| Alpaca only, 2026-04 to 2026-12 (9.3) | +0.0005 | **-0.0099 sig** | +0.0033 sig (worse) | -0.0056 |
-| FNSPID, 2018 to 2020-06 (9.11) | -0.0015 | **-0.0373 sig** (ex-crash -0.0111 sig) | -0.0024 | -0.0175 (ex-crash -0.0071 sig) |
-| Finnhub + Alpaca, 2025-12 to 2026-12 (9.12) | **-0.0055 sig** | **-0.0039 sig** | +0.0035 | -0.0008 |
+| Alpaca only, 2026-04 to 2026-12 (9.3) | +0.0041 sig (worse) | **-0.0109 sig** | +0.0053 sig (worse) | **-0.0154 sig** |
+| FNSPID, 2018 to 2020-06 (9.11) | -0.0012 | **-0.0418 sig** (ex-crash -0.0111 sig) | -0.0024 | **-0.0235 sig** (ex-crash -0.0080 sig) |
+| Finnhub + Alpaca, 2025-12 to 2026-12 (9.12) | **-0.0038 sig** | **-0.0035 sig** | +0.0036 sig (worse) | -0.0019 |
 
-- **S alone lowers QLIKE in five of six splits and significantly in four,** across two news sources and three periods. The size is small, about 1 to 2% of QLIKE. This is a more consistent picture than the 7-month Alpaca result alone suggested (9.3).
-- **Adding N (headline count) on top of S does not help:** `+s+n` is worse than `+s` in five of six splits, and in the sixth (FNSPID tuning) it is better by only 0.0009, not significant. The evidence points to **S alone** as the useful covariate, and N is still useful for display (badges, "most covered").
+- **S alone lowers QLIKE in five of six splits and significantly in four,** across two news sources and three periods. The one split where it is worse (Alpaca only, tuning) is significantly worse. The size is small, about 1 to 2% of QLIKE. This is a more consistent picture than the 7-month Alpaca result alone suggests (9.3), but it is not unanimous.
+- **Adding N (headline count) on top of S does not help consistently:** `+s+n` is worse than `+s` in four of six splits (Alpaca tuning, FNSPID test, Finnhub tuning and test) and better in two (Alpaca test, FNSPID tuning), and the differences are small. The evidence points to **S alone** as the more useful covariate, and N is still useful for display (badges, "most covered").
 - The gain is small and not uniform: on MSE of ln sigma (9.10 and 9.12) it is mixed, and it depends on the period. The claim to make is that S gives a **small, fairly consistent QLIKE improvement**, not a large one.
-- **Calibration factor k is not constant:** 1.21 (Alpaca only, tuning Apr to Aug 2026), 1.37 to 1.39 (Dec 2025 to Jun 2026), 1.39 to 1.41 (2018 to 2019). It must be re-fitted from recent forecasts and outcomes rather than fixed.
+- **Calibration factor k is not constant:** 1.21 (Alpaca only, tuning Apr to Aug 2026), 1.37 (Dec 2025 to Jun 2026), 1.39 to 1.41 (2018 to 2019). It must be re-fitted from recent forecasts and outcomes rather than fixed.
 - **Not tested:** any other form of sentiment feature (for example absolute sentiment or abnormal news count), the full FNSPID file for 2020 to 2023, and price-range coverage for Experiments 1 and 2.
 
 ### 9.14 How Much Information Do S and N Carry? (Why the Sentiment Effect Is Small)
@@ -1378,14 +1378,30 @@ Script: `chronos_scripts/sentiment_signal.py`. Independent of Chronos-2: pooled 
 
 | Feature | Finnhub + Alpaca 2026 | FNSPID 2018 to 2020-06 |
 |---|---|---|
-| S (signed) | +0.024 | +0.005 |
-| \|S\| (strength, no direction) | +0.049 | +0.024 |
+| S (signed) | +0.013 | +0.014 |
+| \|S\| (strength, no direction) | +0.013 | +0.017 |
 | N (headline count) | +0.050 | +0.026 |
 | N relative to the stock's own 60-day mean | **+0.078** | **+0.041** |
 
-- The direction of sentiment carries almost no information about the next day's volatility surprise. Its strength (\|S\|) and, most of all, a **spike in headline count relative to the stock's usual level** carry two to three times more, but every correlation is below 0.08 (under 1% of the variance), so the achievable gain from news features is small whatever the feature.
+- Neither the direction of sentiment (S) nor its strength (\|S\|) carries much information about the next day's volatility surprise (0.013 to 0.017). The strongest feature is a **spike in headline count relative to the stock's usual level** (0.078 and 0.041), about three to five times more. Every correlation is below 0.08 (under 1% of the variance), so the achievable gain from news features is small whatever the feature.
 - N relative to the stock's own mean and \|S\| were **not** fed to Chronos-2; the covariates used in 9.3 to 9.13 are S and ln(1+N). Whether the relative count would raise the QLIKE gain beyond the 1 to 2% of S is untested.
-- N does not pass through the sentiment model, and it is the strongest feature, so the DeBERTa score is not the main bottleneck. The scenario E model scores about 0.56 macro-F1 on FiQA (0.87 in domain), so noise in the score on real headlines cannot be ruled out. Comparing with another scorer (for example FinBERT-tone) was not done.
+- N does not pass through the sentiment model, and it is the strongest feature. The headline-trained model replaced the scenario E model in this run (see 9.15); the S correlation with volatility is as small as before, so the sentiment score itself is not what limits the gain. Comparing with another scorer (for example FinBERT-tone) was not done.
+
+### 9.15 Re-run With the Headline-Trained Sentiment Model (2026-12-19)
+
+S was first computed with the scenario E model (`deberta-v3-base_E_combined_seed45_cw_ls0.1`) and then re-computed with the app model from Stage 11 (`deberta-v3-base_headlines_seed45_cw_ls0.1`, Section 12). Everything else is unchanged: same prices (capped at 2026-12-04), same news files, same splits, same Chronos-2 settings. Only the S and N columns of `dataset.parquet`, `dataset_fnspid.parquet` and `dataset_app.parquet` were rebuilt, and all forecasts and tables above were re-run. The target-only results (`chronos2`, EWMA, HAR, and the variants without S) are identical to the earlier run, which is a check that nothing else changed.
+
+Effect of S on QLIKE against `chronos2_k` (negative = S helps), old scorer to new scorer:
+
+| Evaluation | S tuning | S test | S+N tuning | S+N test |
+|---|---|---|---|---|
+| Alpaca only | +0.0005 to +0.0041 | -0.0099 to -0.0109 | +0.0033 to +0.0053 | -0.0056 to -0.0154 |
+| FNSPID | -0.0015 to -0.0012 | -0.0373 to -0.0418 | -0.0024 to -0.0024 | -0.0175 to -0.0235 |
+| Finnhub + Alpaca | -0.0055 to -0.0038 | -0.0039 to -0.0035 | +0.0035 to +0.0036 | -0.0008 to -0.0019 |
+
+- **The new scorer is not clearly better.** Of the 12 comparisons, 10 change by less than 0.005. The two larger changes are both gains on test for S+N (Alpaca -0.0056 to -0.0154, FNSPID -0.0175 to -0.0235). The largest loss is Alpaca tuning (S: +0.0005 to +0.0041). The overall verdict on sentiment (9.13) does not change: a small gain in most splits, a small loss in the Alpaca tuning split.
+- The new model scores more positive on average (S mean 0.400 against 0.03 on Finnhub + Alpaca; 0.265 against 0.10 on FNSPID), and S on its own carries about the same weak signal for volatility (9.14).
+- **Caution on the data window.** A first re-run let the yfinance download run to 2026-12-18 while the news file stops at 2026-12-06. That inflated the apparent gain of the new scorer over the old one, because the baselines' test windows differed. The notebook now caps the download at 2026-12-04, and only that capped run is reported here.
 
 ---
 
@@ -1662,7 +1678,7 @@ Macro-F1, scenario E (Section 6.3) → headline-trained model of the same archit
 | FinBERT-pretrain | 0.839 → 0.701 (−0.138) | 0.811 → 0.696 (−0.115) | 0.498 → 0.521 (+0.023) | 0.716 → 0.640 (−0.076) |
 | FinBERT-tone | 0.841 → 0.777 (−0.064) | 0.811 → 0.697 (−0.114) | 0.493 → 0.518 (+0.025) | 0.715 → 0.664 (−0.051) |
 | RoBERTa-base | 0.872 → 0.788 (−0.084) | 0.865 → 0.725 (−0.140) | 0.562 → 0.556 (−0.006) | 0.766 → 0.690 (−0.076) |
-| **DeBERTa-v3-base** | 0.871 → 0.804 (−0.067) | 0.875 → 0.738 (−0.137) | 0.563 → **0.585** (+0.022) | 0.770 → 0.709 (−0.061) |
+| **DeBERTa-v3-base** | 0.871 → 0.804 (−0.067) | 0.875 → 0.738 (−0.137) | 0.563 → **0.584** (+0.022) | 0.770 → 0.709 (−0.061) |
 
 FiQA at 0 / ±0.10 for the headline models: BERT 0.481 / 0.561, FinBERT-pretrain 0.479 / 0.567, FinBERT-tone 0.475 / 0.561, RoBERTa 0.511 / 0.605, DeBERTa 0.532 / 0.633. Only the stage 6 DeBERTa was rerun here; the other E numbers are taken from Section 6.3.
 

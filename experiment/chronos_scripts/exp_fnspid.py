@@ -22,8 +22,8 @@ n = f[f.rel].copy(); n['norm'] = n.headline.str.lower().str.replace(r'[^a-z0-9 ]
 n = n.sort_values('ts'); n = n[~(n.groupby(['ticker', 'norm'])['ts'].diff() < pd.Timedelta(hours=48))]
 print(f'after dedup: {len(n)} rows', flush=True)
 
-tok = AutoTokenizer.from_pretrained('models/deberta-v3-base_E_combined_seed45_cw_ls0.1')
-mdl = AutoModelForSequenceClassification.from_pretrained('models/deberta-v3-base_E_combined_seed45_cw_ls0.1').cuda().eval()
+tok = AutoTokenizer.from_pretrained('models/deberta-v3-base_headlines_seed45_cw_ls0.1')
+mdl = AutoModelForSequenceClassification.from_pretrained('models/deberta-v3-base_headlines_seed45_cw_ls0.1').cuda().eval()
 uniq = n.headline.drop_duplicates().tolist(); P = []
 with torch.no_grad():
     for i in range(0, len(uniq), 256):

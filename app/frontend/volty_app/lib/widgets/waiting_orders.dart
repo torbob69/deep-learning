@@ -13,7 +13,7 @@ import 'pager.dart';
 import 'waiting_bird.dart';
 
 const waiting_row_height_wide = 60.0;
-const waiting_row_height_narrow = 180.0;
+const waiting_row_height_narrow = 76.0;
 const waiting_wide_width = 760.0;
 const waiting_compact_width = 540.0;
 const waiting_collapse_duration = Duration(milliseconds: 260);
@@ -350,65 +350,115 @@ class _WaitingOrdersState extends State<WaitingOrders> {
     return _row_shell(context, order, waiting_row_height_wide, SizedBox(height: waiting_row_height_wide, child: Stack(alignment: Alignment.center, children: [line, cancel])));
   }
 
+  /// Narrow rows keep what identifies the order and how close it is: stock, side, type, quantity, value and the
+  /// distance. Everything else is behind the three dots, in an overlay that also holds Cancel.
   Widget _narrow_row(BuildContext context, Map<String, dynamic> order, DateTime now) {
+    final ticker = order['ticker'] as String;
+    final price = widget.price_of(ticker);
+    final value = estimated_value(order, price);
+    final away = distance_percent(order, price);
+    final distance = order['type'] == 'market' ? 'Queued' : (away == null ? '–' : '${away.toStringAsFixed(1)}% away');
+    final left = Row(children: [
+      StockLogo(ticker, size: _logo_size),
+      const SizedBox(width: _logo_gap),
+      Expanded(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+          Row(children: [
+            Flexible(child: Text(ticker, maxLines: 1, overflow: TextOverflow.ellipsis, style: style(widget.body_size, weight: FontWeight.w500))),
+            const SizedBox(width: 6),
+            _tag(order),
+          ]),
+          Text('${_type_label(order)} · ${order['qty']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: style(widget.meta_size, color: muted)),
+        ]),
+      ),
+    ]);
+    final right = ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 112),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerRight,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisSize: MainAxisSize.min, children: [
+          Text(value == null ? '–' : usd(value), style: style(widget.body_size, weight: FontWeight.w500)),
+          Text(distance, style: style(widget.meta_size, color: muted)),
+        ]),
+      ),
+    );
+    final line = Row(children: [
+      Expanded(child: left),
+      const SizedBox(width: 8),
+      right,
+      _more(order, now),
+    ]);
+    return _row_shell(context, order, waiting_row_height_narrow, line);
+  }
+
+  Widget _more(Map<String, dynamic> order, DateTime now) {
+    Widget dot() => const SizedBox(width: 4, height: 4, child: DecoratedBox(decoration: BoxDecoration(color: muted, shape: BoxShape.circle)));
+    return Semantics(
+      label: 'More about ${order['side']} ${order['ticker']} order',
+      button: true,
+      excludeSemantics: true,
+      onTap: () => _details(order, now),
+      child: Tappable(
+        on_tap: () => _details(order, now),
+        hover: primary_soft,
+        corner: 22,
+        child: SizedBox(
+          width: 44,
+          height: 44,
+          child: Column(mainAxisAlignment: MainAxisAlignment.center, spacing: 3, children: [dot(), dot(), dot()]),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _details(Map<String, dynamic> order, DateTime now) {
+    return show_glass_sheet(
+      context,
+      builder: (_) => GlassSurface(
+        corners: const BorderRadius.vertical(top: Radius.circular(radius)),
+        child: SafeArea(child: _details_body(order, now)),
+      ),
+    );
+  }
+
+  Widget _details_body(Map<String, dynamic> order, DateTime now) {
     final ticker = order['ticker'] as String;
     final price = widget.price_of(ticker);
     final trigger = order_trigger(order);
     final value = estimated_value(order, price);
     final created = DateTime.parse(order['created_at'] as String).toUtc();
-    const indent = _logo_size + _logo_gap;
-    final top = Row(children: [
-      Expanded(child: _stock(ticker)),
-      const SizedBox(width: 8),
-      ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 128),
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.centerRight,
-          child: Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisSize: MainAxisSize.min, children: [
-            Text(value == null ? '–' : usd(value), style: style(widget.body_size, weight: FontWeight.w500)),
-            Text('Est. value', style: style(widget.meta_size, color: muted)),
-          ]),
-        ),
-      ),
-    ]);
-    Widget pair(String label, Widget value, {bool right = false}) => Expanded(
-          child: Column(crossAxisAlignment: right ? CrossAxisAlignment.end : CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+    Widget fact(String label, Widget content) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
             Text(label, style: style(widget.meta_size, color: muted)),
-            value,
+            const SizedBox(width: 16),
+            Expanded(child: Align(alignment: Alignment.centerRight, child: content)),
           ]),
         );
-    Widget text_value(String text, {bool right = false}) =>
-        FittedBox(fit: BoxFit.scaleDown, alignment: right ? Alignment.centerRight : Alignment.centerLeft, child: Text(text, style: style(widget.body_size)));
-    final summary = Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      pair(
-        'Order',
-        Row(children: [
-          _tag(order),
-          const SizedBox(width: 6),
-          Flexible(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(_type_label(order), style: style(widget.body_size)))),
+    Widget plain(String text) => Text(text, textAlign: TextAlign.right, style: style(widget.body_size, weight: FontWeight.w500));
+    return Builder(builder: (sheet) {
+      return SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [Expanded(child: _stock(ticker)), const SizedBox(width: 8), _tag(order)]),
+          const SizedBox(height: 12),
+          fact('Order', plain('${_type_label(order)}, ${order['qty']} shares')),
+          fact(trigger == null ? 'Price' : 'Trigger', plain(trigger == null ? 'Market' : usd(trigger))),
+          fact('Distance', _distance(order, price, bar_width: 160)),
+          fact('Est. value', plain(value == null ? '–' : usd(value))),
+          fact('Placed', plain(placed_label(created, now))),
+          const SizedBox(height: 12),
+          OutlinedButton(
+            onPressed: () {
+              Navigator.of(sheet).pop();
+              cancel(order);
+            },
+            child: Text('Cancel order', semanticsLabel: 'Cancel ${order['side']} $ticker order'),
+          ),
         ]),
-      ),
-      const SizedBox(width: 8),
-      pair('Qty', text_value('${order['qty']}')),
-      const SizedBox(width: 8),
-      pair(trigger == null ? 'Price' : 'Trigger', text_value(trigger == null ? 'Market' : usd(trigger), right: true), right: true),
-    ]);
-    final footer = Row(children: [
-      Expanded(
-        child: Text('Placed ${placed_label(created, now)}', maxLines: 1, overflow: TextOverflow.ellipsis, style: style(widget.meta_size, color: muted)),
-      ),
-      _cancel(order),
-    ]);
-    final line = Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      top,
-      const SizedBox(height: 10),
-      Padding(padding: const EdgeInsets.only(left: indent), child: summary),
-      const SizedBox(height: 8),
-      Padding(padding: const EdgeInsets.only(left: indent), child: _distance(order, price, bar_width: double.infinity, one_line: true)),
-      Padding(padding: const EdgeInsets.only(left: indent), child: footer),
-    ]);
-    return _row_shell(context, order, waiting_row_height_narrow, line);
+      );
+    });
   }
 }
 

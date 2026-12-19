@@ -173,18 +173,35 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('narrow: stacked rows carry the same facts', (tester) async {
+    testWidgets('narrow: rows keep the essentials and the rest is behind the three dots', (tester) async {
       await mount(tester, _Harness(four_orders), width: 390);
-      expect(find.text('Est. value'), findsNWidgets(4));
-      expect(find.text('Order'), findsNWidgets(4));
-      expect(find.text('Qty'), findsNWidgets(4));
-      expect(find.text('Trigger'), findsNWidgets(3));
-      expect(find.text('Price'), findsOneWidget);
-      expect(find.text('Queued'), findsOneWidget);
+      expect(find.text('Limit · 10'), findsOneWidget);
+      expect(find.text('Market · 5'), findsOneWidget);
       expect(find.text('2.1% away'), findsOneWidget);
-      expect(find.text('Placed Today 10:42'), findsNWidgets(2));
-      expect(find.text('Cancel'), findsNWidgets(4));
+      expect(find.text('Queued'), findsOneWidget);
       expect(find.text('Buy'), findsNWidgets(2));
+      expect(find.bySemanticsLabel(RegExp('^More about')), findsNWidgets(4));
+      for (final hidden in ['Est. value', 'Trigger', 'Placed', 'Cancel', 'Cancel order']) {
+        expect(find.text(hidden), findsNothing);
+      }
+      expect(reserved_height(tester), 5 * waiting_row_height_narrow);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('narrow: the three dots open an overlay with the other facts and Cancel', (tester) async {
+      await mount(tester, _Harness(four_orders), width: 390);
+      await tester.tap(find.bySemanticsLabel('More about buy NVDA order'));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('Limit, 10 shares'), findsOneWidget);
+      expect(find.text('Trigger'), findsOneWidget);
+      expect(find.text('\$118.50'), findsOneWidget);
+      expect(find.text('\$1,185.00'), findsNWidgets(2));
+      expect(find.text('Est. value'), findsOneWidget);
+      expect(find.text('Today 10:42'), findsOneWidget);
+      expect(find.text('Cancel order'), findsOneWidget);
+      await tester.tapAt(const Offset(195, 40));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('Cancel order'), findsNothing);
       expect(tester.takeException(), isNull);
     });
 
@@ -219,13 +236,14 @@ void main() {
     for (final width in [1200.0, 320.0]) {
       testWidgets('at $width: 6 or more orders paginate 5 per page and the list keeps one height', (tester) async {
         await mount(tester, _Harness(many), width: width);
-        expect(find.text('Cancel'), findsNWidgets(5));
+        final shown = width >= waiting_wide_width ? find.text('Cancel') : find.bySemanticsLabel(RegExp('^More about'));
+        expect(shown, findsNWidgets(5));
         expect(find.text('1 to 5 of 7'), findsOneWidget);
         final full_page = reserved_height(tester);
         final pager_top = tester.getTopLeft(tip('Next page')).dy;
         await tester.tap(tip('Next page'));
         await tester.pump(const Duration(milliseconds: 300));
-        expect(find.text('Cancel'), findsNWidgets(2));
+        expect(shown, findsNWidgets(2));
         expect(find.text('6 to 7 of 7'), findsOneWidget);
         expect(reserved_height(tester), full_page);
         expect(tester.getTopLeft(tip('Next page')).dy, pager_top);
@@ -374,6 +392,18 @@ void main() {
       });
     }
 
+    // wide rows carry Cancel itself, narrow rows keep it in the overlay behind the three dots
+    Future<void> cancel_first(WidgetTester tester, double width) async {
+      if (width >= waiting_wide_width) {
+        await tester.tap(find.text('Cancel').first);
+      } else {
+        await tester.tap(find.bySemanticsLabel(RegExp('^More about')).first);
+        await home.settle(tester);
+        await tester.tap(find.text('Cancel order'));
+      }
+      await home.settle(tester);
+    }
+
     for (final width in [1920.0, 390.0]) {
       testWidgets('at $width: cancel through Paper, toast, empty state stays on the tab, then it goes away', (tester) async {
         tester.view.physicalSize = Size(width, 2400);
@@ -389,20 +419,19 @@ void main() {
         await home.settle(tester);
         await tester.tap(find.text('Waiting orders (2)'));
         await home.settle(tester);
-        expect(find.text('Cancel'), findsNWidgets(2));
+        final shown = width >= waiting_wide_width ? find.text('Cancel') : find.bySemanticsLabel(RegExp('^More about'));
+        expect(shown, findsNWidgets(2));
         expect(find.text('10.5% away'), findsOneWidget);
         expect(find.text('Queued'), findsOneWidget);
         expect(tester.takeException(), isNull);
 
-        await tester.tap(find.text('Cancel').first);
-        await home.settle(tester);
+        await cancel_first(tester, width);
         expect(cancelled, ['o1']);
         expect(find.text('Order cancelled'), findsOneWidget);
-        expect(find.text('Cancel'), findsNWidgets(1));
+        expect(shown, findsNWidgets(1));
         expect(find.text('Waiting orders (1)'), findsOneWidget);
 
-        await tester.tap(find.text('Cancel'));
-        await home.settle(tester);
+        await cancel_first(tester, width);
         expect(cancelled, ['o1', 'o2']);
         expect(find.text('No waiting orders'), findsOneWidget);
         expect(find.text('Waiting orders'), findsOneWidget);

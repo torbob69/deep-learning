@@ -141,7 +141,7 @@ flowchart LR
    - collapse repeated whitespace and trim
 3. **Remove bad rows.** Empty texts are dropped. Then headlines whose lowercase text appears with **different labels** are removed entirely, and the remaining **duplicates** (case-insensitive) are reduced to one copy.
 4. **Encode labels.** `negative = 0`, `positive = 1`, `neutral = 2`. This order matters: the app reads the same mapping from the model's `config.json`.
-5. **Split.** 70% train, 15% validation, 15% test (4,967 test headlines), stratified by class, `random_state=42`. Class weights are computed from the train split only.
+5. **Split.** 33,108 headlines remain after cleaning, split 70% train, 15% validation, 15% test (4,967 test headlines), stratified by class, `random_state=42`. Class weights are computed from the train split only.
 
 ### 2. Training
 
@@ -182,17 +182,36 @@ Five models are fine-tuned with identical settings: `bert-base-uncased`, `yiyang
 | RoBERTa-base | 0.8505 | **0.8533** | 0.8512 |
 | **DeBERTa-v3-base** | **0.8510** | 0.8499 | 0.8484 |
 
-The best model is picked by **validation** macro-F1, not by the test score, which is why the app uses DeBERTa-v3-base (`deberta-v3-base_headlines_seed45_cw_ls0.1`). RoBERTa-base is only 0.003 higher on test. The robustness analysis across other datasets is in [`REPORT.md`](experiment/REPORT.md).
+The best model is picked by **validation** macro-F1, not by the test score, which is why the app uses DeBERTa-v3-base (`deberta-v3-base_headlines_seed45_cw_ls0.1`). On the headline test, RoBERTa-base is 0.003 higher, which is within single-seed noise (with about 5,000 test headlines, differences under about 0.005 are ties).
+
+**Other test sets** (macro-F1; none of these texts are in the train or validation splits):
+
+| Model | Headline test | PhraseBank | Twitter | FiQA (±0.05) | App's 150 Alpaca headlines |
+|---|---|---|---|---|---|
+| BERT-base | 0.839 | 0.726 | 0.704 | 0.526 | 0.628 |
+| FinBERT-pretrain | 0.842 | 0.701 | 0.696 | 0.521 | 0.651 |
+| FinBERT-tone | 0.841 | 0.777 | 0.697 | 0.518 | 0.646 |
+| RoBERTa-base | **0.853** | 0.788 | 0.725 | 0.556 | 0.677 |
+| **DeBERTa-v3-base** | 0.850 | **0.804** | **0.738** | **0.584** | **0.748** |
+
+What the comparison shows:
+
+- **Domain pretraining does not help overall.** Both FinBERT models score below RoBERTa and DeBERTa on the headline test and win only on the Mendeley source.
+- **DeBERTa-v3-base leads on four of the five sets**, and it overfits less than the FinBERT models (train minus validation F1 gap of 0.091, against 0.146 and 0.148).
+- **The Canadian source is the weakest** for every model (0.59 to 0.67 test macro-F1), because its press-release titles are labelled differently from the other sources.
+- **Overfitting starts early:** validation loss is lowest at epoch 2 for all five models.
+- **Limits:** one training seed; the 150 Alpaca labels were made with AI assistance under the app's labelling convention, so that column measures agreement with the convention and its 95% intervals are about ±0.1; scores on PhraseBank and Twitter drop for every headline-trained model because those are full sentences and tweets, not headlines.
 
 **Running it.** Open the notebook in Colab with a GPU runtime, put the datasets in a `dataset/` folder as the data cells expect, and run the cells in order. The cells that copy results to Google Drive and the DeBERTa training cell are commented out on purpose: enable them as needed. Dependencies are in [`experiment/requirements-colab.txt`](experiment/requirements-colab.txt).
 
 ### Chronos-2 experiment: `experiment/chronos.ipynb`
 
-Tests whether Chronos-2 can forecast the volatility of 50 stocks without any training, and whether the sentiment score helps.
+Tests whether Chronos-2 can forecast the volatility of 50 stocks without any training, and whether the sentiment score helps. The notebook holds the main zero-shot and bias-correction experiment; the longer-history comparisons with other news sources are in `experiment/chronos_scripts/`.
 
-- Raw Chronos-2 **loses to EWMA**, because `exp(q50)` is a median. With one scale factor (κ ≈ 1.21, fitted on the tuning period) it **beats EWMA by about 6%** (QLIKE) in both the tuning and test periods.
-- Adding sentiment as a covariate **does not give a consistent result**: it improves the test period and worsens the tuning period, by about 1 to 3% of QLIKE either way. We therefore do not claim that news reliably improves volatility forecasts.
-- The app still uses sentiment as a covariate because that was a product design decision made before any results, not because the data proved it helps.
+- Raw Chronos-2 **loses to EWMA**, because `exp(q50)` is a median. With one scale factor (κ ≈ 1.21, fitted on the tuning period) it **beats EWMA by about 6%** (QLIKE) in both the tuning and test periods. κ is not constant (1.21 to 1.41 across periods), so the app refits it every week.
+- Adding the sentiment score **S** as a covariate gives a **small gain of about 1 to 2% QLIKE**: it is better in five of six evaluation splits (significantly in four), across two news sources and three periods. In one split (Alpaca news only, tuning period) it is significantly worse.
+- Adding the headline count **N** on top of S does not help consistently, so the app feeds Chronos-2 with S only. N is still used for display (badges, "most covered").
+- The gain is small and not uniform, so we do not claim that news improves volatility forecasts by a large or guaranteed amount. The app keeps sentiment as a covariate because that was a product design decision made before any results.
 
 Full details are in section 9 of [`REPORT.md`](experiment/REPORT.md).
 

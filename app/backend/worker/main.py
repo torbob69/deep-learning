@@ -32,7 +32,11 @@ if __name__ == "__main__":
     start_job_thread()
     # own scheduler so live prices are not blocked by the catch-up; the bar gate lives in run_fetch_prices
     price_scheduler.add_job(safe(run_fetch_prices), price_trigger, max_instances=1, coalesce=True, misfire_grace_time=60)
+    # catch up the bars missed while the worker was down, also on weekends and holidays (the cron above only fires in session)
+    price_scheduler.add_job(safe(run_fetch_prices), "interval", minutes=30, id="price_catch_up", max_instances=1,
+                            coalesce=True, misfire_grace_time=None)
     price_scheduler.start()
+    safe(run_fetch_prices)()
     safe(run_daily)()
     # next_run_time: tanpa ini fetch pertama baru 30 menit setelah worker start
     scheduler.add_job(safe(fetch_news_with_fallback), "interval", minutes=30,

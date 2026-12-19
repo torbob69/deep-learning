@@ -79,6 +79,9 @@ def test_bars_are_overwritten_and_event_written(monkeypatch):
     assert [float(r[0]) for r in rows] == [102.0]
     assert len(events) == 2 and events[0][0] == "price.updated"
     assert [r[0] for r in runs] == ["ok", "ok"]
+    with engine.begin() as conn:  # stored up to Friday's last bar: a closed market has nothing to fetch
+        conn.execute(text("insert into prices_intraday (ticker, ts, open, high, low, close, volume) "
+                          "values ('AAPL', :ts, 1, 1, 1, 1, 1)"), {"ts": utc(2026, 12, 11, 20, 55)})
     assert live.run_fetch_prices(utc(2026, 12, 12, 15, 0)) is None
     with engine.connect() as conn:
         assert conn.execute(text("select count(*) from prices_daily")).scalar() == 0
@@ -115,3 +118,40 @@ def test_live_quotes_uses_last_bar_and_close_before_its_session():
     assert str(aapl[4]) == "2026-12-08" and float(aapl[5]) == 110.0
     assert str(rows[1][3]) == "2026-12-09" and rows[1][5] is None
     assert len(single) == 1
+
+
+def test_prices_behind_after_the_worker_was_down():
+    from worker.calendar import prices_behind
+
+    weekend = utc(2026, 12, 12, 16, 0)   # Saturday, Friday 11 Dec closed at 21:00 UTC
+    assert prices_behind(weekend, utc(2026, 12, 11, 18, 40))    # stored bars stop at 13:40 NY
+    assert prices_behind(weekend, None)                         # nothing stored at all
+    assert not prices_behind(weekend, utc(2026, 12, 11, 20, 55))  # the last regular bar is there
+    assert not prices_behind(weekend, utc(2026, 12, 11, 20, 45))  # within the 15 minute tolerance
+    assert not prices_behind(utc(2026, 12, 9, 15, 0), utc(2026, 12, 9, 14, 30))  # session open: the poll handles it
+    assert prices_behind(utc(2026, 12, 10, 14, 0), utc(2026, 12, 8, 20, 55))      # before the open, a whole session missed
+
+
+@needs_db
+def test_fetch_outside_the_poll_window_only_catches_up(monkeypatch):
+    live = importlib.import_module("worker.live_prices")
+    engine = create_engine(TEST_DATABASE_URL)
+    for name in ("db.session", "worker.live_prices", "worker.news"):
+        monkeypatch.setattr(importlib.import_module(name), "engine", engine)
+    with engine.begin() as conn:
+        conn.execute(text("truncate prices_intraday, prices_daily, vol_daily, pipeline_runs, events, stocks cascade"))
+        conn.execute(text("insert into stocks (ticker, name, sector, aliases) values ('AAPL', 'A', 'T', '{}')"))
+        conn.execute(text("insert into prices_intraday (ticker, ts, open, high, low, close, volume) "
+                          "values ('AAPL', :ts, 1, 1, 1, 1, 1)"), {"ts": utc(2026, 12, 11, 18, 40)})
+    calls = []
+
+    def fake_fetch(tickers, start, end):
+        calls.append(start)
+        return [bar("AAPL", utc(2026, 12, 11, 20, 55), 5.0)]
+
+    monkeypatch.setattr(live, "fetch_bars", fake_fetch)
+    saturday = utc(2026, 12, 12, 16, 0)
+    assert live.run_fetch_prices(saturday) == 1          # behind: fetched although the market is closed
+    assert calls == [utc(2026, 12, 11, 18, 40)]          # from the newest stored bar
+    assert live.run_fetch_prices(saturday) is None       # caught up: nothing to do on a weekend
+    assert len(calls) == 1

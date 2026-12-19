@@ -1,10 +1,11 @@
 import json
+import threading
 from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import text
 
 from db.session import engine
-from worker.calendar import poll_window_open, regular_session_only
+from worker.calendar import poll_window_open, prices_behind, regular_session_only
 from worker.news import write_event
 from worker.news_sources import alpaca_headers, get_json, parse_time
 from worker.queued import fill_queued_market_orders
@@ -52,13 +53,26 @@ def event_bars(rows):
     return bars
 
 
+_running = threading.Lock()
+
+
 def run_fetch_prices(now=None):
-    now = now or datetime.now(timezone.utc)
-    if not poll_window_open(now):
+    # the minute poll, the startup catch-up and the half-hourly catch-up share this; one at a time
+    if not _running.acquire(blocking=False):
         return None
+    try:
+        return _fetch_prices(now or datetime.now(timezone.utc))
+    finally:
+        _running.release()
+
+
+def _fetch_prices(now):
     with engine.connect() as conn:
         tickers = [r[0] for r in conn.execute(text("select ticker from stocks where is_active order by 1"))]
         last_ts = conn.execute(text("select max(ts) from prices_intraday")).scalar()
+    # inside the poll window always; outside it only to catch up bars missed while the worker was down
+    if not poll_window_open(now) and not prices_behind(now, last_ts):
+        return None
     start = max(last_ts, now - RETENTION) if last_ts else now - FIRST_FETCH
     status, error, rows = "ok", None, []
     try:

@@ -33,6 +33,18 @@ def poll_window_open(now):
     return schedule["market_open"].iloc[0] <= now <= schedule["market_close"].iloc[0] + POLL_GRACE
 
 
+CATCH_UP_TOLERANCE = timedelta(minutes=15)
+
+
+def prices_behind(now, last_ts):
+    """True kalau sesi reguler terakhir sudah tutup dan bar tersimpan berhenti lebih dari 15 menit sebelum tutup,
+    misalnya karena worker mati. Di luar jam poll bar itu tetap diambil, supaya harga tidak tertinggal."""
+    is_open, _, close = market_state(now)
+    if close is None or is_open:
+        return False
+    return last_ts is None or last_ts < close - CATCH_UP_TOLERANCE
+
+
 def market_state(now):
     """(is_open, session_day, session_close) untuk sesi reguler terakhir yang sudah dibuka pada now."""
     day = now.astimezone(NEW_YORK).date()

@@ -1,6 +1,7 @@
 services:
   db:
     image: postgres:16
+    restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
@@ -16,6 +17,7 @@ services:
 
   api:
     build: ./backend
+    restart: unless-stopped
     command: sh -c "alembic upgrade head && uvicorn api.main:app --host 0.0.0.0 --port 8000 --ws-max-size 4096"
     env_file: .env
     environment:
@@ -46,6 +48,7 @@ services:
 
   worker:
     build: ./backend
+    restart: unless-stopped
     command: python -m worker.main
     env_file: .env
     environment:

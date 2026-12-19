@@ -993,3 +993,13 @@
 - `GlassSurface` is now solid by default (opaque, no blur); `glass: true` keeps the glass. Only search suggestions (`search.dart`, `common.dart` autocomplete) opt in. Mobile nav bar, Buy/Sell bar (`GlassBar`) and stock carousel (`market.dart`) untouched.
 - Files: `lib/widgets/glass.dart`, `lib/widgets/search.dart`, `lib/widgets/common.dart`.
 - Open: not seen in a browser; tests not rerun (analyze is clean); not committed.
+
+## 2026-12-16 (pitch slides)
+- Added `experiment/slides.html`: 15-slide startup-pitch deck for the final project, only the `main_colab.ipynb` headline-sentiment pipeline (data, prep, 5 models, results, error analysis, generalisation, Alpaca rule v4, decision) plus system architecture and tech stack. Follows DESIGN.md (dark, one violet, Inter, no cards or dividers). Keys: arrows, F fullscreen, P print to PDF.
+- Files: `experiment/slides.html`.
+- Open: team member names are not on the title slide; numbers copied from `main_colab.ipynb` outputs and `REPORT.md` sections 12.x; not committed.
+
+## 2026-12-16 (slides rebuilt to the report structure)
+- `experiment/slides.html` rebuilt: 21 slides in the order of `documents/Deep Learning Report.pdf` (problem, dataset, preprocessing, model, experiment plan, implementation with architecture and tech stack, results, limits, conclusion, references), with the latest headline-trained results. Text replaced by icons, bars and diagrams; charts draw once, numbers count up. Added train/val/test per model and a model x dataset scorecard (headline, PhraseBank, Twitter, FiQA, Alpaca).
+- Font: same `Inter.ttf` as the app, now pinned to the text cut (opsz 14), tabular figures only on numbers, letter-spacing from the app's `tracking()` formula. Before, global tabular figures and optical sizing made it look different.
+- Files: `experiment/slides.html`. Open: `slides.html?still` turns animation off (for screenshots); E-trained models have no headline-test or Alpaca scores except DeBERTa (not run); not committed.

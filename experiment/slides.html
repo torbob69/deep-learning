@@ -657,10 +657,10 @@ mark{background:none;color:var(--primary-text)}
       <div id="c-sent"></div>
     </div>
     <div class="col stack" style="width:640px;gap:34px;justify-content:center">
-      <div class="it fi" style="--d:0ms"><i class="ic ph"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#s-check"/></svg></i><div><strong>Better in 5 of 6 periods</strong><span>Significant in 4, across two news sources and three periods</span></div></div>
-      <div class="it fi" style="--d:140ms"><i class="ic ph"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#s-x"/></svg></i><div><strong>Headline count adds nothing</strong><span>Sentiment plus count is worse than sentiment alone in 5 of 6</span></div></div>
-      <div class="it fi" style="--d:280ms"><i class="ic ph"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#s-eye"/></svg></i><div><strong>The direction carries little</strong><span>Rank correlation with the next volatility surprise is 0.005 to 0.024</span></div></div>
-      <p class="note" style="margin-top:0">Scored with the earlier PhraseBank and Twitter DeBERTa. Re-running with the headline model is the next step.</p>
+      <div class="it fi" style="--d:0ms"><i class="ic ph"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#s-check"/></svg></i><div><strong>Better in 5 of 6 periods</strong><span>Significant in 4. One period, Alpaca Apr to Aug, is significantly worse</span></div></div>
+      <div class="it fi" style="--d:140ms"><i class="ic ph"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#s-x"/></svg></i><div><strong>Headline count adds nothing</strong><span>Sentiment plus count is worse than sentiment alone in 4 of 6</span></div></div>
+      <div class="it fi" style="--d:280ms"><i class="ic ph"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#s-eye"/></svg></i><div><strong>The direction carries little</strong><span>Rank correlation with the next volatility surprise is only 0.013 to 0.014</span></div></div>
+      <p class="note" style="margin-top:0">Scored with the headline-trained DeBERTa. The earlier PhraseBank and Twitter model gave nearly the same result.</p>
     </div>
   </div>
 </section>
@@ -688,7 +688,7 @@ mark{background:none;color:var(--primary-text)}
       <div class="qa fi" style="grid-template-columns:520px 220px 1fr"><strong>Does finance pre-training help?</strong><b class="v" style="font-size:36px;font-weight:500">No.</b><span>FinBERT scores 0.842 and 0.841, RoBERTa and DeBERTa 0.853 and 0.850. FinBERT only wins on Mendeley.</span></div>
       <div class="qa fi" style="--d:120ms;grid-template-columns:520px 220px 1fr"><strong>Which model wins?</strong><b class="v" style="font-size:36px;font-weight:500">DeBERTa-v3.</b><span>It ties RoBERTa on the test, but has the best validation score (0.851) and wins on the app's headlines, 0.748 against 0.677.</span></div>
       <div class="qa fi" style="--d:240ms;grid-template-columns:520px 220px 1fr"><strong>Does it hold on unseen text?</strong><b class="v" style="font-size:36px;font-weight:500">Partly.</b><span>It drops on full sentences and tweets (0.80 and 0.74), holds on FiQA (0.58) and reaches 0.75 on the app's headlines.</span></div>
-      <div class="qa fi" style="--d:360ms;grid-template-columns:520px 220px 1fr"><strong>Does news sentiment help volatility?</strong><b class="v" style="font-size:36px;font-weight:500">A little.</b><span>1 to 2% lower forecast error, better in 5 of 6 periods. Not yet re-run with the headline model.</span></div>
+      <div class="qa fi" style="--d:360ms;grid-template-columns:520px 220px 1fr"><strong>Does news sentiment help volatility?</strong><b class="v" style="font-size:36px;font-weight:500">A little.</b><span>1 to 2% lower forecast error, better in 5 of 6 periods. Same result with the headline model.</span></div>
     </div>
   </div>
 </section>
@@ -1052,15 +1052,15 @@ function countUp(root){
 
 (function(){
   /* change in QLIKE when S is added (negative = better); FNSPID test excludes Feb-Mar 2020 */
-  const rows=[["Alpaca, Apr to Aug 2026",.0005,0],["Alpaca, Sep to Dec 2026",-.0099,1],["FNSPID 2018 to 2019",-.0015,0],["FNSPID 2019 to 2020*",-.0111,1],["Finnhub + Alpaca, H1 2026",-.0055,1],["Finnhub + Alpaca, H2 2026",-.0039,1]];
-  const w=980,lw=330,zx=lw+520,sc=420/.012;
+  const rows=[["Alpaca, Apr to Aug 2026",.0041,2],["Alpaca, Sep to Dec 2026",-.0109,1],["FNSPID 2018 to 2019",-.0012,0],["FNSPID 2019 to 2020*",-.0111,1],["Finnhub + Alpaca, H1 2026",-.0038,1],["Finnhub + Alpaca, H2 2026",-.0035,1]];
+  const w=1040,lw=330,zx=lw+470,sc=420/.012;
   let s="";
-  [-.012,-.008,-.004,0].forEach(t=>{const x=zx+t*sc;s+=`<line class="ax" x1="${x}" x2="${x}" y1="14" y2="410"/><text x="${x}" y="440" text-anchor="middle" style="font-size:20px">${t===0?"0":t.toFixed(3)}</text>`;});
+  [-.012,-.008,-.004,0,.004].forEach(t=>{const x=zx+t*sc;s+=`<line class="ax" x1="${x}" x2="${x}" y1="14" y2="410"/><text x="${x}" y="440" text-anchor="middle" style="font-size:20px">${t===0?"0":t.toFixed(3)}</text>`;});
   rows.forEach((r,i)=>{const y=34+i*62,v=r[1],x0=v<0?zx+v*sc:zx,bw=Math.max(4,Math.abs(v)*sc);
     s+=`<text x="0" y="${y+9}" class="fi" style="--d:${i*90}ms;font-size:22px;fill:#EFEFF1">${r[0]}</text>`;
-    s+=`<rect class="gx" style="--d:${i*90}ms" x="${x0}" y="${y-14}" width="${bw}" height="30" rx="6" fill="${r[2]?"#1E5645":"#4A4A52"}" stroke="${r[2]?"#55C4A2":"#ADADB8"}" stroke-width="2"/>`;
+    s+=`<rect class="gx" style="--d:${i*90}ms" x="${x0}" y="${y-14}" width="${bw}" height="30" rx="6" fill="${r[2]==1?"#1E5645":r[2]==2?"#5A2A2A":"#4A4A52"}" stroke="${r[2]==1?"#55C4A2":r[2]==2?"#E5766F":"#ADADB8"}" stroke-width="2"/>`;
     s+=`<text class="fi" style="--d:${i*90+200}ms;font-size:20px" x="${v<0?x0-10:x0+bw+10}" y="${y+7}" text-anchor="${v<0?"end":"start"}">${(v>0?"+":"")+v.toFixed(4)}</text>`;});
-  s+=`<g transform="translate(0 474)"><rect x="0" y="0" width="22" height="14" rx="3" fill="#1E5645" stroke="#55C4A2" stroke-width="2"/><text x="32" y="13" style="font-size:19px">significant</text><rect x="170" y="0" width="22" height="14" rx="3" fill="#4A4A52" stroke="#ADADB8" stroke-width="2"/><text x="202" y="13" style="font-size:19px">not significant</text><text x="400" y="13" style="font-size:19px">* without the February to March 2020 crash</text></g>`;
+  s+=`<g transform="translate(0 474)"><rect x="0" y="0" width="22" height="14" rx="3" fill="#1E5645" stroke="#55C4A2" stroke-width="2"/><text x="32" y="13" style="font-size:19px">significant</text><rect x="170" y="0" width="22" height="14" rx="3" fill="#4A4A52" stroke="#ADADB8" stroke-width="2"/><text x="202" y="13" style="font-size:19px">not significant</text><rect x="340" y="0" width="22" height="14" rx="3" fill="#5A2A2A" stroke="#E5766F" stroke-width="2"/><text x="372" y="13" style="font-size:19px">significantly worse</text><text x="600" y="13" style="font-size:19px">* without the February to March 2020 crash</text></g>`;
   $("#c-sent").innerHTML=svg(w,500,s);
 })();
 

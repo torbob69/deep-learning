@@ -39,7 +39,7 @@ def test_preflight_allowed_origin(client):
         response = preflight(client, origin)
         assert response.status_code == 200
         assert response.headers["access-control-allow-origin"] == origin
-    assert response.headers["access-control-allow-methods"] == "GET, POST"
+    assert response.headers["access-control-allow-methods"] == "GET, POST, PATCH"
     allowed = response.headers["access-control-allow-headers"].lower()
     assert "content-type" in allowed and "x-client-id" in allowed
     assert "access-control-allow-credentials" not in response.headers

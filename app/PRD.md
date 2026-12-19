@@ -49,7 +49,7 @@ Notifikasi, halaman `/eval`, LoRA/fine-tune Chronos-2, tabel `models`, forecast 
 
 | Hal | Keputusan | Rujukan |
 |---|---|---|
-| Model sentimen | DeBERTa-v3-base skenario E, folder `deberta-v3-base_E_combined_seed45_cw_ls0.1`. `id2label`: 0 = negative, 1 = positive, 2 = neutral (cek `config.json`, jangan diasumsikan urut neg/neu/pos) | PLAN 3, 6.3 |
+| Model sentimen | DeBERTa-v3-base dilatih di dataset headline, folder `deberta-v3-base_headlines_seed45_cw_ls0.1`. `id2label`: 0 = negative, 1 = positive, 2 = neutral (cek `config.json`, jangan diasumsikan urut neg/neu/pos) | PLAN 3, 6.3 |
 | Model forecast | `amazon/chronos-2`, zero-shot, revisi dikunci (`CHRONOS_REVISION`) | PLAN 6.7 |
 | Konfigurasi Chronos-2 | target ln σ, **kovariat S saja** (digeser satu hari), konteks 512 hari bursa, h = 1..21, kuantil 0,1/0,5/0,9, `config = chronos2+s` | PLAN 6.7 |
 | σ̂ | **σ̂(h) = κ × exp(q50)**. q50 mentah tidak boleh dipakai langsung | PLAN 6.7 |

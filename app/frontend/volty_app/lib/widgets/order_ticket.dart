@@ -62,8 +62,12 @@ enum _Step { kind, amount, review, done }
 
 /// Tiket order seperti aplikasi broker, satu keputusan per layar: tipe, jumlah, tinjau, lalu konfirmasi. [ticker] tetap kalau diisi
 /// (halaman saham), kalau tidak ada pemilih saham.
+/// Jarak dari tepi tombol Close (44 px) ke ujung kiri goresan X: (44 - 24) / 2 + ruang kosong ikon.
+const _close_left_inset = 16.0;
+
 class OrderTicket extends StatefulWidget {
-  const OrderTicket({super.key, this.ticker, this.draft, this.on_done, this.on_close, this.title, this.on_cancel});
+  const OrderTicket(
+      {super.key, this.ticker, this.draft, this.on_done, this.on_close, this.title, this.on_cancel, this.close_on_left = false});
 
   final String? ticker;
   final OrderDraft? draft;
@@ -79,6 +83,9 @@ class OrderTicket extends StatefulWidget {
 
   /// Tombol X di atas judul: keluar dari alur tanpa mengirim order. Tidak tampil di layar hasil.
   final VoidCallback? on_cancel;
+
+  /// Tombol X di kiri (layar sempit) dan bukan di kanan.
+  final bool close_on_left;
 
   @override
   State<OrderTicket> createState() => _OrderTicketState();
@@ -688,8 +695,13 @@ class _OrderTicketState extends State<OrderTicket> with TickerProviderStateMixin
                 children: [
                   if (widget.on_cancel != null)
                     Align(
-                      alignment: Alignment.centerRight,
-                      child: working ? _CloseButton(on_pressed: widget.on_cancel!) : const SizedBox(height: 44),
+                      alignment: widget.close_on_left ? Alignment.centerLeft : Alignment.centerRight,
+                      child: working
+                          ? Transform.translate(
+                              // on the left the X itself sits flush with the title: the 44 px target pads it by about 16 px
+                              offset: widget.close_on_left ? const Offset(-_close_left_inset, 0) : Offset.zero,
+                              child: _CloseButton(on_pressed: widget.on_cancel!))
+                          : const SizedBox(height: 44),
                     ),
                   if (widget.title != null) PageTitle(widget.title!),
                 ],
@@ -1327,7 +1339,7 @@ class _CloseButton extends StatelessWidget {
     return IconButton(
       tooltip: 'Close',
       onPressed: on_pressed,
-      icon: const SolarIcon('close-circle', size: 24),
+      icon: const SolarIcon('close', size: 24),
       style: ButtonStyle(
         fixedSize: const WidgetStatePropertyAll(Size(44, 44)),
         padding: const WidgetStatePropertyAll(EdgeInsets.zero),

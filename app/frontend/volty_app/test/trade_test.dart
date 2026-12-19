@@ -374,6 +374,17 @@ void main() {
     await chart.unmount(tester);
   });
 
+  for (final (size, on_left) in [(const Size(390, 900), true), (const Size(1280, 900), false)]) {
+    testWidgets('tombol Close ada di ${on_left ? 'kiri' : 'kanan'} pada lebar ${size.width.round()}', (tester) async {
+      await open_stock(tester, size);
+      await tap(tester, buy_button);
+      await tap(tester, find.byKey(const ValueKey('type-market')));
+      final center = tester.getCenter(find.byTooltip('Close')).dx;
+      expect(center < size.width / 2, on_left);
+      await chart.unmount(tester);
+    });
+  }
+
   testWidgets('order limit menunggu: pesan "Order placed" dan Home lewat View portfolio', (tester) async {
     await open_stock(tester, const Size(1280, 900));
     await tap(tester, buy_button);

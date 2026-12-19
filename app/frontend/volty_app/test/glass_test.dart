@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:math';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -48,6 +49,23 @@ void main() {
     expect(picks, ['AMD']);
     expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, 'AMD');
     expect(find.byType(GlassSurface), findsNothing);
+  });
+
+  testWidgets('pemilih saham: browser mengambil fokus saat klik, daftar tetap ada sampai klik selesai', (tester) async {
+    // di web, menekan item daftar membuat browser melepas fokus kolom; tanpa penjagaan daftar menutup sebelum klik selesai
+    final picks = <String?>[];
+    await pump_field(tester, picks: picks);
+    await tester.tap(find.byType(TextField));
+    await tester.pump();
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    addTearDown(mouse.removePointer);
+    await mouse.down(tester.getCenter(find.text('Advanced Micro Devices')));
+    FocusManager.instance.primaryFocus!.unfocus();
+    await tester.pump();
+    await mouse.up();
+    await tester.pump();
+    expect(picks, ['AMD']);
+    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, 'AMD');
   });
 
   testWidgets('pemilih saham: pilihan awal membuka seluruh daftar, teks liar dikembalikan, "No stock" melepas pilihan', (tester) async {

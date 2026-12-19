@@ -31,6 +31,7 @@ class TradePage extends StatelessWidget {
           on_done: args?.on_done,
           on_close: leave,
           on_cancel: leave,
+          close_on_left: !wide,
         );
         if (ticker == null) return _centered(wide, ticket);
         return LayoutBuilder(builder: (context, constraints) {

@@ -457,12 +457,19 @@ class _TickerFieldState extends State<TickerField> {
   late final controller = TextEditingController(text: widget.value ?? '');
   final focus = FocusNode();
   String? selected;
+  // true while a pointer is pressed on a menu item: the browser takes focus from the field on that press, which would
+  // close the menu before the click lands
+  var pressing = false;
 
   @override
   void initState() {
     super.initState();
     selected = widget.value;
     focus.addListener(() {
+      if (!focus.hasFocus && pressing) {
+        focus.requestFocus();
+        return;
+      }
       // teks yang bukan pilihan dikembalikan ke pilihan terakhir saat fokus hilang
       if (!focus.hasFocus && controller.text != (selected ?? '')) controller.text = selected ?? '';
     });
@@ -541,7 +548,11 @@ class _TickerFieldState extends State<TickerField> {
                     itemCount: list.length,
                     itemBuilder: (context, index) {
                       final ticker = list[index];
-                      return InkWell(
+                      return Listener(
+                        onPointerDown: (_) => pressing = true,
+                        onPointerUp: (_) => pressing = false,
+                        onPointerCancel: (_) => pressing = false,
+                        child: InkWell(
                         onTap: () => on_selected(ticker),
                         hoverColor: surface_violet,
                         child: WDiv(
@@ -559,6 +570,7 @@ class _TickerFieldState extends State<TickerField> {
                                     ]),
                             ),
                           ]),
+                        ),
                         ),
                       );
                     },

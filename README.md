@@ -5,43 +5,43 @@
   <img src="app/brand/volty-logo.svg" alt="volty" width="320">
 </picture>
 
-**Pahami berita dan risiko 50 saham AS populer, dalam bahasa Indonesia.**
+**Understand the news and the risk behind 50 popular US stocks.**
 
-[Buka aplikasi: voltyapp.vercel.app](https://voltyapp.vercel.app) · [Arsitektur](app/ARCHITECTURE.md) · [Laporan eksperimen](experiment/REPORT.md) · [Deploy](app/DEPLOY.md)
+[Open the app: voltyapp.vercel.app](https://voltyapp.vercel.app) · [Architecture](app/ARCHITECTURE.md) · [Experiment report](experiment/REPORT.md) · [Deployment](app/DEPLOY.md)
 
 </div>
 
 ---
 
-## Apa itu volty
+## What is volty
 
-volty membantu investor ritel Indonesia yang membeli saham AS. Aplikasi ini mengambil headline berita, memberi skor sentimen dengan model **DeBERTa-v3-base** yang kami fine-tune sendiri, lalu memakai skor itu sebagai masukan **Chronos-2** (zero-shot) untuk meramal **volatilitas** harian 1 sampai 21 hari ke depan. Dari ramalan itu aplikasi menampilkan rentang harga, *smart stop-loss*, dan simulasi portofolio.
+volty is built for Indonesian retail investors who buy US stocks. It collects news headlines, scores their sentiment with a **DeBERTa-v3-base** model that we fine-tuned ourselves, and feeds that score into **Chronos-2** (zero-shot) to forecast daily **volatility** 1 to 21 trading days ahead. From that forecast the app shows price ranges, a *smart stop-loss*, and a portfolio simulation.
 
-Fitur utama:
-
-| Fitur | Isi |
+| Feature | What it does |
 |---|---|
-| **Cek Headline** | Tempel satu headline berbahasa Inggris, dapat label (negatif, netral, positif) beserta probabilitasnya |
-| **Berita Hari Ini** | Berita 50 saham, dengan skor sentimen per berita dan per saham, diperbarui tiap 30 menit |
-| **Volatilitas dan rentang harga** | Rentang harga 1 sampai 63 hari dengan tingkat keyakinan 80% atau 95%, plus meter volatilitas |
-| **Smart Stop-Loss** | Tiga level stop (konservatif, moderat, agresif) dari volatilitas yang diramal, dan peluang stop tersentuh |
-| **Simulator portofolio** | Monte Carlo (block bootstrap) dengan fan chart, VaR, CVaR, max drawdown, dan mode backtest |
-| **Akun latihan** | Uang virtual 100.000 USD, order market, limit, dan stop yang dicocokkan dengan harga 5 menit |
-| Lainnya | Watchlist, movers, sektor, halaman belajar, login Google |
+| **Headline Check** | Paste one English headline and get a label (negative, neutral, positive) with probabilities |
+| **Today's News** | News for 50 stocks, with a sentiment score per headline and per stock, refreshed every 30 minutes |
+| **Volatility and price range** | Price range for 1 to 63 days at 80% or 95% confidence, plus a volatility meter |
+| **Smart Stop-Loss** | Three stop levels (conservative, moderate, aggressive) from the forecast volatility, and the chance the stop is hit |
+| **Portfolio simulator** | Monte Carlo (block bootstrap) with a fan chart, VaR, CVaR, max drawdown, and a backtest mode |
+| **Practice account** | 100,000 USD of virtual money; market, limit, and stop orders matched against 5-minute prices |
+| Also | Watchlist, movers, sectors, a learning page, Google sign-in |
 
-> volty bukan saran investasi dan tidak mengeksekusi order sungguhan.
+> volty is not investment advice and does not place real orders.
+
+The app interface and the design documents in `app/` are written in Indonesian. The experiment report and notebooks are in English.
 
 ---
 
-## Arsitektur
+## Architecture
 
-*Modular monolith* yang berjalan sebagai dua proses dari codebase yang sama, `api` dan `worker`, dengan PostgreSQL sebagai penyimpan data, antrean job, dan saluran event (`LISTEN/NOTIFY`). Tidak ada Redis atau Kafka.
+A *modular monolith* that runs as two processes from one codebase, `api` and `worker`. PostgreSQL stores the data, serves as the job queue, and carries events (`LISTEN/NOTIFY`). There is no Redis or Kafka.
 
 ```mermaid
 flowchart TB
     subgraph Client
         web["Flutter web (Vercel)"]
-        apk["APK Android"]
+        apk["Android APK"]
     end
 
     web -- "HTTPS (REST) + WebSocket" --> proxy
@@ -49,36 +49,36 @@ flowchart TB
 
     subgraph Server["Server (Docker Compose)"]
         proxy["Caddy / Cloudflare Tunnel<br/>HTTPS"]
-        api["api (FastAPI)<br/>REST, WebSocket hub,<br/>Cek Headline, Stop-Loss"]
-        worker["worker (APScheduler)<br/>berita, harga, job harian,<br/>Chronos-2, simulasi"]
-        db[("PostgreSQL<br/>data, antrean job, event")]
+        api["api (FastAPI)<br/>REST, WebSocket hub,<br/>Headline Check, Stop-Loss"]
+        worker["worker (APScheduler)<br/>news, prices, daily job,<br/>Chronos-2, simulations"]
+        db[("PostgreSQL<br/>data, job queue, events")]
         proxy --> api
         api <--> db
         worker <--> db
     end
 
-    worker --> alpaca["Alpaca News + harga 5 menit"]
-    worker --> finnhub["Finnhub (cadangan berita)"]
-    worker --> yf["yfinance (harga harian)"]
+    worker --> alpaca["Alpaca News + 5-minute prices"]
+    worker --> finnhub["Finnhub (news fallback)"]
+    worker --> yf["yfinance (daily prices)"]
 ```
 
-**Pembagian tugas**
+**Who does what**
 
-- **`api`** menjawab request secepat mungkin: baca data, Cek Headline (inference DeBERTa), stop-loss, dan meneruskan event ke client lewat WebSocket. Pekerjaan lebih dari sekitar 1 detik tidak dikerjakan di sini.
-- **`worker`** mengerjakan semua yang berat atau terjadwal. Kalau worker sibuk, API tetap responsif.
+- **`api`** answers requests as fast as possible: reading data, Headline Check (DeBERTa inference), stop-loss, and forwarding events to clients over WebSocket. Anything that takes more than about a second is not done here.
+- **`worker`** does everything heavy or scheduled. If the worker is busy, the API stays responsive.
 
-**Jadwal worker**
+**Worker schedule**
 
-| Job | Kapan | Isi |
+| Job | When | What |
 |---|---|---|
-| Berita | tiap 30 menit | ambil headline baru, skor dengan DeBERTa, hitung sentimen live 8 jam |
-| Harga live | tiap menit saat bursa NYSE buka | bar 5 menit untuk tampilan dan akun latihan |
-| Job harian | 09:00 waktu New York | tutup sentimen harian, hitung volatilitas, jalankan Chronos-2 untuk 50 saham |
-| Catch-up | saat worker start | susul berita, harga, dan forecast yang terlewat |
+| News | every 30 minutes | fetch new headlines, score them with DeBERTa, compute the 8-hour live sentiment |
+| Live prices | every minute while NYSE is open | 5-minute bars for display and the practice account |
+| Daily job | 09:00 New York time | close the daily sentiment, compute volatility, run Chronos-2 for all 50 stocks |
+| Catch-up | when the worker starts | fill in news, prices, and forecasts that were missed |
 
-**Stack:** Flutter (web dan Android), FastAPI, PostgreSQL 16, Docker Compose, Alembic, PyTorch + Transformers, Chronos-2 (`amazon/chronos-2`).
+**Stack:** Flutter (web and Android), FastAPI, PostgreSQL 16, Docker Compose, Alembic, PyTorch + Transformers, Chronos-2 (`amazon/chronos-2`).
 
-Dokumen rinci: [`ARCHITECTURE.md`](app/ARCHITECTURE.md) (alur data, tabel, deployment), [`PLAN.md`](app/PLAN.md) (logika bisnis dan rumus), [`PRD.md`](app/PRD.md) (kontrak API), [`ERD.md`](app/ERD.md) (database).
+More detail (in Indonesian): [`ARCHITECTURE.md`](app/ARCHITECTURE.md) (data flow, tables, deployment), [`PLAN.md`](app/PLAN.md) (business logic and formulas), [`PRD.md`](app/PRD.md) (API contract), [`ERD.md`](app/ERD.md) (database).
 
 ---
 
@@ -86,103 +86,149 @@ Dokumen rinci: [`ARCHITECTURE.md`](app/ARCHITECTURE.md) (alur data, tabel, deplo
 
 ```mermaid
 flowchart LR
-    A["Headline<br/>Alpaca / Finnhub"] --> B["Bersihkan, tentukan<br/>hari sentimen (batas 09:00 NY)"]
-    B --> C["Relevansi per saham<br/>dan dedup"]
+    A["Headlines<br/>Alpaca / Finnhub"] --> B["Clean, assign sentiment day<br/>(09:00 NY cutoff)"]
+    B --> C["Per-stock relevance<br/>and dedup"]
     C --> D["DeBERTa-v3<br/>s = p_pos - p_neg"]
-    D --> E["Ringkasan harian<br/>S dan N per saham"]
-    E --> F["Chronos-2<br/>target ln sigma,<br/>kovariat S"]
-    P["Harga yfinance"] --> G["Volatilitas harian sigma"]
+    D --> E["Daily summary<br/>S and N per stock"]
+    E --> F["Chronos-2<br/>target ln sigma,<br/>covariate S"]
+    P["yfinance prices"] --> G["Daily volatility sigma"]
     G --> F
     F --> H["sigma_hat = kappa x exp(q50)"]
-    H --> I["Rentang harga,<br/>stop-loss, simulator"]
+    H --> I["Price range,<br/>stop-loss, simulator"]
 ```
 
-Sentimen headline bernilai `s = p_pos − p_neg` (antara −1 dan 1). `S` adalah rata-rata harian per saham dan `N` jumlah berita. Chronos-2 meramal **ln σ**, jadi `exp(q50)` adalah median dan selalu di bawah rata-rata. Untuk mengoreksinya dipakai satu faktor skala **κ** yang dihitung ulang tiap minggu dari 60 hari bursa terakhir.
+A headline's sentiment is `s = p_pos − p_neg` (between −1 and 1). `S` is the daily average per stock and `N` the number of headlines. Chronos-2 forecasts **ln σ**, so `exp(q50)` is a median and always sits below the mean. A single scale factor **κ**, refitted every week on the last 60 trading days, corrects for that.
 
 ---
 
-## Eksperimen model sentimen: `experiment/main_colab.ipynb`
+## Sentiment model experiment: `experiment/main_colab.ipynb`
 
-Notebook ini melatih dan membandingkan lima model untuk klasifikasi sentimen headline keuangan (negative, positive, neutral). Dirancang untuk Google Colab dengan GPU.
+This notebook trains and compares five models for classifying financial headline sentiment (negative, positive, neutral). It is designed for Google Colab with a GPU.
 
-**1. Data.** Empat sumber digabung: Mendeley (10.957 headline pertama; sisanya parafrase buatan dengan label tidak andal), SentFin, Investing.com, dan Canadian. Kolom diseragamkan menjadi `text` dan `sentiment`.
+```mermaid
+flowchart LR
+    subgraph Prep["Preprocessing"]
+        direction TB
+        P1["4 sources<br/>Mendeley, SentFin,<br/>Investing.com, Canadian"] --> P2["Unify columns<br/>text, sentiment"]
+        P2 --> P3["Text cleaning<br/>html, urls, mentions,<br/>cashtags, emoji"]
+        P3 --> P4["Drop empty,<br/>contradicting labels,<br/>duplicates"]
+        P4 --> P5["Labels<br/>neg 0, pos 1, neu 2"]
+        P5 --> P6["Stratified split<br/>70 / 15 / 15"]
+    end
+    subgraph Train["Training (5 models)"]
+        direction TB
+        T1["Tokenize<br/>truncate to 64 tokens,<br/>dynamic padding"] --> T2["Fine-tune<br/>AdamW, lr 2e-5, 5 epochs,<br/>weighted CE + label smoothing"]
+        T2 --> T3["Keep epoch with best<br/>validation macro-F1"]
+    end
+    subgraph Eval["Evaluation"]
+        direction TB
+        E1["Test split<br/>macro-F1, report,<br/>confusion matrix"] --> E2["Per-source scores"]
+        E2 --> E3["Extra sets<br/>PhraseBank, Twitter,<br/>FiQA, 150 Alpaca headlines"]
+    end
+    Prep --> Train --> Eval
+```
 
-**2. Pembersihan.** `html.unescape`, emoji diubah jadi teks, headline kosong dibuang, lalu headline dengan **label bertentangan** dan **duplikat** (tanpa membedakan huruf besar/kecil) dibuang.
+### 1. Preprocessing
 
-**3. Split.** 70% train, 15% validasi, 15% test (test 4.967 headline), stratifikasi per kelas, `random_state=42`.
+1. **Load four sources.** Mendeley (only the first 10,957 headlines; the rest are generated paraphrases with unreliable labels), SentFin, Investing.com, and Canadian. Each is reduced to two columns, `text` and `sentiment`, and the four are concatenated, keeping a `source` column for later per-source scores.
+2. **Clean the text** (`clean_text`):
+   - `html.unescape` first (`&amp;` becomes `&`)
+   - remove URLs
+   - normalize `@mentions` to `@user` and cashtags such as `$AAPL` to `$ticker`
+   - drop the `#` from hashtags
+   - remove stray spaces before punctuation and after `(`
+   - convert emoji to their English names
+   - collapse repeated whitespace and trim
+3. **Remove bad rows.** Empty texts are dropped. Then headlines whose lowercase text appears with **different labels** are removed entirely, and the remaining **duplicates** (case-insensitive) are reduced to one copy.
+4. **Encode labels.** `negative = 0`, `positive = 1`, `neutral = 2`. This order matters: the app reads the same mapping from the model's `config.json`.
+5. **Split.** 70% train, 15% validation, 15% test (4,967 test headlines), stratified by class, `random_state=42`. Class weights are computed from the train split only.
 
-**4. Training.** Lima model dilatih dengan pengaturan yang sama:
+### 2. Training
 
-| Pengaturan | Nilai |
+Five models are fine-tuned with identical settings: `bert-base-uncased`, `yiyanghkust/finbert-pretrain`, `yiyanghkust/finbert-tone`, `roberta-base`, and `microsoft/deberta-v3-base`.
+
+- **Tokenization:** each model's own tokenizer, truncation at 64 tokens, and padding per batch (`DataCollatorWithPadding`) instead of padding everything to 64.
+- **Model head:** a 3-class sequence-classification head. The FinBERT repositories use an older file format, so they load with the plain BERT classes. FinBERT-tone already has a classifier ordered `[neutral, positive, negative]`, so its rows are reordered to our `[negative, positive, neutral]`.
+- **Loss:** cross-entropy with **class weights** (`balanced`, so a rarer class counts more) and **label smoothing 0.1**, passed to the `Trainer` as a custom loss.
+- **Settings:**
+
+| Setting | Value |
 |---|---|
 | Learning rate | 2e-5 |
 | Batch size | 32 |
-| Epoch | 5, ambil epoch dengan macro-F1 validasi terbaik |
-| Optimizer | AdamW, weight decay 0,01 |
-| Jadwal | warmup 10%, lalu turun linear |
-| Panjang maksimum | 64 token |
-| Seed | 45 |
-| Loss | cross-entropy dengan class weight dan label smoothing 0,1 |
+| Epochs | 5, keep the epoch with the best validation macro-F1 |
+| Optimizer | AdamW, weight decay 0.01 |
+| Schedule | 10% warmup, then linear decay |
+| Max length | 64 tokens |
+| Seed | 45 (model initialization and data order) |
 
-**5. Evaluasi.** Macro-F1 per model, kurva training, skor per sumber data, dan confusion matrix. Setelah itu model diuji juga pada PhraseBank, Twitter, FiQA, dan 150 headline Alpaca yang dilabeli manual dari aplikasi.
+- **Model selection inside a run:** the model is evaluated on both the train and validation splits after every epoch. `load_best_model_at_end` restores the epoch with the highest validation macro-F1, and only that epoch is saved to `models/<model>_headlines_seed45_cw_ls0.1`, together with the tokenizer and a `history.json` of the per-epoch losses and scores for the training curves.
 
-**Hasil (headline test split):**
+### 3. Evaluation
 
-| Model | Macro-F1 validasi | Macro-F1 test | Akurasi test |
+1. **Training curves:** train versus validation loss and macro-F1 per epoch, to check for overfitting.
+2. **Test split:** every saved model predicts the 4,967 held-out headlines. The notebook prints a per-class classification report (precision, recall, F1) and plots macro-F1 and a confusion matrix per model.
+3. **Per-source scores:** the four sources have very different label mixes, so one combined score can hide a weak source. Test macro-F1 is also reported for each source.
+4. **Extra test sets** that are in none of the train or validation splits: PhraseBank, Twitter, FiQA (at several thresholds), and 150 hand-labelled Alpaca headlines from the app.
+5. **Choosing the model:** by **validation** macro-F1, never by the test score.
+
+**Results (headline test split):**
+
+| Model | Validation macro-F1 | Test macro-F1 | Test accuracy |
 |---|---|---|---|
-| BERT-base | 0,8391 | 0,8394 | 0,8377 |
-| FinBERT-pretrain | 0,8367 | 0,8420 | 0,8393 |
-| FinBERT-tone | 0,8390 | 0,8410 | 0,8391 |
-| RoBERTa-base | 0,8505 | **0,8533** | 0,8512 |
-| **DeBERTa-v3-base** | **0,8510** | 0,8499 | 0,8484 |
+| BERT-base | 0.8391 | 0.8394 | 0.8377 |
+| FinBERT-pretrain | 0.8367 | 0.8420 | 0.8393 |
+| FinBERT-tone | 0.8390 | 0.8410 | 0.8391 |
+| RoBERTa-base | 0.8505 | **0.8533** | 0.8512 |
+| **DeBERTa-v3-base** | **0.8510** | 0.8499 | 0.8484 |
 
-Model dipilih dengan **macro-F1 validasi**, bukan skor test, sehingga DeBERTa-v3-base yang dipakai aplikasi (`deberta-v3-base_headlines_seed45_cw_ls0.1`). Selisihnya dengan RoBERTa-base di test hanya 0,003, dan analisis ketahanan lintas dataset ada di [`REPORT.md`](experiment/REPORT.md).
+The best model is picked by **validation** macro-F1, not by the test score, which is why the app uses DeBERTa-v3-base (`deberta-v3-base_headlines_seed45_cw_ls0.1`). RoBERTa-base is only 0.003 higher on test. The robustness analysis across other datasets is in [`REPORT.md`](experiment/REPORT.md).
 
-**Menjalankan.** Buka notebook di Colab dengan runtime GPU, taruh dataset di folder `dataset/` sesuai path di sel data, lalu jalankan berurutan. Sel yang menyalin hasil ke Google Drive dan sel training DeBERTa sengaja dikomentari: aktifkan sesuai kebutuhan. Dependensi ada di [`experiment/requirements-colab.txt`](experiment/requirements-colab.txt).
+**Running it.** Open the notebook in Colab with a GPU runtime, put the datasets in a `dataset/` folder as the data cells expect, and run the cells in order. The cells that copy results to Google Drive and the DeBERTa training cell are commented out on purpose: enable them as needed. Dependencies are in [`experiment/requirements-colab.txt`](experiment/requirements-colab.txt).
 
-### Eksperimen Chronos-2: `experiment/chronos.ipynb`
+### Chronos-2 experiment: `experiment/chronos.ipynb`
 
-Menguji apakah Chronos-2 bisa meramal volatilitas 50 saham tanpa dilatih, dan apakah skor sentimen membantu.
+Tests whether Chronos-2 can forecast the volatility of 50 stocks without any training, and whether the sentiment score helps.
 
-- Chronos-2 mentah **kalah dari EWMA**, karena `exp(q50)` adalah median. Dengan satu faktor skala (κ ≈ 1,21, dipilih di periode tuning) hasilnya **mengalahkan EWMA sekitar 6%** (QLIKE) di periode tuning maupun test.
-- Menambahkan sentimen sebagai kovariat **tidak memberi hasil yang konsisten**: membaik di periode test dan memburuk di periode tuning, dengan besar sekitar 1 sampai 3% QLIKE. Jadi kami tidak mengklaim bahwa berita pasti memperbaiki ramalan volatilitas.
-- Aplikasi tetap memakai sentimen sebagai kovariat karena itu desain produk yang ditetapkan sebelum hasil keluar, bukan karena data membuktikan manfaatnya.
+- Raw Chronos-2 **loses to EWMA**, because `exp(q50)` is a median. With one scale factor (κ ≈ 1.21, fitted on the tuning period) it **beats EWMA by about 6%** (QLIKE) in both the tuning and test periods.
+- Adding sentiment as a covariate **does not give a consistent result**: it improves the test period and worsens the tuning period, by about 1 to 3% of QLIKE either way. We therefore do not claim that news reliably improves volatility forecasts.
+- The app still uses sentiment as a covariate because that was a product design decision made before any results, not because the data proved it helps.
 
-Rincian lengkap ada di bagian 9 [`REPORT.md`](experiment/REPORT.md).
+Full details are in section 9 of [`REPORT.md`](experiment/REPORT.md).
 
 ---
 
-## Menjalankan
+## Running it
 
-### Cara cepat: buka langsung
+### Quick way: open it directly
 
 **[voltyapp.vercel.app](https://voltyapp.vercel.app)**
 
-Ini hanya frontend. Data berasal dari backend yang berjalan terpisah, jadi kalau halaman terbuka tetapi data tidak termuat, backend sedang tidak aktif.
+This is the frontend only. The data comes from a backend that runs separately, so if the page opens but no data loads, the backend is currently down.
 
-### Cara lokal
+### Run locally
 
-**Kebutuhan:** Docker Desktop, Flutter SDK, dan akun gratis [Alpaca](https://alpaca.markets) dan [Finnhub](https://finnhub.io) untuk data berita dan harga. GPU NVIDIA bersifat opsional.
+**You need:** Docker Desktop, the Flutter SDK, and free [Alpaca](https://alpaca.markets) and [Finnhub](https://finnhub.io) accounts for news and price data. An NVIDIA GPU is optional.
 
 **1. Backend (folder `app/`)**
 
 ```bash
 cd app
 cp .env.example .env
-# isi POSTGRES_PASSWORD, ALPACA_API_KEY, ALPACA_API_KEY_SECRET, FINNHUB_API_KEY
+# fill in POSTGRES_PASSWORD, ALPACA_API_KEY, ALPACA_API_KEY_SECRET, FINNHUB_API_KEY
 ```
 
-Taruh folder model di `app/models/deberta-v3-base_headlines_seed45_cw_ls0.1/`. Folder ini tidak ada di git (sekitar 0,7 GB); hasilkan dengan notebook di atas. Chronos-2 diunduh otomatis dari Hugging Face saat pertama dipakai.
+Put the model folder in `app/models/deberta-v3-base_headlines_seed45_cw_ls0.1/`. It is not in git (about 0.7 GB); produce it with the notebook above. Chronos-2 is downloaded from Hugging Face the first time it is used.
 
 ```bash
 docker compose up -d --build
 ```
 
-Perintah itu menjalankan `db`, `api`, dan `worker`; migrasi database berjalan otomatis saat `api` start. API ada di http://localhost:8000 (cek `http://localhost:8000/health`).
+This starts `db`, `api`, and `worker`; database migrations run automatically when `api` starts. The API is at http://localhost:8000 (check `http://localhost:8000/health`).
 
-Tanpa GPU, hapus blok `deploy:` (reservasi `nvidia`) pada service `api` dan `worker` di `docker-compose.yaml`.
+Without a GPU, remove the `deploy:` block (the `nvidia` reservation) from the `api` and `worker` services in `docker-compose.yaml`.
 
-Database yang masih kosong perlu diisi dulu (harga sejak 2018, berita, dan forecast historis):
+An empty database needs to be filled first (prices since 2018, news, and historical forecasts):
 
 ```bash
 docker compose run --rm worker python -m worker.backfill
@@ -196,40 +242,40 @@ flutter pub get
 flutter run -d chrome --web-port=3000
 ```
 
-Gunakan port **3000** dan buka lewat `http://localhost:3000` (bukan `127.0.0.1`), karena CORS backend hanya mengizinkan alamat itu. Untuk mengarah ke backend lain:
+Use port **3000** and open `http://localhost:3000` (not `127.0.0.1`), because the backend CORS only allows that address. To point at a different backend:
 
 ```bash
-flutter run -d chrome --web-port=3000 --dart-define=API_URL=https://alamat-api-kamu
+flutter run -d chrome --web-port=3000 --dart-define=API_URL=https://your-api-address
 ```
 
-**3. Tes**
+**3. Tests**
 
 ```bash
-cd app/backend && pytest          # backend
+cd app/backend && pytest                    # backend
 cd app/frontend/volty_app && flutter test   # frontend
 ```
 
-### Deploy ke server
+### Deploying to a server
 
-Panduan lengkap memasang seluruh stack (api, worker, db, Caddy untuk HTTPS) di VPS ada di [`app/DEPLOY.md`](app/DEPLOY.md).
+The full guide for installing the whole stack (api, worker, db, and Caddy for HTTPS) on a VPS is in [`app/DEPLOY.md`](app/DEPLOY.md) (in Indonesian).
 
 ---
 
-## Struktur repo
+## Repository layout
 
 ```
 .
 ├── app/
-│   ├── backend/            FastAPI (api), worker, core (rumus), db (Alembic), tests
+│   ├── backend/            FastAPI (api), worker, core (formulas), db (Alembic), tests
 │   ├── frontend/volty_app/ Flutter (web + Android)
-│   ├── brand/              logo dan aset merek
-│   ├── docker-compose.yaml        stack lokal
-│   ├── docker-compose.prod.yaml   tambahan untuk server (tanpa GPU, HTTPS lewat Caddy)
+│   ├── brand/              logo and brand assets
+│   ├── docker-compose.yaml        local stack
+│   ├── docker-compose.prod.yaml   server additions (no GPU, HTTPS through Caddy)
 │   ├── ARCHITECTURE.md  PLAN.md  PRD.md  ERD.md  DEPLOY.md
 ├── experiment/
-│   ├── main_colab.ipynb    training dan evaluasi 5 model sentimen
-│   ├── chronos.ipynb       eksperimen Chronos-2 dan kovariat sentimen
-│   ├── REPORT.md           laporan lengkap semua tahap eksperimen
-│   └── slides.html         slide presentasi
-└── documents/              proposal dan laporan akhir
+│   ├── main_colab.ipynb    training and evaluation of the 5 sentiment models
+│   ├── chronos.ipynb       Chronos-2 and sentiment covariate experiment
+│   ├── REPORT.md           full report of every experiment stage
+│   └── slides.html         presentation slides
+└── documents/              proposal and final report
 ```

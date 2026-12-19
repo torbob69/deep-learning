@@ -1,0 +1,3 @@
+# server tanpa GPU: torch versi CPU (~200 MB), bukan CUDA (beberapa GB)
+--extra-index-url https://download.pytorch.org/whl/cpu
+-r requirements.txt

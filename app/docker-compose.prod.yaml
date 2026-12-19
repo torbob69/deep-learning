@@ -5,12 +5,20 @@ services:
   db:
     ports: !reset []
   api:
+    build:
+      context: ./backend
+      args:
+        REQUIREMENTS: requirements-vps.txt
     ports: !reset []
     deploy: !reset null
     environment:
       # permintaan datang lewat Caddy; uvicorn membaca X-Forwarded-For supaya batas laju per pengguna, bukan per Caddy
       FORWARDED_ALLOW_IPS: "*"
   worker:
+    build:
+      context: ./backend
+      args:
+        REQUIREMENTS: requirements-vps.txt
     deploy: !reset null
   caddy:
     image: caddy:2

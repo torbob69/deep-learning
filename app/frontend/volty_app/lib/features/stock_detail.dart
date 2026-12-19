@@ -24,6 +24,9 @@ import '../widgets/solar_icon.dart';
 const horizons = {1: '1 day', 5: '1 week', 10: '2 weeks', 21: '1 month', 63: '3 months'};
 const profile_labels = {'conservative': 'Conservative', 'moderate': 'Moderate', 'aggressive': 'Aggressive'};
 const side_tabs = ['News', 'Price range', 'Stop-loss'];
+
+/// Judul tab punya padding 10 px (px-2.5), jadi isi tab digeser sebesar itu supaya sejajar dengan teks judul.
+const side_tab_inset = 10.0;
 // rentang di chart ikut menentukan horizon forecast (hari bursa)
 const preset_horizons = {'1D': 1, '1W': 5, '1M': 21, '3M': 63};
 
@@ -308,7 +311,12 @@ class _StockDetailPageState extends State<StockDetailPage> {
         ]),
         for (var index = 0; index < side_tabs.length; index++)
           if (visited.contains(index))
-            Visibility(key: ValueKey(index), visible: tab == index, maintainState: true, child: content(index)),
+            Visibility(
+              key: ValueKey(index),
+              visible: tab == index,
+              maintainState: true,
+              child: Padding(padding: const EdgeInsets.only(left: side_tab_inset), child: content(index)),
+            ),
       ]),
     );
   }

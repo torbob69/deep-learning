@@ -1,0 +1,6 @@
+{$API_DOMAIN} {
+	reverse_proxy api:8000 {
+		# event stream dan WebSocket tidak boleh ditahan di buffer
+		flush_interval -1
+	}
+}

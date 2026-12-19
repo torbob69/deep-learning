@@ -19,6 +19,7 @@ import '../widgets/market.dart';
 import '../widgets/price_chart.dart';
 import '../widgets/skeleton.dart';
 import '../widgets/trading.dart';
+import '../widgets/solar_icon.dart';
 
 const horizons = {1: '1 day', 5: '1 week', 10: '2 weeks', 21: '1 month', 63: '3 months'};
 const profile_labels = {'conservative': 'Conservative', 'moderate': 'Moderate', 'aggressive': 'Aggressive'};
@@ -472,7 +473,7 @@ class _StockDetailPageState extends State<StockDetailPage> {
             if (MediaQuery.sizeOf(context).width >= 700) WDiv(className: 'w-[260px]', child: _trade_buttons()),
             OutlinedButton.icon(
                 onPressed: choose_compare,
-                icon: const Icon(Icons.compare_arrows, size: 18),
+                icon: const SolarIcon('transfer-horizontal', size: 18),
                 label: Text(compared.isEmpty ? 'Compare' : 'Change comparison')),
             if (compared.isNotEmpty)
               TextButton(onPressed: () => setState(() => compared = []), child: const Text('Stop comparing')),

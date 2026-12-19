@@ -10,6 +10,7 @@ import 'charts.dart';
 import 'common.dart';
 import 'glass.dart';
 import 'logo.dart';
+import 'solar_icon.dart';
 
 class Candle {
   const Candle(this.day, this.open, this.high, this.low, this.close, this.volume);
@@ -392,7 +393,7 @@ class PriceChartState extends State<PriceChart> with SingleTickerProviderStateMi
               corner: 20,
               child: const Padding(
                 padding: EdgeInsets.all(10),
-                child: Icon(Icons.info_outline, size: 18, color: muted, semanticLabel: 'Chart controls'),
+                child: SolarIcon('info-circle', size: 18, color: muted, semanticLabel: 'Chart controls'),
               ),
             ),
           ),

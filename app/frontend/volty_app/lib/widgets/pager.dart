@@ -2,11 +2,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme.dart';
 import 'logo.dart';
+import 'solar_icon.dart';
 
 const page_size_default = 5;
 
-const _caret_left = IconData(0xe138, fontFamily: 'Phosphor');
-const _caret_right = IconData(0xe13a, fontFamily: 'Phosphor');
+const _caret_left = 'alt-arrow-left';
+const _caret_right = 'alt-arrow-right';
 
 int page_count(int total, [int page_size = page_size_default]) => total <= 0 ? 1 : (total + page_size - 1) ~/ page_size;
 
@@ -66,7 +67,7 @@ class _PagerButton extends StatelessWidget {
   const _PagerButton({required this.label, required this.icon, required this.enabled, required this.on_tap});
 
   final String label;
-  final IconData icon;
+  final String icon;
   final bool enabled;
   final VoidCallback on_tap;
 
@@ -75,7 +76,7 @@ class _PagerButton extends StatelessWidget {
     final glyph = SizedBox(
       width: 44,
       height: 44,
-      child: Center(child: Icon(icon, size: 20, color: enabled ? ink : muted.withValues(alpha: 0.5))),
+      child: Center(child: SolarIcon(icon, size: 20, color: enabled ? ink : muted.withValues(alpha: 0.5))),
     );
     return Semantics(
       label: label,

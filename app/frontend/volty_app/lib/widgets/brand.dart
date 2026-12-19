@@ -2,18 +2,18 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme.dart';
 
-/// Ikon di sidebar (assets/fonts/Phosphor.ttf), urutannya sama dengan `destinations`.
+/// Ikon di sidebar (Solar, assets/icons/), urutannya sama dengan `destinations`.
 const destination_icons = [
-  IconData(0xe2c2, fontFamily: 'Phosphor'), // house
-  IconData(0xe156, fontFamily: 'Phosphor'), // chart-line-up
-  IconData(0xe344, fontFamily: 'Phosphor'), // newspaper
-  IconData(0xe15a, fontFamily: 'Phosphor'), // chart-pie-slice
-  IconData(0xe46a, fontFamily: 'Phosphor'), // star
-  IconData(0xe39c, fontFamily: 'Phosphor'), // path
-  IconData(0xe238, fontFamily: 'Phosphor'), // file-magnifying-glass
+  'home-2',
+  'graph-up',
+  'notes',
+  'pie-chart-2',
+  'star',
+  'routing-2',
+  'file-search',
 ];
 
-const settings_icon = IconData(0xe270, fontFamily: 'Phosphor'); // gear
+const settings_icon = 'settings';
 
 /// Logo aplikasi tanpa nama: path dari app/brand/volty-mark.svg, diwarnai ungu aplikasi.
 class AppMark extends StatelessWidget {

@@ -11,6 +11,7 @@ import 'history.dart' show bleed;
 import 'logo.dart';
 import 'pager.dart';
 import 'waiting_bird.dart';
+import 'solar_icon.dart';
 
 const waiting_row_height_wide = 60.0;
 const waiting_row_height_narrow = 76.0;
@@ -19,7 +20,7 @@ const waiting_compact_width = 540.0;
 const waiting_collapse_duration = Duration(milliseconds: 260);
 const proximity_empty_percent = 8.0;
 
-const _x_icon = IconData(0xe4f6, fontFamily: 'Phosphor');
+const _x_icon = 'close-circle';
 
 const _cancel_wide = 104.0;
 const _cancel_icon = 44.0;
@@ -295,7 +296,7 @@ class _WaitingOrdersState extends State<WaitingOrders> {
             child: FittedBox(
               fit: BoxFit.scaleDown,
               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Icon(_x_icon, size: 16, color: muted),
+                SolarIcon(_x_icon, size: 16, color: muted),
                 if (!icon_only) ...[
                   const SizedBox(width: 6),
                   Text('Cancel', style: style(widget.meta_size, weight: FontWeight.w500, color: muted)),

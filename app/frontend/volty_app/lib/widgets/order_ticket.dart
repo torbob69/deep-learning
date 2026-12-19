@@ -15,6 +15,7 @@ import 'logo.dart';
 import 'market.dart';
 import 'trade_bird.dart';
 import 'trade_delivery.dart';
+import 'solar_icon.dart';
 
 const paper_disclaimer =
     'Practice account with virtual money, for education. These are not real trades and not investment advice. '
@@ -516,7 +517,7 @@ class _OrderTicketState extends State<OrderTicket> with TickerProviderStateMixin
               ],
             ),
           ),
-          const Icon(Icons.chevron_right, size: 24, color: muted),
+          const SolarIcon('alt-arrow-right', size: 24, color: muted),
         ],
       ),
     ),
@@ -546,7 +547,7 @@ class _OrderTicketState extends State<OrderTicket> with TickerProviderStateMixin
                       child: Row(
                         spacing: 2,
                         children: [
-                          const Icon(Icons.chevron_left, size: 22, color: muted),
+                          const SolarIcon('alt-arrow-left', size: 22, color: muted),
                           const WText('Back', className: 'text-body text-muted'),
                         ],
                       ),
@@ -761,7 +762,7 @@ class _OrderTicketState extends State<OrderTicket> with TickerProviderStateMixin
     return Row(
       spacing: compact ? 12 : 20,
       children: [
-        _HoldButton(tooltip: 'Fewer shares', icon: Icons.remove, on_step: () => step_shares(-1)),
+        _HoldButton(tooltip: 'Fewer shares', icon: 'minus-circle', on_step: () => step_shares(-1)),
         Expanded(
           child: LayoutBuilder(
             builder: (context, constraints) {
@@ -794,7 +795,7 @@ class _OrderTicketState extends State<OrderTicket> with TickerProviderStateMixin
             },
           ),
         ),
-        _HoldButton(tooltip: 'More shares', icon: Icons.add, on_step: () => step_shares(1)),
+        _HoldButton(tooltip: 'More shares', icon: 'add-circle', on_step: () => step_shares(1)),
       ],
     );
   }
@@ -991,7 +992,7 @@ class _OrderTicketState extends State<OrderTicket> with TickerProviderStateMixin
               color: placed_ok ? gain : surface_violet,
               border: Border.all(color: placed_ok ? gain_text : border),
             ),
-            child: Icon(placed_ok ? Icons.check : Icons.error_outline, color: placed_ok ? gain_text : muted, size: 34),
+            child: SolarIcon(placed_ok ? 'check-circle' : 'danger-circle', color: placed_ok ? gain_text : muted, size: 34),
           ),
           Text(message ?? '', textAlign: TextAlign.center, style: display_style(compact ? size_heading : size_title, weight: title_weight)),
         ],
@@ -1099,7 +1100,7 @@ class _HoldButton extends StatefulWidget {
   const _HoldButton({required this.tooltip, required this.icon, required this.on_step});
 
   final String tooltip;
-  final IconData icon;
+  final String icon;
   final VoidCallback on_step;
 
   @override
@@ -1164,7 +1165,7 @@ class _HoldButtonState extends State<_HoldButton> {
               hoverColor: border,
               highlightColor: border,
               onFocusChange: (value) => setState(() => focused = value),
-              child: SizedBox(width: size, height: size, child: Icon(widget.icon, size: 26, color: ink)),
+              child: SizedBox(width: size, height: size, child: SolarIcon(widget.icon, size: 26, color: ink)),
             ),
           ),
         ),
@@ -1326,7 +1327,7 @@ class _CloseButton extends StatelessWidget {
     return IconButton(
       tooltip: 'Close',
       onPressed: on_pressed,
-      icon: const Icon(Icons.close, size: 24),
+      icon: const SolarIcon('close-circle', size: 24),
       style: ButtonStyle(
         fixedSize: const WidgetStatePropertyAll(Size(44, 44)),
         padding: const WidgetStatePropertyAll(EdgeInsets.zero),

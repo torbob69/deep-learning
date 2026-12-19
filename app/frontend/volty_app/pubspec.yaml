@@ -45,6 +45,7 @@ dependencies:
   google_sign_in: ^7.2.0
   flutter_secure_storage: ^11.2.0
   google_sign_in_web: ^1.1.3
+  flutter_svg: ^2.6.0
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -68,15 +69,13 @@ flutter:
   uses-material-design: true
   assets:
     - assets/logos/
+    - assets/icons/
     # adegan simulator: web memakainya langsung, Android/iOS memuatnya dari aset
     - web/office3d/
   fonts:
     - family: Inter
       fonts:
         - asset: assets/fonts/Inter.ttf
-    - family: Phosphor
-      fonts:
-        - asset: assets/fonts/Phosphor.ttf
 
   # To add assets to your application, add an assets section, like this:
   # assets:

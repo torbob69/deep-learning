@@ -14,6 +14,7 @@ import 'common.dart';
 import 'logo.dart';
 import 'motion.dart';
 import 'skeleton.dart';
+import 'solar_icon.dart';
 
 class Quote {
   Quote(
@@ -161,8 +162,8 @@ class WatchStar extends StatelessWidget {
               scale: Tween(begin: 0.6, end: 1.0).animate(animation),
               child: child,
             ),
-            child: Icon(
-              watched ? Icons.star : Icons.star_border,
+            child: SolarIcon(
+              watched ? 'star-solid' : 'star',
               key: ValueKey(watched),
               size: size,
               color: watched ? star_color : muted,
@@ -365,7 +366,7 @@ class SectorHeatmap extends StatelessWidget {
     final title = WDiv(
       className: 'flex flex-row items-center gap-1',
       children: [
-        if (is_selected) const Icon(Icons.check, size: 14, color: ink),
+        if (is_selected) const SolarIcon('check-circle', size: 14, color: ink),
         WText(short_sector(name), className: 'text-meta font-medium text-ink'),
       ],
     );
@@ -600,8 +601,8 @@ class _TickerTapeState extends State<TickerTape>
                           ? 'Play ticker'
                           : 'Pause ticker',
                       color: Colors.white,
-                      icon: Icon(
-                        motion_paused.value ? Icons.play_arrow : Icons.pause,
+                      icon: SolarIcon(
+                        motion_paused.value ? 'play' : 'pause',
                         size: 18,
                       ),
                       onPressed: () => setState(

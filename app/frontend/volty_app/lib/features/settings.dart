@@ -12,13 +12,14 @@ import '../widgets/logo.dart';
 import '../widgets/sign_in.dart';
 import '../widgets/trade_bird.dart';
 import 'learn.dart';
+import '../widgets/solar_icon.dart';
 
 const username_help = '2 to 24 characters: letters, numbers, spaces, . _ -';
 const username_rejected = 'That username is not allowed';
 const app_version = '1.0.0';
 
-const _caret_icon = IconData(0xe13a, fontFamily: 'Phosphor');
-const _pencil_icon = IconData(0xe3b4, fontFamily: 'Phosphor');
+const _caret_icon = 'alt-arrow-right';
+const _pencil_icon = 'pen';
 const _row_hover = Color(0x0AFFFFFF);
 const _version_chip = Color(0x14FFFFFF);
 
@@ -260,7 +261,7 @@ class _DeleteRow extends StatelessWidget {
         label: 'Delete account',
         sub: 'Erases your portfolio for good',
         danger: true,
-        trailing: const Icon(_caret_icon, size: 18, color: loss_text),
+        trailing: const SolarIcon(_caret_icon, size: 18, color: loss_text),
         on_tap: () => confirm_delete(context),
       );
 }
@@ -275,7 +276,7 @@ class _AboutRow extends StatelessWidget {
           spacing: 8,
           children: [
             Text('v$app_version', style: _text(size_body, color: muted)),
-            const Icon(_caret_icon, size: 18, color: muted),
+            const SolarIcon(_caret_icon, size: 18, color: muted),
           ],
         ),
         on_tap: () => show_about(context),
@@ -404,7 +405,7 @@ class _AccountGroupState extends State<_AccountGroup> {
               constraints: const BoxConstraints(maxWidth: 160),
               child: Text(user.display_name, maxLines: 1, overflow: TextOverflow.ellipsis, style: _text(size_body, color: muted)),
             ),
-            const Icon(_pencil_icon, size: 18, color: muted),
+            const SolarIcon(_pencil_icon, size: 18, color: muted),
           ],
         ),
       );

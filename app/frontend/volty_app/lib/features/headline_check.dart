@@ -12,6 +12,7 @@ import '../widgets/common.dart';
 import '../widgets/logo.dart';
 import '../widgets/motion.dart';
 import '../widgets/skeleton.dart';
+import '../widgets/solar_icon.dart';
 
 // contoh karangan tanpa nama perusahaan, supaya tidak terbaca sebagai berita sungguhan
 const example_headlines = [
@@ -416,7 +417,7 @@ class _HeadlineCheckPageState extends State<HeadlineCheckPage> {
         side('Today (${articles(stock['n_today'] as num)})', stock['s_today'] as num),
         WDiv(
             className: 'pb-1',
-            child: const Icon(Icons.arrow_forward, size: 18, color: muted, semanticLabel: 'becomes')),
+            child: const SolarIcon('arrow-right', size: 18, color: muted, semanticLabel: 'becomes')),
         side('With this headline', stock['s_with_headline'] as num),
       ]),
     ]);

@@ -11,6 +11,7 @@ import '../theme.dart';
 import 'common.dart';
 import 'glass.dart';
 import 'skeleton.dart';
+import 'solar_icon.dart';
 
 const _meta_class = 'font-sans text-meta font-normal leading-[18.85] text-muted';
 
@@ -276,7 +277,7 @@ class _DayNewsState extends State<_DayNews> {
                       tooltip: 'Close (Esc)',
                       iconSize: 18,
                       color: muted,
-                      icon: const Icon(Icons.close),
+                      icon: const SolarIcon('close-circle'),
                       onPressed: widget.on_close),
                 ],
               ),

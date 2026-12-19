@@ -11,6 +11,7 @@ import '../widgets/common.dart';
 import '../widgets/glass.dart';
 import '../widgets/market.dart';
 import '../widgets/skeleton.dart';
+import '../widgets/solar_icon.dart';
 
 // urutan menurut skor sentimen; kuncinya dipakai filter_news
 const sort_names = {'latest': 'Latest', 'low': 'Ascending', 'high': 'Descending'};
@@ -208,12 +209,12 @@ class _NewsSectionState extends State<NewsSection> {
             enabledBorder: search_border,
             focusedBorder: search_focus_border,
             hintText: 'Search news by ticker or headline',
-            prefixIcon: const Icon(Icons.search, size: 20),
+            prefixIcon: const SolarIcon('magnifier', size: 20),
             suffixIcon: ListenableBuilder(
               listenable: search_box,
               builder: (context, _) => search_box.text.isEmpty
                   ? const SizedBox.shrink()
-                  : IconButton(tooltip: 'Clear search', icon: const Icon(Icons.close, size: 18), onPressed: clear_search),
+                  : IconButton(tooltip: 'Clear search', icon: const SolarIcon('close-circle', size: 18), onPressed: clear_search),
             ),
           ),
         ),
@@ -296,11 +297,11 @@ class _NewsSectionState extends State<NewsSection> {
             constraints: compact,
             padding: EdgeInsets.zero,
             onPressed: index < names.length - 1 ? () => pick(names[index + 1]) : null,
-            icon: const Icon(Icons.chevron_left)),
+            icon: const SolarIcon('alt-arrow-left')),
         TextButton.icon(
             style: small,
             onPressed: () => open_calendar(names, day),
-            icon: const Icon(Icons.calendar_month, size: 16),
+            icon: const SolarIcon('calendar', size: 16),
             label: Text(date_label(day))),
         IconButton(
             tooltip: 'Next day',
@@ -308,7 +309,7 @@ class _NewsSectionState extends State<NewsSection> {
             constraints: compact,
             padding: EdgeInsets.zero,
             onPressed: index > 0 ? () => pick(names[index - 1]) : null,
-            icon: const Icon(Icons.chevron_right)),
+            icon: const SolarIcon('alt-arrow-right')),
         TextButton(style: small, onPressed: index > 0 ? () => pick(names.first) : null, child: const Text('Today')),
       ]),
       WDiv(
@@ -349,7 +350,7 @@ class _NewsSectionState extends State<NewsSection> {
               height: 48,
               child: TextButton.icon(
                   onPressed: () => change(() => sector = null),
-                  icon: const Icon(Icons.close, size: 18),
+                  icon: const SolarIcon('close-circle', size: 18),
                   label: Text('Show all, $sector')),
             ),
         ],
@@ -409,7 +410,7 @@ class _NewsSectionState extends State<NewsSection> {
         Wrap(alignment: WrapAlignment.center, crossAxisAlignment: WrapCrossAlignment.center, children: [
           TextButton.icon(
               onPressed: current > 0 ? () => on_page(current - 1) : null,
-              icon: const Icon(Icons.chevron_left, size: 18),
+              icon: const SolarIcon('alt-arrow-left', size: 18),
               label: const Text('Previous')),
           for (final number in page_numbers(current + 1, pages))
             if (number == null)
@@ -419,7 +420,7 @@ class _NewsSectionState extends State<NewsSection> {
           TextButton.icon(
               onPressed: current < pages - 1 ? () => on_page(current + 1) : null,
               iconAlignment: IconAlignment.end,
-              icon: const Icon(Icons.chevron_right, size: 18),
+              icon: const SolarIcon('alt-arrow-right', size: 18),
               label: const Text('Next')),
         ]),
         _meta('Page ${current + 1} of $pages'),
@@ -453,7 +454,7 @@ class _NewsSectionState extends State<NewsSection> {
           button: (context, toggle) => TextButton.icon(
               onPressed: toggle,
               iconAlignment: IconAlignment.end,
-              icon: const Icon(Icons.arrow_drop_down, size: 18),
+              icon: const SolarIcon('alt-arrow-down', size: 18),
               label: Text('Sort: ${sort_names[sort]}')),
         ),
       ],

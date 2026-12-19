@@ -10,6 +10,7 @@ import 'logo.dart';
 import 'motion.dart';
 import 'skeleton.dart';
 import 'volty_error.dart';
+import 'solar_icon.dart';
 
 /// Tombol yang di HP menempel pada judul halaman (HP tidak punya bar atas).
 class TitleActions extends InheritedWidget {
@@ -402,7 +403,7 @@ class _NewsTile extends StatelessWidget {
               iconSize: 16,
               color: muted,
               visualDensity: VisualDensity.compact,
-              icon: const Icon(Icons.outlined_flag),
+              icon: const SolarIcon('flag'),
               onPressed: () => report(context),
             ),
           ]),
@@ -519,7 +520,7 @@ class _TickerFieldState extends State<TickerField> {
             onSubmitted: (_) => submit(),
             decoration: InputDecoration(
               hintText: widget.label,
-              suffixIcon: const Icon(Icons.arrow_drop_down, color: muted),
+              suffixIcon: const SolarIcon('alt-arrow-down', color: muted),
             ),
           ),
         ),

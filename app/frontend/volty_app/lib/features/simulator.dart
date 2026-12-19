@@ -15,6 +15,7 @@ import '../widgets/market.dart' show load_quotes;
 import '../widgets/office3d.dart';
 import 'stock_detail.dart' show horizons;
 import '../widgets/skeleton.dart';
+import '../widgets/solar_icon.dart';
 
 // Tanggal pertama yang sudah punya forecast dan κ hasil hitungan (backend menolak yang lebih awal)
 final earliest_backtest = DateTime(2026, 1, 12);
@@ -399,7 +400,7 @@ class _SimulatorPageState extends State<SimulatorPage> {
       className: 'w-12',
       child: IconButton(
         tooltip: 'Remove stock',
-        icon: const Icon(Icons.close),
+        icon: const SolarIcon('close-circle'),
         onPressed: holdings.length == 1
             ? null
             : () {
@@ -457,7 +458,7 @@ class _SimulatorPageState extends State<SimulatorPage> {
       if (holdings.length < max_stocks)
         TextButton.icon(
             onPressed: () => setState(() => holdings.add(_Holding(null, '1000'))),
-            icon: const Icon(Icons.add),
+            icon: const SolarIcon('add-circle'),
             label: const Text('Add stock')),
       _composition(context),
       WDiv(className: 'h-2'),
@@ -472,7 +473,7 @@ class _SimulatorPageState extends State<SimulatorPage> {
       if (backtest)
         TextButton.icon(
             onPressed: pick_date,
-            icon: const Icon(Icons.calendar_today, size: 18),
+            icon: const SolarIcon('calendar', size: 18),
             label: Text(start_date == null ? 'Pick a start date' : date_label(start_date!.toIso8601String()))),
       WDiv(
         className: 'w-full pt-2',

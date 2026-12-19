@@ -13,6 +13,7 @@ import 'package:volty_app/main.dart';
 import 'package:volty_app/theme.dart';
 import 'package:volty_app/widgets/charts.dart' show Chart;
 import 'package:volty_app/widgets/market.dart';
+import 'package:volty_app/widgets/solar_icon.dart';
 
 Map<String, dynamic> headline(int id, String label, num score) => {
       'id': id,
@@ -215,7 +216,7 @@ void main() {
     expect(tester.getTopLeft(find.text('News from 6 Dec 09:00 to 7 Dec 09:00 New York')).dx, lessThan(60));
     expect(tester.getTopLeft(find.text('News from 6 Dec 09:00 to 7 Dec 09:00 New York')).dy -
         tester.getTopLeft(find.byTooltip('Previous day')).dy, lessThan(48));
-    expect(tester.widget<IconButton>(find.widgetWithIcon(IconButton, Icons.chevron_right)).onPressed, isNull);
+    expect(tester.widget<IconButton>(find.ancestor(of: find.byWidgetPredicate((widget) => widget is SolarIcon && widget.name == 'alt-arrow-right'), matching: find.byType(IconButton))).onPressed, isNull);
     expect(tester.widget<TextButton>(find.widgetWithText(TextButton, 'Today')).onPressed, isNull);
 
     await press(tester, find.byTooltip('Previous day'));
@@ -392,6 +393,6 @@ void main() {
     expect(fill('Energy'), heat_loss);
     expect(fill('Real Estate'), surface);
     expect(fill('Financials'), primary);
-    expect(find.byIcon(Icons.check), findsOneWidget);
+    expect(find.byWidgetPredicate((widget) => widget is SolarIcon && widget.name == 'check-circle'), findsOneWidget);
   });
 }

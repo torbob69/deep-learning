@@ -7,6 +7,7 @@ import '../theme.dart';
 import 'common.dart';
 import 'glass.dart';
 import 'logo.dart';
+import 'solar_icon.dart';
 
 /// Satu hasil pencarian: halaman, saham, atau berita hari ini.
 class SearchHit {
@@ -143,7 +144,7 @@ class _GlobalSearchState extends State<GlobalSearch> {
               enabledBorder: search_border,
               focusedBorder: search_focus_border,
               hintText: 'Search stocks, pages, or news',
-              prefixIcon: const Icon(Icons.search, size: 18, color: muted),
+              prefixIcon: const SolarIcon('magnifier', size: 18, color: muted),
             ),
           ),
         ),
@@ -190,7 +191,7 @@ class _GlobalSearchState extends State<GlobalSearch> {
                                 WText(hit.detail, className: 'text-meta text-muted truncate'),
                               ],
                             ),
-                            if (hit.url != null) const Icon(Icons.open_in_new, size: 14, color: muted),
+                            if (hit.url != null) const SolarIcon('square-arrow-right-up', size: 14, color: muted),
                           ]),
                         ),
                       ),

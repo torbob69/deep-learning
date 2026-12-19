@@ -17,6 +17,7 @@ import 'package:volty_app/widgets/glass.dart';
 import 'chart_test.dart' as chart;
 import 'fake_auth.dart';
 import 'trade_test.dart' as trade;
+import 'package:volty_app/widgets/solar_icon.dart';
 
 final auth_requests = <http.Request>[];
 
@@ -268,7 +269,7 @@ void main() {
     expect(find.text('ana@example.com'), findsOneWidget);
     expect(find.text('Ana Putri'), findsWidgets);
     expect(find.textContaining('Member since'), findsNothing);
-    expect(find.byIcon(Icons.calendar_today), findsNothing);
+    expect(find.byWidgetPredicate((widget) => widget is SolarIcon && widget.name == 'calendar'), findsNothing);
     await chart.unmount(tester);
   });
 

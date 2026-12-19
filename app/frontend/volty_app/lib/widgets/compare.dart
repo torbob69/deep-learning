@@ -12,6 +12,7 @@ import 'glass.dart';
 import 'logo.dart';
 import 'price_chart.dart';
 import 'skeleton.dart';
+import 'solar_icon.dart';
 
 const max_compare = 3;
 
@@ -57,7 +58,7 @@ Future<List<String>?> pick_compare(BuildContext context, String ticker, List<Str
           children: [
             TextField(
               autofocus: true,
-              decoration: const InputDecoration(hintText: 'Search ticker or company', prefixIcon: Icon(Icons.search)),
+              decoration: const InputDecoration(hintText: 'Search ticker or company', prefixIcon: SolarIcon('magnifier')),
               onChanged: (value) => refresh(() => query = value),
             ),
             WText('${picked.length} of $max_compare selected', className: 'text-meta text-muted'),
@@ -80,7 +81,7 @@ Future<List<String>?> pick_compare(BuildContext context, String ticker, List<Str
                           leading: StockLogo(name, size: 28),
                           title: Text(name),
                           subtitle: Text(stocks[index]['name'] as String, maxLines: 1, overflow: TextOverflow.ellipsis),
-                          trailing: selected ? const Icon(Icons.check, size: 18) : null,
+                          trailing: selected ? const SolarIcon('check-circle', size: 18) : null,
                           onTap: () => refresh(() => selected ? picked.remove(name) : picked.add(name)),
                         );
                       },
@@ -189,7 +190,7 @@ class _CompareViewState extends State<CompareView> {
                 iconSize: 16,
                 color: muted,
                 visualDensity: VisualDensity.compact,
-                icon: const Icon(Icons.close),
+                icon: const SolarIcon('close-circle'),
                 onPressed: () => widget.on_remove(ticker),
               ),
           ]),

@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:volty_app/theme.dart';
+import 'package:volty_app/widgets/solar_icon.dart';
 import 'package:volty_app/widgets/allocation_donut.dart';
 import 'package:volty_app/widgets/common.dart' show TextTab;
 import 'package:volty_app/widgets/logo.dart' show Tappable;
@@ -137,7 +138,7 @@ void main() {
       final tab = find.ancestor(of: find.text(label), matching: find.byType(Tappable));
       expect(tester.getSize(tab).height, greaterThanOrEqualTo(44));
     }
-    expect(find.descendant(of: find.byType(TextTab), matching: find.byType(Icon)), findsNothing);
+    expect(find.descendant(of: find.byType(TextTab), matching: find.byType(SolarIcon)), findsNothing);
     expect(find.byWidgetPredicate((widget) => widget is Text && widget.style?.fontFamily == 'Phosphor'), findsNothing);
     expect(find.byType(Tooltip), findsNothing);
     expect(find.bySemanticsLabel(RegExp('^Allocation: NVDA')), findsOneWidget);

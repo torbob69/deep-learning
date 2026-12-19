@@ -8,6 +8,7 @@ import 'brand.dart';
 import 'crying_bird.dart';
 import 'glass.dart';
 import 'logo.dart';
+import 'solar_icon.dart';
 
 /// Foto profil Google kecil; huruf depan kalau foto tidak ada atau gagal dimuat.
 class Avatar extends StatelessWidget {
@@ -131,7 +132,7 @@ class _SettingsButtonState extends State<SettingsButton> {
           selected: widget.selected,
           hover: Colors.transparent,
           corner: 8,
-          child: SizedBox.square(dimension: 44, child: Icon(settings_icon, size: 19, color: color)),
+          child: SizedBox.square(dimension: 44, child: SolarIcon(settings_icon, size: 19, color: color)),
         ),
       ),
     );

@@ -25,6 +25,7 @@ import 'widgets/logo.dart';
 import 'widgets/market.dart';
 import 'widgets/order_ticket.dart';
 import 'widgets/search.dart';
+import 'widgets/solar_icon.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -167,7 +168,7 @@ class Shell extends StatelessWidget {
                 // ukurannya dipertahankan supaya judul tidak bergeser
                 builder: (_, searching, button) =>
                     Visibility(visible: !searching, maintainSize: true, maintainAnimation: true, maintainState: true, child: button!),
-                child: IconButton(tooltip: 'Search stocks', icon: const Icon(Icons.search), onPressed: () => _search(context)),
+                child: IconButton(tooltip: 'Search stocks', icon: const SolarIcon('magnifier'), onPressed: () => _search(context)),
               ),
               back: is_detail ? BackButton(onPressed: () => back(context)) : null,
               child: body,
@@ -181,7 +182,7 @@ class Shell extends StatelessWidget {
               children: [
                 for (final index in _phone_tabs)
                   Expanded(child: _bar_item(destinations[index].$2, destination_icons[index], index == tab, () => go(context, index))),
-                Expanded(child: _bar_item('More', Icons.more_horiz, !_phone_tabs.contains(tab), () => _more(context))),
+                Expanded(child: _bar_item('More', 'menu-dots', !_phone_tabs.contains(tab), () => _more(context))),
               ],
             ),
           ),
@@ -302,7 +303,7 @@ class Shell extends StatelessWidget {
         child: WDiv(
           className: 'flex flex-row items-center gap-3 axis-max',
           children: [
-            Icon(destination_icons[index], size: 19, color: selected ? primary_strong : muted),
+            SolarIcon(destination_icons[index], size: 19, color: selected ? primary_strong : muted),
             Flexible(
               child: Text(
                 destinations[index].$2,
@@ -318,7 +319,7 @@ class Shell extends StatelessWidget {
   }
 
   /// Ikon saja; namanya tetap ada untuk pembaca layar dan tooltip.
-  Widget _bar_item(String label, IconData icon, bool selected, VoidCallback on_tap) {
+  Widget _bar_item(String label, String icon, bool selected, VoidCallback on_tap) {
     return Tooltip(
       message: label,
       child: Tappable(
@@ -326,7 +327,7 @@ class Shell extends StatelessWidget {
         selected: selected,
         child: WDiv(
           className: 'h-14',
-          child: Icon(icon, size: 24, color: selected ? primary_strong : muted, semanticLabel: label),
+          child: SolarIcon(icon, size: 24, color: selected ? primary_strong : muted, semanticLabel: label),
         ),
       ),
     );
@@ -365,7 +366,7 @@ class Shell extends StatelessWidget {
                         ListTile(
                           selected: i == tab,
                           selectedColor: primary_strong,
-                          leading: Icon(destination_icons[i], size: 22),
+                          leading: SolarIcon(destination_icons[i], size: 22),
                           title: Text(destinations[i].$2),
                           onTap: () {
                             Navigator.pop(sheet);
@@ -400,7 +401,7 @@ Widget _more_account(BuildContext context, BuildContext sheet, int tab) {
     builder: (_, user, _) {
       final gear = IconButton(
         tooltip: 'Settings',
-        icon: Icon(settings_icon, size: 22, color: tab == settings_tab ? primary_strong : muted),
+        icon: SolarIcon(settings_icon, size: 22, color: tab == settings_tab ? primary_strong : muted),
         onPressed: () => open('/settings'),
       );
       if (user == null) {

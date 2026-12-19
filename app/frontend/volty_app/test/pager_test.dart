@@ -15,6 +15,7 @@ import 'fake_auth.dart';
 import 'history_test.dart' as history;
 import 'home_test.dart' as home;
 import 'wind_app.dart';
+import 'package:volty_app/widgets/solar_icon.dart';
 
 Finder tip(String message) => find.byWidgetPredicate((widget) => widget is Tooltip && widget.message == message);
 
@@ -240,11 +241,11 @@ void main() {
       await open_home(tester);
       await tester.tap(find.textContaining('Waiting orders'));
       await home.settle(tester);
-      expect(find.byIcon(const IconData(0xe4f6, fontFamily: 'Phosphor')), findsNWidgets(5));
+      expect(find.byWidgetPredicate((widget) => widget is SolarIcon && widget.name == 'close-circle'), findsNWidgets(5));
       expect(find.text('1 to 5 of 7'), findsOneWidget);
       await tester.tap(tip('Next page'));
       await home.settle(tester);
-      expect(find.byIcon(const IconData(0xe4f6, fontFamily: 'Phosphor')), findsNWidgets(2));
+      expect(find.byWidgetPredicate((widget) => widget is SolarIcon && widget.name == 'close-circle'), findsNWidgets(2));
       expect(find.text('6 to 7 of 7'), findsOneWidget);
       await home.unmount(tester);
     });

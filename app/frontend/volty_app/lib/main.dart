@@ -9,7 +9,6 @@ import 'features/home.dart';
 import 'features/news.dart';
 import 'features/sectors.dart';
 import 'features/settings.dart';
-import 'features/simulator.dart';
 import 'features/stock_detail.dart';
 import 'features/trade.dart';
 import 'features/stocks.dart';
@@ -41,19 +40,18 @@ const destinations = [
   ('/news', 'News'),
   ('/sectors', 'Sectors'),
   ('/watchlist', 'Watchlist'),
-  ('/simulator', 'Simulator'),
   ('/check', 'Check'),
 ];
 
 // Settings tidak ada di menu; dibuka lewat baris akun
-const settings_tab = 7;
+const settings_tab = 6;
 const _search_pages = [...destinations, ('/settings', 'Settings')];
 
 // selama dialog cari terbuka, tombol cari di judul disembunyikan
 final _searching = ValueNotifier(false);
 
 // menu yang muat di bar bawah HP; sisanya lewat laci "More"
-const _phone_tabs = [0, 1, 2, 5];
+const _phone_tabs = [0, 1, 2, 4];
 
 class VoltyApp extends StatelessWidget {
   const VoltyApp({super.key, this.initial_route});
@@ -74,8 +72,7 @@ class VoltyApp extends StatelessWidget {
       '/news' => (2, const NewsPage()),
       '/sectors' => (3, const SectorsPage()),
       '/watchlist' => (4, const WatchlistPage()),
-      '/simulator' => (5, SimulatorPage(initial_holdings: settings.arguments as List<(String, double)>?)),
-      '/check' => (6, const HeadlineCheckPage()),
+      '/check' => (5, const HeadlineCheckPage()),
       '/settings' => (settings_tab, const SettingsPage()),
       // /practice lama dan alamat tak dikenal membuka Beranda
       _ => (0, const HomePage()),
@@ -125,9 +122,6 @@ class Shell extends StatelessWidget {
   Widget build(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
     final phone = width < 700;
-    // Simulator di HP: adegan memenuhi layar tanpa jarak tepi dan diteruskan sampai di belakang bar
-    final immersive = phone && tab == 5;
-
     // pita harga mengambang sebagai kaca; isi halaman menggulir di belakangnya
     final body = Stack(
       children: [
@@ -136,10 +130,8 @@ class Shell extends StatelessWidget {
             // Builder: di HP bar bawah menimpa isi, tingginya terbaca dari dalam Scaffold
             child: Builder(
               builder: (context) => SingleChildScrollView(
-                padding: immersive
-                    ? const EdgeInsets.only(top: ticker_height + 16)
-                    : EdgeInsets.all(phone ? 16 : 24) +
-                          EdgeInsets.only(top: ticker_height, bottom: phone ? MediaQuery.paddingOf(context).bottom : 0),
+                padding: EdgeInsets.all(phone ? 16 : 24) +
+                    EdgeInsets.only(top: ticker_height, bottom: phone ? MediaQuery.paddingOf(context).bottom : 0),
                 child: Center(
                   // dashboard memakai seluruh lebar, halaman lain dibatasi supaya enak dibaca
                   child: ConstrainedBox(

@@ -10,7 +10,6 @@ import 'package:volty_app/data/api.dart';
 import 'package:volty_app/data/auth.dart';
 import 'package:volty_app/theme.dart';
 import 'package:volty_app/data/live.dart';
-import 'package:volty_app/data/paper.dart';
 import 'package:volty_app/features/home.dart' show column_gap, hero_figures_width, panel_body_size, panel_meta_size, panel_primary_size, watchlist_row_height;
 import 'package:volty_app/widgets/allocation_donut.dart' show Allocation, AllocationDonut;
 import 'package:volty_app/widgets/common.dart' show Panel;
@@ -134,17 +133,6 @@ void main() {
     expect(order_summary({...filled, 'status': 'cancelled'}), 'Cancelled: buy 5 NVDA.');
   });
 
-  test('posisi ke simulator: terbesar dulu, paling banyak 10, harga live bila ada', () {
-    final positions = [
-      for (var i = 0; i < 12; i++) {'ticker': 'T${i.toString().padLeft(2, '0')}', 'qty': 1 + i, 'price': 10.0},
-    ];
-    final rows = Paper.simulator_holdings(positions);
-    expect(rows, hasLength(10));
-    expect(rows.first, ('T11', 120.0));
-    expect(rows.last, ('T02', 30.0));
-    expect(Paper.simulator_holdings(positions, prices: {'T00': 1000.0}).first, ('T00', 1000.0));
-  });
-
   testWidgets('Home: saldo, portofolio, disclaimer, dan nilai mengikuti harga live', (tester) async {
     tester.view.physicalSize = const Size(1280, 1400);
     tester.view.devicePixelRatio = 1;
@@ -157,7 +145,6 @@ void main() {
     // 99,000 kas + 10 saham x 110 (harga live), bukan 104 dari server
     expect(find.text('\$100,100.00'), findsOneWidget);
     expect(find.textContaining('not investment advice'), findsNothing);
-    expect(find.text('Simulate these positions'), findsOneWidget);
     expect(find.text('Allocation'), findsOneWidget);
     expect(find.text('Open'), findsOneWidget);
     expect(find.text('Market sentiment'), findsNothing);
@@ -417,7 +404,7 @@ void main() {
     await settle(tester);
     expect(tester.takeException(), isNull);
     expect(find.byTooltip('Home'), findsOneWidget);
-    expect(find.byTooltip('Watchlist'), findsNothing);
+    expect(find.byTooltip('Watchlist'), findsOneWidget);
     expect(find.byTooltip('Search stocks'), findsOneWidget);
     expect(find.widgetWithText(FilledButton, 'Sell'), findsNothing);
     await unmount(tester);

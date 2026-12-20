@@ -8,7 +8,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wind_kit/wind_kit.dart';
 import 'package:volty_app/data/api.dart';
 import 'package:volty_app/data/format.dart';
-import 'package:volty_app/features/simulator.dart';
 import 'package:volty_app/main.dart';
 import 'package:volty_app/theme.dart';
 import 'package:volty_app/widgets/charts.dart' show nice_ticks;
@@ -178,7 +177,6 @@ Future<void> settle(WidgetTester tester) async {
 }
 
 void main() {
-  draft_tests();
   testWidgets('selagi memuat tampil kerangka, bukan lingkaran berputar', (tester) async {
     await tester.pumpWidget(const VoltyApp(initial_route: '/stocks'));
     expect(find.byType(Skeleton), findsWidgets);
@@ -231,30 +229,15 @@ void main() {
         expect(tester.getBottomLeft(find.byType(BackButton)).dy,
             lessThanOrEqualTo(tester.getTopLeft(find.byTooltip('Search stocks')).dy));
       }
-      expect(find.byTooltip('Simulator'), route == '/stocks/NVDA' ? findsNothing : findsOneWidget);
-      expect(find.text('Simulator'), findsNothing);
+      expect(find.byTooltip('Watchlist'), route == '/stocks/NVDA' ? findsNothing : findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(seconds: 60));
     }
   });
-  testWidgets('HP: judul Simulator sejajar dengan judul halaman lain', (tester) async {
-    tester.view.physicalSize = const Size(360, 800);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    final corners = <Offset>[];
-    for (final (route, title) in [('/sectors', 'Sectors'), ('/simulator', 'Simulator')]) {
-      await tester.pumpWidget(VoltyApp(key: ValueKey(route), initial_route: route));
-      await settle(tester);
-      corners.add(tester.getTopLeft(find.text(title).first));
-    }
-    expect(corners[1], corners[0]);
-    await tester.pumpWidget(const SizedBox());
-  });
-
   testWidgets('menu: tanpa Movers; /news halaman sendiri; tab HP dan isi laci More', (tester) async {
     expect([for (final page in destinations) page.$2],
-        ['Home', 'Markets', 'News', 'Sectors', 'Watchlist', 'Simulator', 'Check']);
+        ['Home', 'Markets', 'News', 'Sectors', 'Watchlist', 'Check']);
     expect(search_hits('news', pages: destinations, stocks: const [], news: const []).single.route, '/news');
     tester.view.physicalSize = const Size(360, 800);
     tester.view.devicePixelRatio = 1;
@@ -264,13 +247,13 @@ void main() {
     expect(find.text('Total portfolio'), findsNothing);
     expect(find.text('Sector sentiment'), findsOneWidget);
     expect(find.text('Market, past month'), findsNothing);
-    for (final name in ['Home', 'Markets', 'News', 'Simulator', 'More']) {
+    for (final name in ['Home', 'Markets', 'News', 'Watchlist', 'More']) {
       expect(find.byTooltip(name), findsOneWidget);
     }
-    expect(find.byTooltip('Watchlist'), findsNothing);
+    expect(find.byTooltip('Sectors'), findsNothing);
     await tester.tap(find.byTooltip('More'));
     await settle(tester);
-    for (final name in ['Sectors', 'Watchlist', 'Check']) {
+    for (final name in ['Sectors', 'Check']) {
       expect(find.widgetWithText(ListTile, name), findsOneWidget);
     }
     expect(find.text('Learn'), findsNothing);
@@ -478,7 +461,7 @@ void main() {
   });
 
   for (final width in [320.0, 360.0, 800.0, 1000.0, 1280.0, 1600.0]) {
-    for (final route in ['/', '/stocks', '/stocks/NVDA', '/sectors', '/movers', '/watchlist', '/simulator', '/check', '/learn', '/settings', '/news', '/practice']) {
+    for (final route in ['/', '/stocks', '/stocks/NVDA', '/sectors', '/movers', '/watchlist', '/check', '/learn', '/settings', '/news', '/practice']) {
       testWidgets('$route tampil tanpa error di lebar $width', (tester) async {
         tester.view.physicalSize = Size(width, 800);
         tester.view.devicePixelRatio = 1;
@@ -549,44 +532,5 @@ void main() {
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 60));
-  });
-
-  testWidgets('hasil backtest: persentil dan lindung nilai', (tester) async {
-    tester.view.physicalSize = const Size(360, 2000);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    final line = [10000, 10100, 10050];
-    await tester.pumpWidget(WindTheme(data: volty_wind_theme(), builder: (context, controller) => MaterialApp(
-        theme: volty_theme(),
-        home: Scaffold(
-          body: SingleChildScrollView(
-            child: SimulationResult({
-              'fan': {'p5': line, 'p25': line, 'p50': line, 'p75': line, 'p95': line},
-              'metrics': {
-                'start_value': 10000, 'median_final': 10050, 'prob_loss': 0.41, 'var_95': 0.11,
-                'cvar_95': 0.14, 'median_max_drawdown': 0.05, 'risk_contribution': [1.2, -0.2],
-              },
-              'actual': {'values': line, 'percentile': 35.2},
-            }, const ['NVDA', 'XOM']),
-          ),
-        ))));
-    expect(tester.takeException(), isNull);
-    expect(find.textContaining('percentile 35'), findsOneWidget);
-    expect(find.textContaining('Hedge'), findsOneWidget);
-  });
-}
-
-void draft_tests() {
-  test('isian dari adegan 3D divalidasi sebelum dipakai', () {
-    String json(Object holdings, [int horizon = 21]) =>
-        '{"holdings":$holdings,"horizon":$horizon,"backtest":false,"start_date":""}';
-    final good = parse_draft(json('[{"ticker":"NVDA","usd":"5000"}]'))!;
-    expect(good.holdings, [('NVDA', '5000')]);
-    expect(good.start_date, isNull);
-    expect(parse_draft('bukan json'), isNull);
-    expect(parse_draft(json('[{"ticker":"<img>","usd":"1"}]')), isNull);
-    expect(parse_draft(json('[{"ticker":"NVDA","usd":5000}]')), isNull);
-    expect(parse_draft(json('[{"ticker":"NVDA","usd":"1"}]', 7)), isNull);
-    expect(parse_draft(json('[${List.filled(11, '{"ticker":"NVDA","usd":"1"}').join(',')}]')), isNull);
   });
 }

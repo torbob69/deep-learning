@@ -1003,3 +1003,8 @@
 - `experiment/slides.html` rebuilt: 21 slides in the order of `documents/Deep Learning Report.pdf` (problem, dataset, preprocessing, model, experiment plan, implementation with architecture and tech stack, results, limits, conclusion, references), with the latest headline-trained results. Text replaced by icons, bars and diagrams; charts draw once, numbers count up. Added train/val/test per model and a model x dataset scorecard (headline, PhraseBank, Twitter, FiQA, Alpaca).
 - Font: same `Inter.ttf` as the app, now pinned to the text cut (opsz 14), tabular figures only on numbers, letter-spacing from the app's `tracking()` formula. Before, global tabular figures and optical sizing made it look different.
 - Files: `experiment/slides.html`. Open: `slides.html?still` turns animation off (for screenshots); E-trained models have no headline-test or Alpaca scores except DeBERTa (not run); not committed.
+
+## 2026-12-20 (Simulator page removed)
+- Simulator page, `/simulator` route, nav entry, Home "Simulate these positions" button, `Paper.simulator_holdings` and the Learn blurb are gone. Watchlist replaces Simulator in the phone bottom bar (`_phone_tabs = [0,1,2,4]`); Check is tab 5, `settings_tab` is 6, `destination_icons` lost `routing-2`. Glass test updated for solid-by-default surfaces.
+- Files: `lib/main.dart`, `lib/widgets/brand.dart`, `lib/features/{home,learn}.dart`, `lib/data/paper.dart`, deleted `lib/features/simulator.dart` + `test/simulator_scene_test.dart`, tests `{app,home,pager,glass}_test.dart`.
+- Open: `widgets/office3d*.dart`, `web/office3d/`, and backend simulate endpoints are now unused; `web/office3d/index.html` has an uncommitted `<base>` line that is not from this change. Full `flutter test` passes (374). Not committed.

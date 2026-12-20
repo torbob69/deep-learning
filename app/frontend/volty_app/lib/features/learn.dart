@@ -39,19 +39,6 @@ const _topics = <(String, List<Object>)>[
     ],
   ),
   (
-    'Portfolio simulator',
-    [
-      'The simulator replays blocks of real past days, scaled to today’s volatility forecast, 5,000 times.',
-      [
-        ('Chance of loss', 'share of scenarios ending below your starting value.'),
-        ('VaR 95%', 'the loss at the line where only 5% of scenarios are worse.'),
-        ('CVaR 95%', 'the average loss within those worst 5%.'),
-        ('Max drawdown', 'the largest fall from a peak, median of all scenarios.'),
-      ],
-      'In our check the simulated ranges were wider than needed, so it tends to overstate risk.',
-    ],
-  ),
-  (
     'Limitations',
     [
       'Not investment advice. No real orders.',

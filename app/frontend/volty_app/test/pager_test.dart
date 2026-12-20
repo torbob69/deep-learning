@@ -232,7 +232,6 @@ void main() {
       await tester.tap(find.text('Positions'));
       await home.settle(tester);
       expect(find.text('6 to 10 of 12'), findsOneWidget);
-      expect(find.text('Simulate the 10 largest positions'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await home.unmount(tester);
     });

@@ -9,7 +9,6 @@ const destination_icons = [
   'notes',
   'pie-chart-2',
   'star',
-  'routing-2',
   'file-search',
 ];
 

@@ -19,7 +19,6 @@ import '../widgets/pager.dart';
 import '../widgets/pulse.dart';
 import '../widgets/skeleton.dart';
 import '../widgets/waiting_orders.dart';
-import '../widgets/solar_icon.dart';
 
 /// Nilai akun latihan dengan harga live yang sedang berjalan; harga server dipakai kalau saham belum punya harga live.
 class Portfolio {
@@ -371,18 +370,6 @@ class _HomePageState extends State<HomePage> {
             page: positions_page,
             label_size: panel_meta_size,
             on_page: (page) => setState(() => positions_page = page),
-          ),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: Transform.translate(
-              offset: const Offset(-10, 0),
-              child: TextButton.icon(
-                icon: const SolarIcon('arrow-right', size: 18),
-                label: Text(positions.length > 10 ? 'Simulate the 10 largest positions' : 'Simulate these positions'),
-                onPressed: () =>
-                    Navigator.pushNamed(context, '/simulator', arguments: Paper.simulator_holdings(positions, prices: portfolio.prices)),
-              ),
-            ),
           ),
         ]);
       }),

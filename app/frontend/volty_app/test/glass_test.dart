@@ -183,11 +183,11 @@ void main() {
     expect(contrast(muted, glass_over(Colors.white, glass_alpha_high_contrast)), greaterThanOrEqualTo(4.5));
   });
 
-  testWidgets('kaca: isi 62% biasa, 92% saat kontras tinggi', (tester) async {
-    Future<double> alpha_of({required bool high_contrast}) async {
+  testWidgets('permukaan: solid biasa, kaca 62% atau 92% (kontras tinggi) bila glass: true', (tester) async {
+    Future<double> alpha_of({required bool high_contrast, bool glass = true}) async {
       await tester.pumpWidget(MediaQuery(
         data: MediaQueryData(highContrast: high_contrast),
-        child: wind_app(home: const Scaffold(body: GlassSurface(child: Text('x')))),
+        child: wind_app(home: Scaffold(body: GlassSurface(glass: glass, child: const Text('x')))),
       ));
       final material = tester.widget<Material>(find.descendant(of: find.byType(GlassSurface), matching: find.byType(Material)));
       return material.color!.a;
@@ -195,6 +195,7 @@ void main() {
 
     expect(await alpha_of(high_contrast: false), closeTo(0.62, 0.01));
     expect(await alpha_of(high_contrast: true), closeTo(0.92, 0.01));
+    expect(await alpha_of(high_contrast: false, glass: false), 1.0);
   });
 
   testWidgets('toast berkaca: SnackBar melayang berisi GlassSurface, lalu hilang', (tester) async {

@@ -5,10 +5,12 @@ import '../theme.dart';
 /// Ikon di sidebar (Solar, assets/icons/), urutannya sama dengan `destinations`.
 const destination_icons = [
   'home-2',
+  'routing-2',
   'graph-up',
   'notes',
   'pie-chart-2',
   'star',
+  'calendar',
   'file-search',
 ];
 

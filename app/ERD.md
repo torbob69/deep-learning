@@ -220,6 +220,9 @@ Satu baris per saham per bar 5 menit (`ts` = awal bar, UTC), dari Alpaca feed IE
 `quotes_latest`: satu baris per saham, bid/ask IEX terakhir (`bid`, `ask`, ukuran, `ts`), ditimpa tiap poll harga. Sisi tanpa order bernilai null. Hanya tampilan.
 `corporate_actions`: dividen tunai dan split dari Alpaca, PK `(ticker, kind, ex_date, special)`. `kind` = `dividend` (`amount` per saham) atau `split` (`new_rate`/`old_rate`, reverse split bila `new_rate < old_rate`). Diisi worker sekali sehari untuk 400 hari ke belakang dan 180 hari ke depan.
 
+### 3.6b3 `earnings_calendar` (migrasi 0009)
+Tanggal laporan keuangan mendatang saham inti dari Finnhub: PK `(ticker, day)`, `hour` (`bmo` sebelum buka, `amc` sesudah tutup, kosong bila belum diumumkan), `quarter`, `year`, `eps_estimate`, `revenue_estimate`. Hanya untuk halaman Calendar; tidak memengaruhi sentimen atau forecast.
+
 ### 3.6c Akun latihan (`paper_*`)
 Buku catatan uang virtual per `client_id`, terpisah dari semua data pasar dan tidak memengaruhi forecast. `paper_accounts` menyimpan kas (awal 100.000 USD); `paper_orders` menyimpan order (market diisi seketika, limit/stop menunggu sampai bar menyentuh harganya); `paper_positions` menyimpan jumlah dan harga rata-rata; `paper_trades` mencatat tiap isi beserta bar yang dipakai dan untung-rugi yang terealisasi. `paper_accounts.notify_id` adalah token acak untuk sinyal WebSocket, bukan identitas. Kolom `paper_accounts.user_id` (nullable, unik bila terisi, `on delete set null`) mengaitkan akun latihan dengan user yang login.
 

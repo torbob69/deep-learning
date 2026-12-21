@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 
 from api import queries, ratelimit
 from api.deps import get_conn, ticker_path
-from worker.calendar import NEW_YORK
+from worker.calendar import NEW_YORK, market_notes
 
 router = APIRouter()
 
@@ -49,12 +49,23 @@ def stock_dividends(ticker: str = Depends(ticker_path), conn=Depends(get_conn)):
             "yield_12m": yield_12m}
 
 
-@router.get("/calendar/dividends")
-def dividend_calendar(days: int = Query(default=30, ge=1, le=90), conn=Depends(get_conn)):
+@router.get("/calendar/events")
+def calendar_events(days: int = Query(default=30, ge=1, le=90), conn=Depends(get_conn)):
+    """Ex-dividend dates, splits, earnings dates, market holidays and early closes, in date order."""
     ratelimit.calendar_global.check("all")
     today = utc_now().astimezone(NEW_YORK).date()
-    items = []
-    for row in queries.upcoming_actions(conn, today, today + timedelta(days=days), CALENDAR_LIMIT):
-        ticker, *rest = row
-        items.append(action_dict(*rest, ticker=ticker))
-    return {"from": today, "to": today + timedelta(days=days), "items": items}
+    end = today + timedelta(days=days)
+    events = []
+    for day, kind, label in market_notes(today, end):
+        events.append({"day": day, "type": kind, "label": label})
+    for row in queries.upcoming_actions(conn, today, end, CALENDAR_LIMIT):
+        ticker, kind, ex_date, pay_date, amount, special, new_rate, old_rate, name = row
+        events.append({"day": ex_date, "type": kind, "ticker": ticker, "name": name, "pay_date": pay_date,
+                       "amount": number(amount), "special": special, "new_rate": number(new_rate),
+                       "old_rate": number(old_rate)})
+    for ticker, name, day, hour, quarter, year, eps, revenue in queries.upcoming_earnings(conn, today, end, CALENDAR_LIMIT):
+        events.append({"day": day, "type": "earnings", "ticker": ticker, "name": name, "hour": hour,
+                       "quarter": quarter, "year": year, "eps_estimate": number(eps), "revenue_estimate": number(revenue)})
+    order = {"closed": 0, "early_close": 1, "earnings": 2, "dividend": 3, "split": 4}
+    events.sort(key=lambda event: (event["day"], order[event["type"]], event.get("ticker", "")))
+    return {"from": today, "to": end, "events": events}

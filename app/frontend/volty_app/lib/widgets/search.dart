@@ -22,7 +22,12 @@ class SearchHit {
 }
 
 /// Movers sudah digabung ke Markets, jadi mencari "movers" menemukan Markets.
-const page_aliases = {'Home': 'portfolio', 'Markets': 'movers gainers losers'};
+const page_aliases = {
+  'Home': 'overview',
+  'Portfolio': 'performance profit loss return win rate',
+  'Markets': 'movers gainers losers',
+  'Calendar': 'earnings dividends ex-dividend holidays',
+};
 
 /// Halaman dulu, lalu saham, lalu berita. Kosong = semua halaman.
 List<SearchHit> search_hits(

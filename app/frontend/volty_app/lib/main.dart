@@ -4,9 +4,11 @@ import 'package:wind_kit/wind_kit.dart';
 
 import 'data/api.dart';
 import 'data/auth.dart';
+import 'features/calendar.dart';
 import 'features/headline_check.dart';
 import 'features/home.dart';
 import 'features/news.dart';
+import 'features/portfolio.dart';
 import 'features/sectors.dart';
 import 'features/settings.dart';
 import 'features/stock_detail.dart';
@@ -36,22 +38,24 @@ Future<void> main() async {
 
 const destinations = [
   ('/', 'Home'),
+  ('/portfolio', 'Portfolio'),
   ('/stocks', 'Markets'),
   ('/news', 'News'),
   ('/sectors', 'Sectors'),
   ('/watchlist', 'Watchlist'),
+  ('/calendar', 'Calendar'),
   ('/check', 'Check'),
 ];
 
 // Settings tidak ada di menu; dibuka lewat baris akun
-const settings_tab = 6;
+const settings_tab = 8;
 const _search_pages = [...destinations, ('/settings', 'Settings')];
 
 // selama dialog cari terbuka, tombol cari di judul disembunyikan
 final _searching = ValueNotifier(false);
 
 // menu yang muat di bar bawah HP; sisanya lewat laci "More"
-const _phone_tabs = [0, 1, 2, 4];
+const _phone_tabs = [0, 2, 3, 5];
 
 class VoltyApp extends StatelessWidget {
   const VoltyApp({super.key, this.initial_route});
@@ -64,15 +68,17 @@ class VoltyApp extends StatelessWidget {
     if (name == '/learn') return route(const RouteSettings(name: '/settings'));
     final detail = RegExp(r'^/stocks/([A-Za-z][A-Za-z.\-]{0,9})$').firstMatch(name);
     final (int tab, Widget page) = switch (name) {
-      _ when detail != null => (1, StockDetailPage(detail.group(1)!.toUpperCase())),
+      _ when detail != null => (2, StockDetailPage(detail.group(1)!.toUpperCase())),
       // Movers sudah digabung ke Markets
-      '/trade' => (1, TradePage(args: settings.arguments as TradeArgs?)),
+      '/trade' => (2, TradePage(args: settings.arguments as TradeArgs?)),
       '/sign-in' => (0, const SignInPage()),
-      '/stocks' || '/movers' => (1, const StocksPage()),
-      '/news' => (2, const NewsPage()),
-      '/sectors' => (3, const SectorsPage()),
-      '/watchlist' => (4, const WatchlistPage()),
-      '/check' => (5, const HeadlineCheckPage()),
+      '/portfolio' => (1, const PortfolioPage()),
+      '/stocks' || '/movers' => (2, const StocksPage()),
+      '/news' => (3, const NewsPage()),
+      '/sectors' => (4, const SectorsPage()),
+      '/watchlist' => (5, const WatchlistPage()),
+      '/calendar' => (6, const CalendarPage()),
+      '/check' => (7, const HeadlineCheckPage()),
       '/settings' => (settings_tab, const SettingsPage()),
       // /practice lama dan alamat tak dikenal membuka Beranda
       _ => (0, const HomePage()),
@@ -116,7 +122,7 @@ class Shell extends StatelessWidget {
     Navigator.pushNamedAndRemoveUntil(context, destinations[index].$1, (_) => false);
   }
 
-  void back(BuildContext context) => Navigator.canPop(context) ? Navigator.pop(context) : go(context, 1);
+  void back(BuildContext context) => Navigator.canPop(context) ? Navigator.pop(context) : go(context, 2);
 
   @override
   Widget build(BuildContext context) {

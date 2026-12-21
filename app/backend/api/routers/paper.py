@@ -11,6 +11,7 @@ from api.deps import get_conn
 from api.routers.live import SOURCE
 from api.schemas import PaperOrderRequest
 from core.equity import equity_curve
+from core.performance import day_stats, trade_stats
 from worker.calendar import NEW_YORK, market_state, next_session, trading_days
 from worker.trading import MAX_OPEN_ORDERS, START_CASH, apply_fill, lock_account, notify_account
 
@@ -122,12 +123,11 @@ def list_trades(client_id=Depends(paper_account_id), conn=Depends(get_conn)):
     return {"trades": trades}
 
 
-@router.get("/paper/equity")
-def get_equity(client_id=Depends(paper_account_id), conn=Depends(get_conn)):
-    check_limits(client_id, write=False)
+def equity_points(conn, client_id):
+    """(initial cash, [(day, equity)]) for the account, or None when it has no row yet."""
     start_row = queries.paper_account_start(conn, client_id)
     if start_row is None:
-        return {"initial_cash": None, "points": []}
+        return None
     created_at, initial = start_row
     today = utc_now().astimezone(NEW_YORK).date()
     first = max(created_at.astimezone(NEW_YORK).date(), today - timedelta(days=EQUITY_DAYS))
@@ -143,7 +143,44 @@ def get_equity(client_id=Depends(paper_account_id), conn=Depends(get_conn)):
     if points and points[-1][0] == today:
         # today's point follows the live prices, like the portfolio total
         points[-1] = (today, account_view(conn, client_id)["equity"])
+    return initial, points
+
+
+@router.get("/paper/equity")
+def get_equity(client_id=Depends(paper_account_id), conn=Depends(get_conn)):
+    check_limits(client_id, write=False)
+    found = equity_points(conn, client_id)
+    if found is None:
+        return {"initial_cash": None, "points": []}
+    initial, points = found
     return {"initial_cash": number(initial), "points": [{"day": day, "equity": value} for day, value in points]}
+
+
+@router.get("/paper/performance")
+def get_performance(client_id=Depends(paper_account_id), conn=Depends(get_conn)):
+    check_limits(client_id, write=False)
+    found = equity_points(conn, client_id)
+    rows = queries.paper_closed_rows(conn, client_id, EQUITY_TRADE_LIMIT)
+    closed = [(bar_ts.astimezone(NEW_YORK).date(), ticker, float(pnl)) for bar_ts, ticker, pnl in rows]
+    by_ticker = {}
+    for _, ticker, pnl in closed:
+        entry = by_ticker.setdefault(ticker, {"ticker": ticker, "realized": 0.0, "closed": 0, "wins": 0})
+        entry["realized"] += pnl
+        entry["closed"] += 1
+        entry["wins"] += 1 if pnl > 0 else 0
+    stats = trade_stats(closed)
+    for key in ("best", "worst"):
+        if stats[key] is not None:
+            day, ticker, pnl = stats[key]
+            stats[key] = {"day": day, "ticker": ticker, "pnl": pnl}
+    days = day_stats(found[1] if found else [])
+    for key in ("best", "worst"):
+        if days[key] is not None:
+            day, change = days[key]
+            days[key] = {"day": day, "change": change}
+    return {"trades": stats, "days": days,
+            "by_ticker": sorted(by_ticker.values(), key=lambda entry: -entry["realized"]),
+            "trade_count": queries.paper_trade_count(conn, client_id)}
 
 
 def estimate_price(conn, body):

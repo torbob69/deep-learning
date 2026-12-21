@@ -1,3 +1,4 @@
+import re
 from datetime import timedelta
 from zoneinfo import ZoneInfo
 
@@ -10,6 +11,25 @@ _nyse = mcal.get_calendar("NYSE")
 
 def trading_days(start, end):
     return [d.date() for d in _nyse.valid_days(start, end)]
+
+
+def market_notes(start, end):
+    """(day, kind, label): NYSE holidays ('closed') and early closes ('early_close', label = close time) from start to end."""
+    schedule = _nyse.schedule(start_date=start, end_date=end)
+    open_days = {stamp.date() for stamp in schedule.index}
+    names = {stamp.date(): re.sub(r" \d{4}\+?$", "", name)
+             for stamp, name in _nyse.regular_holidays.holidays(start, end, return_name=True).items()}
+    notes = []
+    day = start
+    while day <= end:
+        if day.weekday() < 5 and day not in open_days:
+            notes.append((day, "closed", names.get(day, "Market closed")))
+        day += timedelta(days=1)
+    for stamp, row in schedule.iterrows():
+        close = row["market_close"].tz_convert(NEW_YORK)
+        if close.hour < 16:
+            notes.append((stamp.date(), "early_close", close.strftime("%H:%M")))
+    return sorted(notes)
 
 
 def closed_trading_days(start, now):

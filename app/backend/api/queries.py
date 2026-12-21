@@ -357,10 +357,19 @@ def action_rows(conn, ticker, since):
 
 def upcoming_actions(conn, start, end, limit):
     return conn.execute(text("""
-        select a.ticker, a.kind, a.ex_date, a.pay_date, a.amount, a.special, a.new_rate, a.old_rate
+        select a.ticker, a.kind, a.ex_date, a.pay_date, a.amount, a.special, a.new_rate, a.old_rate, s.name
         from corporate_actions a join stocks s on s.ticker = a.ticker and s.is_active
         where a.ex_date >= :start and a.ex_date <= :end
         order by a.ex_date, a.ticker limit :limit
+    """), {"start": start, "end": end, "limit": limit}).all()
+
+
+def upcoming_earnings(conn, start, end, limit):
+    return conn.execute(text("""
+        select e.ticker, s.name, e.day, e.hour, e.quarter, e.year, e.eps_estimate, e.revenue_estimate
+        from earnings_calendar e join stocks s on s.ticker = e.ticker and s.is_active
+        where e.day >= :start and e.day <= :end
+        order by e.day, e.ticker limit :limit
     """), {"start": start, "end": end, "limit": limit}).all()
 
 
@@ -381,3 +390,14 @@ def daily_closes(conn, tickers, since):
         select ticker, day, close from prices_daily
         where ticker = any(:t) and day >= :since order by ticker, day
     """), {"t": list(tickers), "since": since}).all()
+
+
+def paper_closed_rows(conn, client_id, limit):
+    return conn.execute(text("""
+        select bar_ts, ticker, realized_pnl from paper_trades
+        where client_id = :c and realized_pnl is not null order by bar_ts, id limit :limit
+    """), {"c": client_id, "limit": limit}).all()
+
+
+def paper_trade_count(conn, client_id):
+    return conn.execute(text("select count(*) from paper_trades where client_id = :c"), {"c": client_id}).scalar()

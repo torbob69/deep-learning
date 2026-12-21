@@ -269,7 +269,8 @@ void main() {
     expect(find.text('ana@example.com'), findsOneWidget);
     expect(find.text('Ana Putri'), findsWidgets);
     expect(find.textContaining('Member since'), findsNothing);
-    expect(find.byWidgetPredicate((widget) => widget is SolarIcon && widget.name == 'calendar'), findsNothing);
+    // the sidebar has a Calendar page now, so only this page is checked
+    expect(find.descendant(of: find.byType(SettingsPage), matching: find.byWidgetPredicate((widget) => widget is SolarIcon && widget.name == 'calendar')), findsNothing);
     await chart.unmount(tester);
   });
 

@@ -240,7 +240,7 @@ void main() {
   });
   testWidgets('menu: tanpa Movers; /news halaman sendiri; tab HP dan isi laci More', (tester) async {
     expect([for (final page in destinations) page.$2],
-        ['Home', 'Markets', 'News', 'Sectors', 'Watchlist', 'Check']);
+        ['Home', 'Portfolio', 'Markets', 'News', 'Sectors', 'Watchlist', 'Calendar', 'Check']);
     expect(search_hits('news', pages: destinations, stocks: const [], news: const []).single.route, '/news');
     tester.view.physicalSize = const Size(360, 800);
     tester.view.devicePixelRatio = 1;
@@ -256,7 +256,7 @@ void main() {
     expect(find.byTooltip('Sectors'), findsNothing);
     await tester.tap(find.byTooltip('More'));
     await settle(tester);
-    for (final name in ['Sectors', 'Check']) {
+    for (final name in ['Portfolio', 'Sectors', 'Calendar', 'Check']) {
       expect(find.widgetWithText(ListTile, name), findsOneWidget);
     }
     expect(find.text('Learn'), findsNothing);
@@ -272,7 +272,7 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(const VoltyApp(initial_route: '/movers'));
     await settle(tester);
-    expect(tester.widget<Shell>(find.byType(Shell)).tab, 1);
+    expect(tester.widget<Shell>(find.byType(Shell)).tab, 2);
     expect(find.text('Total portfolio'), findsNothing);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 60));

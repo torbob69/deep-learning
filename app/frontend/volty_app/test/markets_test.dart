@@ -175,18 +175,6 @@ void main() {
     await close_app(tester);
   });
 
-  testWidgets('the Dividends tab lists dividends and splits with ex-dates', (tester) async {
-    await open_markets(tester, 1280);
-    await tester.tap(in_page('Dividends'));
-    await settle(tester);
-    expect(find.text('Upcoming ex-dividend dates'), findsOneWidget);
-    expect(find.text('30 Jul'), findsOneWidget);
-    expect(find.text('\$0.04 per share'), findsOneWidget);
-    expect(find.text('Split 4-for-1'), findsOneWidget);
-    expect(find.text('3 stocks'), findsNothing);
-    await close_app(tester);
-  });
-
   for (final width in [320.0, 1280.0]) {
     testWidgets('no overflow at ${width.toInt()} px on either tab', (tester) async {
       await open_markets(tester, width);

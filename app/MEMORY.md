@@ -1028,3 +1028,10 @@
 - User memutuskan tetap 50 saham. Commit da7cf66 (saham tambahan, Explore, browse) di-revert (2e628bd); pekerjaan penggabungan Markets yang belum di-commit dibuang (cadangan diff ada di scratchpad sesi, bukan di repo). Kode kembali sama dengan 6de1199: Most active, bid/ask, 6M/1Y/5Y, kalender dividen, kurva ekuitas tetap ada.
 - Database lokal: 535 saham tambahan dan 661.189 baris `prices_daily`-nya dihapus, migrasi diturunkan ke 0008 sebelum kode dikembalikan (tanpa itu api gagal start karena revisi 0009 hilang). Tidak ada order/posisi user di saham tambahan.
 - Open: revert belum di-push (remote masih berisi da7cf66); container api/worker lokal dibangun ulang dari kode ini.
+
+## 2026-12-21 (halaman Portfolio dan Calendar)
+- Sidebar jadi Home, Portfolio, Markets, News, Sectors, Watchlist, Calendar, Check (`settings_tab` 8, tab HP `[0,2,3,5]`). Tab Dividends di Markets dihapus; kalendernya pindah ke Calendar.
+- Backend: migrasi 0009 `earnings_calendar`; `worker/earnings.py` (Finnhub per saham, thread saat start + 06:15 NY, ~4-5 menit per run karena jeda dan latensi); `worker.calendar.market_notes` (libur dan penutupan lebih awal NYSE); `GET /calendar/events` menggantikan `/calendar/dividends`; `core/performance.py` + `GET /paper/performance` (win rate, profit factor, hari terbaik/terburuk, drawdown, laba per saham).
+- Frontend: `features/portfolio.dart`, `features/calendar.dart`; label sumbu kurva ekuitas dalam dolar utuh karena "$100,000.00" terpotong dua baris.
+- Diuji: backend 196 tes lolos, Flutter 386 lolos; migrasi, job earnings (58 tanggal, 49 dari 50 saham), events, dan performance di Postgres 16 sementara; kedua halaman dilihat di localhost:3000 dengan data akun nyata.
+- Open: belum di-commit. Web dibuka dengan hash routing, jadi buka halaman lewat sidebar (alamat /portfolio langsung membuka Home). Info pemakaian memori: build Docker dan web sebaiknya satu per satu.

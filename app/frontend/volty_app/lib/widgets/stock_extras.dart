@@ -8,7 +8,6 @@ import '../data/paper.dart';
 import '../theme.dart';
 import 'charts.dart';
 import 'common.dart';
-import 'logo.dart';
 import 'skeleton.dart';
 
 /// Bid dan ask IEX terakhir satu saham; dimuat ulang tiap ada harga live baru untuknya.
@@ -147,49 +146,6 @@ class DividendSection extends StatelessWidget {
   }
 }
 
-/// Dividen dan split yang jatuh tempo (ex-date) dalam 30 hari ke depan, seluruh saham.
-class DividendCalendar extends StatelessWidget {
-  const DividendCalendar({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Loader<Map<String, dynamic>>(
-      skeleton: Skeleton.rows(6),
-      load: () async => await Api.get('/calendar/dividends', {'days': '30'}) as Map<String, dynamic>,
-      builder: (context, data) {
-        final items = data['items'] as List;
-        if (items.isEmpty) return const WText('No ex-dividend dates in the next 30 days.', className: 'text-body text-muted');
-        return WDiv(className: 'flex flex-col items-stretch', children: [
-          WDiv(
-            className: 'px-[10px] pb-2',
-            child: WText('Ex-dividend date: you must own the shares before this day.', className: 'text-meta text-muted'),
-          ),
-          for (final item in items)
-            Tappable(
-              on_tap: () => Navigator.pushNamed(context, '/stocks/${(item as Map<String, dynamic>)['ticker']}'),
-              hover: primary_soft,
-              child: WDiv(
-                className: 'px-[10px] py-2 flex items-center gap-3',
-                children: [
-                  WDiv(className: 'w-[56px]', child: WText(short_date(item['ex_date'] as String), className: 'text-body text-muted')),
-                  StockLogo(item['ticker'] as String, size: 30),
-                  WDiv(
-                    className: 'flex-1 flex flex-col items-start',
-                    children: [
-                      WText(item['ticker'] as String, className: 'text-body font-medium text-ink'),
-                      WText(Api.directory[item['ticker']]?['name'] as String? ?? '', className: 'text-meta text-muted truncate'),
-                    ],
-                  ),
-                  WText(action_label(item), className: 'text-body text-ink'),
-                ],
-              ),
-            ),
-        ]);
-      },
-    );
-  }
-}
-
 /// Nilai portofolio (kas + saham pada harga tutup) tiap hari bursa sejak akun dibuat, paling lama setahun.
 class EquityCurve extends StatelessWidget {
   const EquityCurve({super.key, this.refresh = 0});
@@ -212,9 +168,15 @@ class EquityCurve extends StatelessWidget {
           height: 170,
           x_labels: [for (final point in points) date_label(point['day'] as String)],
           series: [Series('Portfolio', [for (final point in points) (point['equity'] as num).toDouble()], primary_strong, width: 1.6)],
-          format: usd,
+          format: thousands,
         );
       },
     );
   }
+}
+
+/// "$100K", "$99.8K": muat di sumbu grafik yang sempit; "$100,000" terpotong jadi dua baris.
+String thousands(double value) {
+  if (value.abs() < 1000) return usd(value, 0);
+  return '\$${number(value / 1000, 1).replaceFirst(RegExp(r'\.0$'), '')}K';
 }

@@ -1,0 +1,172 @@
+import 'dart:convert';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:volty_app/data/api.dart';
+import 'package:volty_app/features/calendar.dart' show earnings_session;
+import 'package:volty_app/main.dart';
+import 'package:volty_app/widgets/common.dart' show TextTab;
+import 'package:volty_app/widgets/stock_extras.dart' show thousands;
+import 'app_test.dart' as app;
+
+final requests = <Uri>[];
+
+Future<void> settle(WidgetTester tester) async {
+  for (var i = 0; i < 5; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
+Future<void> close_app(WidgetTester tester) async {
+  await tester.pumpWidget(const SizedBox());
+  await tester.pump(const Duration(seconds: 60));
+}
+
+Future<void> open(WidgetTester tester, String route, {double width = 1280}) async {
+  tester.view.physicalSize = Size(width, 1600);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(VoltyApp(initial_route: route));
+  await settle(tester);
+}
+
+void main() {
+  setUp(() {
+    Api.reset_cache();
+    SharedPreferences.setMockInitialValues({});
+    Api.watchlist.value = [];
+    requests.clear();
+    Api.client = MockClient((request) async {
+      requests.add(request.url);
+      return http.Response(jsonEncode(app.respond(request.url.path, request.url.queryParameters)), 200);
+    });
+  });
+
+  testWidgets('Portfolio shows the totals, the statistics, the positions and the profit by stock', (tester) async {
+    await open(tester, '/portfolio');
+    expect(tester.takeException(), isNull);
+    expect(find.text('Total value'), findsOneWidget);
+    expect(find.text('\$100,040.00'), findsOneWidget);
+    expect(find.text('+\$40.00'), findsWidgets);
+    // also a column heading of the profit table
+    expect(find.text('Win rate'), findsWidgets);
+    expect(find.text('75%'), findsOneWidget);
+    expect(find.text('3 of 4 sells made money'), findsOneWidget);
+    expect(find.text('Profit factor'), findsOneWidget);
+    expect(find.text('Best trade'), findsOneWidget);
+    expect(find.text('NVDA, 15 Jul'), findsOneWidget);
+    expect(find.text('Biggest drop'), findsOneWidget);
+    expect(find.text('Positions'), findsWidgets);
+    expect(find.text('Profit by stock'), findsOneWidget);
+    expect(find.text('+\$100.00'), findsOneWidget);
+    expect(requests.map((url) => url.path), containsAll(['/paper/account', '/paper/performance', '/paper/equity']));
+    await close_app(tester);
+  });
+
+  testWidgets('Portfolio without any sell explains what will appear', (tester) async {
+    Api.client = MockClient((request) async {
+      final path = request.url.path;
+      if (path != '/paper/performance') return http.Response(jsonEncode(app.respond(path, request.url.queryParameters)), 200);
+      return http.Response(
+          jsonEncode({
+            'trades': {'closed': 0, 'wins': 0, 'losses': 0, 'win_rate': null, 'avg_win': null, 'avg_loss': null, 'profit_factor': null, 'best': null, 'worst': null},
+            'days': {'days': 1, 'best': null, 'worst': null, 'drawdown': {'depth': 0.0, 'peak_day': null, 'trough_day': null}},
+            'by_ticker': [],
+            'trade_count': 1,
+          }),
+          200);
+    });
+    await open(tester, '/portfolio');
+    expect(tester.takeException(), isNull);
+    expect(find.textContaining('Sell some shares and your win rate'), findsOneWidget);
+    expect(find.textContaining('Nothing realized yet'), findsOneWidget);
+    expect(find.text('Win rate'), findsNothing);
+    await close_app(tester);
+  });
+
+  for (final width in [320.0, 900.0, 1600.0]) {
+    testWidgets('Portfolio has no overflow at ${width.toInt()} px', (tester) async {
+      await open(tester, '/portfolio', width: width);
+      expect(tester.takeException(), isNull);
+      expect(find.text('Profit by stock'), findsOneWidget);
+      await close_app(tester);
+    });
+  }
+
+  testWidgets('Calendar groups events by day and filters them', (tester) async {
+    await open(tester, '/calendar');
+    expect(tester.takeException(), isNull);
+    expect(find.textContaining('Mon, 20 Jul 2026'), findsOneWidget);
+    expect(find.text('Earnings'), findsWidgets);
+    expect(find.textContaining('After market close · Q2 2026 · EPS est. \$1.25'), findsOneWidget);
+    expect(find.text('Ex-dividend'), findsOneWidget);
+    expect(find.textContaining('\$0.04 per share, paid 3 Aug'), findsOneWidget);
+    expect(find.text('Stock split'), findsOneWidget);
+    expect(find.text('Split 4-for-1'), findsOneWidget);
+    expect(find.text('US stock market closed: Independence Day (observed)'), findsOneWidget);
+    expect(find.text('US stock market closes early at 13:00'), findsOneWidget);
+    expect(requests.where((url) => url.path == '/calendar/events').last.queryParameters['days'], '30');
+
+    await tester.tap(find.widgetWithText(TextTab, 'Earnings'));
+    await settle(tester);
+    expect(find.text('Ex-dividend'), findsNothing);
+    expect(find.textContaining('US stock market closed'), findsNothing);
+
+    await tester.tap(find.widgetWithText(TextTab, 'Dividends and splits'));
+    await settle(tester);
+    expect(find.text('Stock split'), findsOneWidget);
+    expect(find.text('After market close · Q2 2026 · EPS est. \$1.25'), findsNothing);
+
+    // the held NVDA position counts as "My stocks"; AMD is not held or starred
+    await tester.tap(find.widgetWithText(TextTab, 'My stocks'));
+    await settle(tester);
+    expect(find.text('Ex-dividend'), findsOneWidget);
+    expect(find.text('Stock split'), findsNothing);
+
+    await tester.tap(find.widgetWithText(TextTab, 'Next 90 days'));
+    await settle(tester);
+    expect(requests.where((url) => url.path == '/calendar/events').last.queryParameters['days'], '90');
+    await close_app(tester);
+  });
+
+  testWidgets('Calendar tells you when nothing matches', (tester) async {
+    Api.watchlist.value = [];
+    Api.client = MockClient((request) async {
+      final path = request.url.path;
+      if (path == '/paper/account') return http.Response(jsonEncode({'positions': [], 'cash': 1.0, 'equity': 1.0, 'initial_cash': 1.0, 'pnl': 0.0, 'realized_pnl': 0.0, 'notify': 'ab' * 16, 'market_open': true}), 200);
+      return http.Response(jsonEncode(app.respond(path, request.url.queryParameters)), 200);
+    });
+    await open(tester, '/calendar');
+    await tester.tap(find.widgetWithText(TextTab, 'My stocks'));
+    await settle(tester);
+    expect(find.textContaining('Nothing coming up for your watchlist or holdings'), findsOneWidget);
+    await close_app(tester);
+  });
+
+  test('the portfolio chart axis shortens thousands so a label never wraps', () {
+    expect(thousands(100000), '\$100K');
+    expect(thousands(98000), '\$98K');
+    expect(thousands(99821.18), '\$99.8K');
+    expect(thousands(640), '\$640');
+  });
+
+  test('the earnings session names follow Finnhub codes', () {
+    expect(earnings_session('bmo'), 'Before market open');
+    expect(earnings_session('amc'), 'After market close');
+    expect(earnings_session(''), 'Time not announced');
+    expect(earnings_session(null), 'Time not announced');
+  });
+
+  testWidgets('the sidebar lists Portfolio and Calendar and opens them', (tester) async {
+    await open(tester, '/');
+    expect(find.text('Portfolio'), findsWidgets);
+    expect(find.text('Calendar'), findsWidgets);
+    await tester.tap(find.text('Calendar').first);
+    await settle(tester);
+    expect(find.textContaining('Earnings, ex-dividend dates, splits'), findsOneWidget);
+    await close_app(tester);
+  });
+}

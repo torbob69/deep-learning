@@ -33,6 +33,7 @@ class FakeData:
         self.quote = None
         self.actions = []
         self.upcoming = []
+        self.earnings = []
 
 
 @pytest.fixture
@@ -73,6 +74,8 @@ def data(monkeypatch):
     monkeypatch.setattr(q, "session_volumes", lambda conn: fake.volumes)
     monkeypatch.setattr(q, "latest_quote", lambda conn, t: fake.quote)
     monkeypatch.setattr(q, "action_rows", lambda conn, t, since: [r for r in fake.actions if r[1] >= since])
+    monkeypatch.setattr(q, "upcoming_earnings", lambda conn, start, end, limit: [
+        r for r in fake.earnings if start <= r[2] <= end][:limit])
     monkeypatch.setattr(q, "upcoming_actions", lambda conn, start, end, limit: [
         r for r in fake.upcoming if start <= r[2] <= end][:limit])
 

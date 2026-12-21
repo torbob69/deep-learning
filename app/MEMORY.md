@@ -1035,3 +1035,44 @@
 - Frontend: `features/portfolio.dart`, `features/calendar.dart`; label sumbu kurva ekuitas dalam dolar utuh karena "$100,000.00" terpotong dua baris.
 - Diuji: backend 196 tes lolos, Flutter 386 lolos; migrasi, job earnings (58 tanggal, 49 dari 50 saham), events, dan performance di Postgres 16 sementara; kedua halaman dilihat di localhost:3000 dengan data akun nyata.
 - Open: belum di-commit. Web dibuka dengan hash routing, jadi buka halaman lewat sidebar (alamat /portfolio langsung membuka Home). Info pemakaian memori: build Docker dan web sebaiknya satu per satu.
+
+## 2026-12-21 (burung terbang di grafik Home dan Portfolio)
+- `Chart` punya opsi `bird`: burung (`paint_bird`) terbang di ujung garis, miring mengikuti kemiringannya (±40°), mengepak selama garis digambar lalu meluncur diam. Dipakai di `MarketTrend` (Home) dan `EquityCurve` (Portfolio); grafik sentimen tidak (garisnya naik-turun melewati nol).
+- Files: `widgets/charts.dart`, `widgets/pulse.dart`, `widgets/stock_extras.dart`.
+- Diuji: `flutter analyze` bersih. Open: belum dilihat di browser, ukuran burung (`scale = 0.55`) dan offset di `paint_flyer` mungkin perlu disetel; belum di-commit.
+
+## 2026-12-21 (grafik burung: gabungan opsi A dan E)
+- User memilih A (jejak angin) + E (hinggap) dari `app/chart-options.html` (mockup 5 opsi, hanya referensi). `Chart(bird: true)` kini: garis memudar di pangkal dengan cahaya lembut (`paint_bird_line`), area gradien, burung mengepak (amplitudo ×1,4, periode 140 ms, jam linear `time`), goresan angin, label nilai yang ikut terbang; lalu mendarat (badan lurus, sayap berhenti), garis putus-putus jatuh ke dasar dan balon nilai akhir + selisih. Animasi 2,2 dtk. `Chart.delta` opsional untuk teks selisih (Portfolio: persen; Market: "since <tanggal>").
+- Files: `widgets/charts.dart`, `widgets/stock_extras.dart`, `app/chart-options.html`.
+- Diuji: `flutter analyze` bersih, 387 tes lolos, dilihat di localhost:3000 (Portfolio, saat terbang dan setelah mendarat). Open: chart Market di Home belum dilihat ulang; belum di-commit.
+
+## 2026-12-21 (opsi layout halaman Portfolio)
+- Mockup HTML 4 arah di `app/portfolio-options.html` (A kartu ikon, B bento, C laporan, D tab); angka Kinerja adalah contoh karena akun belum punya penjualan. Belum dipilih; `features/portfolio.dart` belum diubah.
+- Catatan: mockup memakai `--hint` #8A8A95 (bukan #6E6E78 milik app) supaya label kecil lolos kontras; Inter tetap karena ditetapkan di DESIGN.md (temuan font dari hook dianggap tidak relevan).
+- Open: menunggu pilihan user, lalu implementasi di Flutter.
+
+## 2026-12-21 (Portfolio opsi B dirapikan sesuai DESIGN.md)
+- User suka B (bento) tapi bilang masih menentang DESIGN.md. Dibuat ulang di `app/portfolio-b.html` (mockup, dibuka lewat server lokal dari folder `app` supaya font Inter dari `assets/fonts` terbaca): tanpa kartu/garis/pil/gauge, dua kolom 3:2, ukuran 13/15/17/22/28 (+40 hero), bobot 400/450/500, ikon Solar duotone dari `assets/icons` (mask), Allocation dengan tab teks Donut/Bars/Treemap, Positions 5 per halaman dengan pager, grafik A+E dengan grid dan baris hover.
+- Keputusan yang masih menunggu user: (1) glow dan burung di grafik vs aturan "no glow" di DESIGN.md, (2) ikon di label empat angka utama, (3) DESIGN.md belum mencatat halaman Portfolio dan Calendar.
+- Files: `app/portfolio-b.html`. `portfolio-options.html` (4 opsi lama) tetap sebagai catatan. `features/portfolio.dart` belum diubah.
+
+## 2026-12-21 (Portfolio B ringkas dan interaktif)
+- Revisi dari `portfolio-b.html` jadi `app/portfolio-b2.html` (mockup, buka lewat server lokal dari folder `app`): lebih ringkas (jarak 28 px, baris 48 px, grafik 190 px, dua kolom 3:2 dengan grafik dan Performance di kiri, Allocation dan Best/Worst di kanan), ikon goresan tanpa latar (ikon duotone Solar punya lingkaran/kotak di belakangnya, jadi tidak dipakai di isi halaman; sidebar tetap ikon app), hijau/merah hanya di angka untung rugi (token `gain_text`/`loss_text` sudah dipakai sejak awal, jadi yang dikurangi adalah pemakaiannya).
+- Input pengguna di mockup: tab 1W/1M/3M/All, tombol tanggal dengan kalender kaca (hanya hari bursa), tab Positions/History/Profit by stock, filter All/Gainers/Losers dan All/Buys/Sells (tab teks, bukan chip), kolom cari (inset well), urut lewat judul kolom, pager 5 baris. Rentang tanggal mengubah grafik dan History. Statistik Kinerja tidak ikut rentang (data contoh tetap).
+- Open: user belum memutuskan menerapkan ke `features/portfolio.dart`; backend `GET /paper/performance` dan `/paper/equity` belum punya parameter rentang tanggal, jadi filter tanggal di app asli butuh perubahan API. History butuh endpoint daftar order/fill (cek yang dipakai Home). Pengecualian glow/burung dan baris 48 px (DESIGN.md bilang 60) perlu dicatat di DESIGN.md.
+
+## 2026-12-21 (sayap burung terus bergerak)
+- Setelah mendarat burung di grafik dulu diam; sekarang sayapnya mengepak pelan terus (periode 520 ms, amplitudo ~19°) lewat Ticker di `_ChartState` (`widgets/charts.dart`, `clock` dikirim ke painter lewat `repaint`). Tanpa animasi sistem tidak ada Ticker dan burung diam. Mockup `portfolio-b2.html` memakai simbol `bird-idle` untuk hal yang sama.
+- DESIGN.md menulis "No looping decoration on the data pages" tapi juga tidak suka "Characters that sit still"; kepakan ini perlu dicatat sebagai pengecualian bersama glow burung.
+- Diuji: analyze bersih, 387 tes lolos, web dibuild ulang di localhost:3000 dan beberapa frame setelah mendarat terlihat berbeda. Belum di-commit.
+
+## 2026-12-21 (kedua sayap mengepak)
+- Sebelumnya hanya sayap dekat yang bergerak. `paint_bird` (`widgets/trade_bird.dart`) kini memutar sayap jauh juga (0,85 dari sudut sayap dekat, poros di pangkal (138,148)); ini berlaku di semua tempat yang memakai `paint_bird` (grafik, pengiriman order, hop di wizard trade). Mockup `portfolio-b2.html` ikut (animateTransform di sayap jauh).
+- Diuji: analyze bersih, 387 tes lolos, web dibuild ulang di localhost:3000; frame setelah mendarat memperlihatkan kedua sayap dengan sudut berbeda (burung kecil di screenshot). Belum di-commit.
+
+## 2026-12-21 (desain portfolio-b2 diterapkan ke portfolio.dart)
+- `features/portfolio.dart` ditulis ulang mengikuti `portfolio-b2.html`: judul + tab 1W/1M/3M/All + tombol tanggal (dua kalender kaca berurutan, From lalu To, hanya hari bursa); dua kolom 3:2 (kiri: total, Cash/Invested/Unrealized/Realized, grafik `EquityChart` 190 px, Performance; kanan: `Allocation` dan Best and worst); lalu tab Positions/History/Profit by stock dengan filter (All/Gainers/Losers + kolom cari, All/Buys/Sells), urut lewat judul kolom, baris 48 px, pager 5 baris. Nilai total/Invested/Unrealized memakai `Portfolio` dari home.dart (harga live, sama dengan Home).
+- Baru: `widgets/stroke_icon.dart` (`StrokeIcon`, ikon garis tanpa latar lewat flutter_svg); `EquityChart` dipisah dari `EquityCurve` di `widgets/stock_extras.dart` (menerima `from`/`to`).
+- Rentang tanggal dan filter dikerjakan di klien: `/paper/equity` mengembalikan semua titik, `/paper/trades` dan `/paper/orders` dimuat sekali; tanpa perubahan backend. Statistik Performance dan Profit by stock tidak ikut rentang (data dari `/paper/performance` seluruh periode). "Biggest drop" disembunyikan kalau 0.
+- Tes: `pages_test.dart` diperbarui (teks baru, tab Profit by stock) dan satu tes baru untuk rentang, filter, cari, History; 388 tes lolos, analyze bersih; dilihat di localhost:3000 (kalender dua langkah dan tab History jalan).
+- Open: DESIGN.md belum diperbarui (halaman Portfolio/Calendar, baris 48 px, glow+burung+kepakan permanen, ikon garis). Belum di-commit.

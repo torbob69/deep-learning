@@ -1,9 +1,11 @@
 import 'dart:math';
 import 'dart:ui' as ui;
 
+import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../theme.dart';
+import 'trade_bird.dart';
 
 class Series {
   const Series(this.name, this.values, this.color, {this.width = 2, this.split_zero = false});
@@ -50,6 +52,8 @@ class Chart extends StatefulWidget {
     this.height = 220,
     this.bar_limit,
     this.glow = false,
+    this.bird = false,
+    this.delta,
     this.on_hover,
     this.on_tap,
     this.on_exit,
@@ -78,12 +82,37 @@ class Chart extends StatefulWidget {
   /// Gaya ringkas: isian tipis di bawah garis, tanpa kisi dan sumbu angka, nilai melayang saat disorot.
   final bool glow;
 
+  /// Burung terbang mengikuti ujung garis pertama (hanya untuk satu garis tanpa pita atau batang).
+  final bool bird;
+
+  /// Teks selisih di balon burung yang mendarat, mis. 0,12%; tanpa ini balon menulis "since" lalu tanggal awal.
+  final String Function(double first, double last)? delta;
+
   @override
   State<Chart> createState() => _ChartState();
 }
 
-class _ChartState extends State<Chart> {
+class _ChartState extends State<Chart> with SingleTickerProviderStateMixin {
   int? selected;
+
+  /// Detik berjalan untuk kepakan pelan burung yang hinggap; tanpa animasi sistem tidak ada Ticker.
+  final clock = ValueNotifier<double>(0);
+  late final Ticker ticker = createTicker((elapsed) => clock.value = elapsed.inMicroseconds / 1e6);
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final run = widget.bird && !MediaQuery.disableAnimationsOf(context);
+    if (run && !ticker.isActive) ticker.start();
+    if (!run && ticker.isActive) ticker.stop();
+  }
+
+  @override
+  void dispose() {
+    ticker.dispose();
+    clock.dispose();
+    super.dispose();
+  }
 
   String readout(int index) {
     final parts = <String>[widget.x_labels[index]];
@@ -145,11 +174,13 @@ class _ChartState extends State<Chart> {
                 // garis digambar dari kiri ke kanan setiap kali datanya berganti
                 key: ValueKey('${widget.x_labels.first}-${widget.x_labels.last}-$count'),
                 tween: Tween(begin: 0, end: 1),
-                duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 900),
-                curve: Curves.easeOutQuart,
-                builder: (context, reveal, _) => CustomPaint(
+                duration: MediaQuery.disableAnimationsOf(context)
+                    ? Duration.zero
+                    : Duration(milliseconds: _ChartPainter.flight_ms(widget.bird)),
+                // waktu linear dipakai kepakan sayap; garis dan burung memakai versi yang melambat di ujung
+                builder: (context, time, _) => CustomPaint(
                   size: Size(constraints.maxWidth, widget.height),
-                  painter: _ChartPainter(widget, index, text, reveal),
+                  painter: _ChartPainter(widget, index, text, Curves.easeOutQuart.transform(time), time, widget.bird ? clock : null),
                 ),
               ),
             ),
@@ -189,9 +220,35 @@ class _ChartState extends State<Chart> {
 }
 
 class _ChartPainter extends CustomPainter {
-  _ChartPainter(this.chart, this.selected, this.style, this.reveal);
+  _ChartPainter(this.chart, this.selected, this.style, this.reveal, this.time, this.clock) : super(repaint: clock);
+
+  /// Detik berjalan; hanya untuk grafik berburung (kepakan pelan setelah mendarat).
+  final ValueNotifier<double>? clock;
 
   static const left = 64.0;
+
+  static int flight_ms(bool bird) => bird ? 2200 : 900;
+
+  /// Garis dengan cahaya lembut dan pangkal yang memudar, dipakai grafik berburung.
+  void paint_bird_line(Canvas canvas, Path line, Color color, double from, double to, double width) {
+    canvas.drawPath(
+        line,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 5
+          ..strokeJoin = StrokeJoin.round
+          ..color = color.withValues(alpha: 0.5)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4));
+    canvas.drawPath(
+        line,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = width
+          ..strokeJoin = StrokeJoin.round
+          ..strokeCap = StrokeCap.round
+          ..shader = ui.Gradient.linear(
+              Offset(from, 0), Offset(to, 0), [color.withValues(alpha: 0.15), color, color], [0, 0.7, 1]));
+  }
 
   /// Isian tipis ke arah garis dasar, garisnya sendiri, titik ujung, dan label sorotan.
   void paint_glow(Canvas canvas, Size size, double Function(int) x, double Function(double) y, double low, double high) {
@@ -236,10 +293,15 @@ class _ChartPainter extends CustomPainter {
         ..style = PaintingStyle.stroke
         ..strokeJoin = StrokeJoin.round
         ..strokeCap = StrokeCap.round;
-      canvas.drawPath(line, stroke..strokeWidth = 2);
+      if (chart.bird) {
+        paint_bird_line(canvas, line, color, x(points.first), x(points.last), 2.2);
+      } else {
+        canvas.drawPath(line, stroke..strokeWidth = 2);
+      }
       canvas.restore();
     }
     canvas.restore();
+    if (chart.bird) paint_flyer(canvas, size, x, y);
 
     final at = selected != null && values[selected!] != null ? selected! : points.last;
     if (reveal < 1 && selected == null) return;
@@ -269,10 +331,120 @@ class _ChartPainter extends CustomPainter {
     label.dispose();
   }
 
+  /// Burung terbang di ujung garis yang sedang digambar, miring mengikuti kemiringan garisnya.
+  void paint_flyer(Canvas canvas, Size size, double Function(int) x, double Function(double) y) {
+    final values = chart.series.first.values;
+    final last = values.length - 1;
+    double? value_at(double position) {
+      final index = position.floor().clamp(0, last);
+      final next = min(index + 1, last);
+      final a = values[index], b = values[next];
+      if (a == null || b == null) return null;
+      return a + (b - a) * (position - index);
+    }
+
+    final head = last * reveal;
+    final reach = max(1.0, last * 0.05);
+    final from = max(0.0, head - reach), to = min(last.toDouble(), head + reach);
+    final here = value_at(head), behind = value_at(from), ahead = value_at(to);
+    if (here == null || behind == null || ahead == null || to == from) return;
+
+    final run = x(1) - x(0);
+    final slope = atan2(y(ahead) - y(behind), (to - from) * run);
+    final tilt = (slope * 180 / pi).clamp(-40.0, 40.0);
+
+    // mendarat: setelah 88% garis, burung meluruskan badan, sayap berhenti, balon nilai muncul
+    final landing = reveal > 0.88 ? (reveal - 0.88) / 0.12 : 0.0;
+    final landed = 1 - pow(1 - landing, 3).toDouble();
+    // terbang: kepakan cepat dan lebar; hinggap: kepakan pelan dan kecil yang tidak pernah berhenti
+    final flight_flap = wing_flap_degrees(time * _ChartPainter.flight_ms(true), period: 140) * 1.4 * (1 - landed);
+    final perch_flap = wing_flap_degrees((clock?.value ?? 0) * 1000, period: 520) * 0.75 * landed;
+    final pose = BirdPose(tilt_degrees: tilt * (1 - landed), flap_degrees: flight_flap + perch_flap);
+
+    final head_x = x(0) + (x(last) - x(0)) * reveal;
+    final head_y = y(here);
+    final fly = 1 - landed;
+
+    if (fly > 0 && reveal < 1) {
+      for (final (dx, dy, length, alpha) in [(-26.0, -3.0, 30.0, 0.5), (-34.0, 6.0, 40.0, 0.32), (-24.0, 13.0, 26.0, 0.2)]) {
+        canvas.drawLine(
+            Offset(head_x + dx - length, head_y + dy - 6),
+            Offset(head_x + dx, head_y + dy - 6),
+            Paint()
+              ..color = const Color(0xFFFFFFFF).withValues(alpha: alpha * fly)
+              ..strokeWidth = 1.6
+              ..strokeCap = StrokeCap.round);
+      }
+    }
+
+    const scale = 0.55;
+    canvas.save();
+    canvas.translate(head_x - 12 + 4 * landed, head_y - 9 - landed);
+    canvas.scale(scale);
+    paint_bird(canvas, Offset(-bird_width / 2, -bird_height / 2), pose);
+    canvas.restore();
+
+    // label nilai yang ikut terbang
+    if (fly > 0.01) {
+      _bubble(canvas, size, [(chart.format(here), ink, true)],
+          left: (head_x - 14).clamp(2.0, size.width), top: max(0.0, head_y - 44), alpha: fly, center: true);
+    }
+
+    // setelah mendarat: garis jatuh ke dasar dan balon berisi nilai akhir dan selisihnya
+    if (landed > 0 && selected == null) {
+      final first = values.firstWhere((v) => v != null)!, final_value = values[last]!;
+      final up = final_value >= first;
+      final tone = up ? gain_text : loss_text;
+      final bottom = size.height - 8;
+      final dash = Paint()..color = tone.withValues(alpha: 0.7 * landed);
+      for (var at = head_y + 6; at < bottom; at += 7) {
+        canvas.drawLine(Offset(x(last), at), Offset(x(last), min(at + 3, bottom)), dash);
+      }
+      final sub = chart.delta?.call(first, final_value) ?? 'since ${chart.x_labels.first}';
+      _bubble(canvas, size, [(chart.format(final_value), ink, true), ('${up ? '▲' : '▼'} $sub', tone, false)],
+          left: x(last) - 14, top: max(0.0, head_y - 58), alpha: landed, align_right: true);
+    }
+  }
+
+  /// Balon kecil dengan satu atau dua baris teks; [left] adalah tepi kiri, atau tepi kanan kalau [align_right].
+  void _bubble(Canvas canvas, Size size, List<(String, Color, bool)> lines,
+      {required double left, required double top, required double alpha, bool center = false, bool align_right = false}) {
+    final painters = [
+      for (final (text, color, bold) in lines)
+        TextPainter(
+            text: TextSpan(
+                text: text,
+                style: style.copyWith(color: color.withValues(alpha: alpha), fontWeight: bold ? FontWeight.w600 : null)),
+            textDirection: TextDirection.ltr)
+          ..layout(maxWidth: size.width)
+    ];
+    final inner = painters.map((p) => p.width).reduce(max);
+    final box_width = inner + 16;
+    final box_height = painters.fold<double>(8, (sum, p) => sum + p.height);
+    var edge = center ? left - box_width / 2 : (align_right ? left - box_width : left);
+    edge = edge.clamp(0.0, max(0.0, size.width - box_width)).toDouble();
+    final box = RRect.fromRectAndRadius(Rect.fromLTWH(edge, top, box_width, box_height), const Radius.circular(8));
+    canvas.drawRRect(box, Paint()..color = surface_violet.withValues(alpha: alpha));
+    canvas.drawRRect(
+        box,
+        Paint()
+          ..color = border.withValues(alpha: alpha)
+          ..style = PaintingStyle.stroke);
+    var row = top + 4;
+    for (final painter in painters) {
+      painter.paint(canvas, Offset(edge + 8, row));
+      row += painter.height;
+      painter.dispose();
+    }
+  }
+
   final Chart chart;
   final int? selected;
   final TextStyle style;
   final double reveal;
+
+  /// Waktu animasi linear 0..1 (reveal sudah dilunakkan di ujung).
+  final double time;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -369,7 +541,21 @@ class _ChartPainter extends CustomPainter {
         ..strokeJoin = StrokeJoin.round
         ..strokeWidth = series.width;
       if (!series.split_zero) {
-        canvas.drawPath(path, stroke);
+        if (chart.bird && series == chart.series.first && series.values.every((v) => v != null)) {
+          final bottom = size.height - 8;
+          final area = Path.from(path)
+            ..lineTo(x(count - 1), bottom)
+            ..lineTo(x(0), bottom)
+            ..close();
+          canvas.drawPath(
+              area,
+              Paint()
+                ..shader = ui.Gradient.linear(
+                    Offset.zero, Offset(0, size.height), [series.color.withValues(alpha: 0.22), series.color.withValues(alpha: 0)]));
+          paint_bird_line(canvas, path, series.color, x(0), x(count - 1), 2.2);
+        } else {
+          canvas.drawPath(path, stroke);
+        }
         continue;
       }
       final zero = y(0);
@@ -386,6 +572,7 @@ class _ChartPainter extends CustomPainter {
     }
 
     canvas.restore();
+    if (chart.bird && chart.bars == null) paint_flyer(canvas, size, x, y);
 
     if (selected != null) {
       canvas.drawLine(Offset(x(selected!), 0), Offset(x(selected!), size.height), Paint()..color = muted);
@@ -393,5 +580,6 @@ class _ChartPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_ChartPainter old) => old.chart != chart || old.selected != selected || old.reveal != reveal;
+  bool shouldRepaint(_ChartPainter old) =>
+      old.chart != chart || old.selected != selected || old.reveal != reveal || old.time != time;
 }

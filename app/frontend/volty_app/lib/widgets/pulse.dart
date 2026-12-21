@@ -78,6 +78,7 @@ class MarketTrend extends StatelessWidget {
           series: [Series('Average', [for (final point in series) point.$2], color)],
           format: (value) => percent(value),
           glow: true,
+          bird: true,
         ),
       ]),
     );

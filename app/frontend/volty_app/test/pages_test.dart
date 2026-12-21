@@ -48,21 +48,26 @@ void main() {
   testWidgets('Portfolio shows the totals, the statistics, the positions and the profit by stock', (tester) async {
     await open(tester, '/portfolio');
     expect(tester.takeException(), isNull);
-    expect(find.text('Total value'), findsOneWidget);
     expect(find.text('\$100,040.00'), findsOneWidget);
     expect(find.text('+\$40.00'), findsWidgets);
-    // also a column heading of the profit table
-    expect(find.text('Win rate'), findsWidgets);
+    expect(find.text('Cash'), findsWidgets);
+    expect(find.text('Invested'), findsOneWidget);
+    expect(find.text('Win rate'), findsOneWidget);
     expect(find.text('75%'), findsOneWidget);
-    expect(find.text('3 of 4 sells made money'), findsOneWidget);
+    expect(find.text('3 of 4 sells'), findsOneWidget);
     expect(find.text('Profit factor'), findsOneWidget);
     expect(find.text('Best trade'), findsOneWidget);
     expect(find.text('NVDA, 15 Jul'), findsOneWidget);
-    expect(find.text('Biggest drop'), findsOneWidget);
-    expect(find.text('Positions'), findsWidgets);
-    expect(find.text('Profit by stock'), findsOneWidget);
-    expect(find.text('+\$100.00'), findsOneWidget);
-    expect(requests.map((url) => url.path), containsAll(['/paper/account', '/paper/performance', '/paper/equity']));
+    expect(find.text('Biggest drop'), findsNothing);
+    expect(find.text('Allocation'), findsOneWidget);
+    expect(find.text('Positions'), findsOneWidget);
+    expect(find.text('NVDA'), findsWidgets);
+
+    await tester.tap(find.widgetWithText(TextTab, 'Profit by stock'));
+    await settle(tester);
+    expect(find.text('↑ +\$100.00'), findsOneWidget);
+    expect(find.text('Realized'), findsWidgets);
+    expect(requests.map((url) => url.path), containsAll(['/paper/account', '/paper/performance', '/paper/equity', '/paper/trades', '/paper/orders']));
     await close_app(tester);
   });
 
@@ -82,8 +87,45 @@ void main() {
     await open(tester, '/portfolio');
     expect(tester.takeException(), isNull);
     expect(find.textContaining('Sell some shares and your win rate'), findsOneWidget);
-    expect(find.textContaining('Nothing realized yet'), findsOneWidget);
     expect(find.text('Win rate'), findsNothing);
+    await tester.tap(find.widgetWithText(TextTab, 'Profit by stock'));
+    await settle(tester);
+    expect(find.textContaining('Nothing realized yet'), findsOneWidget);
+    await close_app(tester);
+  });
+
+  testWidgets('Portfolio: range tabs, position filters, search and history filters', (tester) async {
+    await open(tester, '/portfolio');
+    expect(find.text('15 Jul to 17 Jul'), findsOneWidget);
+    await tester.tap(find.widgetWithText(TextTab, '1W'));
+    await settle(tester);
+    expect(find.text('15 Jul to 17 Jul'), findsOneWidget);
+
+    // NVDA is up 4%, so it is a gainer and not a loser
+    expect(find.text('No positions match.'), findsNothing);
+    await tester.tap(find.widgetWithText(TextTab, 'Losers'));
+    await settle(tester);
+    expect(find.text('No positions match.'), findsOneWidget);
+    await tester.tap(find.widgetWithText(TextTab, 'Gainers'));
+    await settle(tester);
+    expect(find.text('No positions match.'), findsNothing);
+    await tester.enterText(find.widgetWithText(TextField, 'Filter stocks'), 'zzz');
+    await settle(tester);
+    expect(find.text('No positions match.'), findsOneWidget);
+    await tester.enterText(find.widgetWithText(TextField, 'Filter stocks'), 'nvd');
+    await settle(tester);
+    expect(find.text('No positions match.'), findsNothing);
+
+    await tester.tap(find.widgetWithText(TextTab, 'History'));
+    await settle(tester);
+    expect(find.text('NVDA'), findsWidgets);
+    await tester.tap(find.widgetWithText(TextTab, 'Sells'));
+    await settle(tester);
+    expect(find.text('No trades in this range.'), findsOneWidget);
+    await tester.tap(find.widgetWithText(TextTab, 'Buys'));
+    await settle(tester);
+    expect(find.text('No trades in this range.'), findsNothing);
+    expect(tester.takeException(), isNull);
     await close_app(tester);
   });
 

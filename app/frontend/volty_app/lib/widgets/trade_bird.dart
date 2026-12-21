@@ -44,7 +44,13 @@ void paint_bird(Canvas canvas, Offset origin, BirdPose pose) {
   canvas.drawLine(const Offset(110, 184), const Offset(110, 200), feet);
   canvas.drawLine(const Offset(136, 182), const Offset(136, 200), feet);
 
+  // sayap jauh ikut mengepak, sedikit lebih kecil dan berporos di pangkalnya
+  canvas.save();
+  canvas.translate(138, 148);
+  canvas.rotate(pose.flap_degrees * 0.85 * pi / 180);
+  canvas.translate(-138, -148);
   canvas.drawPath(bird_far_wing, Paint()..color = wing_far_color);
+  canvas.restore();
   canvas.drawPath(bird_beak, Paint()..color = primary_strong);
   final white = Paint()..color = const Color(0xFFFFFFFF);
   canvas.drawPath(bird_body, white);

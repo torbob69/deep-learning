@@ -158,19 +158,38 @@ class EquityCurve extends StatelessWidget {
       refresh: refresh,
       skeleton: Skeleton.block(190),
       load: Paper.equity,
-      builder: (context, data) {
-        final points = data['points'] as List;
-        if (points.length < 2) {
-          return const WText('Your portfolio chart starts after your first full trading day.', className: 'text-meta text-muted');
-        }
-        return Chart(
-          description: 'Portfolio value by trading day',
-          height: 170,
-          x_labels: [for (final point in points) date_label(point['day'] as String)],
-          series: [Series('Portfolio', [for (final point in points) (point['equity'] as num).toDouble()], primary_strong, width: 1.6)],
-          format: thousands,
-        );
-      },
+      builder: (context, data) => EquityChart(data['points'] as List),
+    );
+  }
+}
+
+/// Grafik nilai portofolio untuk titik yang sudah dimuat; [from] dan [to] (hari ISO, termasuk) mempersempit rentangnya.
+class EquityChart extends StatelessWidget {
+  const EquityChart(this.points, {super.key, this.from, this.to, this.height = 170});
+
+  final List<dynamic> points;
+  final String? from;
+  final String? to;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    if (points.length < 2) {
+      return const WText('Your portfolio chart starts after your first full trading day.', className: 'text-meta text-muted');
+    }
+    final shown = [
+      for (final point in points)
+        if ((from == null || (point['day'] as String).compareTo(from!) >= 0) && (to == null || (point['day'] as String).compareTo(to!) <= 0)) point
+    ];
+    if (shown.length < 2) return const WText('Pick a range with at least two trading days.', className: 'text-meta text-muted');
+    return Chart(
+      description: 'Portfolio value by trading day',
+      height: height,
+      x_labels: [for (final point in shown) date_label(point['day'] as String)],
+      series: [Series('Portfolio', [for (final point in shown) (point['equity'] as num).toDouble()], primary_strong, width: 1.6)],
+      format: thousands,
+      bird: true,
+      delta: (first, last) => percent((last - first).abs() / first, 2),
     );
   }
 }

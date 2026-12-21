@@ -40,21 +40,18 @@ def live_quotes(conn, ticker=None):
             order by ticker, ts desc)
         select b.ticker, b.ts, b.close, b.session_day, p.day, p.close
         from last_bar b
-        join stocks s on s.ticker = b.ticker and {listed}
+        join stocks s on s.ticker = b.ticker and s.is_active
         left join lateral (select day, close from prices_daily
                            where ticker = b.ticker and day < b.session_day
                            order by day desc limit 1) p on true
         order by b.ticker
     """
     params = {}
-    # the list of all quotes is the core stocks only; one ticker may also be an extended one
-    where = "where ticker in (select ticker from stocks where is_active)"
-    listed = "s.is_active"
+    where = ""
     if ticker is not None:
         where = "where ticker = :ticker"
-        listed = "true"
         params["ticker"] = ticker
-    return conn.execute(text(sql.format(where=where, listed=listed)), params).all()
+    return conn.execute(text(sql.format(where=where)), params).all()
 
 
 def last_bar_time(conn, ticker):
@@ -177,12 +174,11 @@ def sector_rows(conn, day):
 
 
 def stock_info(conn, ticker):
-    row = conn.execute(text("select ticker, name, sector, kind, extended from stocks where ticker = :ticker"),
+    row = conn.execute(text("select ticker, name, sector from stocks where ticker = :ticker"),
                        {"ticker": ticker}).first()
     if row is None:
         return None
-    return {"ticker": row[0], "name": row[1], "sector": row[2], "kind": row[3],
-            "tier": "extended" if row[4] else "core"}
+    return {"ticker": row[0], "name": row[1], "sector": row[2]}
 
 
 def price_rows(conn, ticker, start, end):
@@ -337,8 +333,7 @@ def session_volumes(conn):
     rows = conn.execute(text("""
         with recent as (
             select ticker, volume, cast(ts at time zone 'America/New_York' as date) as day
-            from prices_intraday
-            where ts >= now() - interval '5 days' and ticker in (select ticker from stocks where is_active)),
+            from prices_intraday where ts >= now() - interval '5 days'),
         last as (select ticker, max(day) as day from recent group by ticker)
         select r.ticker, sum(r.volume) from recent r
         join last l on l.ticker = r.ticker and l.day = r.day
@@ -386,27 +381,3 @@ def daily_closes(conn, tickers, since):
         select ticker, day, close from prices_daily
         where ticker = any(:t) and day >= :since order by ticker, day
     """), {"t": list(tickers), "since": since}).all()
-
-
-def browse_rows(conn, q, kind, tickers, limit, offset):
-    """Core and extended stocks with the latest daily close and the change against the one before."""
-    order = "s.ticker"
-    params = {"kind": kind, "tickers": tickers, "limit": limit, "offset": offset, "q": q, "pattern": None}
-    if q is not None:
-        params["pattern"] = like_pattern(q)
-        params["prefix"] = like_pattern(q)[1:-1] + "%"
-        order = "(upper(s.ticker) = upper(:q)) desc, (s.ticker ilike :prefix escape '\') desc, s.ticker"
-    return conn.execute(text(f"""
-        select s.ticker, s.name, s.sector, s.kind, s.extended, p.day, p.close, prev.close, count(*) over()
-        from stocks s
-        left join lateral (select day, close from prices_daily where ticker = s.ticker
-                           order by day desc limit 1) p on true
-        left join lateral (select close from prices_daily where ticker = s.ticker and day < p.day
-                           order by day desc limit 1) prev on true
-        where (s.is_active or s.extended)
-          and (cast(:kind as text) is null or s.kind = :kind)
-          and (cast(:q as text) is null or s.ticker ilike :pattern escape '\' or s.name ilike :pattern escape '\')
-          and (cast(:tickers as text[]) is null or s.ticker = any(:tickers))
-        order by {order}
-        limit :limit offset :offset
-    """), params).all()

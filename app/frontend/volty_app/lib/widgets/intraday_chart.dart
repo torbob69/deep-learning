@@ -50,7 +50,7 @@ List<Bar> latest_session(Iterable<Bar> bars) {
 
 /// Tab 1D: candle 5 menit live (IEX) dengan rentang h = 1 sebagai pita di sekitar close kemarin.
 class IntradayChart extends StatefulWidget {
-  const IntradayChart({super.key, required this.ticker, required this.ranges, required this.on_daily, this.height = 420, this.poll});
+  const IntradayChart({super.key, required this.ticker, required this.ranges, required this.on_daily, this.height = 420});
 
   final String ticker;
 
@@ -58,9 +58,6 @@ class IntradayChart extends StatefulWidget {
   final Future<List<dynamic>> ranges;
   final void Function(String preset) on_daily;
   final double height;
-
-  /// Saham di luar 50 inti tidak punya event harga; grafiknya diambil ulang dengan jeda ini.
-  final Duration? poll;
 
   @override
   State<IntradayChart> createState() => _IntradayChartState();
@@ -73,7 +70,6 @@ class _IntradayChartState extends State<IntradayChart> {
   final bars = <int, Bar>{};
   final waiting = <Bar>[];
   StreamSubscription<dynamic>? subscription;
-  Timer? poller;
   var loaded = false;
   Object? error;
   var seen_connections = 0;
@@ -93,7 +89,6 @@ class _IntradayChartState extends State<IntradayChart> {
     Api.connections.addListener(on_connected);
     read_ranges();
     start();
-    if (widget.poll != null) poller = Timer.periodic(widget.poll!, (_) => fill());
   }
 
   @override
@@ -105,7 +100,6 @@ class _IntradayChartState extends State<IntradayChart> {
   @override
   void dispose() {
     subscription?.cancel();
-    poller?.cancel();
     Api.connections.removeListener(on_connected);
     super.dispose();
   }

@@ -9,7 +9,6 @@ from core.equity import equity_curve
 from tests.test_api import client, data  # noqa: F401
 from tests.test_live_api import FRESH, OPEN_NOW, quote
 from worker.corporate_actions import parse_actions
-from worker.extended import parse_daily
 from worker.live_prices import parse_quotes
 
 D = Decimal
@@ -20,7 +19,6 @@ TODAY = datetime(2026, 12, 21, 15, 0, tzinfo=timezone.utc)
 def reset_limiters():
     ratelimit.live_global.reset()
     ratelimit.calendar_global.reset()
-    ratelimit.browse_global.reset()
 
 
 def test_equity_curve_values_shares_at_the_close_and_cash_at_the_ledger():
@@ -118,47 +116,3 @@ def test_dividend_calendar_lists_the_window_and_validates_days(client, data, mon
     assert len(client.get("/calendar/dividends?days=90").json()["items"]) == 2
     assert client.get("/calendar/dividends?days=0").status_code == 422
     assert client.get("/calendar/dividends?days=91").status_code == 422
-
-
-def test_parse_daily_uses_the_new_york_date_and_skips_a_bar_still_being_built():
-    payload = {"bars": {"SPY": [
-        {"t": "2026-12-17T05:00:00Z", "o": 1, "h": 2, "l": 0.5, "c": 1.5, "v": 100},
-        {"t": "2026-12-18T05:00:00Z", "o": 1.5, "h": 2, "l": 1, "c": 1.8, "v": 120.0},
-        {"t": "2026-12-21T05:00:00Z", "o": 1.8, "h": 2, "l": 1, "c": 1.9, "v": 5}]}}
-    rows = parse_daily(payload, date(2026, 12, 21))
-    assert [row["day"] for row in rows] == [date(2026, 12, 17), date(2026, 12, 18)]
-    assert rows[1]["volume"] == 120 and rows[1]["close"] == 1.8
-
-
-def browse_row(ticker, kind="stock", extended=True, close=D("100"), prev=D("99")):
-    return (ticker, ticker + " Inc", "ETF" if kind == "etf" else "Health Care", kind, extended,
-            date(2026, 12, 18), close, prev, 3)
-
-
-def test_browse_lists_core_and_extended_with_the_daily_change(client, data):
-    data.browse = [browse_row("NVDA", extended=False), browse_row("SPY", "etf"), browse_row("ABT", close=None, prev=None)]
-    body = client.get("/stocks/browse?page_size=2").json()
-    assert body["total"] == 3 and body["page_size"] == 2
-    assert [item["ticker"] for item in body["items"]] == ["NVDA", "SPY"]
-    assert body["items"][0]["tier"] == "core" and body["items"][1]["tier"] == "extended"
-    assert body["items"][1]["change"] == pytest.approx(100 / 99 - 1) and body["items"][1]["kind"] == "etf"
-    assert [item["ticker"] for item in client.get("/stocks/browse?kind=etf").json()["items"]] == ["SPY"]
-    no_price = client.get("/stocks/browse?tickers=abt").json()["items"][0]
-    assert no_price["close"] is None and no_price["change"] is None
-
-
-def test_browse_validates_its_inputs(client, data):
-    assert client.get("/stocks/browse?q=" + "a" * 41).status_code == 422
-    assert client.get("/stocks/browse?q=%27%3Bdrop").status_code == 422
-    assert client.get("/stocks/browse?kind=crypto").status_code == 422
-    assert client.get("/stocks/browse?page_size=51").status_code == 422
-    assert client.get("/stocks/browse?page=0").status_code == 422
-    assert client.get("/stocks/browse?tickers=" + ",".join(["A"] * 51)).status_code == 422
-    assert client.get("/stocks/browse?tickers=AAPL,1BAD").status_code == 422
-    assert client.get("/stocks/browse?q=Berkshire%20Hathaway&tickers=BRK.B").status_code == 200
-
-
-def test_browse_is_not_taken_by_the_ticker_route(client, data):
-    # "browse" matches the ticker pattern, so it must be served by its own route
-    assert "items" in client.get("/stocks/browse").json()
-    assert client.get("/stocks/NVDA").json()["tier"] == "core"

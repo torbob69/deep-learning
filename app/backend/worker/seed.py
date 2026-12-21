@@ -6,7 +6,6 @@ from sqlalchemy import text
 from db.session import engine
 
 CSV_PATH = Path(__file__).resolve().parent.parent / "data" / "stocks.csv"
-UNIVERSE_PATH = Path(__file__).resolve().parent.parent / "data" / "universe.csv"
 
 UPSERT = text(
     """
@@ -14,18 +13,6 @@ UPSERT = text(
     values (:ticker, :name, :sector, :aliases)
     on conflict (ticker) do update
     set name = excluded.name, sector = excluded.sector, aliases = excluded.aliases
-    """
-)
-
-
-# extended rows never overwrite a core stock, and they stay out of the news, sentiment and forecast jobs (is_active false)
-UPSERT_EXTENDED = text(
-    """
-    insert into stocks (ticker, name, sector, kind, is_active, extended)
-    values (:ticker, :name, :sector, :kind, false, true)
-    on conflict (ticker) do update
-    set name = excluded.name, sector = excluded.sector, kind = excluded.kind
-    where stocks.extended
     """
 )
 
@@ -47,13 +34,5 @@ def seed_stocks():
     return len(rows)
 
 
-def seed_universe():
-    with open(UNIVERSE_PATH, newline="", encoding="utf-8") as file:
-        rows = list(csv.DictReader(file))
-    with engine.begin() as conn:
-        conn.execute(UPSERT_EXTENDED, rows)
-    return len(rows)
-
-
 if __name__ == "__main__":
-    print("stocks seeded:", seed_stocks(), "extended:", seed_universe())
+    print("stocks seeded:", seed_stocks())

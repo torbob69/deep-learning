@@ -55,7 +55,7 @@ def run_corporate_actions(now=None):
     now = now or datetime.now(timezone.utc)
     today = now.astimezone(NEW_YORK).date()
     with engine.connect() as conn:
-        tickers = [r[0] for r in conn.execute(text("select ticker from stocks where is_active or extended order by 1"))]
+        tickers = [r[0] for r in conn.execute(text("select ticker from stocks where is_active order by 1"))]
     status, error, rows = "ok", None, []
     try:
         for i in range(0, len(tickers), CHUNK):

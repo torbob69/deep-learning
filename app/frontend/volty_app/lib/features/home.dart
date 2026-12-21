@@ -525,7 +525,7 @@ class _WatchlistTab extends StatelessWidget {
   Widget build(BuildContext context) {
     return Loader<List<Quote>>(
       skeleton: Skeleton.rows(4),
-      load: load_watchlist_quotes,
+      load: load_live_quotes,
       builder: (context, quotes) => LiveBuilder(
         builder: (context) => ValueListenableBuilder<List<String>>(
           valueListenable: Api.watchlist,

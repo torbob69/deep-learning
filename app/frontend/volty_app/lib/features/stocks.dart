@@ -10,7 +10,6 @@ import '../widgets/logo.dart';
 import '../widgets/market.dart';
 import '../widgets/skeleton.dart';
 import '../widgets/stock_extras.dart';
-import 'browse.dart';
 import 'movers.dart';
 
 /// Judul kolom tabel saham; lebarnya harus sama dengan StockRow.
@@ -152,16 +151,13 @@ class _StocksPageState extends State<StocksPage> {
         const PageTitle('Markets'),
         Wrap(children: [
           TextTab('All stocks', selected: view == 'all', on_tap: () => setState(() => view = 'all')),
-          TextTab('Explore', selected: view == 'explore', on_tap: () => setState(() => view = 'explore')),
           TextTab('Movers', selected: view == 'movers', on_tap: () => setState(() => view = 'movers')),
           TextTab('Dividends', selected: view == 'dividends', on_tap: () => setState(() => view = 'dividends')),
         ]),
-        if (view == 'explore')
-          const BrowseTab()
-        else if (view == 'movers')
+        if (view == 'movers')
           const MoversBoards()
         else if (view == 'dividends')
-          const Panel(title: 'Upcoming ex-dividend dates', subtitle: 'Next 30 days, the 50 featured stocks', child: DividendCalendar())
+          const Panel(title: 'Upcoming ex-dividend dates', subtitle: 'Next 30 days, dividends and splits', child: DividendCalendar())
         else ...[
         FilterStrip([
           TextTab('All', selected: sector == null, on_tap: () => setState(() => sector = null)),

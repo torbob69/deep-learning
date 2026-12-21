@@ -13,7 +13,6 @@ from worker.trading import match_orders
 
 BARS_URL = "https://data.alpaca.markets/v2/stocks/bars"
 QUOTES_URL = "https://data.alpaca.markets/v2/stocks/quotes/latest"
-QUOTE_CHUNK = 300
 RETENTION = timedelta(days=30)
 FIRST_FETCH = timedelta(days=5)
 EVENT_WINDOW = timedelta(minutes=5)
@@ -51,13 +50,11 @@ def parse_quotes(payload):
 
 
 def store_quotes(tickers):
-    headers = alpaca_headers()
-    for i in range(0, len(tickers), QUOTE_CHUNK):
-        data = get_json(QUOTES_URL, {"symbols": ",".join(tickers[i:i + QUOTE_CHUNK]), "feed": "iex"}, headers)
-        rows = parse_quotes(data)
-        if rows:
-            with engine.begin() as conn:
-                conn.execute(UPSERT_QUOTE, rows)
+    data = get_json(QUOTES_URL, {"symbols": ",".join(tickers), "feed": "iex"}, alpaca_headers())
+    rows = parse_quotes(data)
+    if rows:
+        with engine.begin() as conn:
+            conn.execute(UPSERT_QUOTE, rows)
 
 
 def fetch_bars(tickers, start, end):
@@ -101,8 +98,7 @@ def run_fetch_prices(now=None):
 
 def _fetch_prices(now):
     with engine.connect() as conn:
-        tickers = [r[0] for r in conn.execute(text("select ticker from stocks where is_active or extended order by 1"))]
-        core = {r[0] for r in conn.execute(text("select ticker from stocks where is_active"))}
+        tickers = [r[0] for r in conn.execute(text("select ticker from stocks where is_active order by 1"))]
         last_ts = conn.execute(text("select max(ts) from prices_intraday")).scalar()
     # inside the poll window always; outside it only to catch up bars missed while the worker was down
     if not poll_window_open(now) and not prices_behind(now, last_ts):
@@ -134,10 +130,7 @@ def _fetch_prices(now):
             {"status": status, "stats": json.dumps({"bars": len(rows), "fills": fills}), "error": error,
              "started": now})
         if status == "ok" and rows:
-            # the event feeds the app's live strip, which only follows the core stocks
-            core_rows = [row for row in rows if row["ticker"] in core]
-            if core_rows:
-                write_event(conn, "price.updated", {"bars": event_bars(core_rows)})
+            write_event(conn, "price.updated", {"bars": event_bars(rows)})
     if status == "failed":
         raise RuntimeError(error)
     return len(rows)

@@ -74,14 +74,6 @@ class LivePrices {
   static var _users = 0;
   static var _seen_connections = 0;
 
-  static final _extra = <String, LiveQuote>{};
-
-  /// /stocks/live-prices memuat 50 saham inti saja; harga saham lain datang dari halaman detailnya.
-  static void track(LiveQuote quote) {
-    _extra[quote.ticker] = quote;
-    quotes.value = {...quotes.value, quote.ticker: quote};
-  }
-
   static void start() {
     _users++;
     if (_subscription != null) return;
@@ -110,7 +102,6 @@ class LivePrices {
     try {
       final data = await Api.get('/stocks/live-prices') as Map<String, dynamic>;
       quotes.value = {
-        ..._extra,
         for (final row in data['items'] as List) (row as Map<String, dynamic>)['ticker'] as String: LiveQuote.from(row),
       };
     } catch (_) {

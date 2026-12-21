@@ -11,7 +11,7 @@ from worker.forecast import forecast_days
 from worker.kappa import fit_week
 from worker.news import run_fetch_news
 from worker.prices import update_prices
-from worker.seed import seed_stocks, seed_universe
+from worker.seed import seed_stocks
 from worker.sentiment_daily import close_sentiment_day
 
 FIRST_DAY = date(2025, 12, 10)
@@ -50,7 +50,7 @@ def backfill_news(provider, first_day, last_day):
 
 
 def main():
-    print("stocks:", seed_stocks(), "extended:", seed_universe(), flush=True)
+    print("stocks:", seed_stocks(), flush=True)
     print("prices:", update_prices(), flush=True)
     today = datetime.now(timezone.utc).date()
     backfill_news("finnhub", FIRST_DAY, ALPACA_FROM - timedelta(days=1))

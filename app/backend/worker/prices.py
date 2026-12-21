@@ -54,10 +54,7 @@ def compute_vol(price_rows):
 
 def load_prices():
     with engine.connect() as conn:
-        # volatility is only kept for the core stocks, not the extended universe
-        result = conn.execute(text(
-            """select p.ticker, p.day, p.open, p.high, p.low, p.close from prices_daily p
-               join stocks s on s.ticker = p.ticker and s.is_active"""))
+        result = conn.execute(text("select ticker, day, open, high, low, close from prices_daily"))
         return [{"ticker": r[0], "day": r[1], "open": float(r[2]), "high": float(r[3]),
                  "low": float(r[4]), "close": float(r[5])} for r in result]
 

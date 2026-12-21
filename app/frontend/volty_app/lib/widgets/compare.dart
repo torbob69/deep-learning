@@ -121,7 +121,7 @@ class _CompareViewState extends State<CompareView> {
 
   Future<List<Candle>> load_prices(String ticker) {
     return prices[ticker] ??= () {
-      final from = DateTime.now().toUtc().subtract(const Duration(days: 400)).toIso8601String().substring(0, 10);
+      final from = DateTime.now().toUtc().subtract(const Duration(days: price_history_days)).toIso8601String().substring(0, 10);
       return Api.get('/stocks/${Uri.encodeComponent(ticker)}/prices', {'from': from})
           .then((data) => [for (final row in data['prices'] as List) Candle.from(row)]);
     }()

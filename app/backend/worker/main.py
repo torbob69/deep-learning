@@ -4,6 +4,7 @@ from apscheduler.schedulers.background import BackgroundScheduler
 from apscheduler.schedulers.blocking import BlockingScheduler
 from apscheduler.triggers.cron import CronTrigger
 
+from worker.corporate_actions import run_corporate_actions
 from worker.daily import fetch_news_with_fallback, run_daily
 from worker.live_prices import run_fetch_prices
 from worker.sessions import delete_stale_sessions
@@ -15,6 +16,7 @@ price_scheduler = BackgroundScheduler(timezone="America/New_York")
 price_trigger = CronTrigger(day_of_week="mon-fri", hour="9-16", minute="*", second=15, timezone="America/New_York")
 daily_trigger = CronTrigger(day_of_week="mon-fri", hour=9, minute=0, timezone="America/New_York")
 sessions_trigger = CronTrigger(hour=4, minute=0, timezone="America/New_York")
+actions_trigger = CronTrigger(hour=6, minute=0, timezone="America/New_York")
 
 
 def safe(job):
@@ -37,6 +39,7 @@ if __name__ == "__main__":
                             coalesce=True, misfire_grace_time=None)
     price_scheduler.start()
     safe(run_fetch_prices)()
+    safe(run_corporate_actions)()
     safe(run_daily)()
     # next_run_time: tanpa ini fetch pertama baru 30 menit setelah worker start
     scheduler.add_job(safe(fetch_news_with_fallback), "interval", minutes=30,
@@ -45,4 +48,5 @@ if __name__ == "__main__":
     scheduler.add_job(safe(run_daily), daily_trigger,
                       misfire_grace_time=None, coalesce=True)
     scheduler.add_job(safe(delete_stale_sessions), sessions_trigger, misfire_grace_time=None, coalesce=True)
+    scheduler.add_job(safe(run_corporate_actions), actions_trigger, misfire_grace_time=None, coalesce=True)
     scheduler.start()

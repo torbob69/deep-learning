@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'extras_mock.dart';
 import 'package:volty_app/data/api.dart';
 import 'package:volty_app/features/stocks.dart';
 import 'package:volty_app/main.dart';
@@ -29,6 +30,8 @@ Object respond(String path) {
       ]
     };
   }
+  final extra = respond_extras(path);
+  if (extra != null) return extra;
   final match = RegExp(r'^/stocks/([A-Z]+)(/prices)?$').firstMatch(path);
   if (match == null) return {'items': [], 'series': [], 'bars': []};
   final ticker = match.group(1)!;
@@ -124,6 +127,63 @@ void main() {
     await tester.tap(find.text('NVDA').first);
     await settle(tester);
     expect(find.text('Top gainers'), findsNothing);
+    await close_app(tester);
+  });
+
+  testWidgets('Most active ranks by IEX volume and shows it', (tester) async {
+    Api.client = MockClient((request) async {
+      final path = request.url.path;
+      if (path != '/stocks/live-prices') return http.Response(jsonEncode(respond(path)), 200);
+      return http.Response(
+          jsonEncode({
+            'items': [
+              for (final (ticker, volume) in [('NVDA', 120000), ('AMD', 9000000), ('COST', 2500000)])
+                {
+                  'ticker': ticker, 'price': 100.0, 'ts': '2026-07-17T19:55:00+00:00', 'session_day': '2026-07-17',
+                  'prev_close': 100.0, 'prev_close_day': '2026-07-16', 'stale': false, 'volume': volume,
+                }
+            ]
+          }),
+          200);
+    });
+    await open_markets(tester, 1280);
+    await tester.tap(in_page('Movers'));
+    await settle(tester);
+    await tester.tap(find.text('Most active'));
+    await settle(tester);
+    expect(find.text('IEX volume'), findsOneWidget);
+    expect(find.text('9.0M'), findsOneWidget);
+    expect(find.text('2.5M'), findsOneWidget);
+    final top = [for (final ticker in ['AMD', 'COST', 'NVDA']) tester.getTopLeft(find.text(ticker).first).dy];
+    expect(top[0], lessThan(top[1]));
+    expect(top[1], lessThan(top[2]));
+    await close_app(tester);
+  });
+
+  testWidgets('the stock page shows bid and ask, and its dividends and splits', (tester) async {
+    await open_markets(tester, 1280);
+    await tester.tap(find.text('COST').first);
+    await settle(tester);
+    expect(find.text('Bid / Ask, IEX'), findsOneWidget);
+    expect(find.text('\$103.95'), findsOneWidget);
+    expect(find.text('\$104.05'), findsOneWidget);
+    expect(find.textContaining('Spread \$0.10 (0.10%)'), findsOneWidget);
+    expect(find.text('Dividends and splits'), findsOneWidget);
+    expect(find.textContaining('Last 12 months: \$0.16 per share, 0.15% of the price'), findsOneWidget);
+    expect(find.text('Split 10-for-1'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await close_app(tester);
+  });
+
+  testWidgets('the Dividends tab lists dividends and splits with ex-dates', (tester) async {
+    await open_markets(tester, 1280);
+    await tester.tap(in_page('Dividends'));
+    await settle(tester);
+    expect(find.text('Upcoming ex-dividend dates'), findsOneWidget);
+    expect(find.text('30 Jul'), findsOneWidget);
+    expect(find.text('\$0.04 per share'), findsOneWidget);
+    expect(find.text('Split 4-for-1'), findsOneWidget);
+    expect(find.text('3 stocks'), findsNothing);
     await close_app(tester);
   });
 

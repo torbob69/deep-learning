@@ -107,6 +107,11 @@ void main() {
     await tester.pumpWidget(const VoltyApp(initial_route: '/'));
     await home.settle(tester);
     expect(tester.takeException(), isNull);
+    // the portfolio chart now sits above the tabs, so on a phone they start below the first screen
+    await tester.ensureVisible(home.watchlist_tab());
+    // ensureVisible leaves the tab under the top bar
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, 160));
+    await tester.pump();
     await tester.tap(home.watchlist_tab());
     await home.settle(tester);
     expect(tester.takeException(), isNull);

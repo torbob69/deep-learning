@@ -48,11 +48,38 @@ def live_prices(conn=Depends(get_conn)):
     ratelimit.live_global.check("all")
     now = utc_now()
     is_open, session_day, _ = market_state(now)
+    volumes = queries.session_volumes(conn)
     items = []
     for row in queries.live_quotes(conn):
-        items.append(quote_item(row, now, is_open, session_day))
+        item = quote_item(row, now, is_open, session_day)
+        item["volume"] = volumes.get(item["ticker"])
+        items.append(item)
     return {"source": SOURCE, "market_open": is_open, "session_day": session_day, "as_of": now,
             "items": items}
+
+
+@router.get("/stocks/{ticker}/quote")
+def stock_quote(ticker: str = Depends(ticker_path), conn=Depends(get_conn)):
+    ratelimit.live_global.check("all")
+    if not queries.stock_exists(conn, ticker):
+        raise HTTPException(status_code=404, detail="saham tidak ditemukan")
+    row = queries.latest_quote(conn, ticker)
+    if row is None:
+        return {"ticker": ticker, "source": SOURCE, "quote": None}
+    bid, bid_size, ask, ask_size, ts = row
+    now = utc_now()
+    is_open, session_day, _ = market_state(now)
+    stale = now - ts > STALE_AFTER if is_open else ts.astimezone(NEW_YORK).date() != session_day
+    bid = None if bid is None else float(bid)
+    ask = None if ask is None else float(ask)
+    spread = None
+    spread_pct = None
+    if bid is not None and ask is not None and ask >= bid:
+        spread = round(ask - bid, 4)
+        spread_pct = spread / ((ask + bid) / 2)
+    return {"ticker": ticker, "source": SOURCE, "market_open": is_open,
+            "quote": {"bid": bid, "bid_size": bid_size, "ask": ask, "ask_size": ask_size,
+                      "spread": spread, "spread_pct": spread_pct, "ts": ts, "stale": stale}}
 
 
 @router.get("/stocks/{ticker}/intraday")

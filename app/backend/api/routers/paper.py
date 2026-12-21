@@ -10,12 +10,16 @@ from api.auth import paper_account_id
 from api.deps import get_conn
 from api.routers.live import SOURCE
 from api.schemas import PaperOrderRequest
-from worker.calendar import market_state, next_session
+from core.equity import equity_curve
+from worker.calendar import NEW_YORK, market_state, next_session, trading_days
 from worker.trading import MAX_OPEN_ORDERS, START_CASH, apply_fill, lock_account, notify_account
 
 router = APIRouter()
 
 LIST_LIMIT = 100
+EQUITY_DAYS = 366
+# ponytail: trades beyond this are ignored, so cash would drift; precompute daily snapshots if accounts get that busy
+EQUITY_TRADE_LIMIT = 20000
 # a market order fills at the stored bar price, so the last successful price poll must be recent
 MARKET_PRICE_MAX_AGE = timedelta(minutes=3)
 NOTE = "Virtual money for education. Not real trading and not investment advice."
@@ -116,6 +120,30 @@ def list_trades(client_id=Depends(paper_account_id), conn=Depends(get_conn)):
                        "bar_ts": row["bar_ts"], "realized_pnl": number(row["realized_pnl"]),
                        "executed_at": row["executed_at"]})
     return {"trades": trades}
+
+
+@router.get("/paper/equity")
+def get_equity(client_id=Depends(paper_account_id), conn=Depends(get_conn)):
+    check_limits(client_id, write=False)
+    start_row = queries.paper_account_start(conn, client_id)
+    if start_row is None:
+        return {"initial_cash": None, "points": []}
+    created_at, initial = start_row
+    today = utc_now().astimezone(NEW_YORK).date()
+    first = max(created_at.astimezone(NEW_YORK).date(), today - timedelta(days=EQUITY_DAYS))
+    trades = [(bar_ts.astimezone(NEW_YORK).date(), ticker, side, qty, price)
+              for bar_ts, ticker, side, qty, price in queries.paper_trade_rows(conn, client_id, EQUITY_TRADE_LIMIT)]
+    closes = {}
+    tickers = sorted({trade[1] for trade in trades})
+    if tickers:
+        for ticker, day, close in queries.daily_closes(conn, tickers, first - timedelta(days=10)):
+            closes.setdefault(ticker, []).append((day, close))
+    days = trading_days(first, today)
+    points = [(day, float(value)) for day, value in equity_curve(initial, days, trades, closes)]
+    if points and points[-1][0] == today:
+        # today's point follows the live prices, like the portfolio total
+        points[-1] = (today, account_view(conn, client_id)["equity"])
+    return {"initial_cash": number(initial), "points": [{"day": day, "equity": value} for day, value in points]}
 
 
 def estimate_price(conn, body):

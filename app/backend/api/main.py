@@ -12,7 +12,7 @@ from sqlalchemy import text
 from api import queries, ws
 from api.body_limit import LimitBodySize
 from db.session import engine
-from api.routers import auth, forecast, headline, live, paper, read, simulations
+from api.routers import actions, auth, forecast, headline, live, paper, read, simulations
 from ml import sentiment
 
 logger = logging.getLogger("volty.api")
@@ -37,6 +37,7 @@ async def lifespan(app):
 app = FastAPI(title="volty", lifespan=lifespan)
 # live before read: /stocks/live-prices must not be taken by /stocks/{ticker}
 app.include_router(live.router)
+app.include_router(actions.router)
 app.include_router(read.router)
 app.include_router(forecast.router)
 app.include_router(headline.router)

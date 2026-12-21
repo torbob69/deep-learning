@@ -9,6 +9,7 @@ import '../widgets/common.dart';
 import '../widgets/logo.dart';
 import '../widgets/market.dart';
 import '../widgets/skeleton.dart';
+import '../widgets/stock_extras.dart';
 import 'movers.dart';
 
 /// Judul kolom tabel saham; lebarnya harus sama dengan StockRow.
@@ -138,7 +139,7 @@ class StocksPage extends StatefulWidget {
 
 class _StocksPageState extends State<StocksPage> {
   String? sector;
-  var movers = false;
+  var view = 'all';
 
   Future<(List<dynamic>, Map<String, dynamic>)> load() async => (await Api.stocks(), await load_live());
 
@@ -149,11 +150,14 @@ class _StocksPageState extends State<StocksPage> {
       children: [
         const PageTitle('Markets'),
         Wrap(children: [
-          TextTab('All stocks', selected: !movers, on_tap: () => setState(() => movers = false)),
-          TextTab('Movers', selected: movers, on_tap: () => setState(() => movers = true)),
+          TextTab('All stocks', selected: view == 'all', on_tap: () => setState(() => view = 'all')),
+          TextTab('Movers', selected: view == 'movers', on_tap: () => setState(() => view = 'movers')),
+          TextTab('Dividends', selected: view == 'dividends', on_tap: () => setState(() => view = 'dividends')),
         ]),
-        if (movers)
+        if (view == 'movers')
           const MoversBoards()
+        else if (view == 'dividends')
+          const Panel(title: 'Upcoming ex-dividend dates', subtitle: 'Next 30 days, dividends and splits', child: DividendCalendar())
         else ...[
         FilterStrip([
           TextTab('All', selected: sector == null, on_tap: () => setState(() => sector = null)),

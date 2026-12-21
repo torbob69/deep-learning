@@ -12,6 +12,7 @@ from worker.queued import fill_queued_market_orders
 from worker.trading import match_orders
 
 BARS_URL = "https://data.alpaca.markets/v2/stocks/bars"
+QUOTES_URL = "https://data.alpaca.markets/v2/stocks/quotes/latest"
 RETENTION = timedelta(days=30)
 FIRST_FETCH = timedelta(days=5)
 EVENT_WINDOW = timedelta(minutes=5)
@@ -25,6 +26,35 @@ UPSERT_BAR = text(
         close = excluded.close, volume = excluded.volume
     """
 )
+
+
+UPSERT_QUOTE = text(
+    """
+    insert into quotes_latest (ticker, bid, bid_size, ask, ask_size, ts)
+    values (:ticker, :bid, :bid_size, :ask, :ask_size, :ts)
+    on conflict (ticker) do update
+    set bid = excluded.bid, bid_size = excluded.bid_size, ask = excluded.ask,
+        ask_size = excluded.ask_size, ts = excluded.ts
+    """
+)
+
+
+def parse_quotes(payload):
+    rows = []
+    for ticker, quote in (payload.get("quotes") or {}).items():
+        # Alpaca sends 0 for a side that has no order
+        bid, ask = quote.get("bp") or None, quote.get("ap") or None
+        rows.append({"ticker": ticker, "bid": bid, "bid_size": quote.get("bs") if bid else None,
+                     "ask": ask, "ask_size": quote.get("as") if ask else None, "ts": parse_time(quote["t"])})
+    return rows
+
+
+def store_quotes(tickers):
+    data = get_json(QUOTES_URL, {"symbols": ",".join(tickers), "feed": "iex"}, alpaca_headers())
+    rows = parse_quotes(data)
+    if rows:
+        with engine.begin() as conn:
+            conn.execute(UPSERT_QUOTE, rows)
 
 
 def fetch_bars(tickers, start, end):
@@ -84,11 +114,15 @@ def _fetch_prices(now):
         status, error = "failed", str(exc)[:500]
     fills = 0
     if status == "ok":
-        # a matching failure must not mark the price fetch as failed
+        # a matching or quote failure must not mark the price fetch as failed
         try:
             fills = match_orders(engine) + fill_queued_market_orders(engine)
         except Exception as exc:
             error = ("orders: " + str(exc))[:500]
+        try:
+            store_quotes(tickers)
+        except Exception as exc:
+            error = ("quotes: " + str(exc))[:500]
     with engine.begin() as conn:
         conn.execute(text(
             """insert into pipeline_runs (job, status, stats, error, started_at, finished_at)

@@ -17,6 +17,7 @@ import '../widgets/logo.dart';
 import '../widgets/order_ticket.dart';
 import '../widgets/market.dart';
 import '../widgets/price_chart.dart';
+import '../widgets/stock_extras.dart';
 import '../widgets/skeleton.dart';
 import '../widgets/trading.dart';
 import '../widgets/solar_icon.dart';
@@ -91,8 +92,8 @@ class _StockDetailPageState extends State<StockDetailPage> {
   }
 
   Future<List<Candle>> load_candles() {
-    // lebih dari 6 bulan: bisa digeser mundur, dan MA 50 sudah terisi di awal tampilan
-    final from = DateTime.now().toUtc().subtract(const Duration(days: 400)).toIso8601String().substring(0, 10);
+    // sampai 5 tahun: bisa digeser mundur, dan MA 50 sudah terisi di awal tampilan
+    final from = DateTime.now().toUtc().subtract(const Duration(days: price_history_days)).toIso8601String().substring(0, 10);
     // ignore(): errornya ditampilkan FutureBuilder, yang bisa saja baru terpasang belakangan
     return Api.get('$path/prices', {'from': from})
         .then((data) => [for (final row in data['prices'] as List) Candle.from(row)])
@@ -208,6 +209,7 @@ class _StockDetailPageState extends State<StockDetailPage> {
     final side = KeyedSubtree(key: side_key, child: _side(context, info, wide));
     final sentiment = _sentiment(context);
     final volatility = _volatility(context, info['volatility'] as Map<String, dynamic>?);
+    final dividends = _section(context, 'Dividends and splits', 'Ex-dates and amounts per share', DividendSection(widget.ticker));
     if (!wide) {
       return WDiv(className: 'flex flex-col items-stretch gap-8', children: [
         ..._trading_blocks(),
@@ -215,6 +217,7 @@ class _StockDetailPageState extends State<StockDetailPage> {
         side,
         sentiment,
         volatility,
+        dividends,
       ]);
     }
     return LayoutBuilder(
@@ -225,6 +228,7 @@ class _StockDetailPageState extends State<StockDetailPage> {
             chart,
             sentiment,
             volatility,
+            dividends,
           ],
         ),
         WDiv(
@@ -526,6 +530,7 @@ class _StockDetailPageState extends State<StockDetailPage> {
           ]),
           '',
         ),
+      QuoteFigure(widget.ticker),
       if (daily != null)
         figure(
           'Daily sentiment, 09:00 New York',

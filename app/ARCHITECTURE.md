@@ -112,6 +112,8 @@ Hanya untuk tampilan dan trading virtual. Data ini **tidak pernah** masuk `price
 3. Satu request bar 5 menit (`feed=iex`) untuk semua ticker aktif; bar pre-market dan after-hours dibuang (hanya buka <= ts < tutup menurut kalender, karena Alpaca ikut mengembalikannya), `start` = `max(ts)` tersimpan supaya lubang terisi sendiri (tabel kosong: 5 hari; batas 30 hari).
 4. Upsert menimpa ke `prices_intraday` (bar berjalan bisa direvisi), catat `pipeline_runs` (`fetch_prices`), tulis event `price.updated` berisi bar 5 menit terakhir semua ticker.
 5. Purge harian: bar > 30 hari, event `price.updated` > 1 hari, `pipeline_runs` `fetch_prices` > 7 hari.
+6. Sesudah bar dan order, satu request `quotes/latest` (`feed=iex`) untuk semua ticker menimpa `quotes_latest` (bid/ask). Kegagalannya hanya dicatat di `pipeline_runs.error`, poll harga tetap `ok`.
+7. Job `run_corporate_actions` jalan sekali saat worker mulai dan tiap hari 06:00 NY: satu request `corporate-actions` Alpaca (dividen tunai, forward dan reverse split) per 100 ticker aktif, upsert ke `corporate_actions`, catat `pipeline_runs` (`corporate_actions`).
 
 ### 4.1c Akun latihan uang virtual (api + worker)
 Buku catatan sendiri di Postgres (`paper_accounts`, `paper_orders`, `paper_positions`, `paper_trades`), **bukan** paper trading Alpaca. Akun terikat ke `client_id` (header `X-Client-Id`), saldo awal 100.000 USD, tanpa slippage dan biaya, saham utuh.
@@ -457,11 +459,15 @@ LIMIT 1;
 | GET | `/stocks/live-sentiment` | S_live dan N_live semua saham (8 jam terakhir) | 6.4 |
 | GET | `/sectors/today` | Sentimen per sektor, saham paling banyak diberitakan | 6.5 |
 | GET | `/stocks/{ticker}` | Ringkasan: harga terakhir (`price`, close harian), `live` (bar IEX terakhir, terpisah dari `price`), sentimen, meter volatilitas | 6.4, 6.7 |
-| GET | `/stocks/live-prices` | Bar terakhir semua saham + perubahan terhadap close sebelum sesinya, satu query. `stale` true kalau bar > 20 menit saat bursa buka, atau bukan dari sesi terakhir saat tutup | — |
+| GET | `/stocks/live-prices` | Bar terakhir semua saham + perubahan terhadap close sebelum sesinya, plus `volume` (saham IEX di sesi terakhir, dasar papan Most active). `stale` true kalau bar > 20 menit saat bursa buka, atau bukan dari sesi terakhir saat tutup | — |
+| GET | `/stocks/{ticker}/quote` | Bid/ask IEX terakhir dari `quotes_latest`: `bid`, `ask`, ukuran, `spread`, `spread_pct`, `ts`, `stale`; `quote` null kalau belum ada. Batas global yang sama dengan `live-prices` | — |
+| GET | `/stocks/{ticker}/dividends` | `upcoming` (ex-date hari ini ke depan) dan `recent` (6 terakhir, dividen dan split), `trailing_12m` per saham dan `yield_12m` terhadap close terakhir | — |
+| GET | `/calendar/dividends?days=30` | Ex-date dividen dan split semua saham aktif dalam 1-90 hari ke depan, maks 200 baris | — |
 | GET | `/stocks/{ticker}/intraday?from=` | Bar 5 menit IEX (default: seluruh sesi terakhir yang punya data; `from` ISO 8601, maks 30 hari ke belakang), plus `market_open` dan `session_day` | — |
 | GET | `/stocks/{ticker}/prices?from=&to=` | Harga harian | — |
 | GET | `/stocks/{ticker}/sentiment?days=30` | Deret S dan N | 6.4 |
 | GET | `/stocks/{ticker}/range?h=5&level=0.8` | Rentang harga | 6.8 |
+| GET | `/paper/equity` | Kurva nilai portofolio per hari bursa (kas + saham pada close harian) sejak akun dibuat, maks 366 hari. Dihitung dari buku `paper_trades` dan `prices_daily` setiap kali dibaca, tanpa tabel snapshot; titik hari ini memakai total live | — |
 | GET | `/paper/account` | Saldo, posisi (nilai dari bar terakhir), untung-rugi, token `notify`, status bursa. Header `X-Client-Id` | — |
 | GET | `/paper/orders`, `/paper/trades` | 100 terakhir | — |
 | POST | `/paper/orders` | Order market (langsung diisi), limit, stop; 409 kalau pasar tutup atau harga live basi | — |

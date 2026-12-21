@@ -41,7 +41,7 @@ DateTime ny_session_open(DateTime utc) {
 }
 
 class LiveQuote {
-  const LiveQuote(this.ticker, this.price, this.ts, this.session_day, this.prev_close, this.stale);
+  const LiveQuote(this.ticker, this.price, this.ts, this.session_day, this.prev_close, this.stale, [this.volume]);
 
   factory LiveQuote.from(Map<String, dynamic> row) => LiveQuote(
         row['ticker'] as String,
@@ -50,6 +50,7 @@ class LiveQuote {
         row['session_day'] as String,
         (row['prev_close'] as num?)?.toDouble(),
         row['stale'] == true,
+        (row['volume'] as num?)?.toInt(),
       );
 
   final String ticker;
@@ -58,6 +59,9 @@ class LiveQuote {
   final String session_day;
   final double? prev_close;
   final bool stale;
+
+  /// Saham IEX yang diperdagangkan di sesi terakhir; hanya berubah saat daftar dimuat ulang.
+  final int? volume;
 
   double? get change => prev_close == null ? null : price / prev_close! - 1;
 }
@@ -120,7 +124,7 @@ class LivePrices {
         load();
         return;
       }
-      next[ticker] = LiveQuote(ticker, (bar['close'] as num).toDouble(), ts, current.session_day, current.prev_close, false);
+      next[ticker] = LiveQuote(ticker, (bar['close'] as num).toDouble(), ts, current.session_day, current.prev_close, false, current.volume);
     }
     quotes.value = next;
   }

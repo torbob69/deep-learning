@@ -326,3 +326,58 @@ def events_since(conn, after_id, types, job_ids, limit):
     for row in reversed(rows):
         events.append({"id": row[0], "type": row[1], "data": row[2]})
     return events
+
+
+def session_volumes(conn):
+    """IEX shares traded in each stock's latest session with bars."""
+    rows = conn.execute(text("""
+        with recent as (
+            select ticker, volume, cast(ts at time zone 'America/New_York' as date) as day
+            from prices_intraday where ts >= now() - interval '5 days'),
+        last as (select ticker, max(day) as day from recent group by ticker)
+        select r.ticker, sum(r.volume) from recent r
+        join last l on l.ticker = r.ticker and l.day = r.day
+        group by r.ticker
+    """)).all()
+    return {ticker: int(volume) for ticker, volume in rows}
+
+
+def latest_quote(conn, ticker):
+    return conn.execute(text(
+        "select bid, bid_size, ask, ask_size, ts from quotes_latest where ticker = :ticker"),
+        {"ticker": ticker}).first()
+
+
+def action_rows(conn, ticker, since):
+    return conn.execute(text("""
+        select kind, ex_date, pay_date, amount, special, new_rate, old_rate from corporate_actions
+        where ticker = :ticker and ex_date >= :since order by ex_date
+    """), {"ticker": ticker, "since": since}).all()
+
+
+def upcoming_actions(conn, start, end, limit):
+    return conn.execute(text("""
+        select a.ticker, a.kind, a.ex_date, a.pay_date, a.amount, a.special, a.new_rate, a.old_rate
+        from corporate_actions a join stocks s on s.ticker = a.ticker and s.is_active
+        where a.ex_date >= :start and a.ex_date <= :end
+        order by a.ex_date, a.ticker limit :limit
+    """), {"start": start, "end": end, "limit": limit}).all()
+
+
+def paper_account_start(conn, client_id):
+    return conn.execute(text(
+        "select created_at, initial_cash from paper_accounts where client_id = :c"), {"c": client_id}).first()
+
+
+def paper_trade_rows(conn, client_id, limit):
+    return conn.execute(text("""
+        select bar_ts, ticker, side, qty, price from paper_trades
+        where client_id = :c order by bar_ts, id limit :limit
+    """), {"c": client_id, "limit": limit}).all()
+
+
+def daily_closes(conn, tickers, since):
+    return conn.execute(text("""
+        select ticker, day, close from prices_daily
+        where ticker = any(:t) and day >= :since order by ticker, day
+    """), {"t": list(tickers), "since": since}).all()

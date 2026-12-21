@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'extras_mock.dart';
 import 'package:volty_app/data/api.dart';
 import 'package:volty_app/data/auth.dart';
 import 'wind_app.dart';
@@ -142,6 +143,8 @@ Object respond(Uri url, {bool ignores_day = false}) {
       ]
     };
   }
+  final extra = respond_extras(path);
+  if (extra != null) return extra;
   throw StateError('tidak di-mock: $path');
 }
 
@@ -360,7 +363,12 @@ void main() {
     expect(chart_state(tester).widget.forecast!.h, 21);
     await press(tester, find.text('3M'));
     expect(chart_state(tester).widget.forecast!.h, 63);
-    expect(find.text('6M'), findsNothing);
+    // longer ranges only zoom out: the forecast, and with it the band, stops at 3 months
+    await press(tester, find.text('1Y'));
+    expect(chart_state(tester).widget.forecast!.h, 63);
+    expect(chart_state(tester).preset, '1Y');
+    expect(find.text('6M'), findsOneWidget);
+    expect(find.text('5Y'), findsOneWidget);
     // panel Price range menunjukkan horizon yang sama
     await press(tester, find.text('Price range'));
     expect(find.textContaining('3 months after'), findsOneWidget);

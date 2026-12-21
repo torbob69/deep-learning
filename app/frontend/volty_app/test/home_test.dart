@@ -6,12 +6,15 @@ import 'dart:ui' show Tristate;
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wind_kit/wind_kit.dart';
+import 'extras_mock.dart';
 import 'package:volty_app/data/api.dart';
 import 'package:volty_app/data/auth.dart';
 import 'package:volty_app/theme.dart';
 import 'package:volty_app/data/live.dart';
 import 'package:volty_app/features/home.dart' show column_gap, hero_figures_width, panel_body_size, panel_meta_size, panel_primary_size, watchlist_row_height;
+import 'package:volty_app/widgets/stock_extras.dart' show EquityCurve;
 import 'package:volty_app/widgets/allocation_donut.dart' show Allocation, AllocationDonut;
+import 'package:volty_app/widgets/charts.dart' show Chart;
 import 'package:volty_app/widgets/common.dart' show Panel;
 import 'package:volty_app/widgets/history.dart' show TradeHistory;
 import 'package:volty_app/widgets/label_value.dart' show LabelValue;
@@ -100,7 +103,7 @@ void serve(
              'prev_close': 100.0, 'stale': false}
           ]
         },
-      _ => throw StateError('tidak di-mock: $path'),
+      _ => respond_extras(path) ?? (throw StateError('tidak di-mock: $path')),
     };
     return http.Response(jsonEncode(body), request.method == 'POST' ? 201 : 200);
   });
@@ -313,10 +316,24 @@ void main() {
     expect(tester.getTopLeft(card('Sector sentiment')).dy, lessThan(tester.getTopLeft(card('Portfolio')).dy));
     expect((tester.getTopLeft(card('Sector sentiment')).dy - hero_top).abs(), lessThan(40));
     expect(tester.getTopLeft(card('Market, past month')).dx, tester.getTopLeft(card('Sector sentiment')).dx);
-    // the hero no longer takes the height of the heatmap: Portfolio follows right after the hero text
+    // the hero no longer takes the height of the heatmap: the portfolio chart follows right after the hero text
+    // and Portfolio right after the chart
     final hero_bottom = tester.getBottomLeft(find.text('Prices')).dy;
-    expect(tester.getTopLeft(card('Portfolio')).dy - hero_bottom, lessThan(80));
+    expect(tester.getTopLeft(find.byType(EquityCurve)).dy - hero_bottom, lessThan(80));
+    expect(tester.getTopLeft(card('Portfolio')).dy - tester.getBottomLeft(find.byType(EquityCurve)).dy, lessThan(80));
     expect(find.text('Browse stocks'), findsOneWidget);
+    await unmount(tester);
+  });
+
+  testWidgets('Home menggambar grafik nilai portofolio dari /paper/equity', (tester) async {
+    tester.view.physicalSize = const Size(1280, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    serve(rich: true);
+    await tester.pumpWidget(const VoltyApp(initial_route: '/'));
+    await settle(tester);
+    expect(tester.takeException(), isNull);
+    expect(find.descendant(of: find.byType(EquityCurve), matching: find.byType(Chart)), findsOneWidget);
     await unmount(tester);
   });
 

@@ -216,6 +216,10 @@ Sentimen sektor (6.5) dihitung sebagai **view** dari tabel ini, tidak disimpan.
 ### 3.6b `prices_intraday`: harga live untuk tampilan
 Satu baris per saham per bar 5 menit (`ts` = awal bar, UTC), dari Alpaca feed IEX. Hanya untuk tampilan dan trading virtual; **tidak dipakai** `prices_daily`, `vol_daily`, σ, forecast, atau simulasi. Bar yang masih berjalan ditimpa di poll berikutnya. Saham yang sepi di IEX bisa tidak punya bar di sebuah interval. Retensi 30 hari.
 
+### 3.6b2 `quotes_latest` dan `corporate_actions` (migrasi 0008)
+`quotes_latest`: satu baris per saham, bid/ask IEX terakhir (`bid`, `ask`, ukuran, `ts`), ditimpa tiap poll harga. Sisi tanpa order bernilai null. Hanya tampilan.
+`corporate_actions`: dividen tunai dan split dari Alpaca, PK `(ticker, kind, ex_date, special)`. `kind` = `dividend` (`amount` per saham) atau `split` (`new_rate`/`old_rate`, reverse split bila `new_rate < old_rate`). Diisi worker sekali sehari untuk 400 hari ke belakang dan 180 hari ke depan.
+
 ### 3.6c Akun latihan (`paper_*`)
 Buku catatan uang virtual per `client_id`, terpisah dari semua data pasar dan tidak memengaruhi forecast. `paper_accounts` menyimpan kas (awal 100.000 USD); `paper_orders` menyimpan order (market diisi seketika, limit/stop menunggu sampai bar menyentuh harganya); `paper_positions` menyimpan jumlah dan harga rata-rata; `paper_trades` mencatat tiap isi beserta bar yang dipakai dan untung-rugi yang terealisasi. `paper_accounts.notify_id` adalah token acak untuk sinyal WebSocket, bukan identitas. Kolom `paper_accounts.user_id` (nullable, unik bila terisi, `on delete set null`) mengaitkan akun latihan dengan user yang login.
 

@@ -18,6 +18,7 @@ import '../widgets/market.dart';
 import '../widgets/pager.dart';
 import '../widgets/pulse.dart';
 import '../widgets/skeleton.dart';
+import '../widgets/stock_extras.dart';
 import '../widgets/waiting_orders.dart';
 
 /// Nilai akun latihan dengan harga live yang sedang berjalan; harga server dipakai kalau saham belum punya harga live.
@@ -163,12 +164,14 @@ class _HomePageState extends State<HomePage> {
     final open = (data['orders'] as List).where((order) => order['status'] == 'open').toList();
     final trades = data['trades'] as List;
     final hero = LiveBuilder(builder: (context) => _hero(context, Portfolio(account), label));
+    final curve = EquityCurve(refresh: refresh);
     final portfolio = LiveBuilder(builder: (context) => _portfolio(context, Portfolio(account), open, trades, data['orders'] as List));
     final sector = _SectorCard(refresh: market_refresh);
     return LayoutBuilder(builder: (context, constraints) {
       if (constraints.maxWidth < wide_width) {
         return WDiv(className: 'flex flex-col items-stretch gap-4', children: [
           hero,
+          curve,
           portfolio,
           const _MarketsCard(),
           sector,
@@ -184,6 +187,7 @@ class _HomePageState extends State<HomePage> {
           flex: 3,
           child: WDiv(className: 'flex flex-col items-stretch gap-4', children: [
             hero,
+            curve,
             portfolio,
             const _MarketsCard(),
           ]),

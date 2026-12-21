@@ -6,6 +6,7 @@ import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wind_kit/wind_kit.dart';
+import 'extras_mock.dart';
 import 'package:volty_app/data/api.dart';
 import 'package:volty_app/data/format.dart';
 import 'package:volty_app/main.dart';
@@ -167,6 +168,8 @@ Object respond(String path, Map<String, String> query) {
       ]
     };
   }
+  final extra = respond_extras(path);
+  if (extra != null) return extra;
   throw StateError('tidak di-mock: $path');
 }
 

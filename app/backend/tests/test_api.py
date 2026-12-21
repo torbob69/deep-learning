@@ -29,6 +29,10 @@ class FakeData:
         self.sector_rows = []
         self.quotes = []
         self.bars = []
+        self.volumes = {}
+        self.quote = None
+        self.actions = []
+        self.upcoming = []
 
 
 @pytest.fixture
@@ -66,6 +70,11 @@ def data(monkeypatch):
     monkeypatch.setattr(q, "last_bar_time", lambda conn, t: fake.bars[-1][0] if fake.bars else None)
     monkeypatch.setattr(q, "intraday_rows", lambda conn, t, start, limit: [b for b in fake.bars if b[0] >= start])
     monkeypatch.setattr(q, "headline_score_label", lambda conn, i: fake.scored.get(i))
+    monkeypatch.setattr(q, "session_volumes", lambda conn: fake.volumes)
+    monkeypatch.setattr(q, "latest_quote", lambda conn, t: fake.quote)
+    monkeypatch.setattr(q, "action_rows", lambda conn, t, since: [r for r in fake.actions if r[1] >= since])
+    monkeypatch.setattr(q, "upcoming_actions", lambda conn, start, end, limit: [
+        r for r in fake.upcoming if start <= r[2] <= end][:limit])
 
     def insert(conn, headline_id, model_label, user_label, client_id):
         fake.feedback.append((headline_id, model_label, user_label, client_id))

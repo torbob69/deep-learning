@@ -138,8 +138,11 @@ String compact(num value) {
   return number(value, 0);
 }
 
-// forecast berhenti di 63 hari bursa, jadi rentang terpanjang adalah 3M
-const range_days = {'1W': 5, '1M': 21, '3M': 63};
+// forecast berhenti di 63 hari bursa: rentang yang lebih panjang tetap menampilkan pita 3M
+const range_days = {'1W': 5, '1M': 21, '3M': 63, '6M': 126, '1Y': 252, '5Y': 1260};
+
+// hari kalender yang dimuat untuk grafik harian: 5Y ditambah ruang untuk MA 50
+const price_history_days = 5 * 366 + 70;
 
 /// Grafik harga: lilin + volume, crosshair, zoom (roda / cubit), geser, klik ganda untuk kembali.
 class PriceChart extends StatefulWidget {

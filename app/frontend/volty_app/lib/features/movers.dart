@@ -8,6 +8,7 @@ import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/logo.dart';
 import '../widgets/market.dart';
+import '../widgets/price_chart.dart' show compact;
 import '../widgets/skeleton.dart';
 
 const _count = 10;
@@ -21,7 +22,7 @@ class MoversBoards extends StatefulWidget {
 }
 
 class _MoversBoardsState extends State<MoversBoards> {
-  var losers = false;
+  var board_sort = 'gainers';
   var calmest = false;
 
   @override
@@ -61,15 +62,25 @@ class _MoversBoardsState extends State<MoversBoards> {
 
   Widget price_board() => board(
     [
-      ('Top gainers', !losers, () => setState(() => losers = false)),
-      ('Top losers', losers, () => setState(() => losers = true)),
+      ('Top gainers', board_sort == 'gainers', () => setState(() => board_sort = 'gainers')),
+      ('Top losers', board_sort == 'losers', () => setState(() => board_sort = 'losers')),
+      ('Most active', board_sort == 'active', () {
+        setState(() => board_sort = 'active');
+        LivePrices.load();
+      }),
     ],
     Loader<List<Quote>>(
       skeleton: Skeleton.rows(8),
       load: load_live_quotes,
       builder: (context, quotes) => LiveBuilder(builder: (context) {
-        final sorted = [...quotes]..sort((a, b) => b.change.compareTo(a.change));
-        final shown = (losers ? sorted.reversed : sorted).take(_count);
+        final active = board_sort == 'active';
+        final sorted = [...quotes];
+        if (active) {
+          sorted.sort((a, b) => (b.live?.volume ?? -1).compareTo(a.live?.volume ?? -1));
+        } else {
+          sorted.sort((a, b) => b.change.compareTo(a.change));
+        }
+        final shown = (board_sort == 'losers' ? sorted.reversed : sorted).take(_count);
         return WDiv(className: 'flex flex-col items-stretch gap-2', children: [
           LayoutBuilder(
           builder: (context, constraints) {
@@ -79,6 +90,7 @@ class _MoversBoardsState extends State<MoversBoards> {
             return _RankTable(
               columns: [
                 if (wide) ...[('1 month', null), ('Last', 84)],
+                if (active) ('IEX volume', 84),
                 ('1 day', 76),
               ],
               rows: [
@@ -89,12 +101,15 @@ class _MoversBoardsState extends State<MoversBoards> {
                       if (wide) ...[
                         Sparkline(quote.closes, muted, height: 28),
                         price(usd(quote.close)),
+                        if (active) price(quote.live?.volume == null ? '–' : compact(quote.live!.volume!)),
                         ChangeText(quote.change),
-                      ] else
+                      ] else ...[
+                        if (active) price(quote.live?.volume == null ? '–' : compact(quote.live!.volume!)),
                         WDiv(
                           className: 'flex flex-col items-end',
                           children: [ChangeText(quote.change), price(usd(quote.close))],
                         ),
+                      ],
                     ],
                   ),
               ],

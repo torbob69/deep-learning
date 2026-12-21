@@ -1008,3 +1008,18 @@
 - Simulator page, `/simulator` route, nav entry, Home "Simulate these positions" button, `Paper.simulator_holdings` and the Learn blurb are gone. Watchlist replaces Simulator in the phone bottom bar (`_phone_tabs = [0,1,2,4]`); Check is tab 5, `settings_tab` is 6, `destination_icons` lost `routing-2`. Glass test updated for solid-by-default surfaces.
 - Files: `lib/main.dart`, `lib/widgets/brand.dart`, `lib/features/{home,learn}.dart`, `lib/data/paper.dart`, deleted `lib/features/simulator.dart` + `test/simulator_scene_test.dart`, tests `{app,home,pager,glass}_test.dart`.
 - Open: `widgets/office3d*.dart`, `web/office3d/`, and backend simulate endpoints are now unused; `web/office3d/index.html` has an uncommitted `<base>` line that is not from this change. Full `flutter test` passes (374). Not committed.
+
+## 2026-12-20 (web deploy workflow)
+- Added `.github/workflows/deploy-web.yml`: on push to main (frontend changes) builds Flutter web with `API_URL=https://volty-api.duckdns.org`, adds the SPA rewrite `vercel.json`, deploys `build/web` with the Vercel CLI. Needs secrets `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`.
+- Open: not committed or run yet; Vercel project must not also build from Git (set Ignored Build Step to `exit 0` or disconnect Git).
+
+## 2026-12-21 (audit fitur vs endpoint Alpaca)
+- Hanya membaca kode: cocokkan daftar fitur broker (endpoint Alpaca) dengan isi app. Sudah ada: grafik candlestick harian (1W/1M/3M) dan 5 menit, top gainers/losers, ticker tape, watchlist, order market/limit/stop, antrean order, riwayat, portofolio, jam bursa dan status buka/tutup, berita dan sentimen, WebSocket internal (`/ws`). Belum: snapshot Alpaca, bid/ask, screener movers/most-actives Alpaca, WebSocket data Alpaca, `/v2/assets`, corporate actions, fundamental, earnings, IDR, kripto, kurva ekuitas.
+- Tidak ada file kode diubah.
+
+## 2026-12-21 (Most active, bid/ask, chart 6M/1Y/5Y, dividen dan split, kurva ekuitas)
+- Backend: migrasi 0008 (`quotes_latest`, `corporate_actions`); worker mengisi bid/ask di poll harga dan dividen/split via Alpaca `corporate-actions` (job harian 06:00 NY + saat start); API `GET /stocks/{t}/quote`, `/stocks/{t}/dividends`, `/calendar/dividends`, `/paper/equity` (dihitung dari `paper_trades` + `prices_daily`, `core/equity.py`), `live-prices` kini memuat `volume`. Key Alpaca tetap hanya di worker.
+- Frontend: Most active di Markets > Movers, bid/ask dan "Dividends and splits" di halaman saham, tab Dividends di Markets, grafik nilai portofolio di Home, rentang chart 6M/1Y/5Y (data harian dimuat 5 tahun).
+- Diuji: Alpaca free plan (screener, snapshot, quote, corporate-actions OK; WebSocket IEX hanya 30 simbol, 405 di atasnya). Migrasi naik-turun-naik dan semua query baru dicoba di Postgres 16 sementara. Backend 201 tes lolos, Flutter 378 lolos, `flutter analyze` bersih. Tampilan belum dilihat di browser.
+- Files: `backend/{db/versions/0008*,core/equity.py,worker/{corporate_actions,live_prices,main}.py,api/{queries,ratelimit,main}.py,api/routers/{actions,live,paper}.py,tests/{test_api,test_market_extras}.py}`, `frontend/volty_app/lib/{data/{live,paper}.dart,widgets/{stock_extras,price_chart,compare}.dart,features/{home,movers,stocks,stock_detail}.dart}`, tests `{extras_mock,markets,home,home_layout,chart,app}_test.dart`, ERD.md, ARCHITECTURE.md.
+- Open: belum di-commit; migrasi jalan otomatis saat api start; worker harus di-restart supaya bid/ask dan dividen terisi. Most active memakai volume IEX (sebagian kecil volume pasar). Perluasan emiten (NASDAQ/NYSE/ETF) belum dikerjakan: pipeline sentimen/forecast dibuat untuk 50 saham.

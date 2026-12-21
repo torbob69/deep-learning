@@ -14,6 +14,9 @@ class Paper {
   static Future<List<dynamic>> trades() async =>
       (await Api.get('/paper/trades', null, _auth) as Map<String, dynamic>)['trades'] as List;
 
+  static Future<Map<String, dynamic>> equity() async =>
+      await Api.get('/paper/equity', null, _auth) as Map<String, dynamic>;
+
   static Future<Map<String, dynamic>> place(Map<String, dynamic> body) async =>
       await Api.post('/paper/orders', body, _auth) as Map<String, dynamic>;
 

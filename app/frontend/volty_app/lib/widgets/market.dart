@@ -46,6 +46,28 @@ Future<List<Quote>> load_live_quotes() async {
   return [for (final quote in quotes) quote.with_live()];
 }
 
+/// Watchlist: saham inti dengan harga live, ditambah saham lain yang diberi bintang dengan close harian terakhirnya.
+Future<List<Quote>> load_watchlist_quotes() async {
+  final quotes = await load_live_quotes();
+  final known = {for (final quote in quotes) quote.ticker};
+  final extra = [for (final ticker in Api.watchlist.value) if (!known.contains(ticker)) ticker];
+  if (extra.isEmpty) return quotes;
+  try {
+    final data = await Api.get('/stocks/browse', {'tickers': extra.join(','), 'page_size': '50'}) as Map<String, dynamic>;
+    for (final item in data['items'] as List) {
+      final stock = item as Map<String, dynamic>;
+      Api.remember(stock);
+      final close = (stock['close'] as num?)?.toDouble(), change = (stock['change'] as num?)?.toDouble();
+      if (close == null || change == null) continue;
+      final day = stock['day'] as String;
+      quotes.add(Quote(stock['ticker'] as String, [close / (1 + change), close], [day, day]).with_live());
+    }
+  } catch (_) {
+    // saham tambahan hanya pelengkap; daftar inti tetap tampil
+  }
+  return quotes;
+}
+
 /// Harga semua saham; saham yang gagal dimuat dilewati.
 Future<List<Quote>> load_quotes() async {
   final stocks = await Api.stocks();

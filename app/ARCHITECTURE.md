@@ -113,6 +113,8 @@ Hanya untuk tampilan dan trading virtual. Data ini **tidak pernah** masuk `price
 4. Upsert menimpa ke `prices_intraday` (bar berjalan bisa direvisi), catat `pipeline_runs` (`fetch_prices`), tulis event `price.updated` berisi bar 5 menit terakhir semua ticker.
 5. Purge harian: bar > 30 hari, event `price.updated` > 1 hari, `pipeline_runs` `fetch_prices` > 7 hari.
 6. Sesudah bar dan order, satu request `quotes/latest` (`feed=iex`) untuk semua ticker menimpa `quotes_latest` (bid/ask). Kegagalannya hanya dicatat di `pipeline_runs.error`, poll harga tetap `ok`.
+7a. Poll harga, bid/ask, dan dividen mencakup `is_active or extended` (sekitar 585 simbol, satu request bar dan dua request quote per menit). Event `price.updated` hanya memuat saham inti; halaman saham tambahan mengambil ulang harganya tiap 60 detik lewat REST.
+7b. Job `run_extended_prices` (thread terpisah saat worker mulai, lalu 06:30 NY): bar harian SIP (`adjustment=all`) untuk saham tambahan, 5 tahun untuk ticker yang belum punya riwayat, sisanya dari hari terakhir dikurangi 7 hari; bar hari ini dibuang karena belum selesai. Backfill pertama sekitar 15 menit untuk 535 ticker. `seed_universe` mengisi `stocks` dari `data/universe.csv` saat worker mulai.
 7. Job `run_corporate_actions` jalan sekali saat worker mulai dan tiap hari 06:00 NY: satu request `corporate-actions` Alpaca (dividen tunai, forward dan reverse split) per 100 ticker aktif, upsert ke `corporate_actions`, catat `pipeline_runs` (`corporate_actions`).
 
 ### 4.1c Akun latihan uang virtual (api + worker)
@@ -460,6 +462,7 @@ LIMIT 1;
 | GET | `/sectors/today` | Sentimen per sektor, saham paling banyak diberitakan | 6.5 |
 | GET | `/stocks/{ticker}` | Ringkasan: harga terakhir (`price`, close harian), `live` (bar IEX terakhir, terpisah dari `price`), sentimen, meter volatilitas | 6.4, 6.7 |
 | GET | `/stocks/live-prices` | Bar terakhir semua saham + perubahan terhadap close sebelum sesinya, plus `volume` (saham IEX di sesi terakhir, dasar papan Most active). `stale` true kalau bar > 20 menit saat bursa buka, atau bukan dari sesi terakhir saat tutup | — |
+| GET | `/stocks/browse?q=&kind=&tickers=&page=&page_size=` | Semua saham inti dan tambahan: `ticker`, `name`, `sector`, `kind`, `tier`, close harian terakhir dan perubahannya. `q` mencari simbol atau nama (simbol persis lalu awalan dulu), `kind` = `stock`/`etf`, `tickers` maks 50 simbol dipisah koma, `page_size` maks 50. Didaftarkan sebelum `/stocks/{ticker}` | — |
 | GET | `/stocks/{ticker}/quote` | Bid/ask IEX terakhir dari `quotes_latest`: `bid`, `ask`, ukuran, `spread`, `spread_pct`, `ts`, `stale`; `quote` null kalau belum ada. Batas global yang sama dengan `live-prices` | — |
 | GET | `/stocks/{ticker}/dividends` | `upcoming` (ex-date hari ini ke depan) dan `recent` (6 terakhir, dividen dan split), `trailing_12m` per saham dan `yield_12m` terhadap close terakhir | — |
 | GET | `/calendar/dividends?days=30` | Ex-date dividen dan split semua saham aktif dalam 1-90 hari ke depan, maks 200 baris | — |

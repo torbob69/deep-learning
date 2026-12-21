@@ -65,7 +65,7 @@ class _QuoteFigureState extends State<QuoteFigure> {
     final when = DateTime.parse(data['ts'] as String).toUtc();
     final notes = [
       if (spread != null && spread_pct != null) 'Spread ${usd(spread)} (${percent(spread_pct, 2)})',
-      if (data['stale'] == true) 'quote from ${short_date(ny_day(when))}, ${ny_clock(when)} NY',
+      if (data['stale'] == true || data['market_open'] == false) 'quote from ${short_date(ny_day(when))}, ${ny_clock(when)} NY',
     ];
     return WDiv(className: 'inline-flex flex-col items-start gap-0.5', children: [
       WText('Bid / Ask, IEX', className: 'text-meta text-muted'),

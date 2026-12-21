@@ -42,6 +42,7 @@ class StockDetailPage extends StatefulWidget {
 
 class _StockDetailPageState extends State<StockDetailPage> {
   StreamSubscription<dynamic>? subscription;
+  Timer? minute;
   var refresh = 0;
 
   var tab = 0;
@@ -77,18 +78,42 @@ class _StockDetailPageState extends State<StockDetailPage> {
           ranges = load_ranges();
           day_ranges = load_day_ranges();
         }));
+    // saham di luar 50 inti tidak mendapat event harga; harganya dimuat ulang tiap menit seperti poll server
+    minute = Timer.periodic(const Duration(seconds: 60), (_) {
+      if (extended && mounted) setState(() => refresh++);
+    });
   }
+
+  bool get extended => Api.directory[widget.ticker]?['tier'] == 'extended';
 
   @override
   void dispose() {
     subscription?.cancel();
+    minute?.cancel();
     trading.dispose();
     super.dispose();
   }
 
   Future<dynamic> load_info() async {
     await Api.stocks();
-    return Api.get(path);
+    final info = await Api.get(path) as Map<String, dynamic>;
+    Api.remember(info);
+    final live = info['live'] as Map<String, dynamic>?;
+    if (info['tier'] == 'extended' && live != null) LivePrices.track(LiveQuote.from(live));
+    return info;
+  }
+
+  /// Nama dan sektor sudah ada di stocks() untuk 50 saham inti; saham lain dicatat dari /stocks/{ticker}.
+  Future<List<dynamic>> load_directory() async {
+    final stocks = await Api.stocks();
+    if (!Api.directory.containsKey(widget.ticker)) {
+      try {
+        await Api.detail(widget.ticker);
+      } catch (_) {
+        // tanpa nama, judulnya hanya menampilkan ticker
+      }
+    }
+    return stocks;
   }
 
   Future<List<Candle>> load_candles() {
@@ -206,6 +231,7 @@ class _StockDetailPageState extends State<StockDetailPage> {
     if (compared.isNotEmpty) {
       return WDiv(className: 'flex flex-col items-stretch gap-5', children: [..._trading_blocks(), chart]);
     }
+    if (info['tier'] == 'extended') return _extended_body(context, chart, wide);
     final side = KeyedSubtree(key: side_key, child: _side(context, info, wide));
     final sentiment = _sentiment(context);
     final volatility = _volatility(context, info['volatility'] as Map<String, dynamic>?);
@@ -241,6 +267,20 @@ class _StockDetailPageState extends State<StockDetailPage> {
     );
   }
 
+  /// Saham di luar 50 inti: harga, grafik, dividen, dan trading. Tanpa berita, sentimen, forecast, dan stop-loss.
+  Widget _extended_body(BuildContext context, Widget chart, bool wide) {
+    final dividends = _section(context, 'Dividends and splits', 'Ex-dates and amounts per share', DividendSection(widget.ticker));
+    final note = WText('News, sentiment and the price forecast are only available for the 50 featured stocks.',
+        className: 'text-meta text-muted');
+    if (!wide) {
+      return WDiv(className: 'flex flex-col items-stretch gap-8', children: [..._trading_blocks(), chart, dividends, note]);
+    }
+    return WDiv(className: 'flex flex-row items-start gap-7', children: [
+      WDiv(className: 'flex-1 flex flex-col items-stretch gap-8', children: [chart, dividends, note]),
+      WDiv(className: 'w-[320px] flex flex-col items-stretch gap-6', children: _trading_blocks()),
+    ]);
+  }
+
   Widget _price_chart(BuildContext context, double height) {
     // harga live memperbarui grafik ini sendiri; halaman tidak dimuat ulang oleh event harga
     if (intraday) {
@@ -248,6 +288,7 @@ class _StockDetailPageState extends State<StockDetailPage> {
         ticker: widget.ticker,
         ranges: day_ranges,
         height: height,
+        poll: extended ? const Duration(seconds: 60) : null,
         on_daily: (preset) {
           setState(() {
             intraday = false;
@@ -460,7 +501,7 @@ class _StockDetailPageState extends State<StockDetailPage> {
   Widget _hero(BuildContext context) {
     final text = Theme.of(context).textTheme;
     return FutureBuilder<List<dynamic>>(
-      future: Api.stocks(),
+      future: load_directory(),
       builder: (context, _) {
         final stock = Api.directory[widget.ticker];
         return WDiv(className: 'flex flex-col items-start gap-3', children: [
@@ -483,10 +524,11 @@ class _StockDetailPageState extends State<StockDetailPage> {
           ]),
           Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.start, children: [
             if (MediaQuery.sizeOf(context).width >= 700) WDiv(className: 'w-[260px]', child: _trade_buttons()),
-            OutlinedButton.icon(
-                onPressed: choose_compare,
-                icon: const SolarIcon('transfer-horizontal', size: 18),
-                label: Text(compared.isEmpty ? 'Compare' : 'Change comparison')),
+            if (!extended)
+              OutlinedButton.icon(
+                  onPressed: choose_compare,
+                  icon: const SolarIcon('transfer-horizontal', size: 18),
+                  label: Text(compared.isEmpty ? 'Compare' : 'Change comparison')),
             if (compared.isNotEmpty)
               TextButton(onPressed: () => setState(() => compared = []), child: const Text('Stop comparing')),
           ]),
@@ -537,18 +579,19 @@ class _StockDetailPageState extends State<StockDetailPage> {
           SentimentText(daily['badge'] as String, value: daily['s'] as num?),
           '${articles(daily['n'] as num)}${daily['few_news'] == true ? ', little news' : ''}',
         ),
-      Loader<dynamic>(
-        refresh: refresh,
-        load: () => Api.get('/stocks/live-sentiment'),
-        builder: (context, data) {
-          final live = (data['items'] as List).where((item) => item['ticker'] == widget.ticker).firstOrNull;
-          if (live == null || live['n_live'] == 0) {
-            return figure('Last 8 hours', WText('No news', className: 'text-meta font-medium text-ink'), '');
-          }
-          return figure('Last 8 hours', SentimentText(live['badge'] as String, value: live['s_live'] as num),
-              articles(live['n_live'] as num));
-        },
-      ),
+      if (info['tier'] != 'extended')
+        Loader<dynamic>(
+          refresh: refresh,
+          load: () => Api.get('/stocks/live-sentiment'),
+          builder: (context, data) {
+            final live = (data['items'] as List).where((item) => item['ticker'] == widget.ticker).firstOrNull;
+            if (live == null || live['n_live'] == 0) {
+              return figure('Last 8 hours', WText('No news', className: 'text-meta font-medium text-ink'), '');
+            }
+            return figure('Last 8 hours', SentimentText(live['badge'] as String, value: live['s_live'] as num),
+                articles(live['n_live'] as num));
+          },
+        ),
     ]);
     });
   }

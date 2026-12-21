@@ -57,6 +57,12 @@ def account_view(conn, client_id):
         "select ticker, qty, avg_cost from paper_positions where client_id = :c order by ticker"),
         {"c": client_id}).all()
     live = {row[0]: row for row in queries.live_quotes(conn)}
+    # the list covers the core stocks only; a held extended stock still values at its last bar
+    for ticker, _, _ in held:
+        if ticker not in live:
+            rows = queries.live_quotes(conn, ticker)
+            if rows:
+                live[ticker] = rows[0]
     closes = {}
     missing = [ticker for ticker, _, _ in held if ticker not in live]
     if missing:

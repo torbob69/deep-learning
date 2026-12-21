@@ -220,6 +220,9 @@ Satu baris per saham per bar 5 menit (`ts` = awal bar, UTC), dari Alpaca feed IE
 `quotes_latest`: satu baris per saham, bid/ask IEX terakhir (`bid`, `ask`, ukuran, `ts`), ditimpa tiap poll harga. Sisi tanpa order bernilai null. Hanya tampilan.
 `corporate_actions`: dividen tunai dan split dari Alpaca, PK `(ticker, kind, ex_date, special)`. `kind` = `dividend` (`amount` per saham) atau `split` (`new_rate`/`old_rate`, reverse split bila `new_rate < old_rate`). Diisi worker sekali sehari untuk 400 hari ke belakang dan 180 hari ke depan.
 
+### 3.6b3 Saham tambahan (kolom `stocks.kind` dan `stocks.extended`, migrasi 0009)
+`stocks` memuat dua tingkat. **Inti**: 50 saham dari `data/stocks.csv` (`is_active` true) dengan berita, sentimen, forecast, dan sektor. **Tambahan** (`extended` true, `is_active` false): sekitar 535 saham S&P 500 dan Nasdaq-100 plus 64 ETF populer dari `data/universe.csv`, hanya dengan harga, bid/ask, dividen, dan trading virtual. `kind` = `stock` atau `etf` (ETF bersektor `ETF`). Semua job berita, sentimen, forecast, dan volatilitas memfilter `is_active`, jadi saham tambahan tidak ikut. Harga hariannya (5 tahun, bar SIP `adjustment=all`) masuk `prices_daily`; bar 5 menitnya ke `prices_intraday` dengan retensi 7 hari, bukan 30.
+
 ### 3.6c Akun latihan (`paper_*`)
 Buku catatan uang virtual per `client_id`, terpisah dari semua data pasar dan tidak memengaruhi forecast. `paper_accounts` menyimpan kas (awal 100.000 USD); `paper_orders` menyimpan order (market diisi seketika, limit/stop menunggu sampai bar menyentuh harganya); `paper_positions` menyimpan jumlah dan harga rata-rata; `paper_trades` mencatat tiap isi beserta bar yang dipakai dan untung-rugi yang terealisasi. `paper_accounts.notify_id` adalah token acak untuk sinyal WebSocket, bukan identitas. Kolom `paper_accounts.user_id` (nullable, unik bila terisi, `on delete set null`) mengaitkan akun latihan dengan user yang login.
 

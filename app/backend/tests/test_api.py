@@ -33,6 +33,7 @@ class FakeData:
         self.quote = None
         self.actions = []
         self.upcoming = []
+        self.browse = []
 
 
 @pytest.fixture
@@ -43,7 +44,8 @@ def data(monkeypatch):
     monkeypatch.setattr(q, "list_stocks", lambda conn: [
         {"ticker": t, "name": v[0], "sector": v[1]} for t, v in fake.stocks.items()])
     monkeypatch.setattr(q, "stock_info", lambda conn, t: (
-        {"ticker": t, "name": fake.stocks[t][0], "sector": fake.stocks[t][1]} if t in fake.stocks else None))
+        {"ticker": t, "name": fake.stocks[t][0], "sector": fake.stocks[t][1], "kind": "stock", "tier": "core"}
+        if t in fake.stocks else None))
     monkeypatch.setattr(q, "last_fetch_time", lambda conn: datetime(2026, 12, 4, 15, 0, tzinfo=timezone.utc))
     monkeypatch.setattr(q, "last_price_time", lambda conn: datetime(2026, 12, 4, 15, 5, tzinfo=timezone.utc))
     monkeypatch.setattr(q, "current_news_day", lambda conn, now: date(2026, 12, 7))
@@ -73,6 +75,8 @@ def data(monkeypatch):
     monkeypatch.setattr(q, "session_volumes", lambda conn: fake.volumes)
     monkeypatch.setattr(q, "latest_quote", lambda conn, t: fake.quote)
     monkeypatch.setattr(q, "action_rows", lambda conn, t, since: [r for r in fake.actions if r[1] >= since])
+    monkeypatch.setattr(q, "browse_rows", lambda conn, query, kind, tickers, limit, offset: [
+        r for r in fake.browse if (kind is None or r[3] == kind) and (tickers is None or r[0] in tickers)][offset:offset + limit])
     monkeypatch.setattr(q, "upcoming_actions", lambda conn, start, end, limit: [
         r for r in fake.upcoming if start <= r[2] <= end][:limit])
 

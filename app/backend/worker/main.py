@@ -1,3 +1,4 @@
+import threading
 from datetime import datetime, timezone
 
 from apscheduler.schedulers.background import BackgroundScheduler
@@ -6,7 +7,9 @@ from apscheduler.triggers.cron import CronTrigger
 
 from worker.corporate_actions import run_corporate_actions
 from worker.daily import fetch_news_with_fallback, run_daily
+from worker.extended import run_extended_prices
 from worker.live_prices import run_fetch_prices
+from worker.seed import seed_universe
 from worker.sessions import delete_stale_sessions
 from worker.simulation import start_job_thread
 
@@ -17,6 +20,7 @@ price_trigger = CronTrigger(day_of_week="mon-fri", hour="9-16", minute="*", seco
 daily_trigger = CronTrigger(day_of_week="mon-fri", hour=9, minute=0, timezone="America/New_York")
 sessions_trigger = CronTrigger(hour=4, minute=0, timezone="America/New_York")
 actions_trigger = CronTrigger(hour=6, minute=0, timezone="America/New_York")
+extended_trigger = CronTrigger(hour=6, minute=30, timezone="America/New_York")
 
 
 def safe(job):
@@ -39,6 +43,9 @@ if __name__ == "__main__":
                             coalesce=True, misfire_grace_time=None)
     price_scheduler.start()
     safe(run_fetch_prices)()
+    safe(seed_universe)()
+    # the first run backfills five years for the whole universe, which takes a while
+    threading.Thread(target=safe(run_extended_prices), name="extended_prices", daemon=True).start()
     safe(run_corporate_actions)()
     safe(run_daily)()
     # next_run_time: tanpa ini fetch pertama baru 30 menit setelah worker start
@@ -48,5 +55,6 @@ if __name__ == "__main__":
     scheduler.add_job(safe(run_daily), daily_trigger,
                       misfire_grace_time=None, coalesce=True)
     scheduler.add_job(safe(delete_stale_sessions), sessions_trigger, misfire_grace_time=None, coalesce=True)
+    scheduler.add_job(safe(run_extended_prices), extended_trigger, misfire_grace_time=None, coalesce=True)
     scheduler.add_job(safe(run_corporate_actions), actions_trigger, misfire_grace_time=None, coalesce=True)
     scheduler.start()

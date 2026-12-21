@@ -79,7 +79,7 @@ def stock_quote(ticker: str = Depends(ticker_path), conn=Depends(get_conn)):
         spread_pct = spread / ((ask + bid) / 2)
     return {"ticker": ticker, "source": SOURCE, "market_open": is_open,
             "quote": {"bid": bid, "bid_size": bid_size, "ask": ask, "ask_size": ask_size,
-                      "spread": spread, "spread_pct": spread_pct, "ts": ts, "stale": stale}}
+                      "spread": spread, "spread_pct": spread_pct, "ts": ts, "stale": stale, "market_open": is_open}}
 
 
 @router.get("/stocks/{ticker}/intraday")

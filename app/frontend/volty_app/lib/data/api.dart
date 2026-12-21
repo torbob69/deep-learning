@@ -146,6 +146,13 @@ class Api {
 
   /// Nama dan sektor per ticker, terisi setelah stocks() selesai.
   static final directory = <String, Map<String, dynamic>>{};
+
+  /// Saham di luar 50 inti (tier 'extended') tidak ada di stocks(); namanya dicatat dari /stocks/browse dan /stocks/{ticker}.
+  static void remember(Map<String, dynamic> stock) {
+    final ticker = stock['ticker'], name = stock['name'];
+    if (ticker is! String || name is! String) return;
+    directory.putIfAbsent(ticker, () => {'ticker': ticker, 'name': name, 'sector': stock['sector'], 'tier': stock['tier']});
+  }
   static final _month_prices = <String, Future<List<dynamic>>>{};
 
   /// Harga 45 hari untuk sparkline.
@@ -184,7 +191,9 @@ class Api {
   static Future<Map<String, dynamic>> detail(String ticker) {
     return _details[ticker] ??= () async {
       try {
-        return await get('/stocks/$ticker') as Map<String, dynamic>;
+        final info = await get('/stocks/$ticker') as Map<String, dynamic>;
+        remember(info);
+        return info;
       } catch (_) {
         _details.remove(ticker);
         rethrow;

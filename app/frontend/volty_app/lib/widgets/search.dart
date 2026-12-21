@@ -105,7 +105,24 @@ class _GlobalSearchState extends State<GlobalSearch> {
     } catch (_) {
       // pencarian halaman tetap jalan walau server tidak bisa dihubungi
     }
+    stocks = [...stocks, ...await outside_core(value.text.trim(), stocks)];
     return search_hits(value.text, pages: widget.pages, stocks: stocks, news: news ?? const []);
+  }
+
+  /// Saham dan ETF di luar 50 inti dicari di server, karena daftarnya terlalu panjang untuk dimuat penuh.
+  Future<List<dynamic>> outside_core(String text, List<dynamic> core) async {
+    if (text.isEmpty || !RegExp(r"^[A-Za-z0-9 .&'\-]{1,40}$").hasMatch(text)) return const [];
+    try {
+      final data = await Api.get('/stocks/browse', {'q': text, 'page_size': '6'}) as Map<String, dynamic>;
+      final known = {for (final stock in core) stock['ticker']};
+      final found = [for (final item in data['items'] as List) if (!known.contains(item['ticker'])) item];
+      for (final item in found) {
+        Api.remember(item as Map<String, dynamic>);
+      }
+      return found;
+    } catch (_) {
+      return const [];
+    }
   }
 
   void open(SearchHit hit) {

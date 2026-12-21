@@ -7,6 +7,7 @@ import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/logo.dart';
 import '../widgets/market.dart' show WatchStar;
+import 'browse.dart';
 import 'stocks.dart';
 import '../widgets/skeleton.dart';
 
@@ -18,7 +19,26 @@ class WatchlistPage extends StatefulWidget {
 }
 
 class _WatchlistPageState extends State<WatchlistPage> {
-  Future<(List<dynamic>, Map<String, dynamic>)> load() async => (await Api.stocks(), await load_live());
+  Future<(List<dynamic>, Map<String, dynamic>, List<dynamic>)> load() async {
+    final stocks = await Api.stocks();
+    return (stocks, await load_live(), await load_extra(stocks));
+  }
+
+  /// Saham yang diberi bintang di luar 50 inti, dengan close harian terakhir.
+  Future<List<dynamic>> load_extra(List<dynamic> stocks) async {
+    final known = {for (final stock in stocks) stock['ticker']};
+    final extra = [for (final ticker in Api.watchlist.value) if (!known.contains(ticker)) ticker];
+    if (extra.isEmpty) return const [];
+    try {
+      final data = await Api.get('/stocks/browse', {'tickers': extra.join(','), 'page_size': '50'}) as Map<String, dynamic>;
+      for (final item in data['items'] as List) {
+        Api.remember(item as Map<String, dynamic>);
+      }
+      return data['items'] as List;
+    } catch (_) {
+      return const [];
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -27,17 +47,17 @@ class _WatchlistPageState extends State<WatchlistPage> {
       WText('Saved on this device only.', className: 'text-meta text-muted'),
       WDiv(
         className: 'pt-3',
-        child: Loader<(List<dynamic>, Map<String, dynamic>)>(
+        child: Loader<(List<dynamic>, Map<String, dynamic>, List<dynamic>)>(
           skeleton: Skeleton.rows(3),
           load: load,
           builder: (context, data) {
-            final (stocks, live) = data;
+            final (stocks, live, extra) = data;
             return ValueListenableBuilder<List<String>>(
               valueListenable: Api.watchlist,
               builder: (context, list, _) => WDiv(
                 className: 'flex flex-col items-stretch gap-8',
                 children: [
-                  list.isEmpty ? _empty(context) : _table(context, stocks, live, list),
+                  list.isEmpty ? _empty(context) : _table(context, stocks, live, list, extra),
                   // posisinya tetap di kedua keadaan supaya tidak dimuat ulang saat saham pertama ditambah
                   _suggestions(list),
                 ],
@@ -70,15 +90,17 @@ class _WatchlistPageState extends State<WatchlistPage> {
     );
   }
 
-  Widget _table(BuildContext context, List<dynamic> stocks, Map<String, dynamic> live, List<String> list) {
+  Widget _table(BuildContext context, List<dynamic> stocks, Map<String, dynamic> live, List<String> list, List<dynamic> extra) {
     final watched = stocks.where((stock) => list.contains(stock['ticker'])).toList();
+    final watched_extra = extra.where((stock) => list.contains(stock['ticker'])).toList();
     return LayoutBuilder(builder: (context, constraints) {
       final wide = constraints.maxWidth >= 760;
       return WDiv(className: 'flex flex-col items-stretch', children: [
         WDiv(className: 'flex flex-row items-center gap-3', children: [
           WDiv(
               className: 'flex-1',
-              child: WText('${watched.length} ${watched.length == 1 ? 'stock' : 'stocks'}',
+              child: WText(
+                  '${watched.length + watched_extra.length} ${watched.length + watched_extra.length == 1 ? 'stock' : 'stocks'}',
                   className: 'text-meta text-muted')),
           TextButton(
               onPressed: () => Navigator.pushNamed(context, '/stocks'), child: const Text('Browse all stocks')),
@@ -87,6 +109,10 @@ class _WatchlistPageState extends State<WatchlistPage> {
         for (final stock in watched) ...[
           StockRow(stock as Map<String, dynamic>,
               key: ValueKey(stock['ticker']), live: live[stock['ticker']] as Map<String, dynamic>?, wide: wide),
+        ],
+        if (watched_extra.isNotEmpty) ...[
+          WDiv(className: 'pt-4 pb-1', child: WText('Other US stocks and ETFs, daily close', className: 'text-meta text-muted')),
+          for (final stock in watched_extra) BrowseRow(stock as Map<String, dynamic>, key: ValueKey(stock['ticker'])),
         ],
       ]);
     });

@@ -358,9 +358,11 @@ class _NewsSectionState extends State<NewsSection> {
       if (has_scores)
         SectorHeatmap(sectors, selected: sector, on_select: toggle, compact: true)
       else
-        Wrap(children: [
-          for (final name in names) TextTab(short_sector(name), selected: sector == name, on_tap: () => toggle(name)),
-        ]),
+        TabsEdge(
+          child: Wrap(children: [
+            for (final name in names) TextTab(short_sector(name), selected: sector == name, on_tap: () => toggle(name)),
+          ]),
+        ),
     ]);
   }
 
@@ -437,11 +439,13 @@ class _NewsSectionState extends State<NewsSection> {
         Semantics(
           container: true,
           label: 'Filter by sentiment',
-          child: Wrap(children: [
-            for (final option in [null, 'positive', 'neutral', 'negative'])
-              TextTab(option == null ? 'All' : sentiment_labels[option]!,
-                  selected: sentiment == option, on_tap: () => change(() => sentiment = option)),
-          ]),
+          child: TabsEdge(
+            child: Wrap(children: [
+              for (final option in [null, 'positive', 'neutral', 'negative'])
+                TextTab(option == null ? 'All' : sentiment_labels[option]!,
+                    selected: sentiment == option, on_tap: () => change(() => sentiment = option)),
+            ]),
+          ),
         ),
         GlassMenuButton(
           items: (close) => [

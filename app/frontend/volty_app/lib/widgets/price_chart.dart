@@ -359,15 +359,17 @@ class PriceChartState extends State<PriceChart> with SingleTickerProviderStateMi
 
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 4, children: [
       Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: 16, children: [
-        Wrap(children: [
-          if (widget.on_intraday != null) TextTab('1D', selected: false, on_tap: widget.on_intraday!),
-          for (final name in range_days.keys)
-            TextTab(name, selected: !custom && preset == name, on_tap: () {
-            choose(name);
-            widget.on_preset?.call(name);
-          }),
-        ]),
-        Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
+        TabsEdge(
+          child: Wrap(children: [
+            if (widget.on_intraday != null) TextTab('1D', selected: false, on_tap: widget.on_intraday!),
+            for (final name in range_days.keys)
+              TextTab(name, selected: !custom && preset == name, on_tap: () {
+                choose(name);
+                widget.on_preset?.call(name);
+              }),
+          ]),
+        ),
+        Transform.translate(offset: const Offset(10, 0), child: Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
           if (custom)
             Tooltip(
               message: 'Same as double-clicking the chart',
@@ -400,7 +402,7 @@ class PriceChartState extends State<PriceChart> with SingleTickerProviderStateMi
               ),
             ),
           ),
-        ]),
+        ])),
       ]),
       LayoutBuilder(builder: (context, constraints) {
         plot_width = max(constraints.maxWidth - axis_width, 1);

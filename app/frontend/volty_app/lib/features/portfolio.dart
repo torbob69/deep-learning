@@ -264,7 +264,12 @@ class _PortfolioPageState extends State<PortfolioPage> {
       }
       return Row(children: [
         const Expanded(child: PageTitle('Portfolio')),
-        Transform.translate(offset: const Offset(10, 0), child: Row(mainAxisSize: MainAxisSize.min, children: controls)),
+        // the 44 px tap targets stick out above and below, so the row is as tall as the title and the title lines up with other pages
+        Align(
+          widthFactor: 1,
+          heightFactor: 34 / 44,
+          child: Transform.translate(offset: const Offset(10, 0), child: Row(mainAxisSize: MainAxisSize.min, children: controls)),
+        ),
       ]);
     });
   }

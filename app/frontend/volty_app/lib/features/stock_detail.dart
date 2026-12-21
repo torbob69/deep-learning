@@ -26,8 +26,6 @@ const horizons = {1: '1 day', 5: '1 week', 10: '2 weeks', 21: '1 month', 63: '3 
 const profile_labels = {'conservative': 'Conservative', 'moderate': 'Moderate', 'aggressive': 'Aggressive'};
 const side_tabs = ['News', 'Price range', 'Stop-loss'];
 
-/// Judul tab punya padding 10 px (px-2.5), jadi isi tab digeser sebesar itu supaya sejajar dengan teks judul.
-const side_tab_inset = 10.0;
 // rentang di chart ikut menentukan horizon forecast (hari bursa)
 const preset_horizons = {'1D': 1, '1W': 5, '1M': 21, '3M': 63};
 
@@ -304,22 +302,24 @@ class _StockDetailPageState extends State<StockDetailPage> {
     return Material(
       type: MaterialType.transparency,
       child: WDiv(className: 'flex flex-col items-stretch gap-2', children: [
-        Wrap(children: [
-          for (final (index, name) in side_tabs.indexed)
-            TextTab(name,
-                selected: tab == index,
-                on_tap: () => setState(() {
-                      tab = index;
-                      visited.add(index);
-                    })),
-        ]),
+        TabsEdge(
+          child: Wrap(children: [
+            for (final (index, name) in side_tabs.indexed)
+              TextTab(name,
+                  selected: tab == index,
+                  on_tap: () => setState(() {
+                        tab = index;
+                        visited.add(index);
+                      })),
+          ]),
+        ),
         for (var index = 0; index < side_tabs.length; index++)
           if (visited.contains(index))
             Visibility(
               key: ValueKey(index),
               visible: tab == index,
               maintainState: true,
-              child: Padding(padding: const EdgeInsets.only(left: side_tab_inset), child: content(index)),
+              child: content(index),
             ),
       ]),
     );
@@ -371,7 +371,7 @@ class _StockDetailPageState extends State<StockDetailPage> {
   Widget _choices(BuildContext context, String name, List<Widget> tabs) {
     return WDiv(className: 'flex flex-col items-start', children: [
       WText(name, className: 'text-meta font-medium text-muted'),
-      Wrap(children: tabs),
+      TabsEdge(child: Wrap(children: tabs)),
     ]);
   }
 

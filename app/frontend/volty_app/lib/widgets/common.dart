@@ -112,6 +112,16 @@ class TextTab extends StatelessWidget {
   }
 }
 
+/// Teks tab sejajar dengan judul dan isi di bawahnya; hanya latar hover yang keluar dari tepi (DESIGN.md).
+class TabsEdge extends StatelessWidget {
+  const TabsEdge({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Transform.translate(offset: const Offset(-10, 0), child: child);
+}
+
 /// Dua kolom di layar lebar, satu kolom di HP.
 class Columns extends StatelessWidget {
   const Columns({super.key, required this.left, required this.right, this.left_flex = 1, this.right_flex = 1});
@@ -144,8 +154,8 @@ class FilterStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (MediaQuery.sizeOf(context).width >= 700) return WDiv(className: 'wrap gap-2', children: children);
-    return SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(spacing: 8, children: children));
+    if (MediaQuery.sizeOf(context).width >= 700) return TabsEdge(child: WDiv(className: 'wrap gap-2', children: children));
+    return TabsEdge(child: SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(spacing: 8, children: children)));
   }
 }
 

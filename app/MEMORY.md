@@ -1076,3 +1076,17 @@
 - Rentang tanggal dan filter dikerjakan di klien: `/paper/equity` mengembalikan semua titik, `/paper/trades` dan `/paper/orders` dimuat sekali; tanpa perubahan backend. Statistik Performance dan Profit by stock tidak ikut rentang (data dari `/paper/performance` seluruh periode). "Biggest drop" disembunyikan kalau 0.
 - Tes: `pages_test.dart` diperbarui (teks baru, tab Profit by stock) dan satu tes baru untuk rentang, filter, cari, History; 388 tes lolos, analyze bersih; dilihat di localhost:3000 (kalender dua langkah dan tab History jalan).
 - Open: DESIGN.md belum diperbarui (halaman Portfolio/Calendar, baris 48 px, glow+burung+kepakan permanen, ikon garis). Belum di-commit.
+
+## 2026-12-21 (perataan tab dan judul di Portfolio, Markets, stock detail)
+- Baris tab teks menjorok 10 px dari judul dan isi (padding `TextTab`). Widget baru `TabsEdge` (`widgets/common.dart`) menggeser baris tab 10 px ke kiri; `FilterStrip` melakukannya sendiri. Dipakai di Markets (All stocks/Movers dan filter sektor), Movers, Calendar, News (sentimen dan chip sektor), grafik harga/intraday/compare di stock detail, tab News/Price range/Stop-loss, dan pilihan di tab Price range. Grup tab di ujung kanan (Likely range, MA dan info di atas grafik) digeser 10 px ke kanan. `side_tab_inset` dihapus karena isi tab kini tidak perlu menjorok.
+- Judul Portfolio turun ±4 px karena baris kontrol 44 px; sekarang `Align(heightFactor: 34/44)` supaya tinggi baris sama dengan judul halaman lain. "Your position" diberi `pt-2.5` supaya sejajar dengan baris tab grafik di sebelahnya.
+- DESIGN.md: bullet baru "Tab rows share the content edge". Diuji: analyze bersih, 388 tes lolos, dilihat di localhost:3000 (Markets, Portfolio, AAPL). Belum di-commit.
+
+## 2026-12-21 (isi tabel Markets dan Movers sejajar dengan tab)
+- Setelah tab digeser ke tepi judul, isi tabel di bawahnya masih menjorok (bintang +16 px karena area ketuk 48 px, kolom "#" di Movers +10 px). `StockRow` (`features/stocks.dart`, juga dipakai Watchlist dan Sectors) dan `_RankTable` (`features/movers.dart`) kini memakai `bleed(..., 10)` dengan padding dalam 10, judul kolom tanpa padding, dan bintang digeser -14 px lewat `Transform.translate`. Catatan "All high compared..." tidak lagi diberi padding.
+- Jangan jalankan `dart format` di file lib: lebar baris repo bukan 80 dan hasilnya menulis ulang seluruh file.
+- Diuji: analyze bersih, 388 tes lolos, dilihat di localhost:3000 (Markets dan Movers). Watchlist dan Sectors memakai baris yang sama tapi belum kulihat. Belum di-commit.
+
+## 2026-12-21 (tinggi baris tab kedua di Markets dan Movers)
+- Baris tab papan Movers (Top gainers, Most volatile, ...) lebih rendah ±9 px daripada filter sektor di All stocks karena `board()` di `features/movers.dart` memakai `Panel` (padding atas 12 px). Sekarang `Material(type: transparency)` tanpa padding; kedua baris tepat di y=213 pada layar 1568 px. Diuji: 388 tes lolos, dilihat di localhost:3000. Belum di-commit.
+- Catatan alat: klik koordinat di browser kadang meleset karena aplikasi memulihkan rute terakhir (Portfolio) setelah dimuat; `location.hash = '#/stocks'` lewat javascript_tool lebih andal untuk pindah halaman.

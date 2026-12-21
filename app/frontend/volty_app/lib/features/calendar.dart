@@ -78,13 +78,15 @@ class _CalendarPageState extends State<CalendarPage> {
     return WDiv(className: 'flex flex-col items-stretch gap-4', children: [
       const PageTitle('Calendar'),
       WText('Earnings, ex-dividend dates, splits and US market holidays. Times are New York.', className: 'text-meta text-muted'),
-      Wrap(children: [
-        for (final (label, count) in calendar_ranges)
-          TextTab('Next $label', selected: days == count, on_tap: () => setState(() {
-                days = count;
-                refresh++;
-              })),
-      ]),
+      TabsEdge(
+        child: Wrap(children: [
+          for (final (label, count) in calendar_ranges)
+            TextTab('Next $label', selected: days == count, on_tap: () => setState(() {
+                  days = count;
+                  refresh++;
+                })),
+        ]),
+      ),
       FilterStrip([
         for (final (key, label) in calendar_filters) TextTab(label, selected: filter == key, on_tap: () => setState(() => filter = key)),
       ]),

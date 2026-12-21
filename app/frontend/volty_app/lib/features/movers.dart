@@ -6,6 +6,7 @@ import '../data/format.dart';
 import '../data/live.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/history.dart' show bleed;
 import '../widgets/logo.dart';
 import '../widgets/market.dart';
 import '../widgets/price_chart.dart' show compact;
@@ -47,13 +48,17 @@ class _MoversBoardsState extends State<MoversBoards> {
     );
   }
 
-  Widget board(List<(String, bool, VoidCallback)> tabs, Widget table) => Panel(
+  // no Panel here: its top padding would put these tabs lower than the sector tabs of All stocks
+  Widget board(List<(String, bool, VoidCallback)> tabs, Widget table) => Material(
+    type: MaterialType.transparency,
     child: WDiv(
       className: 'flex flex-col items-stretch gap-1',
       children: [
-        WDiv(
-          className: 'wrap',
-          children: [for (final (label, selected, on_tap) in tabs) TextTab(label, selected: selected, on_tap: on_tap)],
+        TabsEdge(
+          child: WDiv(
+            className: 'wrap',
+            children: [for (final (label, selected, on_tap) in tabs) TextTab(label, selected: selected, on_tap: on_tap)],
+          ),
         ),
         table,
       ],
@@ -154,7 +159,7 @@ class _MoversBoardsState extends State<MoversBoards> {
           if (same == null) return table;
           return WDiv(className: 'flex flex-col items-stretch', children: [
             WDiv(
-              className: 'px-[10px] pb-1',
+              className: 'pb-1',
               child: WText('All $same compared with their own past year', className: 'font-sans text-meta text-muted'),
             ),
             table,
@@ -172,9 +177,9 @@ class _RankTable extends StatelessWidget {
   final List<(String, double?)> columns;
   final List<(String, List<Widget>)> rows;
 
-  Widget line(Widget rank, Widget stock, List<Widget> cells) => WDiv(
-    // 10 menyamakan tepi tabel dengan teks tab di atasnya
-    className: 'px-[10px] py-2',
+  Widget line(Widget rank, Widget stock, List<Widget> cells, {bool padded = true}) => WDiv(
+    // baris diberi 10 di dalam area hover yang melebar, jadi isinya sejajar dengan judul dan teks tab
+    className: padded ? 'px-[10px] py-2' : 'py-2',
     child: WDiv(
       className: 'flex items-center gap-2',
       children: [
@@ -199,9 +204,10 @@ class _RankTable extends StatelessWidget {
       children: [
         line(WText('#', className: 'font-sans text-meta font-medium text-muted'), WText('Symbol', className: 'font-sans text-meta font-medium text-muted'), [
           for (final (label, _) in columns) WText(label, className: 'font-sans text-meta font-medium text-muted'),
-        ]),
+        ], padded: false),
         for (final (index, (ticker, cells)) in rows.indexed) ...[
-          Tappable(
+          bleed(
+            Tappable(
             on_tap: () => Navigator.pushNamed(context, '/stocks/$ticker'),
             hover: primary_soft,
             child: line(
@@ -225,6 +231,8 @@ class _RankTable extends StatelessWidget {
               ),
               cells,
             ),
+          ),
+            10,
           ),
         ],
       ],

@@ -188,11 +188,16 @@ class _IntradayChartState extends State<IntradayChart> {
     final shown = latest_session(bars.values);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 4, children: [
       Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: 16, children: [
-        Wrap(children: [
-          const TextTab('1D', selected: true, on_tap: _nothing),
-          for (final name in range_days.keys) TextTab(name, selected: false, on_tap: () => widget.on_daily(name)),
-        ]),
-        TextTab('Likely range', selected: show_range, on_tap: () => setState(() => show_range = !show_range)),
+        TabsEdge(
+          child: Wrap(children: [
+            const TextTab('1D', selected: true, on_tap: _nothing),
+            for (final name in range_days.keys) TextTab(name, selected: false, on_tap: () => widget.on_daily(name)),
+          ]),
+        ),
+        Transform.translate(
+          offset: const Offset(10, 0),
+          child: TextTab('Likely range', selected: show_range, on_tap: () => setState(() => show_range = !show_range)),
+        ),
       ]),
       if (!loaded && shown.isEmpty)
         Skeleton.block(widget.height)

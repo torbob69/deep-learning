@@ -170,13 +170,15 @@ class _CompareViewState extends State<CompareView> {
     String change(double? value) => value == null ? '–' : '${value >= 0 ? '+' : '−'}${percent(value.abs())}';
 
     return WDiv(className: 'flex flex-col items-stretch gap-3', children: [
-      Wrap(children: [
-        for (final name in range_days.keys)
-          TextTab(name, selected: preset == name, on_tap: () => setState(() {
-                preset = name;
-                cursor = null;
-              })),
-      ]),
+      TabsEdge(
+        child: Wrap(children: [
+          for (final name in range_days.keys)
+            TextTab(name, selected: preset == name, on_tap: () => setState(() {
+                  preset = name;
+                  cursor = null;
+                })),
+        ]),
+      ),
       WText('Change since ${short_date(days.first)}, shown on ${short_date(days[at])}', className: 'text-meta text-muted'),
       Wrap(spacing: 20, runSpacing: 8, children: [
         for (final (index, ticker) in widget.tickers.indexed)

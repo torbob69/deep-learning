@@ -6,6 +6,7 @@ import '../data/format.dart';
 import '../data/live.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/history.dart' show bleed;
 import '../widgets/logo.dart';
 import '../widgets/market.dart';
 import '../widgets/skeleton.dart';
@@ -59,12 +60,21 @@ class StockRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ticker = stock['ticker'] as String;
-    return Tappable(
-      on_tap: () => Navigator.pushNamed(context, '/stocks/$ticker'),
-      child: WDiv(
-        className: wide ? 'flex flex-row items-center gap-3 py-2' : 'flex flex-row items-center gap-1.5 py-2',
+    return bleed(
+      Tappable(
+        on_tap: () => Navigator.pushNamed(context, '/stocks/$ticker'),
+        child: _row(ticker),
+      ),
+      10,
+    );
+  }
+
+  Widget _row(String ticker) {
+    return WDiv(
+        className: wide ? 'flex flex-row items-center gap-3 py-2 px-[10px]' : 'flex flex-row items-center gap-1.5 py-2 px-[10px]',
         children: [
-          WatchStar(ticker, size: 20),
+          // the star's 48 px tap area insets the glyph, so the glyph moves back to the edge
+          Transform.translate(offset: const Offset(-14, 0), child: WatchStar(ticker, size: 20)),
           WDiv(
             className: 'flex-4 flex flex-row items-center gap-2.5',
             children: [
@@ -118,7 +128,6 @@ class StockRow extends StatelessWidget {
             ),
           ),
         ],
-      ),
     );
   }
 }
@@ -148,10 +157,12 @@ class _StocksPageState extends State<StocksPage> {
       className: 'flex flex-col items-stretch gap-4',
       children: [
         const PageTitle('Markets'),
-        Wrap(children: [
-          TextTab('All stocks', selected: view == 'all', on_tap: () => setState(() => view = 'all')),
-          TextTab('Movers', selected: view == 'movers', on_tap: () => setState(() => view = 'movers')),
-        ]),
+        TabsEdge(
+          child: Wrap(children: [
+            TextTab('All stocks', selected: view == 'all', on_tap: () => setState(() => view = 'all')),
+            TextTab('Movers', selected: view == 'movers', on_tap: () => setState(() => view = 'movers')),
+          ]),
+        ),
         if (view == 'movers')
           const MoversBoards()
         else ...[

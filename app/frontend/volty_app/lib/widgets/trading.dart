@@ -135,7 +135,7 @@ class PositionCard extends StatelessWidget {
                 WText(label, className: 'text-meta text-muted'),
                 value,
               ]);
-          return WDiv(className: 'flex flex-col items-start gap-3', children: [
+          return WDiv(className: 'flex flex-col items-start gap-3 pt-2.5', children: [
             Semantics(header: true, child: const WText('Your position', className: 'text-heading font-medium text-ink')),
             WDiv(className: 'wrap gap-x-8 gap-y-3', children: [
               figure('Shares', Text('$qty', style: display_style(size_heading))),

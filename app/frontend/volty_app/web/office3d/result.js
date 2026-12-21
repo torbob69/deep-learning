@@ -68,7 +68,7 @@
     };
 
     context.globalAlpha = 1 - settled;
-    text('Day ' + Math.round(day) + ' of ' + days(), edge, 62, tall ? 30 : 34, '#9D7BEA', 500);
+    text('Day ' + Math.round(day) + ' of ' + days(), edge, 62, tall ? 30 : 34, '#A87FE6', 500);
     context.globalAlpha = settled;
     text('Median after ' + days() + ' trading days · 5,000 scenarios', edge, 62, tall ? 30 : 34, '#ADADB8', 500);
     context.globalAlpha = 1;
@@ -165,8 +165,8 @@
       context.beginPath(); context.arc(head, y(median), 9 + pulse * 18, 0, Math.PI * 2); context.stroke();
     }
     dot(median, '#EFEFF1', 9);
-    dot(at(fan.p95, day), '#9D7BEA', 6);
-    dot(at(fan.p5, day), '#9D7BEA', 6);
+    dot(at(fan.p95, day), '#A87FE6', 6);
+    dot(at(fan.p5, day), '#A87FE6', 6);
 
     // nilai tepi rentang menempel di kepala grafik
     // saat diputar label menggeser ke sisi kiri kepala grafik, bukan meloncat; saat dibaca langsung pindah

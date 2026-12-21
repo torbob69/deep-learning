@@ -72,7 +72,7 @@
   sun.shadow.camera.left = sun.shadow.camera.bottom = -9;
   sun.shadow.camera.right = sun.shadow.camera.top = 9;
   scene.add(sun);
-  const glow = new THREE.PointLight(0x5e35b1, 0.9, 14);
+  const glow = new THREE.PointLight(0x5b2c9e, 0.9, 14);
   glow.position.set(0, 3.2, -3.4);
   scene.add(glow);
 
@@ -276,7 +276,7 @@
   const trousers = material(0x23202c);
   const shoe = material(0x121016);
   const cloth = { white: material(0xe9e7f2), lilac: material(0xb9aee6), slate: material(0x7d8296), navy: material(0x2b3050), plum: material(0x3b2d57) };
-  const tie_violet = material(0x5e35b1);
+  const tie_violet = material(0x5b2c9e);
   const tie_dark = material(0x1f1b2e);
 
   function pivot(parent, x, y, z) {
@@ -386,12 +386,12 @@
     'Sorting for VaR 95%', 'Measuring drawdowns', 'Splitting risk by stock',
   ];
   const looks = [
-    { accent: 0x9d7bea, shirt: cloth.white, jacket: cloth.navy, tie: tie_violet },
+    { accent: 0xa87fe6, shirt: cloth.white, jacket: cloth.navy, tie: tie_violet },
     { accent: 0x0ecb81, shirt: cloth.lilac, tie: tie_dark },
-    { accent: 0x9d7bea, shirt: cloth.white, tie: tie_violet },
+    { accent: 0xa87fe6, shirt: cloth.white, tie: tie_violet },
     { accent: 0xf6465d, shirt: cloth.white, jacket: cloth.plum, tie: tie_violet },
     { accent: 0x0ecb81, shirt: cloth.slate, tie: tie_dark },
-    { accent: 0x9d7bea, shirt: cloth.white, jacket: cloth.slate, tie: tie_dark },
+    { accent: 0xa87fe6, shirt: cloth.white, jacket: cloth.slate, tie: tie_dark },
   ];
   const bots = [];
 

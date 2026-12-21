@@ -4,7 +4,7 @@
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0E0E10",
-    "theme_color": "#5E35B1",
+    "theme_color": "#5B2C9E",
     "description": "US stock news and risk.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,

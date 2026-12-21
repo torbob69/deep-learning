@@ -10,6 +10,7 @@ import 'package:volty_app/data/auth.dart';
 import 'package:volty_app/data/live.dart';
 import 'package:volty_app/main.dart';
 import 'package:volty_app/theme.dart';
+import 'package:volty_app/widgets/common.dart' show TextTab;
 
 import 'chart_test.dart' as chart;
 import 'fake_auth.dart';
@@ -385,7 +386,7 @@ void main() {
     });
   }
 
-  testWidgets('order limit menunggu: pesan "Order placed" dan Home lewat View portfolio', (tester) async {
+  testWidgets('order limit menunggu: pesan "Order placed" dan halaman Portfolio lewat View portfolio', (tester) async {
     await open_stock(tester, const Size(1280, 900));
     await tap(tester, buy_button);
     await tap(tester, find.byKey(const ValueKey('type-limit')));
@@ -401,7 +402,8 @@ void main() {
 
     await tap(tester, find.text('View portfolio'));
     expect(find.text('Order NVDA'), findsNothing);
-    expect(find.textContaining('Total portfolio'), findsOneWidget);
+    expect(find.widgetWithText(TextTab, 'Positions'), findsOneWidget);
+    expect(find.textContaining('Total portfolio'), findsNothing);
     await chart.unmount(tester);
   });
 

@@ -390,7 +390,7 @@ class _OrderTicketState extends State<OrderTicket> with TickerProviderStateMixin
     });
   }
 
-  void view_portfolio() => Navigator.of(context).pushNamedAndRemoveUntil('/', (_) => false);
+  void view_portfolio() => Navigator.of(context).pushNamedAndRemoveUntil('/portfolio', (_) => false);
 
   void edit(VoidCallback change) => setState(() {
     change();

@@ -138,10 +138,13 @@ void main() {
     });
   }
 
-  testWidgets('Calendar groups events by day and filters them', (tester) async {
+  testWidgets('Calendar agenda groups events by day and filters them', (tester) async {
+    SharedPreferences.setMockInitialValues({'calendar_view': 'agenda'});
     await open(tester, '/calendar');
     expect(tester.takeException(), isNull);
-    expect(find.textContaining('Mon, 20 Jul 2026'), findsOneWidget);
+    // the date sits in a gutter: weekday, day number and month, not one line
+    expect(find.text('Mon'), findsWidgets);
+    expect(find.text('20'), findsOneWidget);
     expect(find.text('Earnings'), findsWidgets);
     expect(find.textContaining('After market close · Q2 2026 · EPS est. \$1.25'), findsOneWidget);
     expect(find.text('Ex-dividend'), findsOneWidget);
@@ -150,7 +153,7 @@ void main() {
     expect(find.text('Split 4-for-1'), findsOneWidget);
     expect(find.text('US stock market closed: Independence Day (observed)'), findsOneWidget);
     expect(find.text('US stock market closes early at 13:00'), findsOneWidget);
-    expect(requests.where((url) => url.path == '/calendar/events').last.queryParameters['days'], '30');
+    expect(requests.where((url) => url.path == '/calendar/events').last.queryParameters['days'], '90');
 
     await tester.tap(find.widgetWithText(TextTab, 'Earnings'));
     await settle(tester);
@@ -168,13 +171,58 @@ void main() {
     expect(find.text('Ex-dividend'), findsOneWidget);
     expect(find.text('Stock split'), findsNothing);
 
-    await tester.tap(find.widgetWithText(TextTab, 'Next 90 days'));
+    // the range only narrows what is shown; the server is asked once for the longest range
+    await tester.tap(find.widgetWithText(TextTab, 'All'));
+    await tester.tap(find.widgetWithText(TextTab, 'Next 7 days'));
     await settle(tester);
-    expect(requests.where((url) => url.path == '/calendar/events').last.queryParameters['days'], '90');
+    expect(find.text('Earnings'), findsWidgets);
+    expect(find.text('Stock split'), findsNothing);
+    expect(find.textContaining('US stock market closed'), findsNothing);
+    expect(requests.where((url) => url.path == '/calendar/events').length, 1);
     await close_app(tester);
   });
 
+  testWidgets('Calendar view: radar, month grid, selected day, and the switch to the agenda', (tester) async {
+    await open(tester, '/calendar');
+    expect(tester.takeException(), isNull);
+    expect(find.text('Jul 2026'), findsOneWidget);
+    expect(find.text('Fri, 17 Jul 2026 · Today'), findsOneWidget);
+    expect(find.text('Nothing scheduled this day.'), findsOneWidget);
+    expect(find.text('Coming up'), findsOneWidget);
+
+    await tester.tap(find.text('20'));
+    await settle(tester);
+    expect(find.text('Mon, 20 Jul 2026'), findsOneWidget);
+    expect(find.textContaining('After market close · Q2 2026 · EPS est. \$1.25'), findsOneWidget);
+
+    // events of the next month are reached with the month buttons
+    await tester.tap(find.byWidgetPredicate((widget) => widget is Tooltip && widget.message == 'Next month'));
+    await settle(tester);
+    expect(find.text('Aug 2026'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(TextTab, 'Agenda'));
+    await settle(tester);
+    expect(find.text('20'), findsOneWidget);
+    expect(find.text('Coming up'), findsNothing);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('calendar_view'), 'agenda');
+    expect(tester.takeException(), isNull);
+    await close_app(tester);
+  });
+
+  for (final width in [320.0, 900.0, 1600.0]) {
+    testWidgets('Calendar has no overflow at ${width.toInt()} px in either view', (tester) async {
+      await open(tester, '/calendar', width: width);
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.widgetWithText(TextTab, 'Agenda'));
+      await settle(tester);
+      expect(tester.takeException(), isNull);
+      await close_app(tester);
+    });
+  }
+
   testWidgets('Calendar tells you when nothing matches', (tester) async {
+    SharedPreferences.setMockInitialValues({'calendar_view': 'agenda'});
     Api.watchlist.value = [];
     Api.client = MockClient((request) async {
       final path = request.url.path;

@@ -1090,3 +1090,18 @@
 ## 2026-12-21 (tinggi baris tab kedua di Markets dan Movers)
 - Baris tab papan Movers (Top gainers, Most volatile, ...) lebih rendah ±9 px daripada filter sektor di All stocks karena `board()` di `features/movers.dart` memakai `Panel` (padding atas 12 px). Sekarang `Material(type: transparency)` tanpa padding; kedua baris tepat di y=213 pada layar 1568 px. Diuji: 388 tes lolos, dilihat di localhost:3000. Belum di-commit.
 - Catatan alat: klik koordinat di browser kadang meleset karena aplikasi memulihkan rute terakhir (Portfolio) setelah dimuat; `location.hash = '#/stocks'` lewat javascript_tool lebih andal untuk pindah halaman.
+
+## 2026-12-21 (View portfolio, ungu seragam, opsi Calendar)
+- Setelah order, tombol "View portfolio" di `widgets/order_ticket.dart` (`view_portfolio`) sekarang membuka `/portfolio`, bukan Home (`/`). Tes `trade_test.dart` diperbarui (cek tab Positions, bukan "Total portfolio").
+- Ungu: tile logo di sidebar (`AppMark`) sudah persis `primary` #5B2C9E (diukur dari screenshot). Yang berbeda adalah aset lain: favicon, ikon PWA (`web/icons/*`), `manifest.json` theme_color, `brand/*.svg` dan HTML, serta adegan 3D `web/office3d` memakai #5E35B1 dan #9D7BEA. Semuanya disamakan ke #5B2C9E dan #A87FE6 (soft #1F1338); PNG dirender ulang dari SVG lewat Chrome headless (ukuran dan posisi burung sama dengan yang lama). DESIGN.md: bullet "One violet family everywhere". `web/office3d/index.html` juga memuat perubahan `<base href>` milik user yang belum di-commit.
+- Opsi redesain Calendar: `app/calendar-options.html` (mockup interaktif, data contoh): A agenda dengan tanggal di kiri, B kalender bulan + agenda hari, C pekan per sesi, D radar kepadatan + dua kolom. Belum dipilih; `features/calendar.dart` belum diubah.
+- Open: belum di-commit; web perlu di-build ulang agar favicon dan perbaikan View portfolio terlihat.
+
+## 2026-12-21 (Calendar opsi E)
+- `app/calendar-options.html` kini punya opsi E: radar kepadatan (D) di atas, grid bulan + agenda hari (B) di bawah, dengan tab "Calendar / Agenda" yang pindah ke tampilan A. Rentang, filter, dan kolom cari dibagi di kedua tampilan; klik batang radar memindahkan grid ke bulannya. Diuji di browser (klik batang 13 Jan membuka Jan 2027; pindah ke Agenda dengan pencarian "gs" tetap tersaring).
+- Open: menunggu keputusan user untuk menerapkan E ke `features/calendar.dart`; butuh `/calendar/events` dengan `from`/`to` (grid bulan) dan penyimpanan pilihan tampilan lewat `shared_preferences`.
+
+## 2026-12-22 (Calendar E + A diterapkan ke Dart)
+- `features/calendar.dart` ditulis ulang: tab "Calendar / Agenda" (pilihan disimpan di `shared_preferences`, kunci `calendar_view`, default Calendar). Calendar = `_Radar` (batang kepadatan, CustomPainter) + `_MonthGrid` + panel hari terpilih + "Coming up"; Agenda = daftar per hari dengan gutter tanggal. Filter, rentang 7/30/90 hari, dan kolom cari dibagi kedua tampilan. Server hanya dipanggil sekali dengan `days=90`; rentang dan filter dikerjakan di klien, jadi backend tidak berubah. Baris acara memakai `bleed` dan ikon `StrokeIcon` baru (earnings, split, closed, clock); di bawah 440 px acara ditumpuk di bawah saham.
+- Tes: `pages_test.dart` diperbarui (agenda memakai pref `agenda`, test baru untuk tampilan Calendar dan toggle, tanpa overflow di 320/900/1600 px); catatan: `find.byTooltip` tidak menemukan Tooltip di proyek ini, pakai `byWidgetPredicate`. 392 tes lolos, analyze bersih, dilihat di localhost:3000 dengan data nyata (kedua tampilan).
+- Open: tanggal lampau tidak punya data karena endpoint hanya mengembalikan hari ini ke depan; grid menampilkan hari lampau bulan berjalan dalam warna redup tanpa acara. Belum di-commit.

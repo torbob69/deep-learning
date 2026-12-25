@@ -191,6 +191,26 @@ Unggah folder `build/web` ke hosting statis gratis (Vercel, Netlify, atau Cloudf
 
 Container sudah `restart: unless-stopped`, jadi hidup lagi sendiri kalau VPS reboot atau Docker restart.
 
+### Build ulang image backend
+
+**Di mana:** server. **User:** `deploy`. **Folder:** `~/volty/app`. Pastikan perubahan sudah di-push ke GitHub dari laptop.
+
+```bash
+ssh deploy@<IP-VPS>
+cd ~/volty/app
+alias dc='docker compose -f docker-compose.yaml -f docker-compose.prod.yaml'
+git pull
+dc up -d --build api worker
+dc ps
+dc logs --tail 50 api worker
+curl https://volty-app.duckdns.org/health
+```
+
+- `dc up -d --build` tanpa `api worker` membangun semua service; db dan caddy tidak perlu diganti kalau hanya backend yang berubah.
+- Build mati atau "Killed": RAM habis, cek swap (`free -h`) lalu ulangi.
+- Ada file baru di `backend/db/versions/`: cek `dc logs api` setelah naik untuk memastikan migrasi tidak error.
+- `.env` dan folder `models/` tidak ikut `git pull`. Variabel baru ditambah manual di server; model yang berubah dikirim ulang dari laptop seperti di langkah 5.
+
 ### Cadangan harian
 
 Jalankan `crontab -e` dan tambahkan:
